@@ -1,22 +1,24 @@
 # Results {#sec-results}
 
 ## What the read-out builds
-@fig-toy shows the mechanism at work. No single partition in the bank separates the two
-spirals, and $k$-means with 32 cells reaches {{< var ToySpiralsKmeansThreeTwoLTwo >}}%. Stacking the partitions
-lets the read-out paint each arm out of pieces of many differently shaped cells, reaching
-{{< var ToySpiralsScfLTwo >}}%. @fig-anatomy builds the same surface block by block: the first one-hot
-$k$-means block is barely better than linear, and accuracy saturates as soon as a fine (128-cell)
-partition enters. In two dimensions resolution alone is enough; the other families then reshape the
-boundary without changing its accuracy. On the checkerboard, whose structure is axis-aligned, SCF ({{< var ToyCheckerboardScfLTwo >}}%) trails
-both RFF ({{< var ToyCheckerboardRffLTwo >}}%) and boosting ({{< var ToyCheckerboardHgb >}}%). Cells shaped by the data density
-have no reason to align with a target that ignores the density.
+@fig-toy shows the mechanism. $k$-means with 32 cells reaches {{< var ToySpiralsKmeansThreeTwoLTwo >}}% on the
+spirals, and the stacked bank {{< var ToySpiralsScfLTwo >}}%. @fig-anatomy adds partitions from coarsest
+to finest. The coarse Voronoi, mixture and hierarchical blocks barely help; accuracy jumps when spectral
+clustering enters, because its 15-NN graph cells follow the arms, and later blocks only reshape the
+boundary. In two dimensions one well-shaped or fine partition is enough. On the checkerboard, whose
+structure is axis-aligned and independent of the density, SCF ({{< var ToyCheckerboardScfLTwo >}}%) trails
+RFF ({{< var ToyCheckerboardRffLTwo >}}%) and boosting ({{< var ToyCheckerboardHgb >}}%).
 
 ## Benchmark {#sec-benchmark}
 
 @tbl-benchmark lists every score and @fig-benchmark puts them on one scale, as
-the share of the linear-to-tree gap each method closes. Four findings stand out.
+the share of the linear-to-tree gap each method closes. Five findings stand out.
 
-*1. Stacked clustering reliably lifts a linear model.* SCF-local beats linear L2 on
+*1. Stacked clustering lifts a linear model, and stacking matters.* With the same ridge read-out, the stacked
+code beats a single 512-cell $k$-means on {{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}} datasets
+(mean {{< var StackOverKmeans >}} points) and linear L2 on {{< var NCodeBeatsLinear >}}. The stack includes soft
+codes, but stacking alone also helps: the hard-only bank of @sec-ablation beats $k$-means(512) on
+{{< var NHardBeatsKmeans >}} of {{< var NHardKmeansDatasets >}} datasets (mean {{< var HardOverKmeans >}} points). SCF-local beats linear L2 on
 {{< var NScfBeatsLinear >}} of {{< var NDatasets >}} datasets (wins/ties/losses {{< var WLLinearLTwo >}}, Holm-corrected Wilcoxon
 $p={{< var WPLinearLTwo >}}$). The gains are large where the target is far from linear: Letter
 {{< var SLetterLinearLTwo >}}$\to${{< var SLetterScfLocalLTwo >}}%, Phoneme {{< var SPhonemeLinearLTwo >}}$\to${{< var SPhonemeScfLocalLTwo >}}%,
@@ -24,8 +26,8 @@ kin8nm $R^2$ {{< var SKinEightNmLinearLTwo >}}$\to${{< var SKinEightNmScfLocalLT
 {{< var SSuperconductLinearLTwo >}}$\to${{< var SSuperconductScfLocalLTwo >}}. Across all datasets SCF-local closes a median
 {{< var GapScfLocalLTwo >}}% of the gap to the best tree ensemble.
 
-*2. The pure code is not enough on high-dimensional or nearly linear data.* On Adult, Fashion-MNIST
-and MSD Year, plain SCF+L2 is *worse* than linear (e.g. Fashion-MNIST {{< var SFashionMnistScfLTwo >}} vs
+*2. The pure code is not enough on high-dimensional or nearly linear data.* On Adult, Fashion-MNIST,
+MSD Year and several business tables, plain SCF+L2 is *worse* than linear (e.g. Fashion-MNIST {{< var SFashionMnistScfLTwo >}} vs
 {{< var SFashionMnistLinearLTwo >}}%). The additive-over-partitions class of @sec-theory cannot represent a
 linear trend inside a cell, and 784 pixels compressed to 64 principal components and then quantised lose
 exactly that information. Adding the inputs back (SCF+raw) and the cluster-gated linear block
@@ -36,29 +38,49 @@ exactly that information. Adding the inputs back (SCF+raw) and the cluster-gated
 columns as SCF wins {{< var WLRffLTwo >}} (W/T/L, from the side of SCF-local) and closes a median {{< var GapRffLTwo >}}%
 of the gap ({{< var GapHardRff >}}% on hard datasets, against {{< var GapHardScfLocal >}}% for SCF-local). The difference is
 not significant after Holm correction ($p={{< var WPRffLTwo >}}$). SCF-local wins on Superconduct
-({{< var SSuperconductScfLocalLTwo >}} vs {{< var SSuperconductRffLTwo >}}) and is marginally ahead on Phoneme and Adult. RFF wins clearly on
+({{< var SSuperconductScfLocalLTwo >}} vs {{< var SSuperconductRffLTwo >}}) and Audit risk, and is marginally ahead on Phoneme and Adult. RFF wins clearly on
 Letter, HIGGS, Covertype, kin8nm and California.
 
-*4. Tree ensembles remain the reference.* Random forest and gradient boosting have the best average
-ranks ({{< var RankRf >}} and {{< var RankHgb >}}), followed by RFF ({{< var RankRffLTwo >}}) and SCF-local ({{< var RankScfLocalLTwo >}};
-@fig-cd). The Friedman test rejects equal ranks ($p={{< var FriedmanP >}}$), but with {{< var NDatasets >}}
-datasets the Nemenyi critical difference is {{< var CD >}} ranks: the top six methods are statistically
-indistinguishable, and SCF-local is significantly better only than the naive $k$-means(512) pipeline
-(rank {{< var RankKmeansLTwo >}}). Against gradient boosting SCF-local wins {{< var WLHgb >}} (W/T/L).
+*4. A learned representation is stronger still; an exact kernel is on par.* The MLP closes a median
+{{< var GapMlp >}}% of the gap (average rank {{< var RankMlp >}}), and SCF-local's W/T/L record against it is
+{{< var WLMlp >}}. The RBF SVM, limited to {{< var SvmMaxN >}} training points, closes {{< var GapSvmRbf >}}% (rank
+{{< var RankSvmRbf >}}), and SCF-local's record against it is {{< var WLSvmRbf >}}: the SVM wins on Letter, kin8nm and Friedman 1, and
+loses on the large business tables, where the subsample hurts it. A hinge-loss read-out on the code (SCF + lin. SVM, rank
+{{< var RankScfSvm >}}) is no better than the ridge read-out.
+
+*5. Tree ensembles remain the reference.* Gradient boosting and random forest have the best average
+ranks ({{< var RankHgb >}} and {{< var RankRf >}}), and SCF-local ranks {{< var RankScfLocalLTwo >}} (@fig-cd). The Friedman test rejects equal ranks ($p={{< var FriedmanP >}}$), but with {{< var NDatasets >}}
+datasets the Nemenyi critical difference is {{< var CD >}} ranks, so only large rank gaps are resolved; the
+naive $k$-means(512) pipeline is last (rank {{< var RankKmeansLTwo >}}). Against gradient boosting SCF-local wins {{< var WLHgb >}} (W/T/L).
 
 ![Share of the linear-to-tree gap closed per dataset ($0$ = linear L2, $1$ = the better of RF and gradient boosting). The light bar joins SCF+L2 to SCF-local and shows what the raw and gated terms add. Datasets where neither tree ensemble beats linear by more than half a point (Wine, Breast cancer, Digits, Diabetes) are omitted because the gap is undefined there; values are clipped to $[-0.6,1.25]$.](figures/fig_benchmark){#fig-benchmark fig-env="figure*" width="78%"}
 
-![Critical-difference diagram over {{< var NDatasets >}} datasets (average rank, lower is better). Bars join methods whose ranks differ by less than the Nemenyi CD at $\alpha=0.05$.](figures/fig_cd){#fig-cd fig-env="figure*" width="80%"}
+![Critical-difference diagram over {{< var NDatasets >}} datasets (average rank, lower is better). Bars join methods whose ranks differ by less than the Nemenyi CD at $\alpha=0.05$.](figures/fig_cd){#fig-cd width="100%"}
 
 **Cost.** Fitting the whole bank is cheap: a median of {{< var TimeScfFeat >}} s on the hard datasets, on one core pair.
 The read-out is not. Model selection for the multinomial logistic read-out over about 2.6k mixed sparse
 and dense columns takes a median of {{< var TimeScfHead >}} s, so SCF+L2 needs {{< var TimeScfLTwo >}} s end to end,
-against {{< var TimeRffLTwo >}} s for RFF and {{< var TimeHgb >}} s for histogram boosting (@fig-pareto).
+against {{< var TimeRffLTwo >}} s for RFF and {{< var TimeHgb >}} s for histogram boosting .
 SCF is therefore not on the accuracy--time Pareto front in our implementation. A warm-started path
 solver would narrow the gap, since the clustering features are fit once and can be shared by every
 hyper-parameter and every task.
 
-![Median gap closed against median fit time (including model selection) on the ten hard datasets.](figures/fig_pareto){#fig-pareto width="82%"}
+## Which method wins where {#sec-winners}
+
+![Rank of every method on every dataset (1 = best; ties share a rank), grouped into scientific classification, scientific regression and business. The right column names the winner.](figures/fig_winners){#fig-winners fig-env="figure*" width="100%"}
+
+@fig-winners maps the ranks. Tree ensembles win {{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets: every
+dataset with more than about ten thousand rows (Letter, Covertype, HIGGS, Fashion-MNIST, Year, the
+census and credit tables) and {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. The RBF
+SVM wins {{< var WinsKindKernel >}} (Digits, Friedman 1) and the MLP {{< var WinsKindNeuralNetwork >}} (kin8nm and loss
+reserving), all smooth targets. Stacked-cluster variants win {{< var WinsKindStackedClusters >}} (Iris and Spirals),
+and linear models {{< var WinsKindLinear >}} (Wine, Breast cancer, Diabetes, Dow Jones), all small. On the
+business block the average ranks are {{< var BusRankHgb >}} for boosting, {{< var BusRankRf >}} for random forest,
+{{< var BusRankMlp >}} for the MLP, {{< var BusRankScfLocalLTwo >}} for SCF-local and {{< var BusRankLinearLTwo >}} for the
+linear model. Loss reserving is won narrowly by the {{< var WinnerCasReserving >}} ($R^2$ {{< var SCasReservingMlp >}}), with the
+linear model at {{< var SCasReservingLinearLOne >}}, as the chain ladder's near-linear structure suggests. The weekly
+stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% for kNN to
+{{< var SDowJonesLinearLOne >}}% for linear L1, on a test set of about 150 weeks), as market efficiency would suggest.
 
 ## Which partitions matter? {#sec-ablation}
 
@@ -75,8 +97,8 @@ columns slightly hurt the read-out's model selection. Every single hard family a
 especially HDBSCAN, whose cells are few and include a large noise cell. Granularity matters too: a
 coarse bank ($k\le32$) loses {{< var AblCoarse >}} points, while a fine-only bank loses nothing ({{< var AblFine >}}).
 
-**Among hard partitions, diversity beats re-seeding.** @fig-scaling grows the bank
-three ways. *Homogeneous*: $M$ re-seeded $k$-means partitions at $k=64$. *Multiscale*: one
+**Among hard partitions, diversity beats re-seeding.** We grow the bank three ways (figure in the
+repository). *Homogeneous*: $M$ re-seeded $k$-means partitions at $k=64$. *Multiscale*: one
 $k$-means partition at each of $M$ granularities. *Heterogeneous*: whole families added in a fixed
 order. On Letter, 64 re-seeded partitions reach {{< var ScaleHomogeneousLetterMSixFour >}}%, while the
 $\approx 20$ hard partitions of the full bank, spread over seven families and many scales, reach
@@ -88,27 +110,48 @@ enters (Letter {{< var ScaleHeterogeneousLetterMFour >}}%$\to${{< var ScaleHeter
 slightly falling afterwards. Diverse hard partitions are a good approximation to a smooth multi-scale
 kernel, but a soft code is a better one.
 
-![Test score against the number of stacked partitions $M$. Grey: re-seeded $k$-means ($k=64$). Orange: one $k$-means partition per granularity, coarse to fine. Blue: families added in the order $k$-means, soft $k$-means, GMM, bisecting, Ward, BIRCH, spectral, HDBSCAN, RP-$k$-means. Hollow diamond: all hard families together, without soft codes (from the ablation). Bands: $\pm1$ s.d. over seeds.](figures/fig_scaling){#fig-scaling fig-env="figure*" width="90%"}
+
+## Random partitions and other ways to combine them {#sec-random}
+
+![Left: ways of combining partitions, as the change in test score ($\times100$) relative to stacking the hard partitions. Right: random partitions against learned $k$-means partitions of the same sizes ($k\in\{8,32,128,512\}$, four draws each), and the full bank for reference.](figures/fig_combine_random){#fig-combine-random fig-env="figure*" width="92%"}
+
+**Random versus learned cells.** @sec-theory predicts that many weakly correlated random partitions should
+rival fitted ones. On {{< var NRandDatasets >}} hard datasets (@fig-combine-random, right), random Voronoi
+partitions change the score by {{< var RandRandomVoronoi >}} points on average relative to $k$-means
+partitions of the same sizes and number, and are better on {{< var RandWinsRandomVoronoi >}} of {{< var NRandDatasets >}}. Triangle
+codes around random centres beat triangle codes around learned ones by {{< var RandTriVsLearned >}} points
+({{< var RandWinsTriVsLearned >}} of {{< var NRandDatasets >}}). Axis-aligned random trees, which ignore the data density, change the
+score by {{< var RandRandomTrees >}}, and the full heterogeneous bank is {{< var RandScf >}} points ahead of hard
+$k$-means. The surprise is that a bank of soft codes around *random* centres beats the full learned
+bank by {{< var RandTriOverScf >}} points on {{< var RandWinsTriOverScf >}} of {{< var NRandDatasets >}} datasets. Together with the ablation
+this says that, on these datasets, a smooth multi-scale code matters more than fitting the partitions
+carefully. Growing the number of partitions at $k=64$, random Voronoi banks reach
+{{< var RandCurveRandomVoronoiMSixFour >}}% of the full bank's score at $M=64$, against {{< var RandCurveKmeansMSixFour >}}%
+for re-seeded $k$-means: random partitions disagree more, so their average is smoother.
+
+**Stacking beats merging.** Collapsing the stack into one consensus partition (@fig-combine-random,
+left) changes the score by {{< var CombConsensus >}} points and loses on all {{< var NCombDatasets >}} datasets (a ladder of three consensus sizes:
+{{< var CombConsensusLadder >}}), as the identity of @sec-theory predicts: a consensus is one look-up table and
+discards the disagreement the read-out exploits. Crossed pairs alone change it by {{< var CombCrossed >}}
+points; added to the stack, crossed cells change it by {{< var CombStackCrossed >}} and consensus cells by
+{{< var CombStackConsensus >}}, so neither helps. The soft codes in the full stack add {{< var CombStack >}} points over hard
+partitions alone, in line with the ablation.
 
 ## What an $\ell_1$ read-out selects {#sec-sparsity}
 
-@fig-attribution shows where the $\ell_1$ read-out puts its coefficient mass. The soft
+Where does the selected $\ell_1$ read-out put its coefficient mass? The soft
 $k$-means block takes the largest share on {{< var NAttrTriTop >}} of {{< var NAttrDatasets >}} hard datasets (median
 {{< var AttrTriMedian >}}%), and the finest granularities ($k>160$) take {{< var AttrFineMin >}}--{{< var AttrFineMax >}}%. This agrees
 with the ablation and with the theory: the targets vary on a scale finer than any coarse cluster
 structure, so the read-out needs small cells. Graph- and density-based families never get more than
 {{< var AttrGraphDensityMax >}}% of the mass.
 
-The regularisation path (@fig-sparsity) adds a twist. On Letter and Covertype, when only a
+The regularisation path adds a twist (figures in the repository). On Letter and Covertype, when only a
 handful of cells may be active, the read-out picks spectral and HDBSCAN cells first. These are large,
 non-convex regions that capture the coarse class structure with few coefficients. As the budget grows,
 centroid cells, hierarchical cells and finally soft codes take over. Accuracy rises roughly linearly in
 the logarithm of the number of active cells and saturates only at a few thousand. These problems reward
 resolution, not clever cell shapes.
-
-![Share of $|$coefficient$|$ mass in the selected SCF+L1 model, by clustering family (left) and by granularity (right), averaged over seeds.](figures/fig_attribution){#fig-attribution fig-env="figure*" width="78%"}
-
-![$\ell_1$ regularisation paths. Top: test score against the number of active cluster cells. Bottom: share of $|$coefficient$|$ mass by family group along the path. Sparse models start from large graph- or density-based regions, and dense ones rely on fine centroid and soft codes.](figures/fig_sparsity){#fig-sparsity fig-env="figure*" width="86%"}
 
 ## Does unsupervised structure buy label efficiency? {#sec-label}
 
@@ -117,7 +160,7 @@ resolution, not clever cell shapes.
 The cluster assumption predicts that partitions fit on all inputs should let a read-out learn from very
 few labels (@sec-theory). We give SCF that advantage: its clusterings see every training
 input, and only the read-out is restricted to a labelled subset of 0.5%--100%. @fig-label
-shows that **the prediction fails on our classification datasets**. With 0.5% of the labels, SCF+L2
+shows **no clear head start** on our classification datasets. With 0.5% of the labels, SCF+L2
 is *below* the linear model on Letter ({{< var LELetterScfLTwoHalf >}} vs {{< var LELetterLinearLTwoHalf >}}%),
 Covertype ({{< var LECovertypeScfLTwoHalf >}} vs {{< var LECovertypeLinearLTwoHalf >}}%) and Fashion-MNIST
 ({{< var LEFashionMnistScfLTwoHalf >}} vs {{< var LEFashionMnistLinearLTwoHalf >}}%). On Letter it overtakes linear only at 5% of
@@ -125,7 +168,8 @@ the labels ({{< var LELetterScfLTwoFive >}} vs {{< var LELetterLinearLTwoFive >}
 exception: with 0.5% of the labels SCF reaches $R^2$ {{< var LECaliforniaScfLTwoHalf >}} against
 {{< var LECaliforniaLinearLTwoHalf >}} for linear, although RFF is higher still ({{< var LECaliforniaRffLTwoHalf >}}).
 
-The explanation is consistent with @sec-sparsity. A read-out over about 2.6k cells needs roughly
+Our explanation is consistent with @sec-sparsity, though we did not run the control in which the
+clusterings see only the labelled subset. A read-out over about 2.6k cells needs roughly
 one label per useful cell, and these targets need thousands of fine cells. The cluster assumption holds
 only weakly: letters, cover types and garments are not separated by low-density gaps in a 64-dimensional
 PCA space. Unlabelled data help when the cells are few and the classes align with them. That is the

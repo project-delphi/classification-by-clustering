@@ -2,8 +2,8 @@
 
 Writes ``results/arrays/toy_<name>.npz`` containing the evaluation grid,
 predicted probabilities of each method, the label map of every partition in
-the bank, and the decision surface obtained when the first i blocks are
-stacked (used for the figure and for the microsite's 3-D tower).
+the bank (coarsest first), and the decision surface obtained when the first i blocks
+are stacked (used for the figure and for the microsite's 3-D tower).
 """
 
 from __future__ import annotations
@@ -94,18 +94,20 @@ def run(task, cfg):
         hgb = HistGradientBoostingClassifier(random_state=0).fit(Xtr, ytr)
         out["hgb"] = hgb.predict_proba(G)[:, 1]
         rows.append({"method": "hgb", "accuracy": float(hgb.score(Xte, yte))})
-        # cumulative stack: surface after the first i blocks
-        cum, cum_acc = [], []
-        for i in range(1, len(groups) + 1):
-            stop = groups[i - 1]["stop"]
-            a, p = l2(Ftr[:, :stop], Fte[:, :stop], FG[:, :stop])
+        # cumulative stack, coarse partitions first: surface after the first i blocks. Ordering by number of
+        # cells separates "more partitions" from "smaller cells" when the stack is shown growing.
+        order = sorted(range(len(groups)), key=lambda i: groups[i]["stop"] - groups[i]["start"])
+        cum, cum_acc, cols = [], [], []
+        for i in order:
+            cols.extend(range(groups[i]["start"], groups[i]["stop"]))
+            a, p = l2(Ftr[:, cols], Fte[:, cols], FG[:, cols])
             cum.append(p)
             cum_acc.append(a)
     arrdir = Path(cfg.get("results_dir", "results")) / "arrays"
     arrdir.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
-        arrdir / f"toy_{name}.npz", gx=gx, gy=gy, Xtr=Xtr, ytr=ytr, labels=labels.astype(np.int16),
-        tags=np.array([g["tag"] for g in groups]), cum=np.array(cum, dtype=np.float32),
+        arrdir / f"toy_{name}.npz", gx=gx, gy=gy, Xtr=Xtr, ytr=ytr, labels=labels[order].astype(np.int16),
+        tags=np.array([groups[i]["tag"] for i in order]), cells=np.array([groups[i]["stop"] - groups[i]["start"] for i in order]), cum=np.array(cum, dtype=np.float32),
         cum_acc=np.array(cum_acc), **{f"p_{k}": v.astype(np.float32) for k, v in out.items()},
     )
     for r in rows:

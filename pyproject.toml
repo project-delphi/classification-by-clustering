@@ -1,22 +1,27 @@
 [project]
 name = "cbc"
-version = "0.1.0"
-description = "Classification and regression by stacked clustering: reproducible research code"
+version = "0.2.0"
+description = "Classification and regression by stacked clustering: scikit-learn estimators and reproducible research code"
 readme = "README.md"
 authors = [
     { name = "Ravi Kalia" }
 ]
 requires-python = ">=3.12"
+# The estimators need only these; the experiment pipeline (data, runner, report) needs the "research" extra.
 dependencies = [
     "joblib>=1.6.0",
-    "matplotlib>=3.11.2",
     "numpy>=2.5.5",
-    "pandas>=2.2,<3",
-    "pyarrow>=26.0.1",
-    "pyyaml>=6.0.4",
     "scikit-learn>=1.9.1",
     "scipy>=1.18.1",
     "threadpoolctl>=3.8.0",
+]
+
+[project.optional-dependencies]
+research = [
+    "matplotlib>=3.11.2",
+    "pandas>=2.2,<3",
+    "pyarrow>=26.0.1",
+    "pyyaml>=6.0.4",
 ]
 
 [build-system]
@@ -27,7 +32,11 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "cbc[research]",
 ]
+
+[tool.uv]
+default-groups = ["dev"]
 
 [project.scripts]
 cbc = "cbc.cli:main"

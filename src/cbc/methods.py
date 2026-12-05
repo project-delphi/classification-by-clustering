@@ -22,14 +22,18 @@ from sklearn.kernel_approximation import RBFSampler
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 
 from .data import Split
-from .encoders import onehot
-from .heads import default_grid, linear_head, select_and_fit
+from .encoders import gated_block, onehot  # noqa: F401 - gated_block re-exported
+from .heads import coef_attribution, default_grid, linear_head, select_and_fit  # noqa: F401
 from .metrics import full_metrics
 from .stack import ClusterStackFeaturizer
 
 SCF_METHODS = ["scf_l2", "scf_l1", "scf_raw_l2", "scf_local_l2"]
 BASELINES = ["linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "knn", "rf", "hgb"]
-ALL_METHODS = SCF_METHODS + BASELINES
+# Added in v2 (run as the benchmark's "extra" part, so v1 results are reused rather than recomputed):
+# an RBF-kernel SVM, a linear SVM on the stacked code (= an SVM with the co-association kernel), and an MLP.
+EXTRA_METHODS = ["svm_rbf", "scf_svm", "mlp"]
+ALL_METHODS = SCF_METHODS + BASELINES + EXTRA_METHODS
+SVM_MAX_N = 10_000  # kernel SVMs are O(n^2) memory, O(n^2..n^3) time: larger training sets are subsampled
 
 PRETTY = {
     "scf_l2": "SCF + L2",
@@ -43,22 +47,10 @@ PRETTY = {
     "knn": "kNN",
     "rf": "Random forest",
     "hgb": "Grad. boosting",
+    "svm_rbf": "RBF SVM",
+    "scf_svm": "SCF + lin. SVM",
+    "mlp": "MLP",
 }
-
-
-def coef_attribution(model, groups) -> list[dict]:
-    """Share of |coef| mass and number of non-zeros per cluster block."""
-    W = np.atleast_2d(model.coef_)
-    absW = np.abs(W).sum(axis=0)
-    tot = absW.sum() or 1.0
-    out = []
-    for g in groups:
-        sl = slice(g["start"], g["stop"])
-        out.append({"family": g["family"], "k": g["k"], "tag": g["tag"],
-                    "mass": float(absW[sl].sum() / tot),
-                    "nnz": int((np.abs(W[:, sl]) > 1e-8).any(axis=0).sum()),
-                    "width": g["stop"] - g["start"]})
-    return out
 
 
 class FeatureCache:
@@ -90,16 +82,6 @@ class FeatureCache:
         return self.store[key]
 
 
-def gated_block(labels: np.ndarray, k: int, Z: np.ndarray):
-    """Row-wise Kronecker  onehot(c(x)) (x) z : a separate linear model per cell."""
-    import scipy.sparse as sp
-
-    n, d = Z.shape
-    rows = np.repeat(np.arange(n), d)
-    cols = (labels[:, None] * d + np.arange(d)[None, :]).ravel()
-    return sp.csr_matrix((Z.ravel() / 3.0, (rows, cols)), shape=(n, k * d), dtype=np.float32)
-
-
 def _add_gated(f, Ftr, Fte, split, Atr, Ate, groups, gate_k=32):
     """SCF-local: gate the clustering-space coordinates by a coarse k-means cell."""
     km = [g for g in groups if g["family"] == "kmeans"]
@@ -116,7 +98,7 @@ def _add_gated(f, Ftr, Fte, split, Atr, Ate, groups, gate_k=32):
 def _row(split, sel, extra=None, feat_seconds=0.0, n_features=None):
     t = time.perf_counter()
     X_test = extra.pop("_Xte") if extra and "_Xte" in extra else None
-    m = full_metrics(split.task, split.y_test, sel.model, X_test, split.y_std)
+    m = full_metrics(split.task, split.y_test, sel.model, X_test, split.y_std, split.metric)
     row = {**m, "param": sel.param, "val_score": sel.val_score,
            "fit_seconds": sel.fit_seconds + feat_seconds, "head_seconds": sel.fit_seconds,
            "feat_seconds": feat_seconds, "predict_seconds": time.perf_counter() - t,
@@ -136,14 +118,14 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
         mode = {"scf_raw_l2": True, "scf_local_l2": "local"}.get(name, False)
         f, Ftr, Fte, fit_s, groups = cache.scf(split, seed, include_raw=mode)
         sel = select_and_fit(lambda p: linear_head(task, penalty, p, seed), default_grid(task, penalty),
-                             Ftr, ytr, task, seed)
+                             Ftr, ytr, task, seed, metric=split.metric)
         attrib = coef_attribution(sel.model, groups)
         return _row(split, sel, {"_Xte": Fte, "attribution": attrib, "n_blocks": len(groups),
                                  "family_seconds": f.fit_seconds_}, fit_s, Ftr.shape[1])
 
     if name in ("linear_l2", "linear_l1"):
         pen = name.split("_")[1]
-        sel = select_and_fit(lambda p: linear_head(task, pen, p, seed), default_grid(task, pen), Xtr, ytr, task, seed)
+        sel = select_and_fit(lambda p: linear_head(task, pen, p, seed), default_grid(task, pen), Xtr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Xte}, 0.0, Xtr.shape[1])
 
     if name == "kmeans_l2":
@@ -154,7 +136,7 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
               else KMeans(k, n_init=1, random_state=seed)).fit(Z(Xtr))
         Ftr, Fte = onehot(km.predict(Z(Xtr)), k), onehot(km.predict(Z(Xte)), k)
         fs = time.perf_counter() - t
-        sel = select_and_fit(lambda p: linear_head(task, "l2", p, seed), default_grid(task, "l2"), Ftr, ytr, task, seed)
+        sel = select_and_fit(lambda p: linear_head(task, "l2", p, seed), default_grid(task, "l2"), Ftr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Fte}, fs, k)
 
     if name == "rff_l2":
@@ -168,30 +150,78 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
             g, c = p
             return _RFFModel(task, g, c, D, seed, feats)
 
-        sel = select_and_fit(make, grid, Xtr, ytr, task, seed)
+        sel = select_and_fit(make, grid, Xtr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Xte}, 0.0, D)
 
     if name == "knn":
         grid = [1, 5, 15, 45]
         K = KNeighborsClassifier if clf else KNeighborsRegressor
-        sel = select_and_fit(lambda k: K(n_neighbors=min(k, len(ytr) // 2), weights="distance"), grid, Xtr, ytr, task, seed)
+        sel = select_and_fit(lambda k: K(n_neighbors=min(k, len(ytr) // 2), weights="distance"), grid, Xtr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Xte}, 0.0, Xtr.shape[1])
 
     if name == "rf":
         R = RandomForestClassifier if clf else RandomForestRegressor
         sel = select_and_fit(lambda p: R(n_estimators=300, max_features="sqrt" if clf else 0.33,
                                          min_samples_leaf=p, n_jobs=rf_jobs, random_state=seed),
-                             [1, 5], Xtr, ytr, task, seed)
+                             [1, 5], Xtr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Xte}, 0.0, Xtr.shape[1])
 
     if name == "hgb":
         H = HistGradientBoostingClassifier if clf else HistGradientBoostingRegressor
         sel = select_and_fit(lambda p: H(learning_rate=p, max_iter=500, early_stopping=len(ytr) >= 3000,
                                          validation_fraction=0.1, random_state=seed),
-                             [0.05, 0.2], Xtr, ytr, task, seed)
+                             [0.05, 0.2], Xtr, ytr, task, seed, metric=split.metric)
+        return _row(split, sel, {"_Xte": Xte}, 0.0, Xtr.shape[1])
+
+    if name == "svm_rbf":
+        # exact RBF kernel at RFF's three bandwidths, so RFF vs SVM isolates the approximation and the loss
+        from sklearn.svm import SVC, SVR
+
+        idx = _cap(ytr, SVM_MAX_N, seed, clf)
+        d = Xtr.shape[1]
+        grid = [(g, c) for g in (0.25 / d, 1.0 / d, 4.0 / d) for c in (1.0, 10.0, 100.0)]
+        make = (lambda p: SVC(C=p[1], gamma=p[0], cache_size=1000)) if clf else \
+               (lambda p: SVR(C=p[1], gamma=p[0], epsilon=0.1, cache_size=1000))
+        sel = select_and_fit(make, grid, Xtr[idx], ytr[idx], task, seed, metric=split.metric)
+        return _row(split, sel, {"_Xte": Xte, "fit_n": int(len(idx))}, 0.0, d)
+
+    if name == "scf_svm":
+        # hinge-loss read-out of the stacked code: an SVM whose kernel is the co-association count
+        from sklearn.svm import LinearSVC, LinearSVR
+
+        f, Ftr, Fte, fit_s, groups = cache.scf(split, seed)
+        make = (lambda c: LinearSVC(C=c, max_iter=3000, tol=1e-3, random_state=seed)) if clf else \
+               (lambda c: LinearSVR(C=c, epsilon=0.0, max_iter=3000, tol=1e-3, random_state=seed))
+        sel = select_and_fit(make, [0.001, 0.01, 0.1, 1.0, 10.0], Ftr, ytr, task, seed, metric=split.metric)
+        return _row(split, sel, {"_Xte": Fte}, fit_s, Ftr.shape[1])
+
+    if name == "mlp":
+        # a supervised feature learner with a linear output layer: the learned-representation counterpart
+        from sklearn.neural_network import MLPClassifier, MLPRegressor
+
+        N = MLPClassifier if clf else MLPRegressor
+        grid = [(h, a) for h in ((256,), (256, 256)) for a in (1e-4, 1e-2)]
+        sel = select_and_fit(lambda p: N(hidden_layer_sizes=p[0], alpha=p[1], batch_size=256, learning_rate_init=1e-3,
+                                         max_iter=200, early_stopping=len(ytr) >= 500, n_iter_no_change=10,
+                                         random_state=seed),
+                             grid, Xtr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Xte}, 0.0, Xtr.shape[1])
 
     raise KeyError(name)
+
+
+def _cap(y, n_max, seed, stratify):
+    """Indices of a (stratified) subsample of at most n_max rows."""
+    from sklearn.model_selection import train_test_split
+
+    idx = np.arange(len(y))
+    if len(y) <= n_max:
+        return idx
+    try:
+        keep, _ = train_test_split(idx, train_size=n_max, random_state=seed + 17, stratify=y if stratify else None)
+    except ValueError:
+        keep, _ = train_test_split(idx, train_size=n_max, random_state=seed + 17)
+    return np.sort(keep)
 
 
 class _RFFModel:

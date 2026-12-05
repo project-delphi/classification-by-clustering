@@ -5,14 +5,18 @@ n_workers: 5            # parallel processes
 threads_per_worker: 2   # BLAS/OpenMP threads per process
 pca_dim: 64             # clustering space: PCA to 64 dims when d > 64
 max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the largest)
-experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity]
+experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations]
 
 benchmark:
   datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
              covertype, fashion_mnist, diabetes, friedman1, kin8nm, california,
-             superconduct, year]
+             superconduct, year,
+             # business (v2): marketing, insurance pricing and reserving, corporate finance, credit, audit, equities
+             bank_marketing, fremtpl, cas_reserving, polish_bankruptcy, taiwan_bankruptcy, credit_default,
+             audit_risk, dow_jones]
   seeds: [0, 1, 2]              # hard datasets
-  seeds_small: [0, 1, 2, 3, 4]  # easy datasets
+  seeds_small: [0, 1, 2, 3, 4]  # easy and small datasets
+  small: [audit_risk, dow_jones, taiwan_bankruptcy, cas_reserving]
 
 ablation:
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california]
@@ -34,3 +38,11 @@ sparsity:
   datasets: [letter, covertype, california, kin8nm]
   seeds: [0]
   n_points: 12
+
+combine:
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+
+random_partitions:
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]

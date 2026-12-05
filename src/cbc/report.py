@@ -23,8 +23,8 @@ import numpy as np
 import pandas as pd
 
 from . import stats, style
-from .data import REGISTRY
-from .methods import PRETTY
+from .data import DATA_HOME, REGISTRY, load, metric_of
+from .methods import PRETTY, SVM_MAX_N
 
 ROOT = Path.cwd()
 FIG_PDF = ROOT / "paper" / "figures"
@@ -32,16 +32,42 @@ FIG_PNG = ROOT / "site" / "assets" / "img"
 TAB = ROOT / "paper" / "tables"
 SITE_DATA = ROOT / "site" / "data"
 
-MAIN_METHODS = ["scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "linear_l2", "linear_l1",
-                "kmeans_l2", "rff_l2", "knn", "rf", "hgb"]
-LINEAR_HEAD = {"scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "linear_l2", "linear_l1", "kmeans_l2", "rff_l2"}
+MAIN_METHODS = ["scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2", "linear_l1",
+                "kmeans_l2", "rff_l2", "svm_rbf", "knn", "mlp", "rf", "hgb"]
+LINEAR_HEAD = {"scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2", "linear_l1", "kmeans_l2",
+               "rff_l2"}
+# method families for "which method wins where"
+KIND = {"scf_local_l2": "stacked clusters", "scf_raw_l2": "stacked clusters", "scf_l2": "stacked clusters",
+        "scf_l1": "stacked clusters", "scf_svm": "stacked clusters", "linear_l2": "linear", "linear_l1": "linear",
+        "kmeans_l2": "single clustering", "rff_l2": "kernel", "svm_rbf": "kernel", "knn": "neighbours",
+        "mlp": "neural network", "rf": "trees", "hgb": "trees"}
 DS_PRETTY = {
     "iris": "Iris", "wine": "Wine", "breast_cancer": "Breast cancer", "digits": "Digits",
     "spirals": "Two spirals", "phoneme": "Phoneme", "letter": "Letter", "adult": "Adult",
     "higgs": "HIGGS", "covertype": "Covertype", "fashion_mnist": "Fashion-MNIST",
     "diabetes": "Diabetes", "friedman1": "Friedman-1", "kin8nm": "kin8nm",
     "california": "California", "superconduct": "Superconduct", "year": "MSD Year",
+    "bank_marketing": "Bank marketing", "fremtpl": "Motor claims (freMTPL2)", "cas_reserving": "Loss reserving (CAS)",
+    "polish_bankruptcy": "Polish bankruptcy", "taiwan_bankruptcy": "Taiwan bankruptcy",
+    "credit_default": "Credit default", "audit_risk": "Audit risk", "dow_jones": "Dow Jones (next week)",
 }
+DS_SHORT = {**{k: v for k, v in DS_PRETTY.items()}, "fremtpl": "Motor claims", "cas_reserving": "Loss reserving",
+            "dow_jones": "Dow Jones"}
+METRIC_TAG = {"auc": "AUC", "accuracy": "acc.", "r2": "$R^2$"}
+
+
+def is_business(d: str) -> bool:
+    return REGISTRY[d].domain == "business"
+
+
+def blocks(names):
+    """Datasets grouped as in every table and figure: science classification, science regression, business."""
+    out = []
+    for dom, task in style.DOMAIN_ORDER:
+        sel = [d for d in dsorder(names) if REGISTRY[d].domain == dom and (task is None or REGISTRY[d].task == task)]
+        if sel:
+            out.append(((dom, task), sel))
+    return out
 
 
 # --------------------------------------------------------------------------- io
@@ -67,8 +93,8 @@ def save(fig, name: str):
 
 def dsorder(names):
     keys = list(REGISTRY)
-    return sorted(names, key=lambda n: (REGISTRY[n].task != "classification", REGISTRY[n].difficulty != "easy",
-                                        keys.index(n)))
+    return sorted(names, key=lambda n: (REGISTRY[n].domain == "business", REGISTRY[n].task != "classification",
+                                        REGISTRY[n].difficulty != "easy", keys.index(n)))
 
 
 # ------------------------------------------------------------------- benchmark
@@ -87,10 +113,10 @@ def benchmark_tables(df: pd.DataFrame, out: dict):
     tex = [r"\begin{tabular}{l" + "c" * len(cols) + "}", r"\toprule",
            " & ".join([r"\textbf{Dataset}"] + [r"\rotatebox{70}{%s}" % PRETTY[m] for m in cols]) + r" \\"]
     md = ["| Dataset | " + " | ".join(PRETTY[m] for m in cols) + " |", "|:--" + "|--:" * len(cols) + "|"]
-    for task, label in (("classification", "Classification (accuracy)"), ("regression", "Regression ($R^2$)")):
-        rows = [d for d in order if REGISTRY[d].task == task]
-        if not rows:
-            continue
+    labels = {("science", "classification"): "Classification (accuracy)", ("science", "regression"): "Regression ($R^2$)",
+              ("business", None): "Business and finance (metric in brackets)"}
+    for key, rows in blocks(order):
+        label = labels[key]
         tex += [r"\midrule", r"\multicolumn{%d}{@{}l}{\emph{%s}} \\" % (len(cols) + 1, label), r"\midrule"]
         md.append("| ***" + label + "*** |" + " |" * len(cols))
         prev = None
@@ -104,19 +130,24 @@ def benchmark_tables(df: pd.DataFrame, out: dict):
             tcells, mcells = [], []
             for m in cols:
                 v = mean.loc[d, m]
-                s = f"{v:.3f}".replace("0.", ".", 1) if abs(v) < 1 else f"{v:.2f}"
+                if pd.isna(v):
+                    tcells.append("--")
+                    mcells.append("–")
+                    continue
+                sv = f"{v:.3f}".replace("0.", ".", 1) if abs(v) < 1 else f"{v:.2f}"
                 if np.isclose(v, best):
-                    tcells.append(r"\textbf{" + s + "}")
-                    mcells.append(f"**{s}**")
+                    tcells.append(r"\textbf{" + sv + "}")
+                    mcells.append(f"**{sv}**")
                 elif m in LINEAR_HEAD and np.isclose(v, best_lin):
-                    tcells.append(r"\underline{" + s + "}")
-                    mcells.append(f"[{s}]{{.underline}}")
+                    tcells.append(r"\underline{" + sv + "}")
+                    mcells.append(f"[{sv}]{{.underline}}")
                 else:
-                    tcells.append(s)
-                    mcells.append(s)
+                    tcells.append(sv)
+                    mcells.append(sv)
             easy = diff == "easy"
-            tex.append(DS_PRETTY[d] + (r"$^\dagger$" if easy else "") + " & " + " & ".join(tcells) + r" \\")
-            md.append(f"| {DS_PRETTY[d]}{'†' if easy else ''} | " + " | ".join(mcells) + " |")
+            tag = f" ({METRIC_TAG[metric_of(d)]})" if is_business(d) else ""
+            tex.append(DS_SHORT[d] + tag + (r"$^\dagger$" if easy else "") + " & " + " & ".join(tcells) + r" \\")
+            md.append(f"| {DS_SHORT[d]}{tag}{'†' if easy else ''} | " + " | ".join(mcells) + " |")
     tex += [r"\bottomrule", r"\end{tabular}"]
     (TAB / "benchmark.tex").write_text("\n".join(tex) + "\n")
     (TAB / "benchmark.md").write_text("\n".join(md) + "\n")
@@ -133,25 +164,26 @@ def gap_closure(mean: pd.DataFrame) -> pd.DataFrame:
 def fig_benchmark(mean: pd.DataFrame, std: pd.DataFrame, out: dict):
     gc = gap_closure(mean).dropna(how="all")
     order = [d for d in dsorder(gc.index)]
-    show = [("linear_l2", "Linear L2"), ("rff_l2", "RFF + L2 (same width)"),
+    show = [("linear_l2", "Linear L2"), ("rff_l2", "RFF + L2 (same width)"), ("svm_rbf", "RBF SVM"), ("mlp", "MLP"),
             ("scf_l2", "SCF + L2"), ("scf_local_l2", "SCF-local + L2"), ("hgb", "Gradient boosting")]
+    show = [(m, lab) for m, lab in show if m in gc.columns]
     fig, ax = plt.subplots(figsize=(6.6, 0.26 * len(order) + 1.1))
     y = np.arange(len(order))[::-1]
     ax.axvline(0, color=style.AXIS, lw=1)
     ax.axvline(1, color=style.AXIS, lw=1, ls=(0, (2, 2)))
     colors = {"linear_l2": style.GRAY, "rff_l2": style.ORANGE, "scf_l2": "#84b9f3", "scf_local_l2": style.BLUE,
-              "hgb": style.AQUA}
+              "hgb": style.AQUA, "svm_rbf": style.YELLOW, "mlp": style.VIOLET}
     for m, lab in show:
         v = gc.loc[order, m].clip(-0.6, 1.25)
         ax.scatter(v, y, s=34 if m.startswith("scf") else 26, color=colors[m], marker=style.METHOD_MARKER[m],
                    label=lab, zorder=3, edgecolor="white", linewidth=0.8)
     for yi, d in zip(y, order):
         ax.plot([gc.loc[d, "scf_l2"], gc.loc[d, "scf_local_l2"]], [yi, yi], color="#cce3fd", lw=3, zorder=1)
-    ax.set_yticks(y, [DS_PRETTY[d] + (" (reg)" if REGISTRY[d].task == "regression" else "") for d in order])
+    ax.set_yticks(y, [DS_SHORT[d] + (" (reg)" if REGISTRY[d].task == "regression" else "") for d in order])
     ax.set_xlabel("share of the linear-to-tree gap closed   (0 = linear L2,  1 = best of RF / GBDT)")
     ax.set_xlim(-0.65, 1.3)
     ax.grid(axis="y", visible=False)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=5, handletextpad=0.2, columnspacing=1.0)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=4, handletextpad=0.2, columnspacing=1.0)
     save(fig, "fig_benchmark")
     out["gap"] = gc
 
@@ -244,13 +276,13 @@ def fig_attribution(df: pd.DataFrame, out: dict):
     a["kb"] = pd.cut(a["k"], [0, 12, 40, 160, 10_000], labels=["k≤12", "13–40", "41–160", ">160"])
     gran = a.groupby(["dataset", "kb"], observed=False)["mass"].sum().unstack().fillna(0)
     gran = gran.div(gran.sum(axis=1), axis=0).loc[fam.index]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.6, 2.7), gridspec_kw={"width_ratios": [9, 4]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.6, 0.17 * len(fam) + 1.0), gridspec_kw={"width_ratios": [9, 4]})
     cm = style.sequential_cmap()
     for ax, M, title in ((ax1, fam, "share of |coef| mass by clustering family"),
                          (ax2, gran, "…by granularity")):
         im = ax.imshow(M.to_numpy(), cmap=cm, vmin=0, vmax=max(0.35, M.to_numpy().max()), aspect="auto")
         ax.set_xticks(range(M.shape[1]), list(M.columns), rotation=40, ha="right")
-        ax.set_yticks(range(M.shape[0]), [DS_PRETTY[d] for d in M.index] if ax is ax1 else [])
+        ax.set_yticks(range(M.shape[0]), [DS_SHORT[d] for d in M.index] if ax is ax1 else [])
         ax.grid(False)
         ax.set_title(title, loc="left")
         for i in range(M.shape[0]):
@@ -503,6 +535,172 @@ def fig_toy(results_dir: Path, rows, out):
     out["toy_arrays"] = arr
 
 
+# ----------------------------------------------------------------- v2 analyses
+
+
+def fig_winners(mean: pd.DataFrame, out: dict):
+    """Which method works where: per-dataset rank of every method, grouped by kind of data."""
+    methods = [m for m in MAIN_METHODS if m in mean.columns]
+    M = mean[methods]
+    R = M.rank(axis=1, ascending=False, method="min")
+    groups = blocks(M.index)
+    order = [d for _, ds in groups for d in ds]
+    R, M = R.loc[order], M.loc[order]
+    fig, ax = plt.subplots(figsize=(6.9, 0.19 * len(order) + 1.25))
+    cm = matplotlib.colors.LinearSegmentedColormap.from_list("rank", style.SEQ[::-1] + ["#ffffff"])
+    ax.imshow(R.to_numpy(), cmap=cm, vmin=1, vmax=len(methods), aspect="auto")
+    for i, d in enumerate(order):
+        for j in range(len(methods)):
+            r = R.iat[i, j]
+            if not np.isfinite(r):
+                ax.text(j, i, "–", ha="center", va="center", fontsize=5.6, color=style.AXIS)
+                continue
+            rgb = cm((r - 1) / max(1, len(methods) - 1))[:3]
+            dark = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 0.45  # text colour from cell luminance
+            ax.text(j, i, f"{int(r)}", ha="center", va="center", fontsize=5.6,
+                    color="white" if dark else style.INK, fontweight="bold" if r == 1 else "normal")
+        best = M.loc[d].idxmax()
+        ax.text(len(methods) - 0.3, i, PRETTY[best], ha="left", va="center", fontsize=6, color=style.INK)
+    y = -0.5
+    for _, ds in groups:
+        if y > -0.5:
+            ax.axhline(y, color="white", lw=2.5)
+        y += len(ds)
+    ax.set_xticks(range(len(methods)), [PRETTY[m] for m in methods], rotation=50, ha="right")
+    ax.set_yticks(range(len(order)), [DS_SHORT[d] + (f" ({METRIC_TAG[metric_of(d)]})".replace("$", "")
+                                                      .replace("R^2", "R²") if is_business(d) else "")
+                                      for d in order])
+    ax.grid(False)
+    for sp_ in ax.spines.values():
+        sp_.set_visible(False)
+    ax.set_title("rank on each dataset (1 = best)                       winner", loc="right", fontsize=7, fontweight="normal",
+                 color=style.INK2)
+    save(fig, "fig_winners")
+    win = M.idxmax(axis=1)
+    out["winners"] = win
+    out["ranks_by_dataset"] = R
+    kinds = win.map(KIND)
+    out["winner_kind"] = kinds
+
+
+def _delta_heat(ax, D: pd.DataFrame, cols, title, lim=None):
+    lim = lim or max(0.02, np.nanpercentile(np.abs(D.to_numpy()), 95))
+    im = ax.imshow(D[cols].to_numpy(), cmap=style.diverging_cmap(), vmin=-lim, vmax=lim, aspect="auto")
+    ax.set_xticks(range(len(cols)), cols, rotation=45, ha="right")
+    ax.set_yticks(range(len(D)), [DS_SHORT[d] for d in D.index])
+    ax.grid(False)
+    ax.set_title(title, loc="left")
+    for i in range(D.shape[0]):
+        for j, c in enumerate(cols):
+            v = D[c].iat[i]
+            if np.isfinite(v):
+                ax.text(j, i, f"{100 * v:+.1f}".replace("+0.0", "0").replace("-0.0", "0"), ha="center", va="center",
+                        fontsize=5.8, color="white" if abs(v) > 0.6 * lim else style.INK)
+    return im
+
+
+COMB_COLS = ["stack", "consensus", "consensus-ladder", "crossed", "stack+crossed", "stack+consensus"]
+RAND_COLS = ["random-voronoi", "random-trees", "random-tri", "kmeans-tri", "scf"]
+
+
+def fig_combine_random(comb_rows, rand_rows, out: dict):
+    if not comb_rows and not rand_rows:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(6.9, 2.75), gridspec_kw={"width_ratios": [6, 5]})
+    if comb_rows:
+        c = pd.DataFrame(comb_rows).groupby(["dataset", "variant"])["score"].mean().unstack()
+        c = c.loc[dsorder(c.index)]
+        Dc = c.sub(c["stack-hard"], axis=0)
+        _delta_heat(axes[0], Dc, [x for x in COMB_COLS if x in Dc], "combining: Δ vs stacked hard partitions (×100)")
+        out["combine"], out["combine_raw"] = Dc, c
+    if rand_rows:
+        r = pd.DataFrame(rand_rows)
+        banks = r[r["M"].isna()].groupby(["dataset", "bank"])["score"].mean().unstack()
+        banks = banks.loc[dsorder(banks.index)]
+        Dr = banks.sub(banks["kmeans"], axis=0)
+        _delta_heat(axes[1], Dr, [x for x in RAND_COLS if x in Dr], "random partitions: Δ vs learned k-means (×100)")
+        axes[1].set_yticks(range(len(Dr)), [])
+        out["random"], out["random_raw"] = Dr, banks
+        curves = r[r["M"].notna()].copy()
+        curves["family"] = curves["bank"].str.split("@").str[0]
+        out["random_curves"] = curves.groupby(["dataset", "family", "M"])["score"].mean()
+    fig.tight_layout(w_pad=0.8)
+    save(fig, "fig_combine_random")
+
+
+def fig_random_kernel(results_dir: Path, out: dict):
+    p = results_dir / "arrays" / "illus_kernel.npz"
+    if not p.exists():
+        return
+    z = np.load(p)
+    a = 0  # anchor on the upper moon
+    panels = [("K_rv_M1", "random Voronoi, M = 1"), ("K_rv_M4", "M = 4"), ("K_rv_M16", "M = 16"),
+              ("K_rv_M256", "M = 256"), ("K_km_M64", "64 re-seeded k-means"), ("K_scf_hard", "heterogeneous bank"),
+              ("K_rbf", "RBF kernel")]
+    n = z["gx"].shape[0]
+    fig, axes = plt.subplots(1, len(panels), figsize=(6.9, 1.3))
+    cm = style.sequential_cmap()
+    sub = np.random.default_rng(0).choice(len(z["y"]), 300, replace=False)
+    for ax, (key, title) in zip(axes, panels):
+        ax.imshow(z[key][a].reshape(n, n), origin="lower", cmap=cm, vmin=0, vmax=1, interpolation="nearest",
+                  extent=(z["gx"].min(), z["gx"].max(), z["gy"].min(), z["gy"].max()))
+        ax.scatter(z["X"][sub, 0], z["X"][sub, 1], s=0.6, c=style.INK2, lw=0, alpha=0.6)
+        ax.scatter(*z["anchors"][a], s=22, marker="*", color=style.RED, edgecolor="white", lw=0.5)
+        ax.set_title(title, fontsize=6.6, fontweight="normal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+    fig.tight_layout(pad=0.15, w_pad=0.25)
+    save(fig, "fig_random_kernel")
+
+
+def fig_probe(results_dir: Path):
+    """Linear probe on two representations of two rings: score maps with the decision boundary."""
+    p = results_dir / "arrays" / "illus_probe.npz"
+    if not p.exists():
+        return
+    z = np.load(p)
+    n = z["gx"].shape[0]
+    fig, axes = plt.subplots(1, 2, figsize=(5.2, 2.4))
+    for ax, key, acc, title in ((axes[0], "raw", "acc_raw", "linear probe on raw (x, y)"),
+                                (axes[1], "code", "acc_code", "linear probe on the cluster code")):
+        S = np.tanh(z[f"{key}_grid"].reshape(n, n) / 2.5)
+        ax.contourf(z["gx"], z["gy"], S, levels=np.linspace(-1, 1, 11), cmap=style.diverging_cmap(), alpha=0.85)
+        ax.contour(z["gx"], z["gy"], S, levels=[0], colors=style.INK, linewidths=1.0)
+        sub = np.random.default_rng(0).choice(len(z["y"]), 500, replace=False)
+        ax.scatter(z["X"][sub, 0], z["X"][sub, 1], c=np.where(z["y"][sub] == 1, style.BLUE, style.RED), s=2, lw=0)
+        ax.set_title(f"{title}: {100 * float(z[acc]):.0f}%", fontsize=7.5)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+        ax.set_aspect("equal")
+    fig.tight_layout(w_pad=0.6)
+    save(fig, "fig_probe")
+
+
+def fig_random_curves(out: dict):
+    if "random_curves" not in out:
+        return
+    c = out["random_curves"].reset_index()
+    ref = out["random_raw"]["scf"]
+    fig, ax = plt.subplots(figsize=(3.3, 2.3))
+    for fam, col, lab in (("random-voronoi", style.ORANGE, "random Voronoi"), ("kmeans", style.BLUE, "re-seeded k-means")):
+        sel = c[c.family == fam]
+        rel = sel.assign(rel=sel.apply(lambda r: r["score"] / ref[r["dataset"]], axis=1))
+        for _, g in rel.groupby("dataset"):
+            ax.plot(g["M"], g["rel"], color=col, lw=0.7, alpha=0.35)
+        m = rel.groupby("M")["rel"].median()
+        ax.plot(m.index, m.values, color=col, lw=2.2, marker="o", ms=3.5, label=lab)
+    ax.axhline(1, color=style.AXIS, lw=1, ls=(0, (2, 2)))
+    ax.set_xscale("log", base=4)
+    ax.set_xlabel("# partitions M (k = 64 cells each)")
+    ax.set_ylabel("score / full-bank score")
+    ax.legend(loc="lower right")
+    save(fig, "fig_random_curves")
+    med = c.assign(rel=c.apply(lambda r: r["score"] / ref[r["dataset"]], axis=1)).groupby(["family", "M"])["rel"].median()
+    out["random_curve_median"] = med
+
+
 # --------------------------------------------------------------------- site
 
 
@@ -515,10 +713,12 @@ def site_data(out: dict, results_dir: Path):
     payload = {}
     if "mean" in out:
         mean, std = out["mean"], out["std"]
+        man = json.loads((results_dir / "data_manifest.json").read_text()) if (results_dir / "data_manifest.json").exists() else {}
         payload["benchmark"] = {
             "methods": [{"id": m, "name": PRETTY[m]} for m in mean.columns],
-            "datasets": [{"id": d, "name": DS_PRETTY[d], "task": REGISTRY[d].task, "difficulty": REGISTRY[d].difficulty}
-                         for d in mean.index],
+            "datasets": [{"id": d, "name": DS_PRETTY[d], "task": REGISTRY[d].task, "difficulty": REGISTRY[d].difficulty,
+                          "domain": REGISTRY[d].domain, "metric": metric_of(d), "n": man.get(d, {}).get("n"),
+                          "d": man.get(d, {}).get("d"), "pos_rate": _pos_rate(d)} for d in mean.index],
             "mean": {d: {m: (None if pd.isna(mean.loc[d, m]) else round(float(mean.loc[d, m]), 4)) for m in mean.columns}
                      for d in mean.index},
             "std": {d: {m: (None if pd.isna(std.loc[d, m]) else round(float(std.loc[d, m]), 4)) for m in std.columns}
@@ -530,6 +730,26 @@ def site_data(out: dict, results_dir: Path):
         if "gap" in out:
             payload["gap"] = {d: {m: (None if pd.isna(v) else round(float(v), 3)) for m, v in r.items()}
                               for d, r in out["gap"].iterrows()}
+    payload["svm_max_n"] = SVM_MAX_N
+    if "ablation" in out:
+        D = out["ablation"]
+        payload["ablation"] = {c: round(float(D[c].mean()), 4) for c in D.columns}
+    if "attr_gran" in out:
+        payload["attr_fine"] = [round(float(out["attr_gran"][">160"].min()), 3), round(float(out["attr_gran"][">160"].max()), 3)]
+    if "winners" in out:
+        payload["winners"] = {d: m for d, m in out["winners"].items()}
+        payload["kinds"] = KIND
+    for key in ("combine", "random"):
+        if key in out:
+            D = out[key]
+            payload[key] = {"cols": list(D.columns), "rows": {d: {c: (None if pd.isna(v) else round(float(v), 4))
+                                                                    for c, v in r.items()} for d, r in D.iterrows()},
+                            "raw": {d: {c: (None if pd.isna(v) else round(float(v), 4)) for c, v in r.items()}
+                                    for d, r in out[key + "_raw"].iterrows()}}
+    if "random_curves" in out:
+        rc = out["random_curves"].reset_index()
+        payload["random_curves"] = {d: {f: _r(g.sort_values("M")[["M", "score"]].to_numpy(), 4)
+                                        for f, g in gd.groupby("family")} for d, gd in rc.groupby("dataset")}
     if "label_eff" in out:
         le = out["label_eff"].reset_index()
         payload["label_eff"] = {d: {m: _r(g.sort_values("fraction")[["fraction", "score"]].to_numpy(), 4)
@@ -553,40 +773,64 @@ def site_data(out: dict, results_dir: Path):
             "labels": [lb.astype(int).ravel().tolist() for lb in labels],
             "cum": [_r(c.ravel(), 3) for c in cum],
             "cum_acc": _r(z["cum_acc"], 4),
+            "cells": [int(c) for c in z["cells"]] if "cells" in z else None,
             "points": _r(z["Xtr"][sub], 3), "y": z["ytr"][sub].astype(int).tolist(),
         }
         (SITE_DATA / "tower.json").write_text(json.dumps(tower))
-    helix_scene()
+    helix_scene(results_dir)
+    illus_scenes(results_dir)
 
 
-def helix_scene():
-    """3-D scene: two interleaved noisy helices, clustered by four families, SCF read-out."""
-    from .heads import linear_head
-    from .stack import ClusterStackFeaturizer
+def illus_scenes(results_dir: Path):
+    """Site data for the random-partition-kernel and linear-probe scenes (arrays from the illustrations run)."""
+    p = results_dir / "arrays" / "illus_kernel.npz"
+    if p.exists():
+        z = np.load(p)
+        sub = np.random.default_rng(0).choice(len(z["y"]), 700, replace=False)
+        n = z["gx"].shape[0]
+        step = 2
+        lab = z["km_grid_labels"].reshape(len(z["km_grid_labels"]), n, n)[:, ::step, ::step]
+        kern = {"grid": int(lab.shape[1]), "extent": [float(z["gx"].min()), float(z["gx"].max()),
+                                                       float(z["gy"].min()), float(z["gy"].max())],
+                "points": _r(z["X"][sub], 3), "y": z["y"][sub].astype(int).tolist(), "k": int(z["k"]),
+                "km_labels": [lb.ravel().astype(int).tolist() for lb in lab],
+                "km_centres": _r(z["km_centres"], 3), "data": _r(z["X"], 3)}
+        (SITE_DATA / "kernel.json").write_text(json.dumps(kern))
+    p = results_dir / "arrays" / "illus_probe.npz"
+    if p.exists():
+        z = np.load(p)
+        n = z["gx"].shape[0]
+        sub = np.random.default_rng(0).choice(len(z["y"]), 800, replace=False)
+        probe = {"grid": n, "extent": [float(z["gx"].min()), float(z["gx"].max()), float(z["gy"].min()),
+                                         float(z["gy"].max())],
+                 "points": _r(z["X"][sub], 3), "y": z["y"][sub].astype(int).tolist(),
+                 "raw_pts": _r(z["raw_pts"][sub], 3), "code_pts": _r(z["code_pts"][sub], 3),
+                 "raw_grid": _r(z["raw_grid"], 3), "code_grid": _r(z["code_grid"], 3),
+                 "acc_raw": float(z["acc_raw"]), "acc_code": float(z["acc_code"]), "n_cols": int(z["n_cols"]),
+                 "acc_raw_train": float(z["acc_raw_train"]), "acc_code_train": float(z["acc_code_train"]),
+                 "n_train": int(z["n_train"])}
+        (SITE_DATA / "probe.json").write_text(json.dumps(probe))
 
-    rng = np.random.default_rng(7)
-    n = 2400
-    t = rng.uniform(0, 4 * np.pi, n)
-    cls = rng.integers(0, 2, n)
-    r = 1.0 + 0.25 * np.sin(3 * t)
-    X = np.c_[r * np.cos(t + np.pi * cls), r * np.sin(t + np.pi * cls), (t - 2 * np.pi) / 3.0]
-    X += rng.normal(0, 0.12, X.shape)
-    bank = {"kmeans": {"ks": [12, 48], "encoding": "both"}, "gmm": {"ks": [12]}, "ward": {"ks": [24]},
-            "spectral": {"ks": [16]}, "hdbscan": {"min_cluster_sizes": [20]}}
-    f = ClusterStackFeaturizer(bank, pca_dim=None, random_state=0).fit(X)
-    F = f.transform(X)
-    m = linear_head("classification", "l2", 10.0).fit(F, cls)
-    p = m.predict_proba(F)[:, 1]
-    lin = linear_head("classification", "l2", 10.0).fit(X, cls).predict_proba(X)[:, 1]
-    layers = {}
-    for b in f.transform_blocks(X):
-        if b.family in ("kmeans", "gmm", "ward", "spectral", "hdbscan") and b.tag not in layers:
-            M = b.matrix
-            lab = np.asarray(M.argmax(axis=1)).ravel()
-            layers[b.tag] = lab.astype(int).tolist()
-    scene = {"points": _r(X, 3), "y": cls.astype(int).tolist(), "p_scf": _r(p, 3), "p_linear": _r(lin, 3),
-             "acc_scf": float(((p > 0.5) == cls).mean()), "acc_linear": float(((lin > 0.5) == cls).mean()),
-             "layers": layers}
+
+def _pos_rate(name: str) -> float | None:
+    """Share of positives for an AUC-scored binary dataset, from the local cache only (never downloads)."""
+    spec = REGISTRY[name]
+    if metric_of(name) != "auc" or not (DATA_HOME / "processed" / f"{name}_{spec.max_n}.npz").exists():
+        return None
+    y = load(name).y
+    return round(float((y == y.max()).mean()), 4)
+
+
+def helix_scene(results_dir: Path):
+    """3-D scene: two interleaved noisy helices (arrays from the illustrations run)."""
+    p = results_dir / "arrays" / "illus_helix.npz"
+    if not p.exists():
+        return
+    z = np.load(p)
+    scene = {"points": _r(z["X"], 3), "y": z["y"].astype(int).tolist(), "p_scf": _r(z["p_scf"], 3),
+             "p_linear": _r(z["p_linear"], 3), "acc_scf": float(z["acc_scf"]), "acc_linear": float(z["acc_linear"]),
+             "layers": {str(t): lab.astype(int).tolist() for t, lab in zip(z["tags"], z["layers"], strict=True)},
+             "layer_acc": {str(t): float(a) for t, a in zip(z["tags"], z["layer_acc"], strict=True)}}
     (SITE_DATA / "helix.json").write_text(json.dumps(scene))
 
 
@@ -638,6 +882,11 @@ def numbers_yml(out: dict, results_dir: Path):
         cmd("GapHardRff", pct(g.loc[hard, "rff_l2"].median()))
         cmd("NScfBeatsRff", int((out["mean"]["scf_local_l2"] > out["mean"]["rff_l2"]).sum()))
         cmd("NScfBeatsLinear", int((out["mean"]["scf_local_l2"] > out["mean"]["linear_l2"]).sum()))
+        sk = out["mean"][["scf_l2", "kmeans_l2", "linear_l2"]].dropna()
+        cmd("NStackBeatsKmeans", int((sk["scf_l2"] > sk["kmeans_l2"] + 0.001).sum()))
+        cmd("NStackKmeansDatasets", len(sk))
+        cmd("StackOverKmeans", f'{100 * (sk["scf_l2"] - sk["kmeans_l2"]).mean():.1f}')
+        cmd("NCodeBeatsLinear", int((sk["scf_l2"] > sk["linear_l2"] + 0.001).sum()))
     if "wilcoxon" in out:
         for _, r in out["wilcoxon"].iterrows():
             mkey = mk(r["method"])
@@ -667,6 +916,13 @@ def numbers_yml(out: dict, results_dir: Path):
             vals = full if c == "full" else D[c] + full
             for d, v in vals.items():
                 cmd(f"AblRaw{mk(c)}{mk(d)}", pct(v) if REGISTRY[d].task == "classification" else f"{v:.3f}")
+        cmd("NAblDatasets", len(D))
+        if "mean" in out:  # a stack of hard partitions only vs one 512-cell k-means: separates stacking from soft codes
+            hard = (D["hard-only"] + full).dropna()
+            km = out["mean"]["kmeans_l2"].reindex(hard.index).dropna()
+            cmd("NHardBeatsKmeans", int((hard.loc[km.index] > km + 0.001).sum()))
+            cmd("NHardKmeansDatasets", len(km))
+            cmd("HardOverKmeans", f"{100 * (hard.loc[km.index] - km).mean():.1f}")
     if "scaling" in out:
         sc = out["scaling"]
         for (d, mode, M), v in sc.items():
@@ -681,6 +937,51 @@ def numbers_yml(out: dict, results_dir: Path):
         cmd("AttrFineMin", f"{100 * gran['>160'].min():.0f}")
         cmd("AttrFineMax", f"{100 * gran['>160'].max():.0f}")
         cmd("AttrGraphDensityMax", f"{100 * fam[[c for c in ('spectral', 'hdbscan') if c in fam]].sum(1).max():.0f}")
+    if "winners" in out:
+        win, kind = out["winners"], out["winner_kind"]
+        cmd("NBusiness", sum(is_business(d) for d in win.index))
+        cmd("NScience", sum(not is_business(d) for d in win.index))
+        for m in MAIN_METHODS:
+            cmd("Wins" + mk(m), int((win == m).sum()))
+        for k in sorted(set(KIND.values())):
+            cmd("WinsKind" + mk(k.replace(" ", "_")), int((kind == k).sum()))
+            cmd("WinsKindBusiness" + mk(k.replace(" ", "_")), int(((kind == k) & win.index.map(is_business)).sum()))
+        for d, m in win.items():
+            cmd("Winner" + mk(d), PRETTY[m])
+        R = out["ranks_by_dataset"]
+        bus = [d for d in R.index if is_business(d)]
+        for m in R.columns:
+            cmd("BusRank" + mk(m), f"{R.loc[bus, m].mean():.1f}")
+    cmd("SvmMaxN", f"{SVM_MAX_N:,}")
+    if "combine" in out:
+        D, raw = out["combine"], out["combine_raw"]
+        cmd("NCombDatasets", len(D))
+        for c in D.columns:
+            cmd("Comb" + mk(c), f"{100 * D[c].mean():+.1f}")
+            cmd("CombWins" + mk(c), int((D[c] > 0.001).sum()))
+            for d, v in raw[c].items():
+                cmd(f"CombRaw{mk(c)}{mk(d)}", pct(v) if REGISTRY[d].task == "classification" and metric_of(d) == "accuracy"
+                    else f"{v:.3f}")
+    if "random" in out:
+        D, raw = out["random"], out["random_raw"]
+        cmd("NRandDatasets", len(D))
+        for c in D.columns:
+            cmd("Rand" + mk(c), f"{100 * D[c].mean():+.1f}")
+            cmd("RandWins" + mk(c), int((D[c] > 0.001).sum()))
+            for d, v in raw[c].items():
+                cmd(f"RandRaw{mk(c)}{mk(d)}", pct(v) if REGISTRY[d].task == "classification" and metric_of(d) == "accuracy"
+                    else f"{v:.3f}")
+        if {"random-tri", "kmeans-tri"} <= set(raw.columns):
+            dt = raw["random-tri"] - raw["kmeans-tri"]
+            cmd("RandTriVsLearned", f"{100 * dt.mean():+.1f}")
+            cmd("RandWinsTriVsLearned", int((dt > 0.001).sum()))
+        if {"random-tri", "scf"} <= set(raw.columns):
+            ds = raw["random-tri"] - raw["scf"]
+            cmd("RandTriOverScf", f"{100 * ds.mean():+.1f}")
+            cmd("RandWinsTriOverScf", int((ds > 0.001).sum()))
+    if "random_curve_median" in out:
+        for (fam, M), v in out["random_curve_median"].items():
+            cmd(f"RandCurve{mk(fam)}M{mk(str(int(M)))}", f"{100 * v:.0f}")
     if "toy_acc" in out and out["toy_acc"] is not None:
         for (t, m), v in out["toy_acc"].items():
             cmd("Toy" + mk(t + "_" + m), pct(v))
@@ -689,6 +990,12 @@ def numbers_yml(out: dict, results_dir: Path):
             cmd("Time" + mk(m), f"{v:.0f}")
         cmd("TimeScfFeat", f"{out['scf_feat_sec']:.0f}")
         cmd("TimeScfHead", f"{out['scf_head_sec']:.0f}")
+    probe = results_dir / "arrays" / "illus_probe.npz"
+    if probe.exists():
+        z = np.load(probe)
+        cmd("ProbeAccRaw", pct(float(z["acc_raw"])))
+        cmd("ProbeAccCode", pct(float(z["acc_code"])))
+        cmd("ProbeCols", int(z["n_cols"]))
     VARS.parent.mkdir(parents=True, exist_ok=True)
     VARS.write_text("\n".join(L) + "\n")
 
@@ -697,25 +1004,25 @@ def datasets_table():
     from .data import load
 
     tex = [r"\begin{tabular}{llrrrl}", r"\toprule",
-           r"Dataset & Task & $n$ & $d$ & $C$ & Source \\", r"\midrule"]
-    md = ["| Dataset | Task | $n$ | $d$ | $C$ | Source |", "|:--|:--|--:|--:|--:|:--|"]
-    prev = None
-    for name in dsorder(list(REGISTRY)):
-        spec = REGISTRY[name]
-        ds = load(name)
-        grp = (spec.task, spec.difficulty)
-        if prev is not None and grp != prev:
-            tex.append(r"\midrule")
-        prev = grp
-        capped = bool(spec.max_n and ds.meta["n"] >= spec.max_n)
-        easy = spec.difficulty == "easy"
-        task = "clf" if spec.task == "classification" else "reg"
-        n_classes = ds.n_classes if ds.n_classes else "--"
-        tex.append(f"{DS_PRETTY[name]}{'$^\\dagger$' if easy else ''} & {task} & "
-                   f"{ds.meta['n']:,}{'$^\\ast$' if capped else ''} & {ds.meta['d']} & {n_classes} & "
-                   f"{spec.source} \\citep{{{spec.citation}}} \\\\".replace(",", "{,}", 1 if ds.meta["n"] >= 1000 else 0))
-        md.append(f"| {DS_PRETTY[name]}{'†' if easy else ''} | {task} | {ds.meta['n']:,}{'\\*' if capped else ''} | "
-                  f"{ds.meta['d']} | {'–' if n_classes == '--' else n_classes} | {spec.source} [@{spec.citation}] |")
+           r"Dataset & Score & $n$ & $d$ & $C$ & Source \\"]
+    md = ["| Dataset | Score | $n$ | $d$ | $C$ | Source |", "|:--|:--|--:|--:|--:|:--|"]
+    heads = {("science", "classification"): "Classification", ("science", "regression"): "Regression",
+             ("business", None): "Business and finance"}
+    for key, names in blocks(list(REGISTRY)):
+        tex += [r"\midrule", r"\multicolumn{6}{@{}l}{\emph{%s}} \\" % heads[key]]
+        md.append(f"| ***{heads[key]}*** | | | | | |")
+        for name in names:
+            spec = REGISTRY[name]
+            ds = load(name)
+            capped = bool(spec.max_n and ds.meta["n"] >= spec.max_n)
+            easy = spec.difficulty == "easy"
+            n_classes = ds.n_classes if ds.n_classes else "--"
+            score = METRIC_TAG[metric_of(spec)]
+            tex.append(f"{DS_SHORT[name]}{'$^\\dagger$' if easy else ''} & {score} & "
+                       f"{ds.meta['n']:,}{'$^\\ast$' if capped else ''} & {ds.meta['d']} & {n_classes} & "
+                       f"{spec.source} \\citep{{{spec.citation}}} \\\\".replace(",", "{,}", 1 if ds.meta["n"] >= 1000 else 0))
+            md.append(f"| {DS_SHORT[name]}{'†' if easy else ''} | {score} | {ds.meta['n']:,}{'\\*' if capped else ''} | "
+                      f"{ds.meta['d']} | {'–' if n_classes == '--' else n_classes} | {spec.source} [@{spec.citation}] |")
     tex += [r"\bottomrule", r"\end{tabular}"]
     TAB.mkdir(parents=True, exist_ok=True)
     (TAB / "datasets.tex").write_text("\n".join(tex) + "\n")
@@ -756,6 +1063,7 @@ def build_report(cfg: dict):
         fig_cd(out["mean"], out)
         fig_pareto(df, out["mean"], out)
         fig_attribution(df, out)
+        fig_winners(out["mean"], out)
         tab = out["mean"].dropna()
         out["wilcoxon"] = stats.wilcoxon_vs(tab, "scf_local_l2")
         out["wilcoxon"].to_csv(results_dir / "wilcoxon_scf_local.csv", index=False)
@@ -767,6 +1075,10 @@ def build_report(cfg: dict):
     fig_scaling(load_rows(results_dir, "scaling"), out, load_rows(results_dir, "ablation"))
     fig_label_eff(load_rows(results_dir, "label_efficiency"), out)
     fig_sparsity(load_rows(results_dir, "sparsity"), out)
+    fig_combine_random(load_rows(results_dir, "combine"), load_rows(results_dir, "random_partitions"), out)
+    fig_random_curves(out)
+    fig_random_kernel(results_dir, out)
+    fig_probe(results_dir)
     numbers_yml(out, results_dir)
     datasets_table()
     site_data(out, results_dir)

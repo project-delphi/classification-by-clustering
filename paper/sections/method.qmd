@@ -1,18 +1,24 @@
 # Stacked cluster features {#sec-method}
 
-![Anatomy of SCF on the spirals. Top: six of the partitions in the bank, coloured by cell identity. Spectral clustering and HDBSCAN produce non-convex cells that follow the arms. Bottom: the L2 read-out as blocks are added in bank order, with test accuracy against the number of blocks.](figures/fig_anatomy){#fig-anatomy fig-env="figure*" width="90%"}
+![Anatomy of SCF on the spirals. Top: six of the partitions in the bank, coloured by cell identity. Spectral clustering and HDBSCAN produce non-convex cells that follow the arms. Bottom: the L2 read-out as partitions are added from coarsest to finest, with test accuracy against the number of blocks.](figures/fig_anatomy){#fig-anatomy fig-env="figure*" width="90%"}
 
-**Partition codes.** A (hard) clustering of $\mathbb{R}^d$ is a map $\pi:\mathbb{R}^d\to\{1,\dots,k\}$; its *code* is the indicator
-$\phi_\pi(x)=e_{\pi(x)}\in\{0,1\}^k$. A soft clustering returns responsibilities
-$r(x)\in\Delta^{k-1}$, e.g. GMM posteriors [@dempster1977em] or the normalised "triangle" activation
-$t_j(x)=\max\{0,\bar z(x)-z_j(x)\}$ where $z_j(x)=\lVert x-\mu_j\rVert$ and $\bar z$ is the mean distance to
-the $k$ centroids [@coates2011analysis]. Given a bank $\Pi=\{\pi_1,\dots,\pi_M\}$ of clusterings,
-the stacked cluster feature (SCF) map is the concatenation
+**Notation.** We follow @goodfellow2016deep: scalars are italic ($k$), vectors bold lower case
+($\boldsymbol x\in\mathbb R^d$), matrices bold upper case ($\boldsymbol W$), and $\boldsymbol e_c$ is the
+$c$-th standard basis (one-hot) vector. The training set is $\{(\boldsymbol x^{(i)},y^{(i)})\}_{i=1}^n$.
+
+**Partition codes.** A hard clustering of $\mathbb R^d$ is a map $\pi:\mathbb R^d\to\{1,\dots,k\}$ and
+its *code* is $\boldsymbol\phi_\pi(\boldsymbol x)=\boldsymbol e_{\pi(\boldsymbol x)}\in\{0,1\}^k$. A soft
+clustering returns responsibilities $\boldsymbol r(\boldsymbol x)\in\Delta^{k-1}$: GMM posteriors
+[@dempster1977em] or the normalised "triangle" activation
+$t_j(\boldsymbol x)=\max\{0,\bar z(\boldsymbol x)-z_j(\boldsymbol x)\}$, where
+$z_j(\boldsymbol x)=\lVert\boldsymbol x-\boldsymbol\mu_j\rVert$ and $\bar z$ is the mean distance to the
+$k$ centroids [@coates2011analysis]. Given a bank $\Pi=\{\pi_1,\dots,\pi_M\}$, the stacked cluster feature
+(SCF) map is the concatenation
 $$
-\Phi(x)=\big[\phi_{\pi_1}(x);\dots;\phi_{\pi_M}(x)\big]\in\mathbb{R}^{K},\quad K=\textstyle\sum_m k_m .
+\boldsymbol\Phi(\boldsymbol x)=\big[\boldsymbol\phi_{\pi_1}(\boldsymbol x);\dots;\boldsymbol\phi_{\pi_M}(\boldsymbol x)\big]\in\mathbb R^{K},\qquad K=\textstyle\sum_m k_m .
 $$
-For hard partitions each row of $\Phi$ has exactly $M$ non-zeros, so the design matrix is extremely sparse
-even when $K$ is in the thousands.
+For hard partitions each row of $\boldsymbol\Phi$ has exactly $M$ non-zeros, so the design matrix is very
+sparse even when $K$ is in the thousands.
 
 **The bank.** @tbl-bank lists the default bank used everywhere unless stated otherwise. It mixes five
 inductive biases: Voronoi cells ($k$-means with $k$-means++ seeding [@lloyd1982least; @arthur2007kmeanspp]
@@ -68,15 +74,28 @@ subsample's labels. Unlike nearest-centroid assignment this preserves non-convex
 
 **Read-outs.** On top of $\Phi$ we fit a penalised generalised linear model,
 $$
-\min_{W,b}\ \frac1n\sum_{i=1}^n \ell\big(y_i,\,W^\top\Phi(x_i)+b\big)+\lambda\,\Omega(W),
+\min_{\boldsymbol W,\boldsymbol b}\ \frac1n\sum_{i=1}^n L\big(y^{(i)},\,\boldsymbol W^\top\boldsymbol\Phi(\boldsymbol x^{(i)})+\boldsymbol b\big)+\lambda\,\Omega(\boldsymbol W),
 $$
-with logistic (multinomial) or squared loss and $\Omega\in\{\lVert\cdot\rVert_2^2,\lVert\cdot\rVert_1\}$
-(SCF+L2, SCF+L1). Two variants add capacity the pure code lacks
-(@sec-theory): **SCF+raw** appends the standardised inputs, $[\Phi(x);x]$, and
-**SCF-local** further appends the gated block $\phi_{g}(x)\otimes z(x)$, where $g$ is the 32-cell
-$k$-means partition and $z$ the clustering-space coordinates. The latter is a cluster-wise linear
+with logistic (multinomial), squared or hinge loss $L$ and $\Omega\in\{\lVert\cdot\rVert_2^2,\lVert\cdot\rVert_1\}$
+(SCF+L2, SCF+L1, SCF+lin. SVM). Two variants add capacity the pure code lacks
+(@sec-theory): **SCF+raw** appends the standardised inputs, $[\boldsymbol\Phi(\boldsymbol x);\boldsymbol x]$, and
+**SCF-local** further appends the gated block $\boldsymbol\phi_{g}(\boldsymbol x)\otimes\boldsymbol z(\boldsymbol x)$, where $g$ is the 32-cell
+$k$-means partition and $\boldsymbol z$ the clustering-space coordinates. The latter is a cluster-wise linear
 model [@spath1979clusterwise], i.e. a mixture of linear experts [@jacobs1991adaptive] with a
 fixed, unsupervised gate.
+
+**Controls and combinations.** Two *random* families serve as controls and are not in the default bank.
+*Random Voronoi* partitions assign each point to the nearest of $k$ centres drawn uniformly from the
+training inputs ($k$-means with zero iterations); *random trees* are the leaves of totally random trees
+[@geurts2006extremely]. Beyond stacking, we combine partitions in two other ways. *Consensus* runs
+$k$-means on the stacked hard code, which (@sec-theory) is consensus clustering on the co-association
+matrix [@strehl2002cluster; @fred2005combining]. *Crossing* adds the intersection cells of every pair of
+coarse ($k\le32$) hard partitions from different families; a pair of cells never seen in training maps
+to a zero row.
+
+**Software.** The method is released as `StackedClusterClassifier` and `StackedClusterRegressor`,
+scikit-learn estimators that pass the library's estimator checks; the read-out strength is selected
+by the same inner split used for every method in this paper.
 
 **Cost.** Fitting the bank is dominated by $k$-means at the largest $k$, $O(nkd)$ per Lloyd
 iteration [@lloyd1982least], and by the fixed-size subsample fits; encoding a point costs one

@@ -37,6 +37,8 @@ class Dataset:
     source: str
     citation: str
     meta: dict = field(default_factory=dict)
+    metric: str = ""  # primary score: "accuracy" | "auc" | "r2" (empty = task default)
+    domain: str = "science"  # "science" | "business"
 
     @property
     def n_classes(self) -> int:
@@ -58,6 +60,7 @@ class Split:
     task: str
     y_mean: float = 0.0
     y_std: float = 1.0
+    metric: str = ""  # see Dataset.metric; every method on a dataset is selected and scored with it
 
 
 # --------------------------------------------------------------------------- #
@@ -210,6 +213,163 @@ def _year():
     return _frame_to_numeric(X), y.to_numpy(dtype=float)
 
 
+# ------------------------------------------------------------------ business data
+# Real, public datasets from marketing, insurance (pricing and reserving), corporate
+# finance (balance sheet / P&L ratios), audit, credit and equities. Leaky columns
+# (known only after the outcome, or deterministic functions of the label) are dropped.
+
+
+def _fetch(url: str, sub: str, name: str) -> Path:
+    """Download once into $CBC_DATA_HOME/<sub>/<name>."""
+    import urllib.request
+
+    path = DATA_HOME / sub / name
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".part")
+        urllib.request.urlretrieve(url, tmp)
+        tmp.replace(path)
+    return path
+
+
+def _uci_zip(uci_id: int, slug: str):
+    import zipfile
+
+    p = _fetch(f"https://archive.ics.uci.edu/static/public/{uci_id}/{slug}.zip", "uci", f"{uci_id}.zip")
+    return zipfile.ZipFile(p)
+
+
+def _bank_marketing():
+    """Moro et al. (2014). V12 is call duration, known only after the call: dropped, as the authors advise."""
+    d = _openml(1461)
+    return _frame_to_numeric(d.data.drop(columns=["V12"])), _encode_labels(d.target)
+
+
+def _fremtpl():
+    """French motor third-party liability (freMTPL2freq): does a policy report at least one claim?"""
+    d = _openml(41214)
+    df = d.data.copy()
+    y = (df["ClaimNb"].astype(float) > 0).astype(int).to_numpy()
+    df = df.drop(columns=["IDpol", "ClaimNb"])
+    df["Density"] = np.log(df["Density"].astype(float))
+    return _frame_to_numeric(df), y
+
+
+CAS_LINES = {"ppauto": "B", "wkcomp": "D", "comauto": "C", "medmal": "F2", "othliab": "h1", "prodliab": "R1"}
+
+
+def _cas_reserving():
+    """CAS Loss Reserving Database (Meyers & Shi 2011): Schedule P triangles of US insurers, 1988-1997.
+
+    One row per (company, line, accident year). Inputs: line, accident year, log net earned premium,
+    ceded share, single-entity flag, and paid, incurred and bulk (IBNR) loss ratios at development
+    lags 1-3. Target: the paid loss ratio at lag 10, i.e. the ultimate a reserving actuary projects.
+    """
+    frames = []
+    for line, s in CAS_LINES.items():
+        p = _fetch(f"https://www.casact.org/sites/default/files/2021-04/{line}_pos.csv", "cas", f"{line}_pos.csv")
+        c = pd.read_csv(p)
+        prem = c[f"EarnedPremNet_{s}"]
+        c = c[prem > 0].copy()
+        key = ["GRCODE", "AccidentYear"]
+        wide = c.pivot_table(index=key, columns="DevelopmentLag",
+                             values=[f"CumPaidLoss_{s}", f"IncurLoss_{s}", f"BulkLoss_{s}"], aggfunc="first")
+        first = c[c.DevelopmentLag == 1].set_index(key)
+        net = first[f"EarnedPremNet_{s}"].astype(float)
+        df = pd.DataFrame(index=wide.index)
+        df["line"] = line
+        df["accident_year"] = df.index.get_level_values(1).astype(float)
+        df["log_premium"] = np.log(net)
+        df["ceded_share"] = (first[f"EarnedPremCeded_{s}"] / first[f"EarnedPremDIR_{s}"].replace(0, np.nan)).clip(-1, 2)
+        df["single"] = first["Single"].astype(float)
+        for lag in (1, 2, 3):
+            df[f"paid_lr_{lag}"] = wide[(f"CumPaidLoss_{s}", lag)] / net
+            df[f"incurred_lr_{lag}"] = wide[(f"IncurLoss_{s}", lag)] / net
+            df[f"bulk_lr_{lag}"] = wide[(f"BulkLoss_{s}", lag)] / net
+        df["y"] = wide[(f"CumPaidLoss_{s}", 10)] / net
+        frames.append(df)
+    df = pd.concat(frames).replace([np.inf, -np.inf], np.nan).dropna(subset=["y"])
+    # premiums below $1m (data are in $000) give unstable ratios; keep loss ratios in a sane range
+    df = df[(df["log_premium"] >= np.log(1000)) & df["y"].between(0, 3)]
+    ratio_cols = [c for c in df.columns if c.endswith(("_1", "_2", "_3"))]
+    df[ratio_cols] = df[ratio_cols].clip(-1, 5)
+    y = df.pop("y").to_numpy(dtype=float)
+    return _frame_to_numeric(df.reset_index(drop=True)), y
+
+
+def _polish_bankruptcy():
+    """Zieba et al. (2016): 64 balance-sheet and P&L ratios of Polish firms; bankrupt within the horizon?
+
+    The five yearly files are pooled; the forecasting horizon (1-5 years) is an input.
+    """
+    from io import StringIO
+
+    from scipy.io import arff
+
+    z = _uci_zip(365, "polish+companies+bankruptcy+data")
+    parts = []
+    for yr in range(1, 6):
+        raw, _ = arff.loadarff(StringIO(z.read(f"{yr}year.arff").decode("utf-8", "replace")))
+        df = pd.DataFrame(raw)
+        df["horizon"] = 6 - yr  # file k: data from year k, outcome after 6-k years
+        parts.append(df)
+    df = pd.concat(parts, ignore_index=True)
+    y = df.pop("class").astype(str).str.contains("1").astype(int).to_numpy()
+    X = df.astype(float).replace([np.inf, -np.inf], np.nan)
+    # ratios have extreme tails (division by near-zero denominators): clip to robust quantiles
+    lo, hi = X.quantile(0.005), X.quantile(0.995)
+    return _frame_to_numeric(X.clip(lo, hi, axis=1)), y
+
+
+def _taiwan_bankruptcy():
+    """Liang et al. (2016): 95 financial ratios of Taiwanese listed companies, 1999-2009."""
+    z = _uci_zip(572, "taiwanese+bankruptcy+prediction")
+    df = pd.read_csv(z.open("data.csv"))
+    y = df.pop("Bankrupt?").astype(int).to_numpy()
+    return _frame_to_numeric(df), y
+
+
+def _audit_risk():
+    """Hooda et al. (2018): external-audit risk of Indian firms; is the firm high-risk (fraud-prone)?
+
+    The audit-scoring columns (SCORE_*, *_score, Marks, Score) are weighted encodings used to assign
+    the label, so only the raw audit findings are kept.
+    """
+    z = _uci_zip(475, "audit+data")
+    df = pd.read_csv(z.open("audit_data/trial.csv"))
+    y = df.pop("Risk").astype(int).to_numpy()
+    keep = ["Sector_score", "LOCATION_ID", "PARA_A", "PARA_B", "TOTAL", "numbers", "Money_Value", "District",
+            "Loss", "History"]
+    df = df[keep].copy()
+    df["LOCATION_ID"] = df["LOCATION_ID"].astype(str)
+    return _frame_to_numeric(df), y
+
+
+def _credit_default():
+    """Yeh & Lien (2009): default of credit-card clients in Taiwan (next month)."""
+    X, y = _openml_parquet(42477, "y")
+    return _frame_to_numeric(X.drop(columns=["id"])), y.astype(int).to_numpy()
+
+
+def _dow_jones():
+    """Brown et al. (2013): weekly Dow Jones stock data, 2011; will the stock rise next week (buy signal)?
+
+    next_weeks_* columns and the target's own percent change are the outcome, so they are dropped.
+    """
+    z = _uci_zip(312, "dow+jones+index")
+    df = pd.read_csv(z.open("dow_jones_index.data"))
+    money = lambda c: df[c].astype(str).str.replace("$", "", regex=False).astype(float)
+    o, h, lo, c = money("open"), money("high"), money("low"), money("close")
+    y = (df["percent_change_next_weeks_price"] > 0).astype(int).to_numpy()
+    X = pd.DataFrame({
+        "stock": df["stock"].astype(str), "quarter": df["quarter"].astype(float),
+        "pct_change_price": df["percent_change_price"], "pct_change_volume": df["percent_change_volume_over_last_wk"],
+        "log_volume": np.log(df["volume"].astype(float)), "range": (h - lo) / c, "body": (c - o) / o,
+        "days_to_dividend": df["days_to_next_dividend"], "dividend_return": df["percent_return_next_dividend"],
+    })
+    return _frame_to_numeric(X), y
+
+
 @dataclass
 class Spec:
     loader: Callable
@@ -218,6 +378,8 @@ class Spec:
     source: str
     citation: str
     max_n: int | None = None
+    metric: str = ""  # "" = accuracy (classification) / R^2 (regression); "auc" for imbalanced binary sets
+    domain: str = "science"
 
 
 REGISTRY: dict[str, Spec] = {
@@ -242,7 +404,27 @@ REGISTRY: dict[str, Spec] = {
     "california": Spec(_california, "regression", "hard", "StatLib via sklearn", "pace1997sparse"),
     "superconduct": Spec(_superconduct, "regression", "hard", "OpenML 44148", "hamidieh2018data"),
     "year": Spec(_year, "regression", "hard", "OpenML 44027", "bertin2011million", 50_000),
+    # ---------------- business: marketing, insurance, corporate finance, audit, credit, equities
+    "bank_marketing": Spec(_bank_marketing, "classification", "hard", "OpenML 1461", "moro2014data",
+                           metric="auc", domain="business"),
+    "fremtpl": Spec(_fremtpl, "classification", "hard", "OpenML 41214", "noll2018case", 50_000,
+                    metric="auc", domain="business"),
+    "polish_bankruptcy": Spec(_polish_bankruptcy, "classification", "hard", "UCI 365", "zieba2016ensemble",
+                              metric="auc", domain="business"),
+    "taiwan_bankruptcy": Spec(_taiwan_bankruptcy, "classification", "hard", "UCI 572", "liang2016financial",
+                              metric="auc", domain="business"),
+    "credit_default": Spec(_credit_default, "classification", "hard", "OpenML 42477", "yeh2009comparisons",
+                           metric="auc", domain="business"),
+    "audit_risk": Spec(_audit_risk, "classification", "hard", "UCI 475", "hooda2018fraudulent", domain="business"),
+    "dow_jones": Spec(_dow_jones, "classification", "hard", "UCI 312", "brown2013dynamic", domain="business"),
+    "cas_reserving": Spec(_cas_reserving, "regression", "hard", "CAS Schedule P", "meyers2011loss",
+                          domain="business"),
 }
+
+
+def metric_of(spec_or_name) -> str:
+    spec = REGISTRY[spec_or_name] if isinstance(spec_or_name, str) else spec_or_name
+    return spec.metric or ("accuracy" if spec.task == "classification" else "r2")
 
 
 def load(name: str, max_n: int | None = "default") -> Dataset:
@@ -273,6 +455,8 @@ def load(name: str, max_n: int | None = "default") -> Dataset:
         source=spec.source,
         citation=spec.citation,
         meta={"n": int(X.shape[0]), "d": int(X.shape[1]), "max_n": max_n},
+        metric=metric_of(spec),
+        domain=spec.domain,
     )
 
 
@@ -287,5 +471,5 @@ def split_dataset(ds: Dataset, seed: int, test_size: float = 0.2) -> Split:
     Xte = np.clip(sc.transform(Xte), -20, 20).astype(np.float32)
     if ds.task == "regression":
         m, s = float(ytr.mean()), float(ytr.std() or 1.0)
-        return Split(Xtr, Xte, (ytr - m) / s, (yte - m) / s, ds.task, m, s)
-    return Split(Xtr, Xte, ytr, yte, ds.task)
+        return Split(Xtr, Xte, (ytr - m) / s, (yte - m) / s, ds.task, m, s, ds.metric)
+    return Split(Xtr, Xte, ytr, yte, ds.task, metric=ds.metric)

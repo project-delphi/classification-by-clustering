@@ -3,31 +3,71 @@
 Fit many clustering algorithms **without labels** (k-means, bisecting k-means,
 random-projection k-means, Gaussian mixtures, Ward, BIRCH, spectral, HDBSCAN), each at
 several granularities. Encode every point by the cells it lands in, then let an
-**L1 or L2 linear model** map those sparse codes to the target. This repository
-holds the method, a 17-dataset benchmark against strong baselines, the paper
-(Quarto: HTML and a two-column PDF, about 10 pages plus references), and a three.js microsite.
+**L1 or L2 linear model** map those sparse codes to the target: a linear probe on an
+unsupervised representation. This repository holds
+
+- a **scikit-learn library** (`StackedClusterClassifier`, `StackedClusterRegressor`);
+- a **25-dataset benchmark**, including 8 real business and finance problems (bank marketing,
+  motor-insurance claims, insurance loss reserving from CAS Schedule P triangles, Polish and
+  Taiwanese bankruptcy, credit default, audit risk, Dow Jones weekly direction), against linear,
+  random-feature, RBF-SVM, kNN, MLP, random-forest and gradient-boosting baselines;
+- studies of random versus learned partitions, ways of combining partitions, ablations,
+  sparsity and label efficiency;
+- a **research paper** (two-column PDF, at most 12 pages plus references), a **student guide**
+  for final-year undergraduates, and an **interactive three.js site**.
 
 **Site:** https://project-delphi.github.io/classification-by-clustering/ ·
 **Paper:** [HTML](https://project-delphi.github.io/classification-by-clustering/paper/) ·
-[PDF](https://project-delphi.github.io/classification-by-clustering/paper/stacked-clustering.pdf)
+[PDF](https://project-delphi.github.io/classification-by-clustering/paper/stacked-clustering.pdf) ·
+**Student guide:** [HTML](https://project-delphi.github.io/classification-by-clustering/companion/) ·
+[PDF](https://project-delphi.github.io/classification-by-clustering/companion/stacked-clustering-student-guide.pdf)
 
 ![decision surfaces](site/assets/img/fig_toy.png)
 
-```python
-from cbc.stack import ClusterStackFeaturizer
-from sklearn.linear_model import LogisticRegression
+## Use it
 
-phi = ClusterStackFeaturizer(random_state=0).fit(X_train)       # unsupervised
-clf = LogisticRegression(C=1.0, max_iter=500).fit(phi.transform(X_train), y_train)
-clf.score(phi.transform(X_test), y_test)
+```bash
+pip install "git+https://github.com/project-delphi/classification-by-clustering"
+# the experiment pipeline needs the research extra:
+pip install "cbc[research] @ git+https://github.com/project-delphi/classification-by-clustering"
 ```
+
+```python
+from cbc import StackedClusterClassifier
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+
+clf = StackedClusterClassifier(random_state=0)   # clusterings fit on X_tr only, no labels
+clf.fit(X_tr, y_tr)                               # then a penalised linear read-out
+clf.score(X_te, y_te), clf.predict_proba(X_te[:3])
+
+# which clusterings and cell sizes does a sparse read-out on the code use?
+sparse = StackedClusterClassifier(penalty="l1", features="code", random_state=0).fit(X_tr, y_tr)
+sorted(sparse.attribution(), key=lambda a: -a["mass"])[:5]
+Phi = sparse.codes(X_te)                          # the cluster code itself, for your own probe
+```
+
+| Parameter | Meaning |
+|---|---|
+| `features` | `"code"` (SCF: cluster codes only), `"raw"` (+ standardised inputs), `"local"` (default; + per-cell slopes) |
+| `penalty` | `"l2"` (ridge / logistic) or `"l1"` (sparse, selects clusterings and scales) |
+| `strength` | `"auto"` (selected on an inner 80/20 split, as in the paper) or a fixed C / alpha |
+| `crossed` | add intersections of coarse partitions from different families (interactions) |
+| `bank` | `{family: kwargs}`; `None` is the paper's eight-family bank |
+
+Both estimators pass scikit-learn's `check_estimator` and work in pipelines and grid search.
+`StackedClusterRegressor` has the same parameters. The lower-level `ClusterStackFeaturizer` is a
+transformer that returns the sparse code.
 
 ## Reproduce
 
 ```bash
 make env          # uv sync --frozen (Python 3.12, scikit-learn 1.9.1, pinned lockfile)
 make smoke        # ~3 min end-to-end sanity check
-make all          # data -> experiments (~4 h, resumable) -> report -> Quarto site + PDF -> verify
+make all          # data -> experiments (~10 h, resumable) -> report -> Quarto site + PDF -> verify
 make serve        # live preview of site and paper at http://localhost:8000
 make publish      # push the rendered site to GitHub Pages (gh-pages branch)
 ```
@@ -48,10 +88,11 @@ for the PDF, network access for the first data download. Datasets are fingerprin
 
 | Path | Contents |
 |---|---|
-| `src/cbc/` | library: encoders, stacking featurizer, heads, baselines, experiments, stats, report |
+| `src/cbc/` | library (`estimators.py`, `stack.py`, `encoders.py`, `combine.py`, `heads.py`) and research code (data, baselines, experiments, stats, report) |
 | `configs/` | `full.yaml` (paper) and `smoke.yaml`; reference manifests for verification |
 | `results/` | raw per-task JSON (`raw/`), aggregated CSVs, `summary.json`, run log |
 | `_quarto.yml`, `index.qmd` | Quarto website; `index.qmd` is the microsite landing page |
+| `companion/` | the student guide (`index.qmd`, HTML + PDF), reusing the paper's figures and numbers |
 | `_variables.yml` | every number quoted in the paper (generated by `cbc report`) |
 | `paper/` | `index.qmd`, `sections/*.qmd`, `refs.bib`, `_preamble.tex`; generated `figures/`, `tables/` |
 | `site/` | microsite assets (`assets/js/site.js`, vendored three.js r170, CSS); generated `data/`, `assets/img/` |
@@ -62,12 +103,17 @@ for the PDF, network access for the first data download. Datasets are fingerprin
 | ID | Question | Datasets |
 |---|---|---|
 | toy | What do the decision surfaces look like? | spirals, moons, circles, checkerboard |
-| benchmark | How does stacked clustering compare with linear, RFF, kNN, RF and GBDT? | all 17 |
+| benchmark | How does stacked clustering compare with linear, RFF, RBF SVM, kNN, MLP, RF and GBDT? Who wins where? | all 25 |
 | ablation | Which families and granularities matter? | phoneme, letter, covertype, HIGGS, kin8nm, California |
 | scaling | More partitions: re-seeds vs scales vs families? | letter, covertype, kin8nm, California |
+| combine | Stack, merge into a consensus, or cross partitions? | 8 hard and business sets |
+| random_partitions | Do random Voronoi partitions or random trees match learned ones? | 8 hard and business sets |
 | label_efficiency | Do unsupervised partitions help with few labels? | letter, covertype, Fashion-MNIST, California |
 | sparsity | What does an L1 read-out select along its path? | letter, covertype, California, kin8nm |
+| illustrations | Random-partition kernel, linear probe and 3-D helix scenes | 2-D and 3-D toys |
 
+Imbalanced binary business sets are scored by ROC-AUC, used both for model selection and for
+reporting; the others by accuracy or R². The RBF SVM trains on at most 10,000 points.
 All methods share one protocol: an inner validation split for the hyper-parameter
 grid, a refit on the full training split, and a single evaluation on the held-out test
 split. Statistics follow Demšar (2006): Friedman test, Nemenyi CD diagram, and

@@ -1,0 +1,1 @@
+{"experiment": "illustrations", "task": {"scene": "helix"}, "status": "ok", "error": null, "seconds": 0.2293206670001382, "rows": [{"scene": "helix", "acc_scf": 0.9986111111111111, "acc_linear": 0.5125}], "host": {"python": "3.12.13", "machine": "arm64"}}

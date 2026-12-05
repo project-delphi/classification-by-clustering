@@ -1,26 +1,36 @@
 \begin{tabular}{llrrrl}
 \toprule
-Dataset & Task & $n$ & $d$ & $C$ & Source \\
+Dataset & Score & $n$ & $d$ & $C$ & Source \\
 \midrule
-Iris$^\dagger$ & clf & 150 & 4 & 3 & sklearn \citep{fisher1936iris} \\
-Wine$^\dagger$ & clf & 178 & 13 & 3 & sklearn \citep{aeberhard1992wine} \\
-Breast cancer$^\dagger$ & clf & 569 & 30 & 2 & sklearn \citep{street1993nuclear} \\
-Digits$^\dagger$ & clf & 1{,}797 & 61 & 10 & sklearn \citep{alpaydin1998digits} \\
-Two spirals$^\dagger$ & clf & 6{,}000 & 2 & 2 & synthetic \citep{lang1988learning} \\
+\multicolumn{6}{@{}l}{\emph{Classification}} \\
+Iris$^\dagger$ & acc. & 150 & 4 & 3 & sklearn \citep{fisher1936iris} \\
+Wine$^\dagger$ & acc. & 178 & 13 & 3 & sklearn \citep{aeberhard1992wine} \\
+Breast cancer$^\dagger$ & acc. & 569 & 30 & 2 & sklearn \citep{street1993nuclear} \\
+Digits$^\dagger$ & acc. & 1{,}797 & 61 & 10 & sklearn \citep{alpaydin1998digits} \\
+Two spirals$^\dagger$ & acc. & 6{,}000 & 2 & 2 & synthetic \citep{lang1988learning} \\
+Phoneme & acc. & 5{,}404 & 5 & 2 & OpenML 1489 \citep{elena1995phoneme} \\
+Letter & acc. & 20{,}000 & 16 & 26 & OpenML 6 \citep{frey1991letter} \\
+Adult & acc. & 48{,}842 & 108 & 2 & OpenML 1590 \citep{kohavi1996scaling} \\
+HIGGS & acc. & 50{,}000$^\ast$ & 28 & 2 & OpenML 23512 \citep{baldi2014searching} \\
+Covertype & acc. & 50{,}000$^\ast$ & 53 & 7 & UCI via sklearn \citep{blackard1999comparative} \\
+Fashion-MNIST & acc. & 50{,}000$^\ast$ & 784 & 10 & OpenML 40996 \citep{xiao2017fashion} \\
 \midrule
-Phoneme & clf & 5{,}404 & 5 & 2 & OpenML 1489 \citep{elena1995phoneme} \\
-Letter & clf & 20{,}000 & 16 & 26 & OpenML 6 \citep{frey1991letter} \\
-Adult & clf & 48{,}842 & 108 & 2 & OpenML 1590 \citep{kohavi1996scaling} \\
-HIGGS & clf & 50{,}000$^\ast$ & 28 & 2 & OpenML 23512 \citep{baldi2014searching} \\
-Covertype & clf & 50{,}000$^\ast$ & 53 & 7 & UCI via sklearn \citep{blackard1999comparative} \\
-Fashion-MNIST & clf & 50{,}000$^\ast$ & 784 & 10 & OpenML 40996 \citep{xiao2017fashion} \\
+\multicolumn{6}{@{}l}{\emph{Regression}} \\
+Diabetes$^\dagger$ & $R^2$ & 442 & 10 & -- & sklearn \citep{efron2004least} \\
+Friedman-1$^\dagger$ & $R^2$ & 5{,}000 & 10 & -- & synthetic \citep{friedman1991multivariate} \\
+kin8nm & $R^2$ & 8{,}192 & 8 & -- & OpenML 189 \citep{rasmussen1996delve} \\
+California & $R^2$ & 20{,}640 & 8 & -- & StatLib via sklearn \citep{pace1997sparse} \\
+Superconduct & $R^2$ & 21{,}263 & 79 & -- & OpenML 44148 \citep{hamidieh2018data} \\
+MSD Year & $R^2$ & 50{,}000$^\ast$ & 90 & -- & OpenML 44027 \citep{bertin2011million} \\
 \midrule
-Diabetes$^\dagger$ & reg & 442 & 10 & -- & sklearn \citep{efron2004least} \\
-Friedman-1$^\dagger$ & reg & 5{,}000 & 10 & -- & synthetic \citep{friedman1991multivariate} \\
-\midrule
-kin8nm & reg & 8{,}192 & 8 & -- & OpenML 189 \citep{rasmussen1996delve} \\
-California & reg & 20{,}640 & 8 & -- & StatLib via sklearn \citep{pace1997sparse} \\
-Superconduct & reg & 21{,}263 & 79 & -- & OpenML 44148 \citep{hamidieh2018data} \\
-MSD Year & reg & 50{,}000$^\ast$ & 90 & -- & OpenML 44027 \citep{bertin2011million} \\
+\multicolumn{6}{@{}l}{\emph{Business and finance}} \\
+Bank marketing & AUC & 45{,}211 & 50 & 2 & OpenML 1461 \citep{moro2014data} \\
+Motor claims & AUC & 50{,}000$^\ast$ & 47 & 2 & OpenML 41214 \citep{noll2018case} \\
+Polish bankruptcy & AUC & 43{,}405 & 65 & 2 & UCI 365 \citep{zieba2016ensemble} \\
+Taiwan bankruptcy & AUC & 6{,}819 & 94 & 2 & UCI 572 \citep{liang2016financial} \\
+Credit default & AUC & 30{,}000 & 23 & 2 & OpenML 42477 \citep{yeh2009comparisons} \\
+Audit risk & acc. & 776 & 54 & 2 & UCI 475 \citep{hooda2018fraudulent} \\
+Dow Jones & acc. & 750 & 38 & 2 & UCI 312 \citep{brown2013dynamic} \\
+Loss reserving & $R^2$ & 3{,}202 & 19 & -- & CAS Schedule P \citep{meyers2011loss} \\
 \bottomrule
 \end{tabular}

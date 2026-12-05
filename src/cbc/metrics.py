@@ -1,4 +1,8 @@
-"""Metrics. Primary score: accuracy (classification) and R^2 (regression)."""
+"""Metrics. Primary score: accuracy (classification), ROC-AUC (imbalanced binary sets) or R^2 (regression).
+
+The primary metric is a property of the dataset (``data.Spec.metric``), so every method on a dataset
+is selected and scored by the same criterion.
+"""
 
 from __future__ import annotations
 
@@ -9,16 +13,36 @@ from sklearn.metrics import (
     log_loss,
     mean_absolute_error,
     r2_score,
+    roc_auc_score,
     root_mean_squared_error,
 )
 
 
-def primary_score(task, y_true, model, X) -> float:
+def positive_score(model, X) -> np.ndarray:
+    """A ranking score for the positive class: P(y=1) when available, else the decision function."""
+    if hasattr(model, "predict_proba"):
+        try:
+            return model.predict_proba(X)[:, 1]
+        except Exception:  # noqa: BLE001 - e.g. SVC without probability estimates
+            pass
+    s = model.decision_function(X)
+    return s if s.ndim == 1 else s[:, 1]
+
+
+def _default(task: str, metric: str | None) -> str:
+    return metric or ("accuracy" if task == "classification" else "r2")
+
+
+def primary_score(task, y_true, model, X, metric: str | None = None) -> float:
+    metric = _default(task, metric)
+    if metric == "auc":
+        return float(roc_auc_score(y_true, positive_score(model, X)))
     pred = model.predict(X)
-    return float(accuracy_score(y_true, pred) if task == "classification" else r2_score(y_true, pred))
+    return float(accuracy_score(y_true, pred) if metric == "accuracy" else r2_score(y_true, pred))
 
 
-def full_metrics(task, y_true, model, X, y_std: float = 1.0) -> dict:
+def full_metrics(task, y_true, model, X, y_std: float = 1.0, metric: str | None = None) -> dict:
+    metric = _default(task, metric)
     pred = model.predict(X)
     if task == "classification":
         out = {
@@ -31,7 +55,13 @@ def full_metrics(task, y_true, model, X, y_std: float = 1.0) -> dict:
                 out["log_loss"] = float(log_loss(y_true, proba, labels=np.arange(proba.shape[1])))
             except Exception:  # noqa: BLE001 - e.g. a class missing from training
                 pass
-        out["score"] = out["accuracy"]
+        if len(np.unique(y_true)) == 2:
+            try:
+                out["auc"] = float(roc_auc_score(y_true, positive_score(model, X)))
+            except Exception:  # noqa: BLE001
+                pass
+        out["score"] = out["auc"] if metric == "auc" else out["accuracy"]
+        out["metric"] = metric
         return out
     return {
         "r2": float(r2_score(y_true, pred)),
@@ -39,4 +69,5 @@ def full_metrics(task, y_true, model, X, y_std: float = 1.0) -> dict:
         "rmse": float(root_mean_squared_error(y_true, pred) * y_std),
         "mae": float(mean_absolute_error(y_true, pred) * y_std),
         "score": float(r2_score(y_true, pred)),
+        "metric": metric,
     }

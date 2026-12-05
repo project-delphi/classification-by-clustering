@@ -186,3 +186,208 @@
 [cbc]  185/187 ok       40.7s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 1.0}
 [cbc]  186/187 ok       18.7s sparsity {'dataset': 'kin8nm', 'seed': 0}
 [cbc]  187/187 ok      100.1s sparsity {'dataset': 'letter', 'seed': 0}
+adult           (48842, 108)     classification  7eb7dd1ef9df03ef
+audit_risk      (776, 54)        classification  d04180a630a3c547
+bank_marketing  (45211, 50)      classification  39471bf28dbf76c7
+breast_cancer   (569, 30)        classification  f86286b06e0eb4fb
+california      (20640, 8)       regression      5633e4de6d443d89
+cas_reserving   (3202, 19)       regression      13ea481c19b826dd
+covertype       (50000, 53)      classification  4bfca631188743cb
+credit_default  (30000, 23)      classification  31b2b1ae261823be
+diabetes        (442, 10)        regression      b327805b60e4b7b5
+digits          (1797, 61)       classification  fe3ca9a3bec5f6be
+dow_jones       (750, 38)        classification  ccf2df8d4ecca68a
+fashion_mnist   (50000, 784)     classification  856a94938a0ba6df
+fremtpl         (50000, 47)      classification  503a398c29e41297
+friedman1       (5000, 10)       regression      4856d4b7553bc775
+higgs           (50000, 28)      classification  d2707f749e00c0d3
+iris            (150, 4)         classification  879b817245289647
+kin8nm          (8192, 8)        regression      4127f510acf0a97f
+letter          (20000, 16)      classification  e4a8e2a7dbcfc9fc
+phoneme         (5404, 5)        classification  1fed81715500504a
+polish_bankruptcy (43405, 65)      classification  49bf603f08257664
+spirals         (6000, 2)        classification  f46da81d303bc02b
+superconduct    (21263, 79)      regression      81125da949ef4f77
+taiwan_bankruptcy (6819, 94)       classification  2980989678e1cfc4
+wine            (178, 13)        classification  300d849b9eb766c3
+year            (50000, 90)      regression      27ffe359b43846db
+[cbc] data fingerprints match reference manifest
+[cbc] 177 task(s) to run with 5 workers
+[cbc]    1/177 ok      163.4s benchmark {'dataset': 'adult', 'seed': 2, 'part': 'extra'}
+[cbc]    2/177 ok      173.9s benchmark {'dataset': 'adult', 'seed': 0, 'part': 'extra'}
+[cbc]    3/177 ok      175.0s benchmark {'dataset': 'adult', 'seed': 1, 'part': 'extra'}
+[cbc]    4/177 ok      236.1s benchmark {'dataset': 'higgs', 'seed': 1, 'part': 'extra'}
+[cbc]    5/177 ok      292.2s benchmark {'dataset': 'higgs', 'seed': 0, 'part': 'extra'}
+[cbc]    6/177 ok      287.2s benchmark {'dataset': 'higgs', 'seed': 2, 'part': 'extra'}
+[cbc]    7/177 ok      639.7s benchmark {'dataset': 'fashion_mnist', 'seed': 0, 'part': 'extra'}
+[cbc]    8/177 ok      647.2s benchmark {'dataset': 'fashion_mnist', 'seed': 1, 'part': 'extra'}
+[cbc]    9/177 ok     1176.1s benchmark {'dataset': 'covertype', 'seed': 1, 'part': 'extra'}
+[cbc]   10/177 ok      280.8s benchmark {'dataset': 'year', 'seed': 0, 'part': 'extra'}
+[cbc]   11/177 ok     1284.4s benchmark {'dataset': 'covertype', 'seed': 0, 'part': 'extra'}
+[cbc]   12/177 ok     1280.2s benchmark {'dataset': 'covertype', 'seed': 2, 'part': 'extra'}
+[cbc]   13/177 ok      636.9s benchmark {'dataset': 'fashion_mnist', 'seed': 2, 'part': 'extra'}
+[cbc]   14/177 ok      297.2s benchmark {'dataset': 'year', 'seed': 1, 'part': 'extra'}
+[cbc]   15/177 ok      290.3s benchmark {'dataset': 'year', 'seed': 2, 'part': 'extra'}
+[cbc]   16/177 ok      229.8s benchmark {'dataset': 'fremtpl', 'seed': 0}
+[cbc]   17/177 ok      266.2s benchmark {'dataset': 'fremtpl', 'seed': 0, 'part': 'extra'}
+[cbc]   18/177 ok      127.4s benchmark {'dataset': 'fremtpl', 'seed': 2}
+[cbc]   19/177 ok      137.8s benchmark {'dataset': 'fremtpl', 'seed': 2, 'part': 'extra'}
+[cbc]   20/177 ok      233.9s benchmark {'dataset': 'fremtpl', 'seed': 1, 'part': 'extra'}
+[cbc]   21/177 ok      346.0s benchmark {'dataset': 'fremtpl', 'seed': 1}
+[cbc]   22/177 ok       81.1s combine {'dataset': 'higgs', 'seed': 0}
+[cbc]   23/177 ok       80.1s combine {'dataset': 'higgs', 'seed': 1}
+[cbc]   24/177 ok       84.0s combine {'dataset': 'higgs', 'seed': 2}
+[cbc]   25/177 ok      583.2s combine {'dataset': 'covertype', 'seed': 1}
+[cbc]   26/177 ok      626.7s combine {'dataset': 'covertype', 'seed': 0}
+[cbc]   27/177 ok      592.3s combine {'dataset': 'covertype', 'seed': 2}
+[cbc]   28/177 ok      328.9s random_partitions {'dataset': 'higgs', 'seed': 0}
+[cbc]   29/177 ok      349.1s random_partitions {'dataset': 'higgs', 'seed': 1}
+[cbc]   30/177 ok        0.5s benchmark {'dataset': 'iris', 'seed': 0, 'part': 'extra'}
+[cbc]   31/177 ok        0.4s benchmark {'dataset': 'iris', 'seed': 1, 'part': 'extra'}
+[cbc]   32/177 ok        0.5s benchmark {'dataset': 'iris', 'seed': 2, 'part': 'extra'}
+[cbc]   33/177 ok        0.4s benchmark {'dataset': 'iris', 'seed': 3, 'part': 'extra'}
+[cbc]   34/177 ok        0.5s benchmark {'dataset': 'iris', 'seed': 4, 'part': 'extra'}
+[cbc]   35/177 ok        0.4s benchmark {'dataset': 'wine', 'seed': 0, 'part': 'extra'}
+[cbc]   36/177 ok        0.3s benchmark {'dataset': 'wine', 'seed': 1, 'part': 'extra'}
+[cbc]   37/177 ok        0.4s benchmark {'dataset': 'wine', 'seed': 2, 'part': 'extra'}
+[cbc]   38/177 ok        0.4s benchmark {'dataset': 'wine', 'seed': 3, 'part': 'extra'}
+[cbc]   39/177 ok        0.4s benchmark {'dataset': 'wine', 'seed': 4, 'part': 'extra'}
+[cbc]   40/177 ok        1.0s benchmark {'dataset': 'breast_cancer', 'seed': 0, 'part': 'extra'}
+[cbc]   41/177 ok        1.0s benchmark {'dataset': 'breast_cancer', 'seed': 1, 'part': 'extra'}
+[cbc]   42/177 ok        1.0s benchmark {'dataset': 'breast_cancer', 'seed': 2, 'part': 'extra'}
+[cbc]   43/177 ok        0.9s benchmark {'dataset': 'breast_cancer', 'seed': 3, 'part': 'extra'}
+[cbc]   44/177 ok        1.0s benchmark {'dataset': 'breast_cancer', 'seed': 4, 'part': 'extra'}
+[cbc]   45/177 ok        2.2s benchmark {'dataset': 'digits', 'seed': 0, 'part': 'extra'}
+[cbc]   46/177 ok        2.1s benchmark {'dataset': 'digits', 'seed': 1, 'part': 'extra'}
+[cbc]   47/177 ok        2.1s benchmark {'dataset': 'digits', 'seed': 2, 'part': 'extra'}
+[cbc]   48/177 ok        2.4s benchmark {'dataset': 'digits', 'seed': 3, 'part': 'extra'}
+[cbc]   49/177 ok        2.2s benchmark {'dataset': 'digits', 'seed': 4, 'part': 'extra'}
+[cbc]   50/177 ok        5.5s benchmark {'dataset': 'spirals', 'seed': 0, 'part': 'extra'}
+[cbc]   51/177 ok        7.1s benchmark {'dataset': 'spirals', 'seed': 1, 'part': 'extra'}
+[cbc]   52/177 ok        6.3s benchmark {'dataset': 'spirals', 'seed': 2, 'part': 'extra'}
+[cbc]   53/177 ok        9.1s benchmark {'dataset': 'spirals', 'seed': 3, 'part': 'extra'}
+[cbc]   54/177 ok        7.6s benchmark {'dataset': 'spirals', 'seed': 4, 'part': 'extra'}
+[cbc]   55/177 ok        8.0s benchmark {'dataset': 'phoneme', 'seed': 0, 'part': 'extra'}
+[cbc]   56/177 ok        7.8s benchmark {'dataset': 'phoneme', 'seed': 1, 'part': 'extra'}
+[cbc]   57/177 ok        7.9s benchmark {'dataset': 'phoneme', 'seed': 2, 'part': 'extra'}
+[cbc]   58/177 ok      105.3s benchmark {'dataset': 'letter', 'seed': 0, 'part': 'extra'}
+[cbc]   59/177 ok      309.0s random_partitions {'dataset': 'higgs', 'seed': 2}
+[cbc]   60/177 ok      105.5s benchmark {'dataset': 'letter', 'seed': 1, 'part': 'extra'}
+[cbc]   61/177 ok        1.6s benchmark {'dataset': 'diabetes', 'seed': 0, 'part': 'extra'}
+[cbc]   62/177 ok        1.4s benchmark {'dataset': 'diabetes', 'seed': 1, 'part': 'extra'}
+[cbc]   63/177 ok        1.5s benchmark {'dataset': 'diabetes', 'seed': 2, 'part': 'extra'}
+[cbc]   64/177 ok        1.4s benchmark {'dataset': 'diabetes', 'seed': 3, 'part': 'extra'}
+[cbc]   65/177 ok        1.5s benchmark {'dataset': 'diabetes', 'seed': 4, 'part': 'extra'}
+[cbc]   66/177 ok       34.5s benchmark {'dataset': 'friedman1', 'seed': 0, 'part': 'extra'}
+[cbc]   67/177 ok       34.1s benchmark {'dataset': 'friedman1', 'seed': 1, 'part': 'extra'}
+[cbc]   68/177 ok      104.3s benchmark {'dataset': 'letter', 'seed': 2, 'part': 'extra'}
+[cbc]   69/177 ok       33.8s benchmark {'dataset': 'friedman1', 'seed': 2, 'part': 'extra'}
+[cbc]   70/177 ok       34.1s benchmark {'dataset': 'friedman1', 'seed': 3, 'part': 'extra'}
+[cbc]   71/177 ok       33.5s benchmark {'dataset': 'friedman1', 'seed': 4, 'part': 'extra'}
+[cbc]   72/177 ok       72.0s benchmark {'dataset': 'kin8nm', 'seed': 0, 'part': 'extra'}
+[cbc]   73/177 ok       74.1s benchmark {'dataset': 'kin8nm', 'seed': 1, 'part': 'extra'}
+[cbc]   74/177 ok       70.9s benchmark {'dataset': 'kin8nm', 'seed': 2, 'part': 'extra'}
+[cbc]   75/177 ok      123.7s benchmark {'dataset': 'california', 'seed': 0, 'part': 'extra'}
+[cbc]   76/177 ok      161.2s benchmark {'dataset': 'california', 'seed': 1, 'part': 'extra'}
+[cbc]   77/177 ok      168.2s benchmark {'dataset': 'california', 'seed': 2, 'part': 'extra'}
+[cbc]   78/177 ok      104.9s benchmark {'dataset': 'superconduct', 'seed': 0, 'part': 'extra'}
+[cbc]   79/177 ok      121.0s benchmark {'dataset': 'superconduct', 'seed': 1, 'part': 'extra'}
+[cbc]   80/177 ok      109.7s benchmark {'dataset': 'superconduct', 'seed': 2, 'part': 'extra'}
+[cbc]   81/177 ok      122.8s benchmark {'dataset': 'bank_marketing', 'seed': 0, 'part': 'extra'}
+[cbc]   82/177 ok      139.6s benchmark {'dataset': 'bank_marketing', 'seed': 0}
+[cbc]   83/177 ok      125.1s benchmark {'dataset': 'bank_marketing', 'seed': 1, 'part': 'extra'}
+[cbc]   84/177 ok      142.3s benchmark {'dataset': 'bank_marketing', 'seed': 1}
+[cbc]   85/177 ok      107.2s benchmark {'dataset': 'bank_marketing', 'seed': 2, 'part': 'extra'}
+[cbc]   86/177 ok      139.3s benchmark {'dataset': 'bank_marketing', 'seed': 2}
+[cbc]   87/177 ok       17.1s benchmark {'dataset': 'cas_reserving', 'seed': 0}
+[cbc]   88/177 ok       12.9s benchmark {'dataset': 'cas_reserving', 'seed': 0, 'part': 'extra'}
+[cbc]   89/177 ok       19.8s benchmark {'dataset': 'cas_reserving', 'seed': 1}
+[cbc]   90/177 ok       12.0s benchmark {'dataset': 'cas_reserving', 'seed': 1, 'part': 'extra'}
+[cbc]   91/177 ok       12.5s benchmark {'dataset': 'cas_reserving', 'seed': 2, 'part': 'extra'}
+[cbc]   92/177 ok       20.8s benchmark {'dataset': 'cas_reserving', 'seed': 2}
+[cbc]   93/177 ok       14.3s benchmark {'dataset': 'cas_reserving', 'seed': 3}
+[cbc]   94/177 ok       12.8s benchmark {'dataset': 'cas_reserving', 'seed': 3, 'part': 'extra'}
+[cbc]   95/177 ok       12.4s benchmark {'dataset': 'cas_reserving', 'seed': 4, 'part': 'extra'}
+[cbc]   96/177 ok       18.9s benchmark {'dataset': 'cas_reserving', 'seed': 4}
+[cbc]   97/177 ok       83.2s benchmark {'dataset': 'polish_bankruptcy', 'seed': 0, 'part': 'extra'}
+[cbc]   98/177 ok      184.9s benchmark {'dataset': 'polish_bankruptcy', 'seed': 0}
+[cbc]   99/177 ok       90.1s benchmark {'dataset': 'polish_bankruptcy', 'seed': 1, 'part': 'extra'}
+[cbc]  100/177 ok      271.7s benchmark {'dataset': 'polish_bankruptcy', 'seed': 1}
+[cbc]  101/177 ok       75.2s benchmark {'dataset': 'polish_bankruptcy', 'seed': 2, 'part': 'extra'}
+[cbc]  102/177 ok       25.6s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 0}
+[cbc]  103/177 ok      185.6s benchmark {'dataset': 'polish_bankruptcy', 'seed': 2}
+[cbc]  104/177 ok       11.4s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 0, 'part': 'extra'}
+[cbc]  105/177 ok       10.9s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 1, 'part': 'extra'}
+[cbc]  106/177 ok       71.0s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 1}
+[cbc]  107/177 ok       10.7s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 2, 'part': 'extra'}
+[cbc]  108/177 ok       70.2s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 2}
+[cbc]  109/177 ok       11.9s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 3, 'part': 'extra'}
+[cbc]  110/177 ok       72.5s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 4}
+[cbc]  111/177 ok       11.1s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 4, 'part': 'extra'}
+[cbc]  112/177 ok      133.3s benchmark {'dataset': 'taiwan_bankruptcy', 'seed': 3}
+[cbc]  113/177 ok       73.7s benchmark {'dataset': 'credit_default', 'seed': 0, 'part': 'extra'}
+[cbc]  114/177 ok      149.6s benchmark {'dataset': 'credit_default', 'seed': 0}
+[cbc]  115/177 ok       77.7s benchmark {'dataset': 'credit_default', 'seed': 1, 'part': 'extra'}
+[cbc]  116/177 ok      148.7s benchmark {'dataset': 'credit_default', 'seed': 1}
+[cbc]  117/177 ok       88.8s benchmark {'dataset': 'credit_default', 'seed': 2}
+[cbc]  118/177 ok       74.0s benchmark {'dataset': 'credit_default', 'seed': 2, 'part': 'extra'}
+[cbc]  119/177 ok        0.8s benchmark {'dataset': 'audit_risk', 'seed': 0, 'part': 'extra'}
+[cbc]  120/177 ok       12.0s benchmark {'dataset': 'audit_risk', 'seed': 0}
+[cbc]  121/177 ok        1.0s benchmark {'dataset': 'audit_risk', 'seed': 1, 'part': 'extra'}
+[cbc]  122/177 ok        9.7s benchmark {'dataset': 'audit_risk', 'seed': 1}
+[cbc]  123/177 ok        1.2s benchmark {'dataset': 'audit_risk', 'seed': 2, 'part': 'extra'}
+[cbc]  124/177 ok        8.6s benchmark {'dataset': 'audit_risk', 'seed': 2}
+[cbc]  125/177 ok        1.2s benchmark {'dataset': 'audit_risk', 'seed': 3, 'part': 'extra'}
+[cbc]  126/177 ok        8.4s benchmark {'dataset': 'audit_risk', 'seed': 3}
+[cbc]  127/177 ok        1.1s benchmark {'dataset': 'audit_risk', 'seed': 4, 'part': 'extra'}
+[cbc]  128/177 ok        9.1s benchmark {'dataset': 'audit_risk', 'seed': 4}
+[cbc]  129/177 ok        3.6s benchmark {'dataset': 'dow_jones', 'seed': 0}
+[cbc]  130/177 ok        1.1s benchmark {'dataset': 'dow_jones', 'seed': 0, 'part': 'extra'}
+[cbc]  131/177 ok        0.8s benchmark {'dataset': 'dow_jones', 'seed': 1, 'part': 'extra'}
+[cbc]  132/177 ok        3.3s benchmark {'dataset': 'dow_jones', 'seed': 1}
+[cbc]  133/177 ok        0.7s benchmark {'dataset': 'dow_jones', 'seed': 2, 'part': 'extra'}
+[cbc]  134/177 ok        3.3s benchmark {'dataset': 'dow_jones', 'seed': 2}
+[cbc]  135/177 ok        0.8s benchmark {'dataset': 'dow_jones', 'seed': 3, 'part': 'extra'}
+[cbc]  136/177 ok        3.1s benchmark {'dataset': 'dow_jones', 'seed': 3}
+[cbc]  137/177 ok        0.7s benchmark {'dataset': 'dow_jones', 'seed': 4, 'part': 'extra'}
+[cbc]  138/177 ok        3.0s benchmark {'dataset': 'dow_jones', 'seed': 4}
+[cbc]  139/177 ok        5.5s combine {'dataset': 'phoneme', 'seed': 1}
+[cbc]  140/177 ok        6.0s combine {'dataset': 'phoneme', 'seed': 0}
+[cbc]  141/177 ok        5.6s combine {'dataset': 'phoneme', 'seed': 2}
+[cbc]  142/177 ok       80.7s combine {'dataset': 'letter', 'seed': 0}
+[cbc]  143/177 ok       83.0s combine {'dataset': 'letter', 'seed': 1}
+[cbc]  144/177 ok       11.6s combine {'dataset': 'kin8nm', 'seed': 0}
+[cbc]  145/177 ok       11.1s combine {'dataset': 'kin8nm', 'seed': 1}
+[cbc]  146/177 ok       11.1s combine {'dataset': 'kin8nm', 'seed': 2}
+[cbc]  147/177 ok       27.6s combine {'dataset': 'california', 'seed': 0}
+[cbc]  148/177 ok       83.0s combine {'dataset': 'letter', 'seed': 2}
+[cbc]  149/177 ok       39.8s combine {'dataset': 'california', 'seed': 1}
+[cbc]  150/177 ok       39.7s combine {'dataset': 'california', 'seed': 2}
+[cbc]  151/177 ok       33.7s combine {'dataset': 'credit_default', 'seed': 0}
+[cbc]  152/177 ok       30.5s combine {'dataset': 'credit_default', 'seed': 1}
+[cbc]  153/177 ok        4.0s combine {'dataset': 'cas_reserving', 'seed': 0}
+[cbc]  154/177 ok        3.9s combine {'dataset': 'cas_reserving', 'seed': 1}
+[cbc]  155/177 ok        4.1s combine {'dataset': 'cas_reserving', 'seed': 2}
+[cbc]  156/177 ok       29.1s combine {'dataset': 'credit_default', 'seed': 2}
+[cbc]  157/177 ok       37.4s random_partitions {'dataset': 'phoneme', 'seed': 0}
+[cbc]  158/177 ok       37.1s random_partitions {'dataset': 'phoneme', 'seed': 1}
+[cbc]  159/177 ok       35.8s random_partitions {'dataset': 'phoneme', 'seed': 2}
+[cbc]  160/177 ok     4070.4s random_partitions {'dataset': 'covertype', 'seed': 1}
+[cbc]  161/177 ok     4317.4s random_partitions {'dataset': 'covertype', 'seed': 0}
+[cbc]  162/177 ok       37.9s random_partitions {'dataset': 'kin8nm', 'seed': 0}
+[cbc]  163/177 ok       40.8s random_partitions {'dataset': 'kin8nm', 'seed': 1}
+[cbc]  164/177 ok       33.9s random_partitions {'dataset': 'kin8nm', 'seed': 2}
+[cbc]  165/177 ok     1031.8s random_partitions {'dataset': 'letter', 'seed': 0}
+[cbc]  166/177 ok     4143.6s random_partitions {'dataset': 'covertype', 'seed': 2}
+[cbc]  167/177 ok     1046.8s random_partitions {'dataset': 'letter', 'seed': 1}
+[cbc]  168/177 ok      117.0s random_partitions {'dataset': 'california', 'seed': 0}
+[cbc]  169/177 ok      128.9s random_partitions {'dataset': 'california', 'seed': 1}
+[cbc]  170/177 ok      132.9s random_partitions {'dataset': 'california', 'seed': 2}
+[cbc]  171/177 ok       14.2s random_partitions {'dataset': 'cas_reserving', 'seed': 0}
+[cbc]  172/177 ok       15.4s random_partitions {'dataset': 'cas_reserving', 'seed': 1}
+[cbc]  173/177 ok       13.2s random_partitions {'dataset': 'cas_reserving', 'seed': 2}
+[cbc]  174/177 ok      201.7s random_partitions {'dataset': 'credit_default', 'seed': 0}
+[cbc]  175/177 ok      199.3s random_partitions {'dataset': 'credit_default', 'seed': 1}
+[cbc]  176/177 ok      187.4s random_partitions {'dataset': 'credit_default', 'seed': 2}
+[cbc]  177/177 ok     1061.3s random_partitions {'dataset': 'letter', 'seed': 2}
+exit=0

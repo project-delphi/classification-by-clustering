@@ -1,39 +1,36 @@
 # Introduction {#sec-intro}
 
-![Decision surfaces on four 2-D problems (test accuracy in each panel). A single 32-cell $k$-means partition can only paint Voronoi cells. The stacked bank, read out by one ridge-penalised logistic regression, follows the spiral arms and the circle, and recovers the checkerboard about as well as an RBF-kernel approximation of the same width. Gradient boosting draws axis-aligned staircases. Spirals: linear {{< var ToySpiralsLinearLTwo >}}%, $k$-means(32) {{< var ToySpiralsKmeansThreeTwoLTwo >}}%, SCF {{< var ToySpiralsScfLTwo >}}%.](figures/fig_toy){#fig-toy fig-env="figure*" width="86%"}
+![Decision surfaces on four 2-D problems (test accuracy in each panel). A single 32-cell $k$-means partition can only paint Voronoi cells. The stacked bank, read out by one ridge-penalised logistic regression, follows the spiral arms and the circle. Gradient boosting draws axis-aligned staircases. Spirals: linear {{< var ToySpiralsLinearLTwo >}}%, $k$-means(32) {{< var ToySpiralsKmeansThreeTwoLTwo >}}%, SCF {{< var ToySpiralsScfLTwo >}}%.](figures/fig_toy){#fig-toy fig-env="figure*" width="80%"}
 
-A clustering is a guess about which inputs belong together. A linear model on top of such a guess can
-only say how much each group matters, but if we make *many* guesses with *different* notions of
-"together", the linear model can combine them into surprisingly expressive functions.
-This paper takes that idea seriously. We fit a bank of heterogeneous clustering algorithms---centroid-based,
-probabilistic, hierarchical, graph-based and density-based---at a ladder of granularities, without
-looking at the labels. Each input is encoded by the cells it falls into, and the codes are concatenated
-into one wide, very sparse design matrix. An $\ell_2$ or $\ell_1$ penalised linear model then maps the
-codes to class probabilities or regression targets (@fig-toy).
+A clustering is a guess about which inputs belong together. A linear model on one such guess can only
+say how much each group matters. If we make *many* guesses with *different* notions of "together",
+the linear model can combine them into expressive functions (@fig-toy). We fit a bank of heterogeneous
+clusterings (centroid, probabilistic, hierarchical, graph- and density-based) at a ladder of
+granularities, without labels; encode each input by the cells it falls into; and fit an $\ell_2$ or
+$\ell_1$ penalised linear model on the concatenated codes.
 
-The recipe has old roots: radial-basis-function networks [@moody1989fast], bag-of-words
-codebooks [@csurka2004visual], $k$-means feature learning [@coates2011analysis], cluster
-ensembles [@strehl2002cluster] and stacking [@wolpert1992stacked]. Its appeal has not faded.
-The features are unsupervised, so they can be fit on unlabelled data and reused across tasks; the
-read-out is convex, cheap and well understood; and an $\ell_1$ read-out says which clusterings, and at
-which scale, carry the signal.
-What is missing is a careful empirical account: how far stacked clustering takes a linear model on
-serious datasets, against which baselines it should be judged, which ingredients matter, and where it
-fails.
+In the language of representation learning [@bengio2013representation; @goodfellow2016deep], the
+method is a *linear probe* [@alain2016understanding] on a representation built entirely without
+labels: the clusterings play the role of a network's hidden layers, and the penalised linear model is
+its read-out. The recipe has old roots in radial-basis-function networks [@moody1989fast], codebooks
+[@csurka2004visual; @coates2011analysis], cluster ensembles [@strehl2002cluster] and stacking
+[@wolpert1992stacked]. Its appeal is practical: the features can be fit on unlabelled data and reused
+across tasks, the read-out is convex and auditable, and an $\ell_1$ read-out says which clusterings, at
+which scale, carry the signal. What is missing is a careful account of how far it goes on real data,
+against which baselines it should be judged, what it is equivalent to, and which ingredients matter.
 
 **Contributions.**
 
-- **Method.** Stacked Cluster Features (SCF): a bank of eight clustering families with
-out-of-sample extensions, read out by L1/L2 linear models, plus two variants that add raw and
-cluster-gated linear terms (@sec-method).
-- **Analysis.** The ridge read-out is a kernel machine whose kernel is the co-association count
-of the bank, which links cluster ensembles, cluster kernels and random-partition kernels. Its function
-class is additive over partitions, which explains when raw or gated terms are needed. Nested cuts act as
-hierarchical shrinkage, and $\ell_1$ selects resolution (@sec-theory).
-- **Evidence.** A benchmark on {{< var NDatasets >}} datasets (seven easy, ten hard; up to 50k rows and
-784 features) against linear, single-partition, equal-width random-feature, kNN, random-forest and
-gradient-boosting baselines under one selection protocol, with Friedman/Nemenyi and Wilcoxon tests.
-Ablations, scaling, label-efficiency and sparsity studies complete the picture (@sec-results).
-- **Reproducibility.** One command (or one headless `claude -p` prompt) regenerates
-every number, table and figure from fingerprinted data; numbers enter the paper only through generated
-variables.
+- **Method and library.** Stacked Cluster Features (SCF): a bank of eight clustering families with
+out-of-sample extensions, read out by L1/L2 linear models or a linear SVM, with variants that add raw and
+cluster-gated linear terms (@sec-method). It is released as scikit-learn estimators.
+- **Analysis.** The ridge read-out is a kernel machine whose kernel is the bank's co-association count;
+consensus clustering is $k$-means on the codes; crossing partitions adds the interactions an additive
+model lacks; and averaging random Voronoi partitions gives a smooth, data-adaptive kernel (@sec-theory).
+- **Evidence.** {{< var NDatasets >}} datasets, including {{< var NBusiness >}} business and finance problems scored by
+ROC-AUC where classes are imbalanced, against linear, single-partition, equal-width random-feature, RBF-SVM,
+kNN, MLP, random-forest and boosting baselines under one selection protocol; a map of which kind of method
+wins where; and studies of random versus learned partitions, ways of combining partitions, ablations,
+sparsity and label efficiency (@sec-results).
+- **Reproducibility.** One command, or one headless `claude -p` prompt, regenerates every number, table
+and figure from fingerprinted data; numbers enter the paper only through generated variables.

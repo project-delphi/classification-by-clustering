@@ -8,7 +8,7 @@ task under ``results/raw/<experiment>/`` and skips tasks whose file exists, so
 interrupted runs resume where they stopped.
 """
 
-from . import ablation, benchmark, label_efficiency, scaling, sparsity, toy
+from . import ablation, benchmark, combine, illustrations, label_efficiency, random_partitions, scaling, sparsity, toy
 
 EXPERIMENTS = {
     "benchmark": benchmark,
@@ -17,4 +17,7 @@ EXPERIMENTS = {
     "label_efficiency": label_efficiency,
     "sparsity": sparsity,
     "toy": toy,
+    "combine": combine,
+    "random_partitions": random_partitions,
+    "illustrations": illustrations,
 }

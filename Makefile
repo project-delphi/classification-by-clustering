@@ -15,7 +15,7 @@ help:            ## list targets
 env:             ## create the pinned Python environment (uv.lock)
 	$(UV) sync --frozen
 
-data: env        ## download, cache and fingerprint all 17 datasets
+data: env        ## download, cache and fingerprint all datasets
 	$(UV) run cbc data --config $(CONFIG)
 
 smoke: env       ## ~3 min end-to-end check on tiny subsamples (writes results_smoke/)
