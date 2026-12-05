@@ -52,18 +52,18 @@ class Crossed:
                 continue
             kb = int(labels[b].max()) + 1
             code = labels[a].astype(np.int64) * kb + labels[b]
-            uniq = np.unique(code)
-            self.pairs.append((a, b, kb, {int(c): j for j, c in enumerate(uniq)}))
+            self.pairs.append((a, b, kb, np.unique(code)))  # sorted codes seen in training; column = position
         return self
 
     def transform(self, labels):
         out = []
-        for a, b, kb, mp in self.pairs:
+        for a, b, kb, uniq in self.pairs:
             lb = labels[b].astype(np.int64)
             code = np.where(lb < kb, labels[a].astype(np.int64) * kb + lb, -1)  # a cell unseen in training
-            col = np.array([mp.get(int(c), -1) for c in code])
+            pos = np.minimum(np.searchsorted(uniq, code), len(uniq) - 1)
+            col = np.where(uniq[pos] == code, pos, -1)  # combinations unseen in training get no column
             rows = np.flatnonzero(col >= 0)
-            M = sp.csr_matrix((np.ones(len(rows), np.float32), (rows, col[rows])), shape=(len(code), len(mp)))
+            M = sp.csr_matrix((np.ones(len(rows), np.float32), (rows, col[rows])), shape=(len(code), len(uniq)))
             out.append((f"crossed:{a}x{b}", M))
         return out
 

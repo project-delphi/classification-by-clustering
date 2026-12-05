@@ -620,11 +620,14 @@ def fig_combine_random(comb_rows, rand_rows, out: dict):
         banks = banks.loc[dsorder(banks.index)]
         Dr = banks.sub(banks["kmeans"], axis=0)
         _delta_heat(axes[1], Dr, [x for x in RAND_COLS if x in Dr], "random partitions: Δ vs learned k-means (×100)")
-        axes[1].set_yticks(range(len(Dr)), [])
+        if comb_rows:  # the left panel already names the datasets
+            axes[1].set_yticks(range(len(Dr)), [])
         out["random"], out["random_raw"] = Dr, banks
         curves = r[r["M"].notna()].copy()
         curves["family"] = curves["bank"].str.split("@").str[0]
         out["random_curves"] = curves.groupby(["dataset", "family", "M"])["score"].mean()
+    for ax, rows in ((axes[0], comb_rows), (axes[1], rand_rows)):
+        ax.set_visible(bool(rows))  # one experiment alone: no empty panel
     fig.tight_layout(w_pad=0.8)
     save(fig, "fig_combine_random")
 
@@ -688,7 +691,9 @@ def fig_random_curves(out: dict):
     fig, ax = plt.subplots(figsize=(3.3, 2.3))
     for fam, col, lab in (("random-voronoi", style.ORANGE, "random Voronoi"), ("kmeans", style.BLUE, "re-seeded k-means")):
         sel = c[(c.family == fam) & c.dataset.isin(ref.index)]
-        rel = sel.assign(rel=sel.apply(lambda r: r["score"] / ref[r["dataset"]], axis=1))
+        if sel.empty:
+            continue
+        rel = sel.assign(rel=sel["score"] / sel["dataset"].map(ref))
         for _, g in rel.groupby("dataset"):
             ax.plot(g["M"], g["rel"], color=col, lw=0.7, alpha=0.35)
         m = rel.groupby("M")["rel"].median()
@@ -700,7 +705,7 @@ def fig_random_curves(out: dict):
     ax.legend(loc="lower right")
     save(fig, "fig_random_curves")
     c = c[c.dataset.isin(ref.index)]
-    med = c.assign(rel=c.apply(lambda r: r["score"] / ref[r["dataset"]], axis=1)).groupby(["family", "M"])["rel"].median()
+    med = c.assign(rel=c["score"] / c["dataset"].map(ref)).groupby(["family", "M"])["rel"].median()
     out["random_curve_median"] = med
 
 
@@ -1035,6 +1040,8 @@ def datasets_table():
         md.append(f"| ***{heads[key]}*** | | | | | |")
         for name in names:
             spec = REGISTRY[name]
+            if not (DATA_HOME / "processed" / f"{name}_{spec.max_n}.npz").exists():
+                continue  # the report never downloads: list only datasets this machine has cached
             ds = load(name)
             capped = bool(spec.max_n and ds.meta["n"] >= spec.max_n)
             easy = spec.difficulty == "easy"

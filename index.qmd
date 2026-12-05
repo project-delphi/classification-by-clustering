@@ -1,6 +1,6 @@
 ---
 pagetitle: "Stacked Clustering: many clusterings, one linear model"
-description: "Classification and regression by stacking many clusterings and reading them out with one linear model. An interactive explainer, results on 25 datasets, and a Python library."
+description: "Classification and regression by stacking many clusterings and reading them out with one linear model. An interactive explainer, results on scientific and business datasets, and a Python library."
 format:
   html:
     minimal: true
