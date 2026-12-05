@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.20">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Ravi Kalia">
+
+<title>Stacked Clustering: A Student’s Guide – Partitions All the Way Down</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-17888a1159294d3eb470f19f6f52f5a5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-bb6d0ec3e4c7dc18f0b1423824cc51ae.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="floating nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Partitions All the Way Down</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../paper/index.html"> 
+<span class="menu-text">Paper</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../paper/stacked-clustering.pdf"> 
+<span class="menu-text">PDF</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../companion/index.html" aria-current="page"> 
+<span class="menu-text">Student guide</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/project-delphi/classification-by-clustering"> <i class="bi bi-github" role="img" aria-label="Source code on GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#sec-intro" id="toc-sec-intro" class="nav-link active" data-scroll-target="#sec-intro"><span class="header-section-number">1</span> Introduction</a></li>
+  <li><a href="#sec-background" id="toc-sec-background" class="nav-link" data-scroll-target="#sec-background"><span class="header-section-number">2</span> Background</a>
+  <ul class="collapse">
+  <li><a href="#notation" id="toc-notation" class="nav-link" data-scroll-target="#notation"><span class="header-section-number">2.1</span> Notation</a></li>
+  <li><a href="#linear-models-and-what-they-cannot-do" id="toc-linear-models-and-what-they-cannot-do" class="nav-link" data-scroll-target="#linear-models-and-what-they-cannot-do"><span class="header-section-number">2.2</span> Linear models and what they cannot do</a></li>
+  <li><a href="#regularisation-l2-and-l1" id="toc-regularisation-l2-and-l1" class="nav-link" data-scroll-target="#regularisation-l2-and-l1"><span class="header-section-number">2.3</span> Regularisation: L2 and L1</a></li>
+  <li><a href="#clustering-and-the-cells-it-creates" id="toc-clustering-and-the-cells-it-creates" class="nav-link" data-scroll-target="#clustering-and-the-cells-it-creates"><span class="header-section-number">2.4</span> Clustering and the cells it creates</a></li>
+  </ul></li>
+  <li><a href="#sec-features" id="toc-sec-features" class="nav-link" data-scroll-target="#sec-features"><span class="header-section-number">3</span> From clusterings to features</a>
+  <ul class="collapse">
+  <li><a href="#one-clustering-a-lookup-table" id="toc-one-clustering-a-lookup-table" class="nav-link" data-scroll-target="#one-clustering-a-lookup-table"><span class="header-section-number">3.1</span> One clustering: a lookup table</a></li>
+  <li><a href="#many-clusterings-the-stacked-cluster-code" id="toc-many-clusterings-the-stacked-cluster-code" class="nav-link" data-scroll-target="#many-clusterings-the-stacked-cluster-code"><span class="header-section-number">3.2</span> Many clusterings: the stacked cluster code</a></li>
+  <li><a href="#soft-codes" id="toc-soft-codes" class="nav-link" data-scroll-target="#soft-codes"><span class="header-section-number">3.3</span> Soft codes</a></li>
+  <li><a href="#the-bank-of-clusterings" id="toc-the-bank-of-clusterings" class="nav-link" data-scroll-target="#the-bank-of-clusterings"><span class="header-section-number">3.4</span> The bank of clusterings</a></li>
+  </ul></li>
+  <li><a href="#sec-probe" id="toc-sec-probe" class="nav-link" data-scroll-target="#sec-probe"><span class="header-section-number">4</span> Linear probes and linear read-outs</a></li>
+  <li><a href="#sec-kernels" id="toc-sec-kernels" class="nav-link" data-scroll-target="#sec-kernels"><span class="header-section-number">5</span> Why it works: kernels and random partitions</a>
+  <ul class="collapse">
+  <li><a href="#similarity-by-counting-shared-cells" id="toc-similarity-by-counting-shared-cells" class="nav-link" data-scroll-target="#similarity-by-counting-shared-cells"><span class="header-section-number">5.1</span> Similarity by counting shared cells</a></li>
+  <li><a href="#random-partitions-give-smooth-kernels" id="toc-random-partitions-give-smooth-kernels" class="nav-link" data-scroll-target="#random-partitions-give-smooth-kernels"><span class="header-section-number">5.2</span> Random partitions give smooth kernels</a></li>
+  <li><a href="#what-a-sum-over-partitions-cannot-do" id="toc-what-a-sum-over-partitions-cannot-do" class="nav-link" data-scroll-target="#what-a-sum-over-partitions-cannot-do"><span class="header-section-number">5.3</span> What a sum over partitions cannot do</a></li>
+  </ul></li>
+  <li><a href="#sec-setup" id="toc-sec-setup" class="nav-link" data-scroll-target="#sec-setup"><span class="header-section-number">6</span> How we tested it</a></li>
+  <li><a href="#sec-results" id="toc-sec-results" class="nav-link" data-scroll-target="#sec-results"><span class="header-section-number">7</span> What we found</a>
+  <ul class="collapse">
+  <li><a href="#the-big-picture" id="toc-the-big-picture" class="nav-link" data-scroll-target="#the-big-picture"><span class="header-section-number">7.1</span> The big picture</a></li>
+  <li><a href="#does-stacking-many-clusterings-matter" id="toc-does-stacking-many-clusterings-matter" class="nav-link" data-scroll-target="#does-stacking-many-clusterings-matter"><span class="header-section-number">7.2</span> Does stacking many clusterings matter?</a></li>
+  <li><a href="#which-method-wins-where" id="toc-which-method-wins-where" class="nav-link" data-scroll-target="#which-method-wins-where"><span class="header-section-number">7.3</span> Which method wins where</a></li>
+  <li><a href="#which-clusterings-matter" id="toc-which-clusterings-matter" class="nav-link" data-scroll-target="#which-clusterings-matter"><span class="header-section-number">7.4</span> Which clusterings matter</a></li>
+  <li><a href="#sec-random" id="toc-sec-random" class="nav-link" data-scroll-target="#sec-random"><span class="header-section-number">7.5</span> Random versus learned partitions</a></li>
+  <li><a href="#ways-of-combining-clusterings" id="toc-ways-of-combining-clusterings" class="nav-link" data-scroll-target="#ways-of-combining-clusterings"><span class="header-section-number">7.6</span> Ways of combining clusterings</a></li>
+  <li><a href="#do-unlabelled-data-help" id="toc-do-unlabelled-data-help" class="nav-link" data-scroll-target="#do-unlabelled-data-help"><span class="header-section-number">7.7</span> Do unlabelled data help?</a></li>
+  </ul></li>
+  <li><a href="#sec-use" id="toc-sec-use" class="nav-link" data-scroll-target="#sec-use"><span class="header-section-number">8</span> Using it yourself</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">9</span> Summary</a></li>
+  <li><a href="#sec-answers" id="toc-sec-answers" class="nav-link" data-scroll-target="#sec-answers">Answers to the questions</a></li>
+  <li><a href="#ai-usage-statement" id="toc-ai-usage-statement" class="nav-link" data-scroll-target="#ai-usage-statement">AI usage statement</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="stacked-clustering-student-guide.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Stacked Clustering: A Student’s Guide</h1>
+<p class="subtitle lead">How many clusterings and one linear model learn curved patterns, and how well that works on real data</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Ravi Kalia </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+<div>
+  <div class="abstract">
+    <div class="block-title">Abstract</div>
+    <p>This guide is a companion to the research paper <em>Partitions All the Way Down</em>. It is written for final-year undergraduates who have taken one machine-learning module. It builds the method from first principles: what a clustering does to a dataset, how to turn several clusterings into features, why a linear model on those features can draw curved boundaries, and what this has to do with kernels, support vector machines and the “linear probes” used in deep learning. It then walks through experiments on 25 datasets, 8 of them from marketing, insurance, corporate finance, credit, audit and the stock market, and says plainly which methods win where.</p>
+  </div>
+</div>
+
+
+</header>
+
+
+<section id="sec-intro" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
+<p>Most of the machine learning you have met so far fits into one of two camps. <em>Linear models</em>, such as linear and logistic regression, are fast, convex and easy to interpret, but they can only draw straight boundaries. <em>Nonlinear models</em>, such as decision trees, ensembles of trees and neural networks, can draw curved boundaries, but they are harder to train and to explain. This guide is about a way of getting nonlinear behaviour out of a linear model <em>without</em> making the model itself nonlinear. The trick is to change the description of the data that the model sees.</p>
+<p>The description we use comes from clustering. A clustering groups similar points together without looking at the labels. If we cluster the same data in many different ways and describe each point by the groups it falls into, a linear model on that description can represent remarkably complicated functions. We call the description <em>stacked cluster features</em> (SCF). <a href="#fig-toy" class="quarto-xref">Figure&nbsp;1</a> shows the result on four two-dimensional problems. A linear model on the raw coordinates can only cut the plane in half. A linear model on stacked cluster features follows the spiral arms and the rings.</p>
+<div id="fig-toy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-toy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../paper/figures/fig_toy.png" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-toy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Decision boundaries on four small two-dimensional problems. Each column is a method, each row a dataset, and the number in each panel is the test accuracy. Blue and red are the two classes. The right-hand column is a linear model on stacked cluster features.
+</figcaption>
+</figure>
+</div>
+<p>The idea is old. It appears in radial-basis-function networks <span class="citation" data-cites="moody1989fast">(<a href="#ref-moody1989fast" role="doc-biblioref">Moody and Darken 1989</a>)</span>, in the “bag of visual words” used in computer vision <span class="citation" data-cites="csurka2004visual">(<a href="#ref-csurka2004visual" role="doc-biblioref">Csurka et al. 2004</a>)</span>, and in work showing that a single layer of <span class="math inline">\(k\)</span>-means features could rival much deeper models on images <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>. What this guide adds is a careful look at <em>why</em> it works, what it is equivalent to, and how it compares with the methods you would actually reach for, measured fairly on real data.</p>
+<p><strong>What you will learn.</strong> By the end of this guide you should be able to:</p>
+<ol type="1">
+<li>explain how a clustering turns into features (a <em>one-hot cluster code</em>), and why stacking many clusterings lets a linear model draw curved boundaries;</li>
+<li>explain what a <em>linear probe</em> and a <em>linear read-out</em> are, and why “the right representation makes the problem linear” is the central idea of representation learning;</li>
+<li>show that a ridge-regularised linear model on cluster codes is a <em>kernel method</em>, and explain how averaging <em>random</em> partitions produces a smooth kernel related to the Gaussian kernel of an SVM;</li>
+<li>read the experimental results and say which kind of method to use on which kind of data, including business and financial data.</li>
+</ol>
+<p><strong>What you need.</strong> Linear algebra (vectors, dot products), basic probability, and one introductory course in machine learning: linear and logistic regression, train and test sets, overfitting and <span class="math inline">\(k\)</span>-means. Everything else is explained when it is first used. Sections end with short questions to check your understanding, with <a href="#sec-answers">answers at the end</a>.</p>
+</section>
+<section id="sec-background" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Background</h1>
+<p>This section fixes notation and reviews the three ingredients we need: linear models, regularisation, and clustering. If these are fresh in your mind, skim it.</p>
+<section id="notation" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="notation"><span class="header-section-number">2.1</span> Notation</h2>
+<p>We follow the notation of the <em>Deep Learning</em> book <span class="citation" data-cites="goodfellow2016deep">(<a href="#ref-goodfellow2016deep" role="doc-biblioref">Goodfellow et al. 2016</a>)</span>. A scalar is written in italics, <span class="math inline">\(a\)</span>. A vector is bold lower case, <span class="math inline">\(\boldsymbol{x}\in\mathbb{R}^d\)</span>, and its <span class="math inline">\(j\)</span>-th entry is <span class="math inline">\(x_j\)</span>. A matrix is bold upper case, <span class="math inline">\(\boldsymbol{W}\)</span>. The training set has <span class="math inline">\(n\)</span> examples <span class="math inline">\((\boldsymbol{x}^{(i)}, y^{(i)})\)</span>, <span class="math inline">\(i=1,\dots,n\)</span>. For classification the label <span class="math inline">\(y\)</span> is one of <span class="math inline">\(C\)</span> classes. For regression it is a real number. The vector <span class="math inline">\(\boldsymbol{e}_c\)</span> has a 1 in position <span class="math inline">\(c\)</span> and 0 everywhere else. We call it the <em>one-hot</em> vector for <span class="math inline">\(c\)</span>.</p>
+</section>
+<section id="linear-models-and-what-they-cannot-do" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="linear-models-and-what-they-cannot-do"><span class="header-section-number">2.2</span> Linear models and what they cannot do</h2>
+<p>A linear model computes a weighted sum of its input features, <span class="math display">\[
+\hat{y} = \boldsymbol{w}^\top \boldsymbol{x} + b = \textstyle\sum_{j=1}^d w_j x_j + b .
+\]</span> For regression <span class="math inline">\(\hat y\)</span> is the prediction. For binary classification, logistic regression passes the same sum through the sigmoid, <span class="math inline">\(P(y=1\mid\boldsymbol{x})=\sigma(\boldsymbol{w}^\top\boldsymbol{x}+b)\)</span>, and predicts class 1 when the sum is positive. The set of points where the sum is exactly zero is the <em>decision boundary</em>. Because the sum is linear in <span class="math inline">\(\boldsymbol{x}\)</span>, this boundary is a straight line in two dimensions, a plane in three, and a <em>hyperplane</em> in general.</p>
+<p>That is the whole limitation. No choice of <span class="math inline">\(\boldsymbol w\)</span> and <span class="math inline">\(b\)</span> separates two concentric rings, or the two arms of a spiral. The usual fix is to give the model new features that are nonlinear functions of <span class="math inline">\(\boldsymbol x\)</span>, for example <span class="math inline">\(x_1^2\)</span>, <span class="math inline">\(x_1x_2\)</span>, and so on. The model stays linear <em>in its features</em>, but the boundary in the original space can curve. Everything in this guide is a particular, very flexible choice of such features.</p>
+</section>
+<section id="regularisation-l2-and-l1" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="regularisation-l2-and-l1"><span class="header-section-number">2.3</span> Regularisation: L2 and L1</h2>
+<p>When there are many features, a linear model can fit the noise in the training set: it <em>overfits</em>. We reduce this by adding a penalty on the size of the weights to the training loss <span class="math inline">\(L\)</span>: <span class="math display">\[
+\min_{\boldsymbol w, b}\; L(\boldsymbol w, b) + \lambda\,\Omega(\boldsymbol w).
+\]</span> The <em>L2 penalty</em> <span class="math inline">\(\Omega(\boldsymbol w)=\lVert\boldsymbol w\rVert_2^2=\sum_j w_j^2\)</span> (ridge regression <span class="citation" data-cites="hoerl1970ridge">(<a href="#ref-hoerl1970ridge" role="doc-biblioref">Hoerl and Kennard 1970</a>)</span>) shrinks every weight a little. The <em>L1 penalty</em> <span class="math inline">\(\Omega(\boldsymbol w)=\lVert\boldsymbol w\rVert_1=\sum_j |w_j|\)</span> (the lasso <span class="citation" data-cites="tibshirani1996regression">(<a href="#ref-tibshirani1996regression" role="doc-biblioref">Tibshirani 1996</a>)</span>) pushes many weights to <em>exactly</em> zero, so it selects a small set of features. The strength <span class="math inline">\(\lambda\)</span> (or its inverse, <span class="math inline">\(C\)</span>, in scikit-learn’s logistic regression) is a <em>hyper-parameter</em>: we choose it on a validation set that is separate from the test set.</p>
+</section>
+<section id="clustering-and-the-cells-it-creates" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="clustering-and-the-cells-it-creates"><span class="header-section-number">2.4</span> Clustering and the cells it creates</h2>
+<p>A <em>clustering</em> of the input space is a rule <span class="math inline">\(\pi\)</span> that assigns every input <span class="math inline">\(\boldsymbol x\)</span> to one of <span class="math inline">\(k\)</span> groups, <span class="math inline">\(\pi(\boldsymbol x)\in\{1,\dots,k\}\)</span>. We call the region of input space assigned to group <span class="math inline">\(c\)</span> a <em>cell</em>, and the set of all <span class="math inline">\(k\)</span> cells a <em>partition</em>: the cells do not overlap and together they cover everything.</p>
+<p>The most familiar algorithm is <span class="math inline">\(k\)</span>-means <span class="citation" data-cites="lloyd1982least">(<a href="#ref-lloyd1982least" role="doc-biblioref">Lloyd 1982</a>)</span>. It places <span class="math inline">\(k\)</span> centres <span class="math inline">\(\boldsymbol\mu_1,\dots,\boldsymbol\mu_k\)</span> and assigns each point to its nearest centre. Its cells are therefore <em>Voronoi cells</em>: convex polygons around the centres. Other algorithms make cells of different shapes, which will matter later. Crucially, a clustering is <em>unsupervised</em>. It never looks at <span class="math inline">\(y\)</span>.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Why can’t logistic regression on <span class="math inline">\((x_1, x_2)\)</span> separate two concentric rings?</li>
+<li>Which penalty would you use if you wanted the model to tell you which features matter, and why?</li>
+</ol>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-features" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> From clusterings to features</h1>
+<section id="one-clustering-a-lookup-table" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="one-clustering-a-lookup-table"><span class="header-section-number">3.1</span> One clustering: a lookup table</h2>
+<p>Suppose we run <span class="math inline">\(k\)</span>-means with <span class="math inline">\(k\)</span> centres and replace each input <span class="math inline">\(\boldsymbol x\)</span> by the one-hot vector of its cell, <span class="math display">\[
+\boldsymbol\phi_\pi(\boldsymbol x)=\boldsymbol e_{\pi(\boldsymbol x)}\in\{0,1\}^k .
+\]</span> A linear model on this feature has one weight per cell, and since exactly one feature is 1, its prediction is simply the weight of the cell the point falls in: <span class="math display">\[
+\boldsymbol w^\top\boldsymbol\phi_\pi(\boldsymbol x) = w_{\pi(\boldsymbol x)} .
+\]</span> In other words, the model is a <em>lookup table</em>: one number per cell. It is <em>piecewise constant</em>. With squared loss and no penalty, the best value for each cell is the average label of the training points in it.</p>
+<p>This is already nonlinear in <span class="math inline">\(\boldsymbol x\)</span>, but it is crude. With <span class="math inline">\(k=32\)</span> cells the decision boundary can only follow the edges of 32 Voronoi polygons. With <span class="math inline">\(k=5000\)</span> cells it could follow almost anything, but each cell would contain only a handful of training points, and the averages would be noise. This is the familiar trade-off between flexibility and overfitting, controlled here by the number of cells. In <a href="#fig-toy" class="quarto-xref">Figure&nbsp;1</a> the second column shows a single 32-cell <span class="math inline">\(k\)</span>-means partition. It reaches 68.7% on the spirals, against 60.4% for a linear model.</p>
+</section>
+<section id="many-clusterings-the-stacked-cluster-code" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="many-clusterings-the-stacked-cluster-code"><span class="header-section-number">3.2</span> Many clusterings: the stacked cluster code</h2>
+<p>Now run <span class="math inline">\(M\)</span> different clusterings <span class="math inline">\(\pi_1,\dots,\pi_M\)</span>: different algorithms, different numbers of cells. Describe each point by <em>all</em> of its cells at once, by gluing (concatenating) the one-hot vectors: <span class="math display">\[
+\boldsymbol\Phi(\boldsymbol x)=\big[\,\boldsymbol\phi_{\pi_1}(\boldsymbol x);\ \boldsymbol\phi_{\pi_2}(\boldsymbol x);\ \dots;\ \boldsymbol\phi_{\pi_M}(\boldsymbol x)\,\big] \in\{0,1\}^K,
+\qquad K=\textstyle\sum_m k_m .
+\]</span> This is the <strong>stacked cluster code</strong>. It is long (<span class="math inline">\(K\)</span> is often a few thousand) but extremely sparse: with hard codes each row has exactly <span class="math inline">\(M\)</span> ones. A linear model on it adds up one weight per clustering: <span class="math display">\[
+f(\boldsymbol x)=\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x)+b=\sum_{m=1}^M w_{m,\pi_m(\boldsymbol x)}+b .
+\]</span></p>
+<p><strong>A worked example in one dimension.</strong> Let the input be a single number <span class="math inline">\(x\in[0,1]\)</span>, and take three clusterings of the line: <span class="math inline">\(\pi_1\)</span> cuts at <span class="math inline">\(0.5\)</span> (2 cells), <span class="math inline">\(\pi_2\)</span> at <span class="math inline">\(0.33\)</span> and <span class="math inline">\(0.67\)</span> (3 cells), and <span class="math inline">\(\pi_3\)</span> at <span class="math inline">\(0.25\)</span>, <span class="math inline">\(0.5\)</span> and <span class="math inline">\(0.75\)</span> (4 cells). That is <span class="math inline">\(2+3+4=9\)</span> weights. Each clustering on its own is a staircase with 2, 3 or 4 steps. Their sum changes value wherever <em>any</em> of them has a cut, at <span class="math inline">\(0.25, 0.33, 0.5, 0.67, 0.75\)</span>, so it is a staircase with 6 steps: finer than any single clustering. With weights fitted to <span class="math inline">\(y=x\)</span>, the sum climbs in six small steps where each clustering alone climbs in two to four big ones. Cuts in different places give resolution; this is the whole trick.</p>
+<p><strong>The same in code form.</strong> Now take three clusterings in any dimension: <span class="math inline">\(\pi_1\)</span> with 2 cells, <span class="math inline">\(\pi_2\)</span> with 3 cells and <span class="math inline">\(\pi_3\)</span> with 2 cells, so <span class="math inline">\(K=7\)</span>. A point in cell 2 of <span class="math inline">\(\pi_1\)</span>, cell 1 of <span class="math inline">\(\pi_2\)</span> and cell 2 of <span class="math inline">\(\pi_3\)</span> has code <span class="math display">\[
+\boldsymbol\Phi(\boldsymbol x)=[\,0\;1\;|\;1\;0\;0\;|\;0\;1\,],
+\]</span> and its score is <span class="math inline">\(w_{1,2}+w_{2,1}+w_{3,2}+b\)</span>. A second point that differs only in its <span class="math inline">\(\pi_2\)</span> cell gets a different middle term. In two dimensions the cuts are the edges of cells, and the same argument says the sum of many clusterings changes value along <em>all</em> their edges, so it can approximate curved shapes such as a spiral arm.</p>
+<p>An analogy helps. Knowing someone’s country tells you a little about them. Knowing their country, city, postcode and street tells you a lot. Each is a coarse “cell”, but together they locate the person precisely, and you can attach a separate weight to each level.</p>
+<div id="fig-anatomy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-anatomy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../paper/figures/fig_anatomy.png" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-anatomy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: The method built step by step on the spirals. Top: six of the clusterings in the bank, with each cell in its own colour (the colours are arbitrary). Spectral clustering and HDBSCAN make curved cells that follow the arms. Bottom: the decision boundary of the linear model as clusterings are added one at a time, coarsest first, with test accuracy against the number of clusterings.
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-anatomy" class="quarto-xref">Figure&nbsp;2</a> shows the method at work, and it teaches a second lesson. Watch the accuracy curve. The first 4 clusterings, all coarse, take accuracy only from about 64% to 72%. The next one, spectral clustering, jumps it to 99.7%, because its cells already follow the arms. On this toy problem one shape-aware clustering does most of the work, and none of them ever sees the labels. On real data the story is different: there, many clusterings beat one (<a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>).</p>
+</section>
+<section id="soft-codes" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="soft-codes"><span class="header-section-number">3.3</span> Soft codes</h2>
+<p>Some clusterings say <em>how strongly</em> a point belongs to each cell instead of picking one. A Gaussian mixture model gives probabilities (“this point is 70% cell 3, 30% cell 5”). For <span class="math inline">\(k\)</span>-means, <span class="citation" data-cites="coates2011analysis">Coates et al. (<a href="#ref-coates2011analysis" role="doc-biblioref">2011</a>)</span> proposed the <em>triangle</em> code: with <span class="math inline">\(z_j\)</span> the distance from <span class="math inline">\(\boldsymbol x\)</span> to centre <span class="math inline">\(j\)</span> and <span class="math inline">\(\bar z\)</span> the mean of these distances, <span class="math display">\[
+t_j(\boldsymbol x)=\max\{0,\ \bar z-z_j\}.
+\]</span> A centre gets a positive value only if it is closer than average, so roughly half the entries are zero, and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in <a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>, this small change matters a lot.</p>
+</section>
+<section id="the-bank-of-clusterings" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="the-bank-of-clusterings"><span class="header-section-number">3.4</span> The bank of clusterings</h2>
+<p>Different algorithms have different ideas of what a cell should look like. Our default <em>bank</em> uses eight families, each at several granularities (<a href="#tbl-bank" class="quarto-xref">Table&nbsp;1</a>). We cluster in a reduced space: the inputs are standardised and, if there are more than 64 of them, compressed to 64 by principal component analysis (PCA), which keeps the 64 directions along which the data vary most.</p>
+<div id="tbl-bank" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bank-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: The default bank of clusterings. Ward, spectral and HDBSCAN cannot label a new point by themselves and are slow on big data, so they are fitted on a sample of a few thousand points, and a new point gets the most common cell among its 5 nearest sampled neighbours.
+</figcaption>
+<div aria-describedby="tbl-bank-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Family</th>
+<th style="text-align: left;">Cell shape, in one sentence</th>
+<th style="text-align: left;">Sizes used</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(k\)</span>-means <span class="citation" data-cites="lloyd1982least">(<a href="#ref-lloyd1982least" role="doc-biblioref">Lloyd 1982</a>)</span></td>
+<td style="text-align: left;">convex polygons around <span class="math inline">\(k\)</span> centres</td>
+<td style="text-align: left;"><span class="math inline">\(k\)</span> = 8, 32, 128, 512, hard and soft (triangle) code</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Bisecting <span class="math inline">\(k\)</span>-means</td>
+<td style="text-align: left;">split the biggest cluster in two, repeatedly</td>
+<td style="text-align: left;">16, 64, 256</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Random-projection <span class="math inline">\(k\)</span>-means</td>
+<td style="text-align: left;"><span class="math inline">\(k\)</span>-means after projecting the data onto 6 random directions, repeated 4 times</td>
+<td style="text-align: left;">4 × 64</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Gaussian mixture <span class="citation" data-cites="dempster1977em">(<a href="#ref-dempster1977em" role="doc-biblioref">Dempster et al. 1977</a>)</span></td>
+<td style="text-align: left;">soft, elliptical cells</td>
+<td style="text-align: left;">8, 32</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Ward <span class="citation" data-cites="ward1963hierarchical">(<a href="#ref-ward1963hierarchical" role="doc-biblioref">Ward 1963</a>)</span></td>
+<td style="text-align: left;">merge clusters bottom-up, cut the tree at several levels</td>
+<td style="text-align: left;">16, 64, 256</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BIRCH <span class="citation" data-cites="zhang1996birch">(<a href="#ref-zhang1996birch" role="doc-biblioref">Zhang et al. 1996</a>)</span></td>
+<td style="text-align: left;">summarise the data in many tiny clusters, then merge them into <span class="math inline">\(k\)</span></td>
+<td style="text-align: left;">32, 128</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Spectral <span class="citation" data-cites="ng2001spectral">(<a href="#ref-ng2001spectral" role="doc-biblioref">Ng et al. 2002</a>)</span></td>
+<td style="text-align: left;">groups connected by chains of near neighbours (can be curved)</td>
+<td style="text-align: left;">16, 64</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">HDBSCAN <span class="citation" data-cites="campello2013density">(<a href="#ref-campello2013density" role="doc-biblioref">Campello et al. 2013</a>)</span></td>
+<td style="text-align: left;">dense regions separated by sparse ones, plus a “noise” cell</td>
+<td style="text-align: left;">minimum cluster size 10, 40</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol start="3" type="1">
+<li>A point’s stacked hard code has exactly <span class="math inline">\(M\)</span> ones. Why exactly <span class="math inline">\(M\)</span>?</li>
+<li>With one clustering of <span class="math inline">\(k\)</span> cells and no penalty, what does a squared-loss linear model predict in each cell?</li>
+</ol>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-probe" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Linear probes and linear read-outs</h1>
+<p>In deep learning, a network is often described as two parts: a <em>representation</em> (all the layers but the last), which turns the input into a vector of features, and a <em>read-out</em> (the last layer), which is a linear model on those features. To test how good a representation is, researchers freeze it and train only a new linear model on top. This is called a <strong>linear probe</strong> <span class="citation" data-cites="alain2016understanding">(<a href="#ref-alain2016understanding" role="doc-biblioref">Alain and Bengio 2016</a>)</span>. If a linear probe does well, the representation has made the task <em>linearly easy</em>: the hard, nonlinear work has already been done.</p>
+<p>Stacked clustering fits exactly this picture. The cluster code <span class="math inline">\(\boldsymbol\Phi\)</span> is the representation, built without labels. The penalised linear model is the read-out, and the only part that sees labels. The whole method is a linear probe on an unsupervised representation. The difference from a neural network is where the representation comes from. A neural network learns its features <em>using</em> the labels, by gradient descent through all its layers <span class="citation" data-cites="rumelhart1986learning">(<a href="#ref-rumelhart1986learning" role="doc-biblioref">Rumelhart et al. 1986</a>)</span>. Here the features come from clustering alone.</p>
+<p><a href="#fig-probe" class="quarto-xref">Figure&nbsp;3</a> makes this concrete on two concentric rings, a problem no line can solve. The colour shows the linear model’s score at each location, and the black line is where the score is zero: the decision boundary. On the raw coordinates <span class="math inline">\((x_1,x_2)\)</span> the score changes steadily in one direction, so the zero line is straight and cuts both rings: accuracy on held-out points is 50.8%. The same kind of linear model on the cluster code (499 columns) scores the inner ring positive and the outer ring negative, so the zero line wraps around the inner ring: held-out accuracy 100.0%. (On the project site you can see the scores as heights in 3-D.) The model did not change. The representation did. (We quote held-out accuracy on purpose: with hundreds of columns and a thousand points, a linear model could fit the training set by memorising it, so training accuracy alone would prove little.)</p>
+<div id="fig-probe" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-probe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../paper/figures/fig_probe.png" class="img-fluid figure-img" style="width:80.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-probe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: A linear probe on two representations of two concentric rings. Colour is the linear score, the black line is where it is zero, and the title gives held-out accuracy. Left: on the raw inputs the zero line is straight. Right: on the cluster code it wraps around the inner ring.
+</figcaption>
+</figure>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol start="5" type="1">
+<li>In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="sec-kernels" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Why it works: kernels and random partitions</h1>
+<p>This section explains what a linear model on cluster codes is <em>equivalent</em> to. It connects the method to kernels and support vector machines (SVMs), which you may know only by name.</p>
+<section id="similarity-by-counting-shared-cells" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="similarity-by-counting-shared-cells"><span class="header-section-number">5.1</span> Similarity by counting shared cells</h2>
+<p>Take two points <span class="math inline">\(\boldsymbol x\)</span> and <span class="math inline">\(\boldsymbol x'\)</span> and compute the dot product of their codes. Each block <span class="math inline">\(\boldsymbol\phi_{\pi_m}\)</span> contributes 1 if the two points are in the same cell of <span class="math inline">\(\pi_m\)</span> and 0 otherwise. So <span class="math display">\[
+k(\boldsymbol x,\boldsymbol x')=\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')
+=\sum_{m=1}^M \mathbb 1\!\left[\pi_m(\boldsymbol x)=\pi_m(\boldsymbol x')\right],
+\]</span> the <strong>number of clusterings that put the two points together</strong>. This is a natural similarity: points that many different algorithms group together are probably alike.</p>
+<p>A <em>kernel</em> is a similarity function that can be written as a dot product of feature vectors, like this one. You know <span class="math inline">\(k\)</span>-nearest neighbours: predict from the labels of the training points closest to <span class="math inline">\(\boldsymbol x\)</span>. Kernel methods are a smooth version of the same idea, in which every training point votes, weighted by its similarity to <span class="math inline">\(\boldsymbol x\)</span>. A classic result makes this precise: a ridge-regularised linear model on features <span class="math inline">\(\boldsymbol\Phi\)</span> makes predictions that can be written as a weighted sum of similarities to the training points, <span class="math display">\[
+f(\boldsymbol x)=\sum_{i=1}^n \alpha_i\, k(\boldsymbol x,\boldsymbol x^{(i)}) ,
+\]</span> for some weights <span class="math inline">\(\alpha_i\)</span> <span class="citation" data-cites="scholkopf2002learning">(<a href="#ref-scholkopf2002learning" role="doc-biblioref">Schölkopf and Smola 2002</a>)</span>. With squared loss this is <em>kernel ridge regression</em>; with the logistic loss we use for classification it is kernel logistic regression. Either way, the read-out predicts a new point from the training points it most often shares cells with. Swap in the <em>hinge loss</em>, <span class="math inline">\(\max(0,\,1-yf(\boldsymbol x))\)</span> for labels <span class="math inline">\(y=\pm1\)</span>, which is zero once a point is on the right side of the boundary with a margin, and you get a <em>support vector machine</em> (SVM) <span class="citation" data-cites="cortes1995support">(<a href="#ref-cortes1995support" role="doc-biblioref">Cortes and Vapnik 1995</a>)</span> with this kernel. We test that variant (SCF + linear SVM) in the experiments.</p>
+<p>The count is exact for hard codes. A soft block contributes <span class="math inline">\(\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')\)</span> instead of 0 or 1: a similarity that fades <em>gradually</em> as two points move apart, rather than dropping from 1 to 0 at a cell wall. That smoothness is exactly what the counting kernel lacks, and it is one reason the soft <span class="math inline">\(k\)</span>-means code turns out to matter so much in <a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>.</p>
+</section>
+<section id="random-partitions-give-smooth-kernels" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="random-partitions-give-smooth-kernels"><span class="header-section-number">5.2</span> Random partitions give smooth kernels</h2>
+<p>The most common kernel in practice is the Gaussian or <em>RBF</em> kernel, <span class="math inline">\(k(\boldsymbol x,\boldsymbol x')=\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert^2/2s^2)\)</span>: similarity decays smoothly with distance. How does our counting kernel compare?</p>
+<p>Here is a thought experiment. Instead of carefully fitted clusterings, use <em>random</em> ones. Pick <span class="math inline">\(k\)</span> training points at random as centres and assign every point to its nearest centre. This is <span class="math inline">\(k\)</span>-means with no iterations; we call it a <em>random Voronoi</em> partition. One random partition gives a crude similarity: 1 inside the reference point’s cell and 0 outside. Now average over <span class="math inline">\(M\)</span> independent random partitions. Two points that are very close almost always share a cell. Two points that are far apart almost never do. In between, the fraction of shared cells falls off gradually. As <span class="math inline">\(M\)</span> grows, this average converges to a <em>random-partition kernel</em> <span class="citation" data-cites="davies2014random">(<a href="#ref-davies2014random" role="doc-biblioref">Davies and Ghahramani 2014</a>)</span>. It falls off smoothly with distance, like the RBF kernel, though it peaks more sharply at zero distance, like the Laplacian kernel <span class="math inline">\(\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert/s)\)</span> <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>. The number of cells <span class="math inline">\(k\)</span> sets its width: more cells, smaller cells, narrower bump. Because the centres are data points, it is also <em>adaptive</em>: the bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel <span class="citation" data-cites="balog2016mondrian">(<a href="#ref-balog2016mondrian" role="doc-biblioref">Balog et al. 2016</a>)</span>.</p>
+<p><a href="#fig-kernel" class="quarto-xref">Figure&nbsp;4</a> shows this. With one partition the similarity is a block. With 256 it is a smooth bump, comparable to the RBF kernel on the right. Re-running <span class="math inline">\(k\)</span>-means 64 times from different random starts does <em>not</em> smooth things out, because <span class="math inline">\(k\)</span>-means keeps finding nearly the same cells: the 64 partitions agree with each other too much. The heterogeneous bank (its hard clusterings only) gives a lumpier kernel whose shape depends on where the cells of its different algorithms fall.</p>
+<div id="fig-kernel" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-kernel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../paper/figures/fig_random_kernel.png" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-kernel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: The similarity <span class="math inline">\(k(\boldsymbol x_0,\boldsymbol x)/M\)</span> between the starred point <span class="math inline">\(\boldsymbol x_0\)</span> and every other location, for different banks of partitions. Darker means more similar. From left: one random Voronoi partition; averages over 4, 16 and 256 random partitions; 64 re-seeded <span class="math inline">\(k\)</span>-means runs; the heterogeneous bank; and an RBF kernel for comparison.
+</figcaption>
+</figure>
+</div>
+<p>This connects our method to <em>random Fourier features</em> (RFF) <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>. RFF draws random directions <span class="math inline">\(\boldsymbol\omega\)</span> and offsets <span class="math inline">\(b\)</span> and uses the features <span class="math inline">\(\cos(\boldsymbol\omega^\top\boldsymbol x+b)\)</span>: random <em>waves</em> rather than random <em>cells</em>. A linear model on enough of them approximates an RBF-kernel method. RFF and the RBF-kernel SVM itself both appear as baselines. Both appear as baselines in our experiments. If learned clusterings were no better than random ones, we would expect stacked clustering to behave much like these kernel methods. <a href="#sec-random" class="quarto-xref">Section&nbsp;7.5</a> tests this directly.</p>
+</section>
+<section id="what-a-sum-over-partitions-cannot-do" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="what-a-sum-over-partitions-cannot-do"><span class="header-section-number">5.3</span> What a sum over partitions cannot do</h2>
+<p>The model has two built-in limitations.</p>
+<ol type="1">
+<li><em>It is additive.</em> The score is a <em>sum</em> of one term per clustering, so it has no weight for an <em>interaction</em> such as “high risk only if in cell A of one clustering <strong>and</strong> cell B of another”. The fix is to add <em>crossed</em> cells, the intersections of pairs of clusterings, as extra features.</li>
+<li><em>It is piecewise constant.</em> Inside a cell the score cannot change, so even a straight-line trend <span class="math inline">\(y=x\)</span> must be imitated by a staircase of many small cells. The fix, which we call <em>SCF-local</em>, adds the raw inputs and an extra set of slopes for each coarse <span class="math inline">\(k\)</span>-means cell, all fitted together in one linear model, so the prediction can tilt inside a cell.</li>
+</ol>
+<p>We test both fixes in <a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol start="6" type="1">
+<li>Two points share a cell in 30 of 40 (hard) clusterings. What is <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')\)</span>?</li>
+<li>Why do 64 re-seeded <span class="math inline">\(k\)</span>-means runs give a less smooth kernel than 64 random Voronoi partitions?</li>
+</ol>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-setup" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> How we tested it</h1>
+<p>A method is only as convincing as the comparison behind it. This section describes the experiment in enough detail that you could repeat it, and the repository lets you do exactly that with one command.</p>
+<p><strong>Data.</strong> We use 25 public datasets: 17 standard scientific benchmarks (images, speech, physics, housing, ecology and more) and 8 from business and finance (<a href="#tbl-business" class="quarto-xref">Table&nbsp;2</a>). The largest are subsampled to 50,000 rows.</p>
+<div id="tbl-business" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-business-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: The business and finance datasets. Columns that are only known after the outcome, or that were used to construct the label, are removed.
+</figcaption>
+<div aria-describedby="tbl-business-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Dataset</th>
+<th style="text-align: left;">Question</th>
+<th style="text-align: left;">Score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Bank marketing <span class="citation" data-cites="moro2014data">(<a href="#ref-moro2014data" role="doc-biblioref">Moro et al. 2014</a>)</span></td>
+<td style="text-align: left;">Will a customer sign up for a term deposit after a phone call?</td>
+<td style="text-align: left;">AUC</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Motor claims, freMTPL2 <span class="citation" data-cites="noll2018case">(<a href="#ref-noll2018case" role="doc-biblioref">Noll et al. 2018</a>)</span></td>
+<td style="text-align: left;">Will a motor insurance policy report a claim? (insurance pricing)</td>
+<td style="text-align: left;">AUC</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Loss reserving, CAS <span class="citation" data-cites="meyers2011loss">(<a href="#ref-meyers2011loss" role="doc-biblioref">Meyers and Shi 2011</a>)</span></td>
+<td style="text-align: left;">What will an insurer’s final paid loss ratio be, given the first three years?</td>
+<td style="text-align: left;"><span class="math inline">\(R^2\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Polish bankruptcy <span class="citation" data-cites="zieba2016ensemble">(<a href="#ref-zieba2016ensemble" role="doc-biblioref">Zięba et al. 2016</a>)</span></td>
+<td style="text-align: left;">Will a company go bankrupt within 1 to 5 years, from balance-sheet and P&amp;L ratios?</td>
+<td style="text-align: left;">AUC</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Taiwan bankruptcy <span class="citation" data-cites="liang2016financial">(<a href="#ref-liang2016financial" role="doc-biblioref">Liang et al. 2016</a>)</span></td>
+<td style="text-align: left;">Will a listed company go bankrupt, from 95 financial ratios?</td>
+<td style="text-align: left;">AUC</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Credit default <span class="citation" data-cites="yeh2009comparisons">(<a href="#ref-yeh2009comparisons" role="doc-biblioref">Yeh and Lien 2009</a>)</span></td>
+<td style="text-align: left;">Will a credit-card client default next month?</td>
+<td style="text-align: left;">AUC</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Audit risk <span class="citation" data-cites="hooda2018fraudulent">(<a href="#ref-hooda2018fraudulent" role="doc-biblioref">Hooda et al. 2018</a>)</span></td>
+<td style="text-align: left;">Is a firm flagged high-risk by the auditors’ scoring rule? (A recovered rule, not fraud prediction.)</td>
+<td style="text-align: left;">accuracy</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Dow Jones <span class="citation" data-cites="brown2013dynamic">(<a href="#ref-brown2013dynamic" role="doc-biblioref">Brown et al. 2013</a>)</span></td>
+<td style="text-align: left;">Will a stock rise next week? (a buy signal)</td>
+<td style="text-align: left;">accuracy</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The loss-reserving data deserve a word of explanation. An insurer that sells policies in a given <em>accident year</em> keeps paying claims on them for years afterwards. Actuaries arrange the cumulative payments in a <em>loss triangle</em>: one row per accident year, one column per year of development. They must predict the bottom-right part of the triangle, the payments still to come, to decide how much money to hold in reserve. The CAS database contains real triangles from US insurers’ regulatory filings for accident years 1988 to 1997, including the later years that were unknown at the time <span class="citation" data-cites="meyers2011loss">(<a href="#ref-meyers2011loss" role="doc-biblioref">Meyers and Shi 2011</a>)</span>. We predict the paid loss ratio after ten years from the first three years of development. The classical <em>chain-ladder</em> method <span class="citation" data-cites="mack1993distribution">(<a href="#ref-mack1993distribution" role="doc-biblioref">Mack 1993</a>)</span> does this with ratios that are linear in the early payments, so this is a dataset where we expect a linear model to do well.</p>
+<p><strong>Metrics.</strong> For the other classification datasets we report <em>accuracy</em>. For regression we report <span class="math inline">\(R^2\)</span>: the fraction of the variance of <span class="math inline">\(y\)</span> that the model explains (1 is perfect, 0 is no better than predicting the mean). Several business datasets are <em>imbalanced</em>: only 3.2% of the Taiwanese and 4.8% of the Polish firms go bankrupt. A model that always predicts “no bankruptcy” would then be about 95% accurate on the Polish data, and useless. For these we report the area under the ROC curve, <em>AUC</em> <span class="citation" data-cites="fawcett2006introduction">(<a href="#ref-fawcett2006introduction" role="doc-biblioref">Fawcett 2006</a>)</span>. AUC is the probability that the model gives a randomly chosen positive case a higher score than a randomly chosen negative one. It is 0.5 for random guessing and 1 for a perfect ranking. When we compare scores we speak of <em>points</em>: one point is one percentage point of accuracy or AUC, or 0.01 of <span class="math inline">\(R^2\)</span>.</p>
+<p><strong>Protocol.</strong> Every dataset is split 80/20 into training and test sets, several times with different random seeds. Every method follows the same rule. It picks its hyper-parameters on a validation split carved out of the training set, is refitted on the whole training set, and is evaluated once on the test set. The clusterings are fitted on the training inputs only. The test set is never used for anything except the final score.</p>
+<p><strong>Methods compared.</strong></p>
+<div id="tbl-methods" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: The methods compared.
+</figcaption>
+<div aria-describedby="tbl-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Method</th>
+<th style="text-align: left;">Idea</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">SCF + L2, SCF + L1</td>
+<td style="text-align: left;">stacked cluster code with a ridge or lasso read-out (ours)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SCF + raw</td>
+<td style="text-align: left;">the code plus the original inputs as extra columns (ours)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">SCF-local</td>
+<td style="text-align: left;">the code plus raw inputs plus extra slopes per coarse cell (ours)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SCF + linear SVM</td>
+<td style="text-align: left;">the code with a (squared) hinge-loss read-out: an SVM with the shared-cells kernel (ours)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Linear</td>
+<td style="text-align: left;">logistic or ridge regression on the raw inputs</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(k\)</span>-means(512)</td>
+<td style="text-align: left;">one big clustering with a linear read-out</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RFF</td>
+<td style="text-align: left;">random Fourier features with the same number of columns as SCF, then a linear read-out</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RBF SVM</td>
+<td style="text-align: left;">an SVM with the Gaussian kernel <span class="citation" data-cites="cortes1995support">(<a href="#ref-cortes1995support" role="doc-biblioref">Cortes and Vapnik 1995</a>)</span>, trained on at most 10,000 points</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kNN</td>
+<td style="text-align: left;"><span class="math inline">\(k\)</span> nearest neighbours</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">a neural network with one or two hidden layers of 256 units, trained with Adam <span class="citation" data-cites="kingma2015adam">(<a href="#ref-kingma2015adam" role="doc-biblioref">Kingma and Ba 2015</a>)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Random forest, gradient boosting</td>
+<td style="text-align: left;">ensembles of decision trees <span class="citation" data-cites="breiman2001random friedman2001greedy">(<a href="#ref-breiman2001random" role="doc-biblioref">Breiman 2001</a>; <a href="#ref-friedman2001greedy" role="doc-biblioref">Friedman 2001</a>)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="sec-results" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> What we found</h1>
+<section id="the-big-picture" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="the-big-picture"><span class="header-section-number">7.1</span> The big picture</h2>
+<p>To compare datasets with different metrics, we use one scale: the <em>share of the gap closed</em>. For each dataset, 0 means “as good as a linear model” and 1 means “as good as the better of random forest and gradient boosting”, the usual champions on tabular data. Over all datasets, SCF-local beats the linear model on 16 of 25 datasets and closes a median 47.6% of the gap. Random Fourier features of the same width close a median 60.6%, the MLP 77.8% and the RBF SVM 38.8%. So stacked clustering does what it promises, turning a linear model into a useful nonlinear one, but it is not the strongest method overall. The read-out matters too: the hinge-loss read-out (SCF + linear SVM) closes a median 19.4% of the gap, against 16.5% for the ridge read-out on the same code.</p>
+</section>
+<section id="does-stacking-many-clusterings-matter" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="does-stacking-many-clusterings-matter"><span class="header-section-number">7.2</span> Does stacking many clusterings matter?</h2>
+<p>On the toy problems a single fine clustering is often enough: on the two spirals, one 512-cell <span class="math inline">\(k\)</span>-means with a linear read-out scores 99.7%. Real data are different. With the same L2 read-out, the stacked code beats one large 512-cell <span class="math inline">\(k\)</span>-means on 23 of 25 datasets, by 6.9 points on average, and the code alone (without the raw inputs) beats a linear model on 13. Part of that gain comes from the soft codes in the stack, but not all: a stack of <em>hard</em> clusterings alone still beats the single 512-cell <span class="math inline">\(k\)</span>-means on 6 of the 6 datasets where we measured it, by 6.2 points. A plausible explanation (we did not test it directly) is that one clustering fine enough to capture the pattern has few training points per cell, while many coarser, overlapping clusterings let every cell borrow strength from more points.</p>
+</section>
+<section id="which-method-wins-where" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="which-method-wins-where"><span class="header-section-number">7.3</span> Which method wins where</h2>
+<p><a href="#fig-winners" class="quarto-xref">Figure&nbsp;5</a> ranks every method on every dataset. Read across a row to see who wins a dataset, and down a column to see whether a method is consistently good. The wins, by kind of method:</p>
+<ul>
+<li><strong>Tree ensembles:</strong> 15 of 25 datasets, including every large one and 6 of the 8 business sets. If you have one tabular problem and want the best score, start with gradient boosting.</li>
+<li><strong>Kernel methods</strong> (RBF SVM, RFF): 2. <strong>Neural networks</strong> (MLP): 2. These wins are on smooth targets, such as the synthetic Friedman function and the robot-arm data kin8nm.</li>
+<li><strong>Stacked clusters:</strong> 2, both small, low-dimensional sets (Iris and the two spirals). <strong>Linear models:</strong> 4, all small, where a flexible model has too little data to pay off.</li>
+</ul>
+<p>Loss reserving is a near tie. The MLP wins with <span class="math inline">\(R^2\)</span> 0.659, but a plain linear model reaches 0.642. An actuary would expect that: the standard chain-ladder method is itself close to a linear model.</p>
+<p>Several methods are close on many datasets, and on the smallest ones a single test example can decide the winner, so treat these counts as a rough guide rather than a ranking.</p>
+<div id="fig-winners" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-winners-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../paper/figures/fig_winners.png" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-winners-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner. SCF+raw is the code plus the raw inputs; SCF-local adds per-cell slopes.
+</figcaption>
+</figure>
+</div>
+<p>On the business datasets, bankruptcy and credit data are typical “tables of ratios” with skewed distributions and outliers, and bank marketing and motor claims mix categorical and numeric features: the kind of data on which tree ensembles are usually strong. The audit label is a set of thresholds on the inputs, exactly the shape a decision tree draws, so trees win it easily. The Dow Jones task is close to a coin toss for every method, which is what you should expect from predicting next week’s stock price from this week’s prices: if it were easy, markets would already have priced it in.</p>
+</section>
+<section id="which-clusterings-matter" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="which-clusterings-matter"><span class="header-section-number">7.4</span> Which clusterings matter</h2>
+<p>When we remove clusterings one family at a time, a surprise appears. <strong>The soft <span class="math inline">\(k\)</span>-means code does most of the work.</strong> Used <em>alone</em>, the soft <span class="math inline">\(k\)</span>-means code (at four sizes) differs from the whole eight-family bank by +0.8 points on average over 6 datasets (positive means the soft code alone is <em>better</em>). In a separate test, removing any one of the other families from the bank changes the score by no more than a few tenths of a point. An L1 read-out tells the same story: it puts most of its weight on the soft <span class="math inline">\(k\)</span>-means code and on the finest cells. The variety of cell <em>shapes</em> matters less than having many small, smoothly varying cells.</p>
+</section>
+<section id="sec-random" class="level2" data-number="7.5">
+<h2 data-number="7.5" class="anchored" data-anchor-id="sec-random"><span class="header-section-number">7.5</span> Random versus learned partitions</h2>
+<p>If the kernel view is right, carefully fitted clusterings might not be needed at all. We compared learned <span class="math inline">\(k\)</span>-means partitions with random Voronoi partitions and random trees of the same sizes on 8 datasets. On average, random Voronoi partitions changed the score by +1.0 points relative to learned <span class="math inline">\(k\)</span>-means, and soft codes around random centres beat soft codes around learned centres by +1.3 points. Random trees, which cut along the coordinate axes and ignore where the data are, changed it by -7.8 points. The full bank was +3.1 points ahead of learned <span class="math inline">\(k\)</span>-means.</p>
+<p>The surprise: a bank of soft codes around <em>random</em> centres beat the full, carefully fitted bank by +4.3 points on average, on 7 of the 8 datasets. Read this with <a href="#sec-kernels" class="quarto-xref">Section&nbsp;5</a> in mind. Random partitions disagree with each other more than fitted ones, so their average is a smoother kernel, and on these datasets a smooth, multi-scale code matters more than fitting each clustering carefully. Our experiments do not tell us whether this holds on data with real cluster structure.</p>
+</section>
+<section id="ways-of-combining-clusterings" class="level2" data-number="7.6">
+<h2 data-number="7.6" class="anchored" data-anchor-id="ways-of-combining-clusterings"><span class="header-section-number">7.6</span> Ways of combining clusterings</h2>
+<p>Stacking is not the only way to combine clusterings. We also tried merging them into one <em>consensus</em> clustering (a classic cluster-ensemble method <span class="citation" data-cites="strehl2002cluster">(<a href="#ref-strehl2002cluster" role="doc-biblioref">Strehl and Ghosh 2002</a>)</span>) and adding <em>crossed</em> cells (intersections of pairs of coarse clusterings). Relative to stacking the hard clusterings, a single consensus clustering changed the score by -10.3 points and crossed cells alone by -9.7. Adding the crossed cells to the stack changed it by -0.4 points, and adding consensus cells by -0.0: neither helped, and the consensus alone was worse on every dataset. The theory predicts the consensus result: a consensus is a single clustering, so a read-out on it is one lookup table and cannot represent what many disagreeing clusterings can. That disagreement is what gives the read-out its flexibility.</p>
+</section>
+<section id="do-unlabelled-data-help" class="level2" data-number="7.7">
+<h2 data-number="7.7" class="anchored" data-anchor-id="do-unlabelled-data-help"><span class="header-section-number">7.7</span> Do unlabelled data help?</h2>
+<p>Clustering needs no labels, so we can fit the clusterings on <em>all</em> the training inputs and give the linear model only a small labelled fraction. If points in the same cell tended to share a label (the <em>cluster assumption</em> <span class="citation" data-cites="chapelle2006semi">(<a href="#ref-chapelle2006semi" role="doc-biblioref">Chapelle et al. 2006</a>)</span>: classes are separated by regions where there is little data), a few labels per cell would be enough, and this head start would help a lot. On our classification datasets it did not: with 0.5% of the labels, stacked clusters scored below a plain linear model on Letter (39.5% against 46.5%) and Covertype (58.7% against 62.3%). Our explanation: the read-out has thousands of weights and most cells contain no labelled point, while a linear model has only one weight per input feature; and these classes are not separated by empty gaps in the data.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol start="8" type="1">
+<li>In the one-dimensional example of <a href="#sec-features" class="quarto-xref">Section&nbsp;3</a>, how many distinct values can the sum of the three clusterings take, and how many weights does it use?</li>
+<li>What happens to the width of the random-partition kernel as the number of cells <span class="math inline">\(k\)</span> grows from 16 to 256?</li>
+<li>Why do we score the bankruptcy datasets with AUC rather than accuracy?</li>
+<li>With 0.5% of the labels, why can a plain linear model beat stacked clusters?</li>
+<li>The target is <span class="math inline">\(y=x\)</span> on <span class="math inline">\([0,1]\)</span>. Roughly how many cells does a single clustering need to get within 0.01 of it everywhere, and what does SCF-local add?</li>
+</ol>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-use" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Using it yourself</h1>
+<p>The method is available as a scikit-learn estimator. Install it from GitHub and use it like any other classifier or regressor:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pip install "git+https://github.com/project-delphi/classification-by-clustering"</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> load_breast_cancer</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> load_breast_cancer(return_X_y<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>X_tr, X_te, y_tr, y_te <span class="op">=</span> train_test_split(X, y, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>clf <span class="op">=</span> StackedClusterClassifier(random_state<span class="op">=</span><span class="dv">0</span>)  <span class="co"># default features="local": SCF-local</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>clf.fit(X_tr, y_tr)                             <span class="co"># clusterings on X_tr only, then the read-out</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(clf.score(X_te, y_te))</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co"># which clusterings does a sparse (L1) read-out on the code alone rely on?</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>sparse <span class="op">=</span> StackedClusterClassifier(penalty<span class="op">=</span><span class="st">"l1"</span>, features<span class="op">=</span><span class="st">"code"</span>, random_state<span class="op">=</span><span class="dv">0</span>).fit(X_tr, y_tr)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> <span class="bu">sorted</span>(sparse.attribution(), key<span class="op">=</span><span class="kw">lambda</span> a: <span class="op">-</span>a[<span class="st">"mass"</span>])[:<span class="dv">3</span>]:</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(a[<span class="st">"tag"</span>], <span class="bu">round</span>(a[<span class="st">"mass"</span>], <span class="dv">2</span>))    <span class="co"># mass = share of total |weight|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>When should you use it?</strong> Reach for stacked clustering when you need a <em>linear</em> model (for example because a regulator, an auditor or a scoring system requires one) but the relationship is nonlinear; when the same unlabelled data feed many prediction tasks, because the clusterings are fitted once and each task only needs a cheap linear fit; or when you want to see at which scale the structure in your data lives. For the best possible score on one tabular task, use gradient boosting.</p>
+</section>
+<section id="sec-summary" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Summary</h1>
+<p>A clustering turns each input into a one-hot code. Gluing together the codes of many different clusterings gives a sparse representation on which a linear model can draw curved boundaries. The model is a linear probe on an unsupervised representation, and with a ridge penalty it is a kernel method whose kernel counts shared cells. Averaging random partitions turns that kernel into a smooth similarity related to the Gaussian kernel of an SVM. In fair comparisons on 25 datasets, stacked clustering with the raw inputs added beats a linear model on 16 of them, and many clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Soft, fine, numerous cells matter more than clever cell shapes, so much so that soft codes around random centres did better than the fitted bank.</p>
+<p><strong>Further reading.</strong> Chapter 5 of <span class="citation" data-cites="goodfellow2016deep">Goodfellow et al. (<a href="#ref-goodfellow2016deep" role="doc-biblioref">2016</a>)</span> for the basics of machine learning and representation learning; <span class="citation" data-cites="hastie2009elements">Hastie et al. (<a href="#ref-hastie2009elements" role="doc-biblioref">2009</a>)</span> for regularisation and kernels; <span class="citation" data-cites="scholkopf2002learning">Schölkopf and Smola (<a href="#ref-scholkopf2002learning" role="doc-biblioref">2002</a>)</span> for kernel methods and SVMs; <span class="citation" data-cites="davies2014random">Davies and Ghahramani (<a href="#ref-davies2014random" role="doc-biblioref">2014</a>)</span> for random-partition kernels; and the research paper accompanying this guide for the full experiments and statistics. The <a href="../index.html">interactive site</a> lets you play with the build-up, the linear probe and the random-partition kernel in 3-D.</p>
+</section>
+<section id="sec-answers" class="level1 unnumbered">
+<h1 class="unnumbered">Answers to the questions</h1>
+<ol type="1">
+<li>Its decision boundary is a straight line. Any line that keeps the whole inner ring on one side also has an arc of the outer ring on that side, so some points are always misclassified.</li>
+<li>L1, because it sets the weights of unhelpful features to exactly zero, so the remaining non-zero weights show which features the model uses.</li>
+<li>Each of the <span class="math inline">\(M\)</span> clusterings puts the point in exactly one cell, so each block contributes exactly one 1.</li>
+<li>The average label of the training points in that cell.</li>
+<li>In a linear probe the representation is frozen and only the linear model is trained. In stacked clustering only the linear read-out uses the labels; the clusterings never see them.</li>
+<li>30, the number of clusterings in which the two points share a cell.</li>
+<li>Re-seeded <span class="math inline">\(k\)</span>-means runs converge to nearly the same cells, so the partitions are highly correlated and averaging them changes little. Random Voronoi partitions are independent, so their cell boundaries fall in different places and average out into a smooth similarity.</li>
+<li>Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.</li>
+<li>It narrows: more cells means smaller cells, so only very close points share them. The number of cells plays the role of an inverse bandwidth.</li>
+<li>Only a few percent of firms go bankrupt, so “always no” is about 95% accurate (Polish data) but has AUC 0.5: it ranks no bankrupt firm above any healthy one.</li>
+<li>Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model has one weight per input feature, which a few labels can pin down.</li>
+<li>About 50: a staircase with <span class="math inline">\(k\)</span> equal steps is off by up to <span class="math inline">\(1/(2k)\)</span>. SCF-local adds the raw input as a feature, so a single weight represents <span class="math inline">\(y=x\)</span> exactly.</li>
+</ol>
+</section>
+<section id="ai-usage-statement" class="level1 unnumbered">
+<h1 class="unnumbered">AI usage statement</h1>
+<p>This guide was written with Claude Code, using Anthropic’s Claude Opus 5.5, as a writing and coding assistant, under the author’s direction. The author checked it and takes full responsibility for it. All results quoted are read from files generated by the released code; see the research paper’s AI usage statement for details.</p>
+</section>
+<section id="references" class="level1 unnumbered">
+<h1 class="unnumbered">References</h1>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-alain2016understanding" class="csl-entry" role="listitem">
+Alain, Guillaume, and Yoshua Bengio. 2016. <span>“Understanding Intermediate Layers Using Linear Classifier Probes.”</span> <em>arXiv Preprint arXiv:1610.01644</em>.
+</div>
+<div id="ref-balog2016mondrian" class="csl-entry" role="listitem">
+Balog, Matej, Balaji Lakshminarayanan, Zoubin Ghahramani, Daniel M. Roy, and Yee Whye Teh. 2016. <span>“The <span>M</span>ondrian Kernel.”</span> <em>Conference on Uncertainty in Artificial Intelligence (UAI)</em>.
+</div>
+<div id="ref-breiman2001random" class="csl-entry" role="listitem">
+Breiman, Leo. 2001. <span>“Random Forests.”</span> <em>Machine Learning</em> 45 (1): 5–32.
+</div>
+<div id="ref-brown2013dynamic" class="csl-entry" role="listitem">
+Brown, Michael S., Michael J. Pelosi, and Henry Dirska. 2013. <span>“Dynamic-Radius Species-Conserving Genetic Algorithm for the Financial Forecasting of <span>D</span>ow <span>J</span>ones Index Stocks.”</span> <em>Machine Learning and Data Mining in Pattern Recognition (MLDM)</em>, Lecture notes in computer science, vol. 7988: 27–41.
+</div>
+<div id="ref-campello2013density" class="csl-entry" role="listitem">
+Campello, Ricardo J. G. B., Davoud Moulavi, and Jörg Sander. 2013. <span>“Density-Based Clustering Based on Hierarchical Density Estimates.”</span> <em>Advances in Knowledge Discovery and Data Mining (PAKDD)</em>, LNCS, vol. 7819: 160–72.
+</div>
+<div id="ref-chapelle2006semi" class="csl-entry" role="listitem">
+Chapelle, Olivier, Bernhard Schölkopf, and Alexander Zien, eds. 2006. <em>Semi-Supervised Learning</em>. MIT Press.
+</div>
+<div id="ref-coates2011analysis" class="csl-entry" role="listitem">
+Coates, Adam, Andrew Y. Ng, and Honglak Lee. 2011. <span>“An Analysis of Single-Layer Networks in Unsupervised Feature Learning.”</span> <em>Proceedings of the 14th International Conference on Artificial Intelligence and Statistics (AISTATS)</em>, PMLR, vol. 15: 215–23.
+</div>
+<div id="ref-cortes1995support" class="csl-entry" role="listitem">
+Cortes, Corinna, and Vladimir Vapnik. 1995. <span>“Support-Vector Networks.”</span> <em>Machine Learning</em> 20 (3): 273–97.
+</div>
+<div id="ref-csurka2004visual" class="csl-entry" role="listitem">
+Csurka, Gabriella, Christopher R. Dance, Lixin Fan, Jutta Willamowski, and Cédric Bray. 2004. <span>“Visual Categorization with Bags of Keypoints.”</span> <em>ECCV Workshop on Statistical Learning in Computer Vision</em>.
+</div>
+<div id="ref-davies2014random" class="csl-entry" role="listitem">
+Davies, Alex, and Zoubin Ghahramani. 2014. <em>The Random Forest Kernel and Other Kernels for Big Data from Random Partitions</em>. <a href="https://arxiv.org/abs/1402.4293">https://arxiv.org/abs/1402.4293</a>.
+</div>
+<div id="ref-dempster1977em" class="csl-entry" role="listitem">
+Dempster, Arthur P., Nan M. Laird, and Donald B. Rubin. 1977. <span>“Maximum Likelihood from Incomplete Data via the <span>EM</span> Algorithm.”</span> <em>Journal of the Royal Statistical Society: Series B</em> 39 (1): 1–38.
+</div>
+<div id="ref-fawcett2006introduction" class="csl-entry" role="listitem">
+Fawcett, Tom. 2006. <span>“An Introduction to <span>ROC</span> Analysis.”</span> <em>Pattern Recognition Letters</em> 27 (8): 861–74.
+</div>
+<div id="ref-friedman2001greedy" class="csl-entry" role="listitem">
+Friedman, Jerome H. 2001. <span>“Greedy Function Approximation: A Gradient Boosting Machine.”</span> <em>Annals of Statistics</em> 29 (5): 1189–232.
+</div>
+<div id="ref-goodfellow2016deep" class="csl-entry" role="listitem">
+Goodfellow, Ian, Yoshua Bengio, and Aaron Courville. 2016. <em>Deep Learning</em>. MIT Press.
+</div>
+<div id="ref-hastie2009elements" class="csl-entry" role="listitem">
+Hastie, Trevor, Robert Tibshirani, and Jerome Friedman. 2009. <em>The Elements of Statistical Learning</em>. 2nd ed. Springer.
+</div>
+<div id="ref-hoerl1970ridge" class="csl-entry" role="listitem">
+Hoerl, Arthur E., and Robert W. Kennard. 1970. <span>“Ridge Regression: Biased Estimation for Nonorthogonal Problems.”</span> <em>Technometrics</em> 12 (1): 55–67.
+</div>
+<div id="ref-hooda2018fraudulent" class="csl-entry" role="listitem">
+Hooda, Nishtha, Seema Bawa, and Prashant Singh Rana. 2018. <span>“Fraudulent Firm Classification: A Case Study of an External Audit.”</span> <em>Applied Artificial Intelligence</em> 32 (1): 48–64.
+</div>
+<div id="ref-kingma2015adam" class="csl-entry" role="listitem">
+Kingma, Diederik P., and Jimmy Ba. 2015. <span>“Adam: A Method for Stochastic Optimization.”</span> <em>International Conference on Learning Representations (ICLR)</em>.
+</div>
+<div id="ref-liang2016financial" class="csl-entry" role="listitem">
+Liang, Deron, Chia-Chi Lu, Chih-Fong Tsai, and Guan-An Shih. 2016. <span>“Financial Ratios and Corporate Governance Indicators in Bankruptcy Prediction: A Comprehensive Study.”</span> <em>European Journal of Operational Research</em> 252 (2): 561–72.
+</div>
+<div id="ref-lloyd1982least" class="csl-entry" role="listitem">
+Lloyd, Stuart P. 1982. <span>“Least Squares Quantization in <span>PCM</span>.”</span> <em>IEEE Transactions on Information Theory</em> 28 (2): 129–37.
+</div>
+<div id="ref-mack1993distribution" class="csl-entry" role="listitem">
+Mack, Thomas. 1993. <span>“Distribution-Free Calculation of the Standard Error of Chain Ladder Reserve Estimates.”</span> <em>ASTIN Bulletin</em> 23 (2): 213–25.
+</div>
+<div id="ref-meyers2011loss" class="csl-entry" role="listitem">
+Meyers, Glenn, and Peng Shi. 2011. <em>Loss Reserving Data Pulled from <span>NAIC</span> <span>S</span>chedule <span>P</span></em>. Casualty Actuarial Society.
+</div>
+<div id="ref-moody1989fast" class="csl-entry" role="listitem">
+Moody, John, and Christian J. Darken. 1989. <span>“Fast Learning in Networks of Locally-Tuned Processing Units.”</span> <em>Neural Computation</em> 1 (2): 281–94.
+</div>
+<div id="ref-moro2014data" class="csl-entry" role="listitem">
+Moro, Sérgio, Paulo Cortez, and Paulo Rita. 2014. <span>“A Data-Driven Approach to Predict the Success of Bank Telemarketing.”</span> <em>Decision Support Systems</em> 62: 22–31.
+</div>
+<div id="ref-ng2001spectral" class="csl-entry" role="listitem">
+Ng, Andrew Y., Michael I. Jordan, and Yair Weiss. 2002. <span>“On Spectral Clustering: Analysis and an Algorithm.”</span> <em>Advances in Neural Information Processing Systems 14</em>, 849–56.
+</div>
+<div id="ref-noll2018case" class="csl-entry" role="listitem">
+Noll, Alexander, Robert Salzmann, and Mario V. Wüthrich. 2018. <em>Case Study: <span>F</span>rench Motor Third-Party Liability Claims</em>. No. 3164764. SSRN.
+</div>
+<div id="ref-rahimi2007random" class="csl-entry" role="listitem">
+Rahimi, Ali, and Benjamin Recht. 2008. <span>“Random Features for Large-Scale Kernel Machines.”</span> <em>Advances in Neural Information Processing Systems 20</em>, 1177–84.
+</div>
+<div id="ref-rumelhart1986learning" class="csl-entry" role="listitem">
+Rumelhart, David E., Geoffrey E. Hinton, and Ronald J. Williams. 1986. <span>“Learning Representations by Back-Propagating Errors.”</span> <em>Nature</em> 323: 533–36.
+</div>
+<div id="ref-scholkopf2002learning" class="csl-entry" role="listitem">
+Schölkopf, Bernhard, and Alexander J. Smola. 2002. <em>Learning with Kernels</em>. MIT Press.
+</div>
+<div id="ref-strehl2002cluster" class="csl-entry" role="listitem">
+Strehl, Alexander, and Joydeep Ghosh. 2002. <span>“Cluster Ensembles – a Knowledge Reuse Framework for Combining Multiple Partitions.”</span> <em>Journal of Machine Learning Research</em> 3: 583–617.
+</div>
+<div id="ref-tibshirani1996regression" class="csl-entry" role="listitem">
+Tibshirani, Robert. 1996. <span>“Regression Shrinkage and Selection via the Lasso.”</span> <em>Journal of the Royal Statistical Society: Series B</em> 58 (1): 267–88.
+</div>
+<div id="ref-ward1963hierarchical" class="csl-entry" role="listitem">
+Ward, Joe H. 1963. <span>“Hierarchical Grouping to Optimize an Objective Function.”</span> <em>Journal of the American Statistical Association</em> 58 (301): 236–44.
+</div>
+<div id="ref-yeh2009comparisons" class="csl-entry" role="listitem">
+Yeh, I-Cheng, and Che-hui Lien. 2009. <span>“The Comparisons of Data Mining Techniques for the Predictive Accuracy of Probability of Default of Credit Card Clients.”</span> <em>Expert Systems with Applications</em> 36 (2): 2473–80.
+</div>
+<div id="ref-zhang1996birch" class="csl-entry" role="listitem">
+Zhang, Tian, Raghu Ramakrishnan, and Miron Livny. 1996. <span>“<span>BIRCH</span>: An Efficient Data Clustering Method for Very Large Databases.”</span> <em>Proceedings of the ACM SIGMOD International Conference on Management of Data</em>, 103–14.
+</div>
+<div id="ref-zieba2016ensemble" class="csl-entry" role="listitem">
+Zięba, Maciej, Sebastian K. Tomczak, and Jakub M. Tomczak. 2016. <span>“Ensemble Boosted Trees with Synthetic Features Generation in Application to Bankruptcy Prediction.”</span> <em>Expert Systems with Applications</em> 58: 93–101.
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/project-delphi\.github\.io\/classification-by-clustering\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
