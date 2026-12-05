@@ -69,6 +69,9 @@ class SparseLogistic(ClassifierMixin, BaseEstimator):
     def predict_proba(self, X):
         return self.est_.predict_proba(X)
 
+    def decision_function(self, X):
+        return self.est_.decision_function(X)
+
 
 def coef_attribution(model, groups) -> list[dict]:
     """Share of |coef| mass and number of non-zeros per cluster block."""
@@ -112,7 +115,7 @@ def select_and_fit(
     except ValueError:  # a class too rare to stratify (tiny labelled sets)
         fit_idx, val_idx = train_test_split(idx, test_size=val_frac, random_state=seed + 991)
     t0 = time.perf_counter()
-    best = (-np.inf, None)
+    best = (-np.inf, grid[0])  # if every candidate scores -inf (one-class AUC fold), keep the first
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
         for p in grid:

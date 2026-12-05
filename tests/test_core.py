@@ -243,6 +243,23 @@ def test_split_imputes_from_training_rows_only():
     assert np.allclose(sp.X_test, sc.transform(Xte), atol=1e-5)
 
 
+def test_l1_classifier_has_decision_function(moons):
+    from cbc import StackedClusterClassifier
+
+    X, y = moons
+    m = StackedClusterClassifier(penalty="l1", strength=1.0, random_state=0).fit(X[:200], y[:200])
+    assert m.decision_function(X[:5]).shape == (5,)
+
+
+def test_selection_survives_a_one_class_auc_fold():
+    y = np.zeros(50, int)
+    y[0] = 1  # too rare to stratify: the validation fold may hold one class only
+    X = np.random.default_rng(0).normal(size=(50, 3))
+    sel = select_and_fit(lambda p: linear_head("classification", "l2", p, 0), [0.1, 1.0], X, y,
+                         "classification", 0, metric="auc")
+    assert sel.param in (0.1, 1.0)
+
+
 def test_benchmark_main_task_keys_unchanged():
     from cbc.experiments import benchmark
 

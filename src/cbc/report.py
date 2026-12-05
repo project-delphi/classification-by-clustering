@@ -954,6 +954,23 @@ def numbers_yml(out: dict, results_dir: Path):
         for m in R.columns:
             cmd("BusRank" + mk(m), f"{R.loc[bus, m].mean():.1f}")
     cmd("SvmMaxN", f"{SVM_MAX_N:,}")
+    # positive rates of the imbalanced business sets (student guide), from the local cache only
+    for d in REGISTRY:
+        pr = _pos_rate(d)
+        if pr is not None:
+            cmd("PosRate" + mk(d), f"{100 * pr:.1f}")
+            cmd("AlwaysNo" + mk(d), f"{100 * (1 - pr):.0f}")
+    # the build-up on the spirals (coarse-first stack): accuracy before and after the biggest jump
+    tp = results_dir / "arrays" / "toy_spirals.npz"
+    if tp.exists():
+        z = np.load(tp, allow_pickle=True)
+        ca, tg = np.asarray(z["cum_acc"], float), [str(t) for t in z["tags"]]
+        j = int(np.argmax(np.diff(ca))) + 1
+        cmd("AnatFirstAcc", f"{100 * ca[0]:.0f}")
+        cmd("AnatBeforeJumpAcc", f"{100 * ca[j - 1]:.0f}")
+        cmd("AnatAfterJumpAcc", f"{100 * ca[j]:.1f}")
+        cmd("AnatNBeforeJump", j)
+        cmd("AnatJumpFamily", tg[j].split(":")[0])
     if "combine" in out:
         D, raw = out["combine"], out["combine_raw"]
         cmd("NCombDatasets", len(D))

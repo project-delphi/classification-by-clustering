@@ -219,8 +219,9 @@ precisely, and you can attach a separate weight to each level.
 ![The method built step by step on the spirals. Top: six of the clusterings in the bank, with each cell in its own colour (the colours are arbitrary). Spectral clustering and HDBSCAN make curved cells that follow the arms. Bottom: the decision boundary of the linear model as clusterings are added one at a time, coarsest first, with test accuracy against the number of clusterings.](../paper/figures/fig_anatomy){#fig-anatomy width="100%"}
 
 @fig-anatomy shows the method at work, and it teaches a second lesson. Watch the accuracy curve. The
-first four, coarse clusterings take accuracy only from about 64% to 72%. The fifth, spectral clustering,
-jumps it to almost 100%, because its cells already follow the arms. On this toy problem one
+first {{< var AnatNBeforeJump >}} clusterings, all coarse, take accuracy only from about {{< var AnatFirstAcc >}}% to
+{{< var AnatBeforeJumpAcc >}}%. The next one, {{< var AnatJumpFamily >}} clustering, jumps it to {{< var AnatAfterJumpAcc >}}%, because its
+cells already follow the arms. On this toy problem one
 shape-aware clustering does most of the work, and none of them ever sees the labels. On real data the
 story is different: there, many clusterings beat one (@sec-results).
 
@@ -421,8 +422,9 @@ linear in the early payments, so this is a dataset where we expect a linear mode
 
 **Metrics.** For the other classification datasets we report *accuracy*. For regression we report $R^2$: the
 fraction of the variance of $y$ that the model explains (1 is perfect, 0 is no better than predicting the
-mean). Several business datasets are *imbalanced*: only about 3 to 5% of firms go bankrupt. A model that
-always predicts "no bankruptcy" would then be 95% accurate and useless. For these we report the area
+mean). Several business datasets are *imbalanced*: only {{< var PosRateTaiwanBankruptcy >}}% of the Taiwanese
+and {{< var PosRatePolishBankruptcy >}}% of the Polish firms go bankrupt. A model that always predicts "no bankruptcy"
+would then be about {{< var AlwaysNoPolishBankruptcy >}}% accurate on the Polish data, and useless. For these we report the area
 under the ROC curve, *AUC* [@fawcett2006introduction]. AUC is the probability that the model gives a
 randomly chosen positive case a higher score than a randomly chosen negative one. It is 0.5 for random
 guessing and 1 for a perfect ranking. When we compare scores we speak of *points*: one point is one
@@ -638,7 +640,7 @@ lets you play with the build-up, the linear probe and the random-partition kerne
 8. Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.
 9. It narrows: more cells means smaller cells, so only very close points share them. The number of cells
    plays the role of an inverse bandwidth.
-10. Only a few percent of firms go bankrupt, so "always no" is about 95% accurate but has AUC 0.5: it
+10. Only a few percent of firms go bankrupt, so "always no" is about {{< var AlwaysNoPolishBankruptcy >}}% accurate (Polish data) but has AUC 0.5: it
     ranks no bankrupt firm above any healthy one.
 11. Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model
     has one weight per input feature, which a few labels can pin down.
