@@ -174,7 +174,8 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
         return _row(split, sel, {"_Xte": Xte}, 0.0, Xtr.shape[1])
 
     if name == "svm_rbf":
-        # exact RBF kernel at RFF's three bandwidths, so RFF vs SVM isolates the approximation and the loss
+        # exact RBF kernel at RFF's three bandwidths. The C grid is wider than RFF's and training is capped at
+        # SVM_MAX_N rows (kernel cost), so an RFF-vs-SVM gap also reflects regularisation range and sample size.
         from sklearn.svm import SVC, SVR
 
         idx = _cap(ytr, SVM_MAX_N, seed, clf)

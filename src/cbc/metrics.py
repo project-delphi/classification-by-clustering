@@ -36,6 +36,8 @@ def _default(task: str, metric: str | None) -> str:
 def primary_score(task, y_true, model, X, metric: str | None = None) -> float:
     metric = _default(task, metric)
     if metric == "auc":
+        if len(np.unique(y_true)) < 2:  # a one-class validation fold: AUC undefined, rank this candidate last
+            return float("-inf")
         return float(roc_auc_score(y_true, positive_score(model, X)))
     pred = model.predict(X)
     return float(accuracy_score(y_true, pred) if metric == "accuracy" else r2_score(y_true, pred))

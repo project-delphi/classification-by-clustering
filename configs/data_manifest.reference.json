@@ -12,7 +12,7 @@
     "d": 54,
     "task": "classification",
     "classes": 2,
-    "fingerprint": "d04180a630a3c547",
+    "fingerprint": "8a7400c7755e21ce",
     "source": "UCI 475"
   },
   "bank_marketing": {
@@ -40,11 +40,11 @@
     "source": "StatLib via sklearn"
   },
   "cas_reserving": {
-    "n": 3202,
+    "n": 3214,
     "d": 19,
     "task": "regression",
     "classes": 0,
-    "fingerprint": "13ea481c19b826dd",
+    "fingerprint": "970c3f405c628fe0",
     "source": "CAS Schedule P"
   },
   "covertype": {
@@ -84,7 +84,7 @@
     "d": 38,
     "task": "classification",
     "classes": 2,
-    "fingerprint": "ccf2df8d4ecca68a",
+    "fingerprint": "e0f38da127ca33b8",
     "source": "UCI 312"
   },
   "fashion_mnist": {
@@ -156,7 +156,7 @@
     "d": 65,
     "task": "classification",
     "classes": 2,
-    "fingerprint": "a6e143d7a01297cf",
+    "fingerprint": "c8b7c5d84fdef7f9",
     "source": "UCI 365"
   },
   "spirals": {

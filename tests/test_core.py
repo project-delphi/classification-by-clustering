@@ -220,6 +220,29 @@ def test_benchmark_skips_parts_with_no_configured_methods():
     assert {task_key(x) for x in t} == {"dataset=iris__seed=0"}
 
 
+def test_estimator_accepts_random_state_instance(moons):
+    from cbc import StackedClusterClassifier
+
+    X, y = moons
+    a = StackedClusterClassifier(random_state=np.random.RandomState(0), strength=1.0).fit(X[:200], y[:200])
+    assert a.predict(X[:5]).shape == (5,)
+
+
+def test_split_imputes_from_training_rows_only():
+    from sklearn.model_selection import train_test_split
+    from sklearn.preprocessing import StandardScaler
+
+    X = np.arange(40, dtype=np.float32).reshape(20, 2)
+    X[::3, 1] = np.nan
+    sp = data.split_dataset(data.Dataset("t", "regression", X, np.arange(20.0), "easy", "", ""), 0)
+    Xtr, Xte = train_test_split(X, test_size=0.2, random_state=0)
+    med = np.nanmedian(Xtr, axis=0)  # training rows only
+    Xtr, Xte = np.where(np.isnan(Xtr), med, Xtr), np.where(np.isnan(Xte), med, Xte)
+    sc = StandardScaler().fit(Xtr)
+    assert np.allclose(sp.X_train, sc.transform(Xtr), atol=1e-5)
+    assert np.allclose(sp.X_test, sc.transform(Xte), atol=1e-5)
+
+
 def test_benchmark_main_task_keys_unchanged():
     from cbc.experiments import benchmark
 

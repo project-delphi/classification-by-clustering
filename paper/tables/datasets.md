@@ -27,4 +27,4 @@
 | Credit default | AUC | 30,000 | 23 | 2 | OpenML 42477 [@yeh2009comparisons] |
 | Audit risk | acc. | 776 | 54 | 2 | UCI 475 [@hooda2018fraudulent] |
 | Dow Jones | acc. | 750 | 38 | 2 | UCI 312 [@brown2013dynamic] |
-| Loss reserving | $R^2$ | 3,202 | 19 | – | CAS Schedule P [@meyers2011loss] |
+| Loss reserving | $R^2$ | 3,214 | 19 | – | CAS Schedule P [@meyers2011loss] |

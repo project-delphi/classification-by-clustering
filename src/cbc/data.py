@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -69,15 +70,14 @@ class Split:
 
 
 def _frame_to_numeric(df: pd.DataFrame) -> np.ndarray:
-    """One-hot encode categoricals, median-impute numerics."""
+    """One-hot encode categoricals; numeric NaNs are kept and imputed in ``split_dataset`` from the
+    training split only, so test rows never shape preprocessing."""
     df = df.copy()
     cat_cols = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]
     num_cols = [c for c in df.columns if c not in cat_cols]
     parts = []
     if num_cols:
-        num = df[num_cols].astype(float)
-        num = num.fillna(num.median())
-        parts.append(num.to_numpy())
+        parts.append(df[num_cols].astype(float).to_numpy())
     if cat_cols:
         cat = df[cat_cols].astype(str).fillna("NA")
         parts.append(pd.get_dummies(cat, drop_first=False).to_numpy(dtype=float))
@@ -289,8 +289,9 @@ def _cas_reserving():
         df["y"] = wide[(f"CumPaidLoss_{s}", 10)] / net
         frames.append(df)
     df = pd.concat(frames).replace([np.inf, -np.inf], np.nan).dropna(subset=["y"])
-    # premiums below $1m (data are in $000) give unstable ratios; keep loss ratios in a sane range
-    df = df[(df["log_premium"] >= np.log(1000)) & df["y"].between(0, 3)]
+    # premiums below $1m (data are in $000) give unstable ratios. Rows are filtered on inputs only:
+    # filtering on the target would select test rows by their outcome.
+    df = df[df["log_premium"] >= np.log(1000)]
     ratio_cols = [c for c in df.columns if c.endswith(("_1", "_2", "_3"))]
     df[ratio_cols] = df[ratio_cols].clip(-1, 5)
     y = df.pop("y").to_numpy(dtype=float)
@@ -443,8 +444,10 @@ def load(name: str, max_n: int | None = "default") -> Dataset:
         y = np.asarray(y)
         y = y.astype(np.int64) if spec.task == "classification" else y.astype(np.float64)
         X, y = _subsample(X, y, max_n, stratify=spec.task == "classification")
-        # drop constant columns
-        keep = X.std(axis=0) > 0
+        # drop constant columns (NaNs are imputed per split later, so ignore them here)
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN columns
+            keep = np.nanstd(X, axis=0) > 0
         X = np.ascontiguousarray(X[:, keep])
         cache.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(cache, X=X, y=y)
@@ -463,11 +466,16 @@ def load(name: str, max_n: int | None = "default") -> Dataset:
 
 
 def split_dataset(ds: Dataset, seed: int, test_size: float = 0.2) -> Split:
-    """Deterministic stratified split + train-only standardization."""
+    """Deterministic stratified split + train-only median imputation and standardization."""
     strat = ds.y if ds.task == "classification" else None
     Xtr, Xte, ytr, yte = train_test_split(
         ds.X, ds.y, test_size=test_size, random_state=seed, stratify=strat
     )
+    if np.isnan(Xtr).any() or np.isnan(Xte).any():
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN columns
+            med = np.nan_to_num(np.nanmedian(Xtr, axis=0))
+        Xtr, Xte = np.where(np.isnan(Xtr), med, Xtr), np.where(np.isnan(Xte), med, Xte)
     sc = StandardScaler().fit(Xtr)
     Xtr = sc.transform(Xtr).astype(np.float32)
     Xte = np.clip(sc.transform(Xte), -20, 20).astype(np.float32)

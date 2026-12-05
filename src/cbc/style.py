@@ -40,7 +40,7 @@ FAMILY_GROUP = {
     "consensus": "combined", "crossed": "combined",
 }
 GROUP_COLOR = {"centroid": BLUE, "soft": ORANGE, "hierarchical": AQUA, "graph/density": VIOLET,
-               "raw / gated": GRAY}
+               "raw / gated": GRAY, "random": YELLOW, "combined": MAGENTA}
 DOMAIN_ORDER = [("science", "classification"), ("science", "regression"), ("business", None)]
 
 

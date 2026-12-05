@@ -17,6 +17,7 @@ import numpy as np
 import scipy.sparse as sp
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.utils import check_random_state
 from sklearn.utils.multiclass import check_classification_targets
 from sklearn.utils.validation import check_is_fitted, validate_data
 
@@ -81,12 +82,14 @@ class _StackedCluster(BaseEstimator):
     def _fit(self, X, y):
         if self.features not in FEATURES:
             raise ValueError(f"features must be one of {FEATURES}, got {self.features!r}")
+        # one integer seed for the featurizer and the read-out; None or a RandomState draws it, as sklearn does
+        rs = self.random_state
+        seed = int(rs) if isinstance(rs, (int, np.integer)) else int(check_random_state(rs).randint(2**31 - 1))
         self.scaler_ = StandardScaler().fit(X)
         Xs = np.clip(self.scaler_.transform(X), -20, 20).astype(np.float32)  # same as codes()
         self.featurizer_ = ClusterStackFeaturizer(self.bank, pca_dim=self.pca_dim,
-                                                  random_state=self.random_state).fit(Xs)
+                                                  random_state=seed).fit(Xs)
         F = self._design(Xs, fit=True)
-        seed = int(self.random_state or 0)
         if self.strength == "auto":
             sel = select_and_fit(lambda p: linear_head(self._task, self.penalty, p, seed),
                                  default_grid(self._task, self.penalty), F, y, self._task, seed)
@@ -131,7 +134,8 @@ class StackedClusterClassifier(ClassifierMixin, _StackedCluster):
         Add pairwise intersections of coarse partitions from different families (interactions).
     pca_dim : int or None
         Clustering runs in a PCA space of this dimension when the input is wider.
-    random_state : int
+    random_state : int, RandomState or None
+        Seeds both the clusterings and the read-out.
     """
 
     _task = "classification"

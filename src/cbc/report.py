@@ -559,8 +559,9 @@ def fig_winners(mean: pd.DataFrame, out: dict):
             dark = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 0.45  # text colour from cell luminance
             ax.text(j, i, f"{int(r)}", ha="center", va="center", fontsize=5.6,
                     color="white" if dark else style.INK, fontweight="bold" if r == 1 else "normal")
-        best = M.loc[d].idxmax()
-        ax.text(len(methods) - 0.3, i, PRETTY[best], ha="left", va="center", fontsize=6, color=style.INK)
+        if M.loc[d].notna().any():
+            ax.text(len(methods) - 0.3, i, PRETTY[M.loc[d].idxmax()], ha="left", va="center", fontsize=6,
+                    color=style.INK)
     y = -0.5
     for _, ds in groups:
         if y > -0.5:
@@ -576,7 +577,7 @@ def fig_winners(mean: pd.DataFrame, out: dict):
     ax.set_title("rank on each dataset (1 = best)                       winner", loc="right", fontsize=7, fontweight="normal",
                  color=style.INK2)
     save(fig, "fig_winners")
-    win = M.idxmax(axis=1)
+    win = M[M.notna().any(axis=1)].idxmax(axis=1)  # a dataset with no finite score has no winner
     out["winners"] = win
     out["ranks_by_dataset"] = R
     kinds = win.map(KIND)
