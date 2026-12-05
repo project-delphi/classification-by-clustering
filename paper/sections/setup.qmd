@@ -28,7 +28,8 @@ predict the paid loss ratio at development lag ten from the first three lags of 
 reserves (the task a chain ladder [@mack1993distribution] solves with ratios linear in the early
 payments); corporate bankruptcy from balance-sheet and P&L ratios, Polish [@zieba2016ensemble] and
 Taiwanese [@liang2016financial]; credit-card default [@yeh2009comparisons]; audit risk
-[@hooda2018fraudulent]; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. Columns known
+[@hooda2018fraudulent], whose label is the auditors' rule (a firm is high-risk unless every finding is in
+its lowest band), so this task measures how well a method recovers a banded scoring rule; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. Columns known
 only after the outcome (call duration, later-week prices) or used to build the label are removed. Remote
 data come from OpenML [@vanschoren2014openml], UCI and the CAS; categoricals are one-hot encoded, missing
 values median-imputed, and the largest sets subsampled to 50k rows ($\ast$) with a fixed, stratified

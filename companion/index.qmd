@@ -404,7 +404,7 @@ enough detail that you could repeat it, and the repository lets you do exactly t
 | Polish bankruptcy [@zieba2016ensemble] | Will a company go bankrupt within 1 to 5 years, from balance-sheet and P&L ratios? | AUC |
 | Taiwan bankruptcy [@liang2016financial] | Will a listed company go bankrupt, from 95 financial ratios? | AUC |
 | Credit default [@yeh2009comparisons] | Will a credit-card client default next month? | AUC |
-| Audit risk [@hooda2018fraudulent] | Is a firm high-risk in an external audit? | accuracy |
+| Audit risk [@hooda2018fraudulent] | Is a firm flagged high-risk by the auditors' scoring rule? (A recovered rule, not fraud prediction.) | accuracy |
 | Dow Jones [@brown2013dynamic] | Will a stock rise next week? (a buy signal) | accuracy |
 
 : The business and finance datasets. Columns that are only known after the outcome, or that were used to construct the label, are removed. {#tbl-business}
@@ -505,7 +505,8 @@ the winner, so treat these counts as a rough guide rather than a ranking.
 
 On the business datasets, bankruptcy and credit data are typical "tables of ratios" with skewed
 distributions and outliers, and bank marketing and motor claims mix categorical and numeric features:
-the kind of data on which tree ensembles are usually strong. The Dow Jones task is close to a coin toss for
+the kind of data on which tree ensembles are usually strong. The audit label is a set of thresholds on
+the inputs, exactly the shape a decision tree draws, so trees win it easily. The Dow Jones task is close to a coin toss for
 every method, which is what you should expect from predicting next week's stock price from this week's
 prices: if it were easy, markets would already have priced it in.
 

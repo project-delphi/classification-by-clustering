@@ -18,7 +18,9 @@ PARTS = {"main": SCF_METHODS + BASELINES, "extra": EXTRA_METHODS}
 
 def tasks(cfg):
     c = cfg["benchmark"]
-    parts = c.get("parts", list(PARTS))
+    # a part whose methods the config filters out entirely is skipped: an empty result file would
+    # otherwise mark it as done for every later run
+    parts = [p for p in c.get("parts", list(PARTS)) if "methods" not in c or set(c["methods"]) & set(PARTS[p])]
     out = []
     for name in c["datasets"]:
         ds = data.REGISTRY[name]

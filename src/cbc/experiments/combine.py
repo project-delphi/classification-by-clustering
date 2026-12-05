@@ -44,20 +44,20 @@ def run(task, cfg):
     coarse = lambda g: hard(g) and g["k"] <= 32
     fams = {g["tag"]: g["family"] for g in G if coarse(g)}
     cr = Crossed().fit(hard_labels(Ftr, G, coarse), fams)
-    Xtr = sp.hstack([m for _, m in cr.transform(hard_labels(Ftr, G, coarse))], format="csr")
-    Xte = sp.hstack([m for _, m in cr.transform(hard_labels(Fte, G, coarse))], format="csr")
     cat = lambda *A: sp.hstack(A, format="csr")
-    last = [(t, m) for t, m in Ctr if t.endswith("=256")] or Ctr[-1:]
-    last_te = [(t, m) for t, m in Cte if t == last[0][0]]
-    variants = {
-        "stack": (Ftr, Fte),
-        "stack-hard": (Htr, Hte),
-        "consensus": (last[0][1], last_te[0][1]),
-        "consensus-ladder": (cat(*[m for _, m in Ctr]), cat(*[m for _, m in Cte])),
-        "crossed": (Xtr, Xte),
-        "stack+crossed": (cat(Htr, Xtr), cat(Hte, Xte)),
-        "stack+consensus": (cat(Htr, *[m for _, m in Ctr]), cat(Hte, *[m for _, m in Cte])),
-    }
+    variants = {"stack": (Ftr, Fte), "stack-hard": (Htr, Hte)}
+    if Ctr:  # Consensus drops sizes with k >= n/4, so tiny training sets may have none
+        last = [(t, m) for t, m in Ctr if t.endswith("=256")] or Ctr[-1:]
+        last_te = [m for t, m in Cte if t == last[0][0]]
+        variants["consensus"] = (last[0][1], last_te[0])
+        variants["consensus-ladder"] = (cat(*[m for _, m in Ctr]), cat(*[m for _, m in Cte]))
+    if cr.pairs:  # a bank with a single coarse family has nothing to cross
+        Xtr = cat(*[m for _, m in cr.transform(hard_labels(Ftr, G, coarse))])
+        Xte = cat(*[m for _, m in cr.transform(hard_labels(Fte, G, coarse))])
+        variants["crossed"] = (Xtr, Xte)
+        variants["stack+crossed"] = (cat(Htr, Xtr), cat(Hte, Xte))
+    if Ctr:
+        variants["stack+consensus"] = (cat(Htr, *[m for _, m in Ctr]), cat(Hte, *[m for _, m in Cte]))
     rows = []
     for name, (A, B) in variants.items():
         r = fit_eval_l2(A, split.y_train, B, split, seed)

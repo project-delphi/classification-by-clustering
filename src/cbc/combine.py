@@ -44,21 +44,23 @@ class Crossed:
         self.max_k = max_k
 
     def fit(self, labels: dict[str, np.ndarray], families: dict[str, str]):
-        tags = [t for t in labels if t in families]
+        # only partitions with at most max_k cells are crossed, so the product stays small
+        tags = [t for t in labels if t in families and int(labels[t].max()) + 1 <= self.max_k]
         self.pairs = []
         for a, b in itertools.combinations(tags, 2):
             if families[a] == families[b]:
                 continue
-            ka = int(labels[a].max()) + 1
-            code = labels[a].astype(np.int64) * 4096 + labels[b]
+            kb = int(labels[b].max()) + 1
+            code = labels[a].astype(np.int64) * kb + labels[b]
             uniq = np.unique(code)
-            self.pairs.append((a, b, ka, {int(c): j for j, c in enumerate(uniq)}))
+            self.pairs.append((a, b, kb, {int(c): j for j, c in enumerate(uniq)}))
         return self
 
     def transform(self, labels):
         out = []
-        for a, b, _, mp in self.pairs:
-            code = labels[a].astype(np.int64) * 4096 + labels[b]
+        for a, b, kb, mp in self.pairs:
+            lb = labels[b].astype(np.int64)
+            code = np.where(lb < kb, labels[a].astype(np.int64) * kb + lb, -1)  # a cell unseen in training
             col = np.array([mp.get(int(c), -1) for c in code])
             rows = np.flatnonzero(col >= 0)
             M = sp.csr_matrix((np.ones(len(rows), np.float32), (rows, col[rows])), shape=(len(code), len(mp)))

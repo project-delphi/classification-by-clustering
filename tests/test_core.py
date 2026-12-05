@@ -192,6 +192,34 @@ def test_crossed_cells_refine_both_partitions():
     assert Mt.nnz == 0
 
 
+def test_crossed_keys_do_not_collide_and_respect_max_k():
+    from cbc.combine import Crossed
+
+    a, b = np.array([0, 1, 1]), np.array([5000, 0, 4999])
+    cr = Crossed(max_k=10**6).fit({"a": a, "b": b}, {"a": "kmeans", "b": "ward"})
+    (_, M), = cr.transform({"a": a, "b": b})
+    assert M.shape[1] == 3  # (0,5000), (1,0), (1,4999) stay distinct
+    assert Crossed(max_k=8).fit({"a": a, "b": b}, {"a": "kmeans", "b": "ward"}).pairs == []
+
+
+def test_auc_score_is_nan_on_one_class_test_split():
+    from sklearn.linear_model import LogisticRegression
+
+    from cbc.metrics import full_metrics
+
+    X = np.random.default_rng(0).normal(size=(20, 2))
+    m = LogisticRegression().fit(X, np.arange(20) % 2)
+    assert np.isnan(full_metrics("classification", np.zeros(20, int), m, X, metric="auc")["score"])
+
+
+def test_benchmark_skips_parts_with_no_configured_methods():
+    from cbc.experiments import benchmark
+
+    t = benchmark.tasks({"benchmark": {"datasets": ["iris"], "seeds": [0], "seeds_small": [0],
+                                       "methods": ["linear_l2"]}})
+    assert {task_key(x) for x in t} == {"dataset=iris__seed=0"}
+
+
 def test_benchmark_main_task_keys_unchanged():
     from cbc.experiments import benchmark
 

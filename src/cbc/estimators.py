@@ -82,7 +82,7 @@ class _StackedCluster(BaseEstimator):
         if self.features not in FEATURES:
             raise ValueError(f"features must be one of {FEATURES}, got {self.features!r}")
         self.scaler_ = StandardScaler().fit(X)
-        Xs = self.scaler_.transform(X).astype(np.float32)
+        Xs = np.clip(self.scaler_.transform(X), -20, 20).astype(np.float32)  # same as codes()
         self.featurizer_ = ClusterStackFeaturizer(self.bank, pca_dim=self.pca_dim,
                                                   random_state=self.random_state).fit(Xs)
         F = self._design(Xs, fit=True)

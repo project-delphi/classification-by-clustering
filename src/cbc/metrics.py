@@ -60,7 +60,8 @@ def full_metrics(task, y_true, model, X, y_std: float = 1.0, metric: str | None 
                 out["auc"] = float(roc_auc_score(y_true, positive_score(model, X)))
             except Exception:  # noqa: BLE001
                 pass
-        out["score"] = out["auc"] if metric == "auc" else out["accuracy"]
+        # AUC is undefined on a one-class test split; report NaN rather than failing the task
+        out["score"] = out.get("auc", float("nan")) if metric == "auc" else out["accuracy"]
         out["metric"] = metric
         return out
     return {

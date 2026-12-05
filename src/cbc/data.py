@@ -316,9 +316,9 @@ def _polish_bankruptcy():
     df = pd.concat(parts, ignore_index=True)
     y = df.pop("class").astype(str).str.contains("1").astype(int).to_numpy()
     X = df.astype(float).replace([np.inf, -np.inf], np.nan)
-    # ratios have extreme tails (division by near-zero denominators): clip to robust quantiles
-    lo, hi = X.quantile(0.005), X.quantile(0.995)
-    return _frame_to_numeric(X.clip(lo, hi, axis=1)), y
+    # ratios have extreme tails (division by near-zero denominators). A fixed signed log compresses them
+    # without statistics computed over all rows, which would let the test split shape preprocessing.
+    return _frame_to_numeric(np.sign(X) * np.log1p(X.abs())), y
 
 
 def _taiwan_bankruptcy():
@@ -333,7 +333,9 @@ def _audit_risk():
     """Hooda et al. (2018): external-audit risk of Indian firms; is the firm high-risk (fraud-prone)?
 
     The audit-scoring columns (SCORE_*, *_score, Marks, Score) are weighted encodings used to assign
-    the label, so only the raw audit findings are kept.
+    the label, so only the raw audit findings are kept. Even so, Risk is a deterministic rule of these
+    findings (Risk = 0 exactly when every banded score is at its minimum, i.e. Score == 2), so the task
+    measures recovery of a banded scoring rule, not prediction of fraud. The paper says so.
     """
     z = _uci_zip(475, "audit+data")
     df = pd.read_csv(z.open("audit_data/trial.csv"))
