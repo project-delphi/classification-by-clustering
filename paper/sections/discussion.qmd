@@ -51,8 +51,8 @@ partitioning.
 This project was carried out with Claude Code, using Anthropic's Claude Opus 5.5, as a coding and
 writing assistant. It was used to write and revise the code and experiment pipeline, to produce the
 figures and this paper's companion website, and to draft and edit the text. The author directed the
-work, checked its output, and takes full responsibility for the content. The model is not the source
-of any reported result: every number, table and figure is computed by the released code and read into
-the paper from generated files, so each one can be checked by rerunning the pipeline. Separately,
+work, checked its output, and takes full responsibility for the content. The reported results come
+from the released code, not from the model: the benchmark scores, test statistics, tables and figures
+are read into the paper from files that the pipeline generates, so each one can be checked by rerunning it. Separately,
 `scripts/reproduce_with_claude.sh` uses the same assistant as a tool to rerun and verify the pipeline
 (see the reproducibility paragraph in @sec-discussion).

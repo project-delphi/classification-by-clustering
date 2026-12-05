@@ -99,7 +99,7 @@ format:
     <h2>Reproduce every number</h2>
     <p>One command rebuilds data, experiments, figures, the paper and this site. Datasets are fingerprinted, and runs are seeded and resumable. A prompt file lets <code>claude -p</code> drive the whole pipeline and check the result against a reference.</p>
     <p>The full write-up, with every table, ablation and reference, is <a href="paper/">the paper</a> (also as a <a href="paper/stacked-clustering.pdf">two-column PDF</a>).</p>
-    <p><b>AI usage.</b> This project was built with Claude Code (Claude Opus 5.5) as a coding and writing assistant, for the code, figures, this site and drafts of the text. The author directed and checked the work and is responsible for it. No number comes from the model: every result is computed by the released code. Details are in <a href="paper/#sec-ai-usage">the paper's AI usage statement</a>.</p>
+    <p><b>AI usage.</b> This project was built with Claude Code (Claude Opus 5.5) as a coding and writing assistant, for the code, figures, this site and drafts of the text. The author directed and checked the work and is responsible for it. The results come from the released code, not from the model. Details are in <a href="paper/#sec-ai-usage">the paper's AI usage statement</a>.</p>
   </div>
   <div><pre><button class="copy" id="cp">Copy</button><code id="cmd">git clone https://github.com/project-delphi/classification-by-clustering
 cd classification-by-clustering
