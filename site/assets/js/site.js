@@ -311,7 +311,7 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
     let stackNote = "";
     if (R && R.benchmark) {
       const mm = Object.values(R.benchmark.mean).filter((r) => r.scf_l2 != null && r.kmeans_l2 != null);
-      stackNote = ` On real data it is different: the stack beats a single 512-cell k-means on ${mm.filter((r) => r.scf_l2 > r.kmeans_l2).length} of ${mm.length} benchmark datasets.`;
+      stackNote = ` On real data it is different: the stack beats a single 512-cell k-means on ${mm.filter((r) => r.scf_l2 > r.kmeans_l2 + 0.001).length} of ${mm.length} benchmark datasets.`;
     }
     const modes = [
       ["True class", (i) => (D.y[i] ? PINK : TEAL), "Colours: the two true classes.", `<span><i class="sw" style="background:var(--teal)"></i>teal class</span><span><i class="sw" style="background:var(--pink)"></i>pink class</span>`],
@@ -458,7 +458,7 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
     if (R.combine) {
       const names = { stack: "Stack (all, incl. soft)", consensus: "Consensus (1 clustering)", "consensus-ladder": "Consensus at 3 sizes", crossed: "Crossed pairs only", "stack+crossed": "Stack + crossed", "stack+consensus": "Stack + consensus" };
       const cols = R.combine.cols.filter((c) => c !== "stack-hard"), rows = Object.values(R.combine.rows);
-      const means = cols.map((c) => [c, rows.reduce((a, r) => a + (r[c] || 0), 0) / rows.length, rows.filter((r) => r[c] > 0.001).length]);
+      const means = cols.map((c) => { const v = rows.map((r) => r[c]).filter((x) => x != null); return [c, v.reduce((a, b) => a + b, 0) / (v.length || 1), v.filter((x) => x > 0.001).length]; }); // skip datasets where a variant could not be built
       const drawCB = () => {
         const s3 = $("cb"), W = s3.clientWidth, H = s3.clientHeight, L = W < 520 ? 130 : 180, rh = (H - 40) / means.length;
         const lim = Math.max(...means.map((m) => Math.abs(m[1]))) * 1.15, X = (v) => L + ((v + lim) / (2 * lim)) * (W - L - 60);

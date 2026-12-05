@@ -22,9 +22,12 @@ def positive_score(model, X) -> np.ndarray:
     """A ranking score for the positive class: P(y=1) when available, else the decision function."""
     if hasattr(model, "predict_proba"):
         try:
-            return model.predict_proba(X)[:, 1]
-        except Exception:  # noqa: BLE001 - e.g. SVC without probability estimates
-            pass
+            proba = model.predict_proba(X)
+        except (AttributeError, NotImplementedError):  # e.g. SVC without probability estimates
+            proba = None
+        if proba is not None:
+            # a model fit on one class has one column: a constant score, i.e. AUC 0.5
+            return proba[:, 1] if proba.shape[1] > 1 else np.zeros(len(proba))
     s = model.decision_function(X)
     return s if s.ndim == 1 else s[:, 1]
 
@@ -57,7 +60,7 @@ def full_metrics(task, y_true, model, X, y_std: float = 1.0, metric: str | None 
                 out["log_loss"] = float(log_loss(y_true, proba, labels=np.arange(proba.shape[1])))
             except Exception:  # noqa: BLE001 - e.g. a class missing from training
                 pass
-        if len(np.unique(y_true)) == 2:
+        if len(np.unique(y_true)) == 2 and (metric == "auc" or len(getattr(model, "classes_", [])) == 2):
             try:
                 out["auc"] = float(roc_auc_score(y_true, positive_score(model, X)))
             except Exception:  # noqa: BLE001

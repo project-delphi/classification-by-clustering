@@ -684,9 +684,10 @@ def fig_random_curves(out: dict):
         return
     c = out["random_curves"].reset_index()
     ref = out["random_raw"]["scf"]
+    ref = ref[ref > 0.1]  # a ratio to a near-zero or negative R^2 is meaningless
     fig, ax = plt.subplots(figsize=(3.3, 2.3))
     for fam, col, lab in (("random-voronoi", style.ORANGE, "random Voronoi"), ("kmeans", style.BLUE, "re-seeded k-means")):
-        sel = c[c.family == fam]
+        sel = c[(c.family == fam) & c.dataset.isin(ref.index)]
         rel = sel.assign(rel=sel.apply(lambda r: r["score"] / ref[r["dataset"]], axis=1))
         for _, g in rel.groupby("dataset"):
             ax.plot(g["M"], g["rel"], color=col, lw=0.7, alpha=0.35)
@@ -698,6 +699,7 @@ def fig_random_curves(out: dict):
     ax.set_ylabel("score / full-bank score")
     ax.legend(loc="lower right")
     save(fig, "fig_random_curves")
+    c = c[c.dataset.isin(ref.index)]
     med = c.assign(rel=c.apply(lambda r: r["score"] / ref[r["dataset"]], axis=1)).groupby(["family", "M"])["rel"].median()
     out["random_curve_median"] = med
 
@@ -789,8 +791,10 @@ def illus_scenes(results_dir: Path):
         z = np.load(p)
         sub = np.random.default_rng(0).choice(len(z["y"]), 700, replace=False)
         n = z["gx"].shape[0]
-        step = 2
-        lab = z["km_grid_labels"].reshape(len(z["km_grid_labels"]), n, n)[:, ::step, ::step]
+        # every second grid line, keeping both edges so the extent below is exact; rows are flipped from
+        # meshgrid order (row 0 = lowest y) to the page's order (row 0 = top), as the random mode uses
+        idx = np.linspace(0, n - 1, n // 2).round().astype(int)
+        lab = z["km_grid_labels"].reshape(len(z["km_grid_labels"]), n, n)[:, idx][:, :, idx][:, ::-1, :]
         kern = {"grid": int(lab.shape[1]), "extent": [float(z["gx"].min()), float(z["gx"].max()),
                                                        float(z["gy"].min()), float(z["gy"].max())],
                 "points": _r(z["X"][sub], 3), "y": z["y"][sub].astype(int).tolist(), "k": int(z["k"]),
