@@ -1,0 +1,188 @@
+[cbc] 187 task(s) to run with 5 workers
+[cbc]    1/187 ok      190.6s benchmark {'dataset': 'adult', 'seed': 1}
+[cbc]    2/187 ok      192.7s benchmark {'dataset': 'adult', 'seed': 0}
+[cbc]    3/187 ok      193.2s benchmark {'dataset': 'adult', 'seed': 2}
+[cbc]    4/187 ok      441.5s benchmark {'dataset': 'higgs', 'seed': 0}
+[cbc]    5/187 ok      464.0s benchmark {'dataset': 'higgs', 'seed': 1}
+[cbc]    6/187 ok      464.4s benchmark {'dataset': 'higgs', 'seed': 2}
+[cbc]    7/187 ok     2769.4s benchmark {'dataset': 'covertype', 'seed': 1}
+[cbc]    8/187 ok     2812.2s benchmark {'dataset': 'covertype', 'seed': 0}
+[cbc]    9/187 ok     2690.1s benchmark {'dataset': 'covertype', 'seed': 2}
+[cbc]   10/187 ok      727.4s benchmark {'dataset': 'year', 'seed': 0}
+[cbc]   11/187 ok      944.3s benchmark {'dataset': 'year', 'seed': 1}
+[cbc]   12/187 ok      603.4s benchmark {'dataset': 'year', 'seed': 2}
+[cbc]   13/187 ok     4319.6s benchmark {'dataset': 'fashion_mnist', 'seed': 0}
+[cbc]   14/187 ok     4312.9s benchmark {'dataset': 'fashion_mnist', 'seed': 1}
+[cbc]   15/187 ok      554.9s ablation {'dataset': 'higgs', 'seed': 0}
+[cbc]   16/187 ok      560.3s ablation {'dataset': 'higgs', 'seed': 1}
+[cbc]   17/187 ok      580.3s ablation {'dataset': 'higgs', 'seed': 2}
+[cbc]   18/187 ok     4121.1s benchmark {'dataset': 'fashion_mnist', 'seed': 2}
+[cbc]   19/187 ok     5345.6s ablation {'dataset': 'covertype', 'seed': 1}
+[cbc]   20/187 ok     5625.1s ablation {'dataset': 'covertype', 'seed': 0}
+[cbc]   21/187 ok       13.5s label_efficiency {'dataset': 'covertype', 'seed': 0, 'fraction': 0.005}
+[cbc]   22/187 ok       16.6s label_efficiency {'dataset': 'covertype', 'seed': 0, 'fraction': 0.01}
+[cbc]   23/187 ok       22.6s label_efficiency {'dataset': 'covertype', 'seed': 0, 'fraction': 0.02}
+[cbc]   24/187 ok       30.5s label_efficiency {'dataset': 'covertype', 'seed': 0, 'fraction': 0.05}
+[cbc]   25/187 ok       41.7s label_efficiency {'dataset': 'covertype', 'seed': 0, 'fraction': 0.1}
+[cbc]   26/187 ok      110.2s label_efficiency {'dataset': 'covertype', 'seed': 0, 'fraction': 0.25}
+[cbc]   27/187 ok     5415.6s ablation {'dataset': 'covertype', 'seed': 2}
+[cbc]   28/187 ok       13.2s label_efficiency {'dataset': 'covertype', 'seed': 1, 'fraction': 0.005}
+[cbc]   29/187 ok       16.0s label_efficiency {'dataset': 'covertype', 'seed': 1, 'fraction': 0.01}
+[cbc]   30/187 ok       21.8s label_efficiency {'dataset': 'covertype', 'seed': 1, 'fraction': 0.02}
+[cbc]   31/187 ok       34.7s label_efficiency {'dataset': 'covertype', 'seed': 1, 'fraction': 0.05}
+[cbc]   32/187 ok       42.8s label_efficiency {'dataset': 'covertype', 'seed': 1, 'fraction': 0.1}
+[cbc]   33/187 ok       97.1s label_efficiency {'dataset': 'covertype', 'seed': 1, 'fraction': 0.25}
+[cbc]   34/187 ok     3885.3s scaling {'dataset': 'covertype', 'seed': 0}
+[cbc]   35/187 ok       13.8s label_efficiency {'dataset': 'covertype', 'seed': 2, 'fraction': 0.005}
+[cbc]   36/187 ok      631.8s label_efficiency {'dataset': 'covertype', 'seed': 0, 'fraction': 1.0}
+[cbc]   37/187 ok       16.4s label_efficiency {'dataset': 'covertype', 'seed': 2, 'fraction': 0.01}
+[cbc]   38/187 ok       20.6s label_efficiency {'dataset': 'covertype', 'seed': 2, 'fraction': 0.02}
+[cbc]   39/187 ok       35.9s label_efficiency {'dataset': 'covertype', 'seed': 2, 'fraction': 0.05}
+[cbc]   40/187 ok       42.2s label_efficiency {'dataset': 'covertype', 'seed': 2, 'fraction': 0.1}
+[cbc]   41/187 ok     3638.9s scaling {'dataset': 'covertype', 'seed': 1}
+[cbc]   42/187 ok      124.9s label_efficiency {'dataset': 'covertype', 'seed': 2, 'fraction': 0.25}
+[cbc]   43/187 ok       33.3s label_efficiency {'dataset': 'fashion_mnist', 'seed': 0, 'fraction': 0.005}
+[cbc]   44/187 ok       37.2s label_efficiency {'dataset': 'fashion_mnist', 'seed': 0, 'fraction': 0.01}
+[cbc]   45/187 ok       59.6s label_efficiency {'dataset': 'fashion_mnist', 'seed': 0, 'fraction': 0.02}
+[cbc]   46/187 ok      104.6s label_efficiency {'dataset': 'fashion_mnist', 'seed': 0, 'fraction': 0.05}
+[cbc]   47/187 ok       83.0s label_efficiency {'dataset': 'fashion_mnist', 'seed': 0, 'fraction': 0.1}
+[cbc]   48/187 ok      623.2s label_efficiency {'dataset': 'covertype', 'seed': 1, 'fraction': 1.0}
+[cbc]   49/187 ok       25.3s label_efficiency {'dataset': 'fashion_mnist', 'seed': 1, 'fraction': 0.005}
+[cbc]   50/187 ok      191.9s label_efficiency {'dataset': 'fashion_mnist', 'seed': 0, 'fraction': 0.25}
+[cbc]   51/187 ok       46.2s label_efficiency {'dataset': 'fashion_mnist', 'seed': 1, 'fraction': 0.01}
+[cbc]   52/187 ok       59.6s label_efficiency {'dataset': 'fashion_mnist', 'seed': 1, 'fraction': 0.02}
+[cbc]   53/187 ok       95.7s label_efficiency {'dataset': 'fashion_mnist', 'seed': 1, 'fraction': 0.1}
+[cbc]   54/187 ok      121.7s label_efficiency {'dataset': 'fashion_mnist', 'seed': 1, 'fraction': 0.05}
+[cbc]   55/187 ok      638.3s label_efficiency {'dataset': 'covertype', 'seed': 2, 'fraction': 1.0}
+[cbc]   56/187 ok       24.2s label_efficiency {'dataset': 'fashion_mnist', 'seed': 2, 'fraction': 0.005}
+[cbc]   57/187 ok       49.9s label_efficiency {'dataset': 'fashion_mnist', 'seed': 2, 'fraction': 0.01}
+[cbc]   58/187 ok       68.7s label_efficiency {'dataset': 'fashion_mnist', 'seed': 2, 'fraction': 0.02}
+[cbc]   59/187 ok      186.9s label_efficiency {'dataset': 'fashion_mnist', 'seed': 1, 'fraction': 0.25}
+[cbc]   60/187 ok      101.2s label_efficiency {'dataset': 'fashion_mnist', 'seed': 2, 'fraction': 0.1}
+[cbc]   61/187 ok      154.1s label_efficiency {'dataset': 'fashion_mnist', 'seed': 2, 'fraction': 0.05}
+[cbc]   62/187 ok      173.1s label_efficiency {'dataset': 'fashion_mnist', 'seed': 2, 'fraction': 0.25}
+[cbc]   63/187 ok      951.0s label_efficiency {'dataset': 'fashion_mnist', 'seed': 0, 'fraction': 1.0}
+[cbc]   64/187 ok        2.3s toy {'toy': 'spirals'}
+[cbc]   65/187 ok        2.5s toy {'toy': 'moons'}
+[cbc]   66/187 ok        2.2s toy {'toy': 'circles'}
+[cbc]   67/187 ok        2.8s toy {'toy': 'checkerboard'}
+[cbc]   68/187 ok        1.5s benchmark {'dataset': 'iris', 'seed': 0}
+[cbc]   69/187 ok        1.6s benchmark {'dataset': 'iris', 'seed': 1}
+[cbc]   70/187 ok        1.6s benchmark {'dataset': 'iris', 'seed': 2}
+[cbc]   71/187 ok        1.5s benchmark {'dataset': 'iris', 'seed': 3}
+[cbc]   72/187 ok        1.6s benchmark {'dataset': 'iris', 'seed': 4}
+[cbc]   73/187 ok        1.6s benchmark {'dataset': 'wine', 'seed': 0}
+[cbc]   74/187 ok        1.6s benchmark {'dataset': 'wine', 'seed': 1}
+[cbc]   75/187 ok        1.6s benchmark {'dataset': 'wine', 'seed': 2}
+[cbc]   76/187 ok        1.6s benchmark {'dataset': 'wine', 'seed': 3}
+[cbc]   77/187 ok        1.6s benchmark {'dataset': 'wine', 'seed': 4}
+[cbc]   78/187 ok        2.0s benchmark {'dataset': 'breast_cancer', 'seed': 0}
+[cbc]   79/187 ok        2.2s benchmark {'dataset': 'breast_cancer', 'seed': 1}
+[cbc]   80/187 ok        1.8s benchmark {'dataset': 'breast_cancer', 'seed': 2}
+[cbc]   81/187 ok        2.1s benchmark {'dataset': 'breast_cancer', 'seed': 3}
+[cbc]   82/187 ok        2.0s benchmark {'dataset': 'breast_cancer', 'seed': 4}
+[cbc]   83/187 ok       28.8s benchmark {'dataset': 'digits', 'seed': 0}
+[cbc]   84/187 ok       42.1s benchmark {'dataset': 'digits', 'seed': 1}
+[cbc]   85/187 ok       36.2s benchmark {'dataset': 'digits', 'seed': 2}
+[cbc]   86/187 ok       35.6s benchmark {'dataset': 'digits', 'seed': 3}
+[cbc]   87/187 ok      360.3s sparsity {'dataset': 'covertype', 'seed': 0}
+[cbc]   88/187 ok        9.8s benchmark {'dataset': 'spirals', 'seed': 0}
+[cbc]   89/187 ok        9.1s benchmark {'dataset': 'spirals', 'seed': 1}
+[cbc]   90/187 ok       41.1s benchmark {'dataset': 'digits', 'seed': 4}
+[cbc]   91/187 ok        8.0s benchmark {'dataset': 'spirals', 'seed': 2}
+[cbc]   92/187 ok        8.1s benchmark {'dataset': 'spirals', 'seed': 3}
+[cbc]   93/187 ok        8.1s benchmark {'dataset': 'spirals', 'seed': 4}
+[cbc]   94/187 ok       13.7s benchmark {'dataset': 'phoneme', 'seed': 0}
+[cbc]   95/187 ok       12.7s benchmark {'dataset': 'phoneme', 'seed': 1}
+[cbc]   96/187 ok       13.5s benchmark {'dataset': 'phoneme', 'seed': 2}
+[cbc]   97/187 ok      933.4s label_efficiency {'dataset': 'fashion_mnist', 'seed': 1, 'fraction': 1.0}
+[cbc]   98/187 ok      273.0s benchmark {'dataset': 'letter', 'seed': 0}
+[cbc]   99/187 ok        1.9s benchmark {'dataset': 'diabetes', 'seed': 0}
+[cbc]  100/187 ok        2.0s benchmark {'dataset': 'diabetes', 'seed': 1}
+[cbc]  101/187 ok        1.9s benchmark {'dataset': 'diabetes', 'seed': 2}
+[cbc]  102/187 ok      273.5s benchmark {'dataset': 'letter', 'seed': 1}
+[cbc]  103/187 ok        1.8s benchmark {'dataset': 'diabetes', 'seed': 3}
+[cbc]  104/187 ok        1.7s benchmark {'dataset': 'diabetes', 'seed': 4}
+[cbc]  105/187 ok       19.5s benchmark {'dataset': 'friedman1', 'seed': 1}
+[cbc]  106/187 ok       21.6s benchmark {'dataset': 'friedman1', 'seed': 0}
+[cbc]  107/187 ok      854.1s label_efficiency {'dataset': 'fashion_mnist', 'seed': 2, 'fraction': 1.0}
+[cbc]  108/187 ok       20.8s benchmark {'dataset': 'friedman1', 'seed': 2}
+[cbc]  109/187 ok       20.5s benchmark {'dataset': 'friedman1', 'seed': 3}
+[cbc]  110/187 ok      258.0s benchmark {'dataset': 'letter', 'seed': 2}
+[cbc]  111/187 ok       18.5s benchmark {'dataset': 'friedman1', 'seed': 4}
+[cbc]  112/187 ok       34.9s benchmark {'dataset': 'kin8nm', 'seed': 0}
+[cbc]  113/187 ok       36.4s benchmark {'dataset': 'kin8nm', 'seed': 1}
+[cbc]  114/187 ok       33.9s benchmark {'dataset': 'kin8nm', 'seed': 2}
+[cbc]  115/187 ok      109.9s benchmark {'dataset': 'california', 'seed': 0}
+[cbc]  116/187 ok      114.0s benchmark {'dataset': 'california', 'seed': 1}
+[cbc]  117/187 ok      118.8s benchmark {'dataset': 'california', 'seed': 2}
+[cbc]  118/187 ok       28.8s ablation {'dataset': 'phoneme', 'seed': 0}
+[cbc]  119/187 ok       25.3s ablation {'dataset': 'phoneme', 'seed': 1}
+[cbc]  120/187 ok       24.9s ablation {'dataset': 'phoneme', 'seed': 2}
+[cbc]  121/187 ok      213.0s benchmark {'dataset': 'superconduct', 'seed': 0}
+[cbc]  122/187 ok      222.5s benchmark {'dataset': 'superconduct', 'seed': 1}
+[cbc]  123/187 ok      233.6s benchmark {'dataset': 'superconduct', 'seed': 2}
+[cbc]  124/187 ok       36.6s ablation {'dataset': 'kin8nm', 'seed': 0}
+[cbc]  125/187 ok       39.8s ablation {'dataset': 'kin8nm', 'seed': 1}
+[cbc]  126/187 ok       36.1s ablation {'dataset': 'kin8nm', 'seed': 2}
+[cbc]  127/187 ok      234.0s ablation {'dataset': 'california', 'seed': 0}
+[cbc]  128/187 ok      284.3s ablation {'dataset': 'california', 'seed': 1}
+[cbc]  129/187 ok      783.1s ablation {'dataset': 'letter', 'seed': 1}
+[cbc]  130/187 ok      813.8s ablation {'dataset': 'letter', 'seed': 0}
+[cbc]  131/187 ok     3797.3s scaling {'dataset': 'covertype', 'seed': 2}
+[cbc]  132/187 ok      791.3s ablation {'dataset': 'letter', 'seed': 2}
+[cbc]  133/187 ok       29.6s scaling {'dataset': 'kin8nm', 'seed': 0}
+[cbc]  134/187 ok       32.1s scaling {'dataset': 'kin8nm', 'seed': 1}
+[cbc]  135/187 ok       29.4s scaling {'dataset': 'kin8nm', 'seed': 2}
+[cbc]  136/187 ok      285.8s ablation {'dataset': 'california', 'seed': 2}
+[cbc]  137/187 ok      180.2s scaling {'dataset': 'california', 'seed': 0}
+[cbc]  138/187 ok      199.9s scaling {'dataset': 'california', 'seed': 1}
+[cbc]  139/187 ok        9.7s label_efficiency {'dataset': 'letter', 'seed': 0, 'fraction': 0.005}
+[cbc]  140/187 ok       11.4s label_efficiency {'dataset': 'letter', 'seed': 0, 'fraction': 0.01}
+[cbc]  141/187 ok       12.8s label_efficiency {'dataset': 'letter', 'seed': 0, 'fraction': 0.02}
+[cbc]  142/187 ok       18.0s label_efficiency {'dataset': 'letter', 'seed': 0, 'fraction': 0.05}
+[cbc]  143/187 ok       29.3s label_efficiency {'dataset': 'letter', 'seed': 0, 'fraction': 0.1}
+[cbc]  144/187 ok       24.2s label_efficiency {'dataset': 'letter', 'seed': 0, 'fraction': 0.25}
+[cbc]  145/187 ok      550.7s scaling {'dataset': 'letter', 'seed': 2}
+[cbc]  146/187 ok      568.8s scaling {'dataset': 'letter', 'seed': 0}
+[cbc]  147/187 ok      563.2s scaling {'dataset': 'letter', 'seed': 1}
+[cbc]  148/187 ok      199.8s scaling {'dataset': 'california', 'seed': 2}
+[cbc]  149/187 ok       11.6s label_efficiency {'dataset': 'letter', 'seed': 1, 'fraction': 0.005}
+[cbc]  150/187 ok       13.5s label_efficiency {'dataset': 'letter', 'seed': 1, 'fraction': 0.01}
+[cbc]  151/187 ok       16.4s label_efficiency {'dataset': 'letter', 'seed': 1, 'fraction': 0.02}
+[cbc]  152/187 ok       24.4s label_efficiency {'dataset': 'letter', 'seed': 1, 'fraction': 0.05}
+[cbc]  153/187 ok       24.9s label_efficiency {'dataset': 'letter', 'seed': 1, 'fraction': 0.1}
+[cbc]  154/187 ok       10.9s label_efficiency {'dataset': 'letter', 'seed': 2, 'fraction': 0.005}
+[cbc]  155/187 ok       25.7s label_efficiency {'dataset': 'letter', 'seed': 1, 'fraction': 0.25}
+[cbc]  156/187 ok       11.0s label_efficiency {'dataset': 'letter', 'seed': 2, 'fraction': 0.01}
+[cbc]  157/187 ok       16.0s label_efficiency {'dataset': 'letter', 'seed': 2, 'fraction': 0.02}
+[cbc]  158/187 ok       25.2s label_efficiency {'dataset': 'letter', 'seed': 2, 'fraction': 0.05}
+[cbc]  159/187 ok       32.8s label_efficiency {'dataset': 'letter', 'seed': 2, 'fraction': 0.1}
+[cbc]  160/187 ok       27.7s label_efficiency {'dataset': 'letter', 'seed': 2, 'fraction': 0.25}
+[cbc]  161/187 ok        6.0s label_efficiency {'dataset': 'california', 'seed': 0, 'fraction': 0.005}
+[cbc]  162/187 ok        6.5s label_efficiency {'dataset': 'california', 'seed': 0, 'fraction': 0.01}
+[cbc]  163/187 ok       95.6s label_efficiency {'dataset': 'letter', 'seed': 0, 'fraction': 1.0}
+[cbc]  164/187 ok        6.9s label_efficiency {'dataset': 'california', 'seed': 0, 'fraction': 0.02}
+[cbc]  165/187 ok        7.7s label_efficiency {'dataset': 'california', 'seed': 0, 'fraction': 0.05}
+[cbc]  166/187 ok        8.9s label_efficiency {'dataset': 'california', 'seed': 0, 'fraction': 0.1}
+[cbc]  167/187 ok        9.6s label_efficiency {'dataset': 'california', 'seed': 0, 'fraction': 0.25}
+[cbc]  168/187 ok        5.1s label_efficiency {'dataset': 'california', 'seed': 1, 'fraction': 0.005}
+[cbc]  169/187 ok        5.3s label_efficiency {'dataset': 'california', 'seed': 1, 'fraction': 0.01}
+[cbc]  170/187 ok        5.7s label_efficiency {'dataset': 'california', 'seed': 1, 'fraction': 0.02}
+[cbc]  171/187 ok        7.3s label_efficiency {'dataset': 'california', 'seed': 1, 'fraction': 0.05}
+[cbc]  172/187 ok       97.7s label_efficiency {'dataset': 'letter', 'seed': 1, 'fraction': 1.0}
+[cbc]  173/187 ok        8.4s label_efficiency {'dataset': 'california', 'seed': 1, 'fraction': 0.1}
+[cbc]  174/187 ok        9.8s label_efficiency {'dataset': 'california', 'seed': 1, 'fraction': 0.25}
+[cbc]  175/187 ok        5.7s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 0.005}
+[cbc]  176/187 ok       28.2s label_efficiency {'dataset': 'california', 'seed': 0, 'fraction': 1.0}
+[cbc]  177/187 ok        6.1s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 0.01}
+[cbc]  178/187 ok        6.6s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 0.02}
+[cbc]  179/187 ok        8.5s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 0.05}
+[cbc]  180/187 ok       10.3s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 0.1}
+[cbc]  181/187 ok       10.7s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 0.25}
+[cbc]  182/187 ok       41.5s label_efficiency {'dataset': 'california', 'seed': 1, 'fraction': 1.0}
+[cbc]  183/187 ok       95.5s label_efficiency {'dataset': 'letter', 'seed': 2, 'fraction': 1.0}
+[cbc]  184/187 ok       23.8s sparsity {'dataset': 'california', 'seed': 0}
+[cbc]  185/187 ok       40.7s label_efficiency {'dataset': 'california', 'seed': 2, 'fraction': 1.0}
+[cbc]  186/187 ok       18.7s sparsity {'dataset': 'kin8nm', 'seed': 0}
+[cbc]  187/187 ok      100.1s sparsity {'dataset': 'letter', 'seed': 0}

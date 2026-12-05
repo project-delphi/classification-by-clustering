@@ -1,0 +1,30 @@
+# Quarto website: the microsite (index.qmd) and the paper (paper/index.qmd -> HTML + PDF).
+# Every number and table comes from `cbc report` (_variables.yml, paper/tables, paper/figures).
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - paper/index.qmd
+  resources:
+    - site/assets/
+    - site/data/
+
+website:
+  title: "Partitions All the Way Down"
+  site-url: https://project-delphi.github.io/classification-by-clustering/
+  repo-url: https://github.com/project-delphi/classification-by-clustering
+  page-navigation: false
+  navbar:
+    left:
+      - href: index.qmd
+        text: Overview
+      - href: paper/index.qmd
+        text: Paper
+      - href: paper/stacked-clustering.pdf
+        text: PDF
+    right:
+      - icon: github
+        href: https://github.com/project-delphi/classification-by-clustering
+        aria-label: Source code on GitHub
+

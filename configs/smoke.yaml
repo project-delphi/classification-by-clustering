@@ -1,0 +1,31 @@
+# Fast end-to-end check (~2-4 minutes): tiny subsamples, one seed, all code paths.
+extends: full.yaml
+name: smoke
+results_dir: results_smoke
+max_n: 1500
+n_workers: 4
+experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity]
+
+benchmark:
+  datasets: [iris, spirals, letter, covertype, california, fashion_mnist]
+  seeds: [0]
+  seeds_small: [0]
+
+ablation:
+  datasets: [letter, california]
+  seeds: [0]
+
+scaling:
+  datasets: [letter]
+  seeds: [0]
+  Ms: [1, 2, 4]
+
+label_efficiency:
+  datasets: [letter]
+  seeds: [0]
+  fractions: [0.1, 1.0]
+
+sparsity:
+  datasets: [california]
+  seeds: [0]
+  n_points: 4

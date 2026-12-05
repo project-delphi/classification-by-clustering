@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# downloaded / cached data (re-created by `make data`, verified by fingerprints)
+data/
+# smoke outputs
+results_smoke/
+results_previous_*/
+# Quarto build output (published to the gh-pages branch by `make publish`)
+_site/
+.quarto/
+**/*.quarto_ipynb
+paper/*.tex
+!paper/_preamble.tex
+paper/*.pdf
+paper/index_files/
+
+/.quarto/

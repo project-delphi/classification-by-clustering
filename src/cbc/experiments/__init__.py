@@ -1,0 +1,20 @@
+"""Experiment definitions. Each experiment exposes
+
+    tasks(cfg) -> list[dict]       # independent, JSON-serialisable work items
+    run(task, cfg) -> list[dict]   # result rows for one work item
+
+The runner (``cbc.runner``) executes tasks in parallel, writes one JSON file per
+task under ``results/raw/<experiment>/`` and skips tasks whose file exists, so
+interrupted runs resume where they stopped.
+"""
+
+from . import ablation, benchmark, label_efficiency, scaling, sparsity, toy
+
+EXPERIMENTS = {
+    "benchmark": benchmark,
+    "ablation": ablation,
+    "scaling": scaling,
+    "label_efficiency": label_efficiency,
+    "sparsity": sparsity,
+    "toy": toy,
+}

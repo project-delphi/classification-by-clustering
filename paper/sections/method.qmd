@@ -1,0 +1,84 @@
+# Stacked cluster features {#sec-method}
+
+![Anatomy of SCF on the spirals. Top: six of the partitions in the bank, coloured by cell identity. Spectral clustering and HDBSCAN produce non-convex cells that follow the arms. Bottom: the L2 read-out as blocks are added in bank order, with test accuracy against the number of blocks.](figures/fig_anatomy){#fig-anatomy fig-env="figure*" width="90%"}
+
+**Partition codes.** A (hard) clustering of $\mathbb{R}^d$ is a map $\pi:\mathbb{R}^d\to\{1,\dots,k\}$; its *code* is the indicator
+$\phi_\pi(x)=e_{\pi(x)}\in\{0,1\}^k$. A soft clustering returns responsibilities
+$r(x)\in\Delta^{k-1}$, e.g. GMM posteriors [@dempster1977em] or the normalised "triangle" activation
+$t_j(x)=\max\{0,\bar z(x)-z_j(x)\}$ where $z_j(x)=\lVert x-\mu_j\rVert$ and $\bar z$ is the mean distance to
+the $k$ centroids [@coates2011analysis]. Given a bank $\Pi=\{\pi_1,\dots,\pi_M\}$ of clusterings,
+the stacked cluster feature (SCF) map is the concatenation
+$$
+\Phi(x)=\big[\phi_{\pi_1}(x);\dots;\phi_{\pi_M}(x)\big]\in\mathbb{R}^{K},\quad K=\textstyle\sum_m k_m .
+$$
+For hard partitions each row of $\Phi$ has exactly $M$ non-zeros, so the design matrix is extremely sparse
+even when $K$ is in the thousands.
+
+**The bank.** @tbl-bank lists the default bank used everywhere unless stated otherwise. It mixes five
+inductive biases: Voronoi cells ($k$-means with $k$-means++ seeding [@lloyd1982least; @arthur2007kmeanspp]
+or mini-batch updates for $n>20$k [@sculley2010web]; bisecting $k$-means [@steinbach2000comparison];
+$k$-means in random 6-d Gaussian projections [@johnson1984extensions; @ho1998random]),
+soft quadratic cells (diagonal GMM), agglomerative trees (Ward [@ward1963hierarchical], BIRCH [@zhang1996birch]),
+graph cuts (normalised spectral clustering on a 15-NN graph [@ng2001spectral; @vonluxburg2007tutorial]
+with QR assignment [@damle2019simple]) and density level sets
+(HDBSCAN [@campello2013density], noise kept as its own cell). Granularities form geometric
+ladders; any level with fewer than four training points per cell is dropped.
+Clustering runs on standardised inputs, PCA-reduced to 64 dimensions when $d>64$.
+
+::: {#tbl-bank}
+::: {.content-visible when-format="pdf"}
+```{=latex}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}llll@{}}
+\toprule
+Family & Granularities & Code & Out-of-sample \\
+\midrule
+$k$-means & $k\in\{8,32,128,512\}$ & one-hot + tri. & nearest centroid\\
+Bisecting $k$-m. & $k\in\{16,64,256\}$ & one-hot & tree descent\\
+RP-$k$-means & $4\times k{=}64$, 6-d proj. & one-hot & nearest centroid\\
+GMM (diag.) & $k\in\{8,32\}$ & posterior & Bayes rule\\
+Ward & cuts at $\{16,64,256\}$ & one-hot & 5-NN vote\\
+BIRCH & $k\in\{32,128\}$ & one-hot & nearest subcluster\\
+Spectral & $k\in\{16,64\}$ & one-hot & 5-NN vote\\
+HDBSCAN & min.\ size $\in\{10,40\}$ & one-hot & 5-NN vote\\
+\bottomrule
+\end{tabular}}
+```
+:::
+::: {.content-visible unless-format="pdf"}
+| Family | Granularities | Code | Out-of-sample |
+|:--|:--|:--|:--|
+| $k$-means | $k\in\{8,32,128,512\}$ | one-hot + triangle | nearest centroid |
+| Bisecting $k$-means | $k\in\{16,64,256\}$ | one-hot | tree descent |
+| RP-$k$-means | $4\times$ $k=64$, 6-d projections | one-hot | nearest centroid |
+| GMM (diagonal) | $k\in\{8,32\}$ | posterior | Bayes rule |
+| Ward | cuts at $\{16,64,256\}$ | one-hot | 5-NN vote |
+| BIRCH | $k\in\{32,128\}$ | one-hot | nearest subcluster |
+| Spectral | $k\in\{16,64\}$ | one-hot | 5-NN vote |
+| HDBSCAN | min. size $\in\{10,40\}$ | one-hot | 5-NN vote |
+:::
+
+Default clustering bank (SCF-full). "Out-of-sample" is how a new point is encoded.
+:::
+
+**Out-of-sample extension.** Ward, spectral clustering and HDBSCAN are transductive and super-linear in $n$, so we fit them on a
+random subsample (4k, 3k and 5k points) and encode any new point by a 5-nearest-neighbour vote over the
+subsample's labels. Unlike nearest-centroid assignment this preserves non-convex cells
+(@fig-anatomy, top row), which is precisely what these families contribute.
+
+**Read-outs.** On top of $\Phi$ we fit a penalised generalised linear model,
+$$
+\min_{W,b}\ \frac1n\sum_{i=1}^n \ell\big(y_i,\,W^\top\Phi(x_i)+b\big)+\lambda\,\Omega(W),
+$$
+with logistic (multinomial) or squared loss and $\Omega\in\{\lVert\cdot\rVert_2^2,\lVert\cdot\rVert_1\}$
+(SCF+L2, SCF+L1). Two variants add capacity the pure code lacks
+(@sec-theory): **SCF+raw** appends the standardised inputs, $[\Phi(x);x]$, and
+**SCF-local** further appends the gated block $\phi_{g}(x)\otimes z(x)$, where $g$ is the 32-cell
+$k$-means partition and $z$ the clustering-space coordinates. The latter is a cluster-wise linear
+model [@spath1979clusterwise], i.e. a mixture of linear experts [@jacobs1991adaptive] with a
+fixed, unsupervised gate.
+
+**Cost.** Fitting the bank is dominated by $k$-means at the largest $k$, $O(nkd)$ per Lloyd
+iteration [@lloyd1982least], and by the fixed-size subsample fits; encoding a point costs one
+nearest-centroid search per partition. The read-out touches $O(nM)$ non-zeros per pass instead of the
+$O(nK)$ of a dense feature map such as RFF at the same width.

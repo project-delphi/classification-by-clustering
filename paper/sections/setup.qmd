@@ -1,0 +1,73 @@
+# Experimental protocol {#sec-setup}
+
+::: {#tbl-benchmark}
+::: {.content-visible when-format="pdf"}
+```{=latex}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{
+{{< include tables/benchmark.tex >}}
+}
+```
+:::
+::: {.content-visible unless-format="pdf"}
+{{< include tables/benchmark.md >}}
+:::
+
+Test accuracy (classification) and $R^2$ (regression), averaged over seeds. **Bold**: best;
+[underlined]{.underline}: best linear read-out (SCF variants, linear, $k$-means, RFF) when it is not
+the overall best; $\dagger$: easy dataset. Standard deviations and secondary metrics are in the released CSVs.
+:::
+
+**Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets). Seven are deliberately easy
+($\dagger$: Iris, Wine, Breast cancer, Digits, two spirals, Diabetes, Friedman-1). Ten are standard hard
+benchmarks spanning physics (HIGGS), ecology (Covertype), vision (Fashion-MNIST, Letter), speech
+(Phoneme), census (Adult), robotics (kin8nm), housing (California), materials (Superconduct) and audio (MSD
+Year). Remote data come from OpenML [@vanschoren2014openml] or the scikit-learn mirrors. Categoricals
+are one-hot encoded, missing values median-imputed, and the four largest sets are subsampled to 50k rows
+($\ast$) with a fixed, stratified seed. Every processed array is fingerprinted (SHA-256) in a committed
+manifest.
+
+::: {#tbl-datasets}
+::: {.content-visible when-format="pdf"}
+```{=latex}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{
+{{< include tables/datasets.tex >}}
+}
+```
+:::
+::: {.content-visible unless-format="pdf"}
+{{< include tables/datasets.md >}}
+:::
+
+Datasets. $C$ = classes; $\ast$ = stratified 50k subsample; $\dagger$ = easy.
+:::
+
+**Protocol.** For each dataset and seed we draw a stratified 80/20 train/test split (3 seeds for hard sets, 5 for easy
+ones). Inputs are standardised with training statistics, as are regression targets. Every method then
+follows the same selection rule: an inner 80/20 split of the training data picks the hyper-parameter
+from a fixed grid, the winner is refit on the full training split, and it is scored once on the test
+split. The test split is never used for clustering, scaling or selection. The read-out grids are
+$C\in\{10^{-2},\dots,10^{2}\}$ (logistic) and
+$\alpha\in\{10^{-1},\dots,10^{3}\}$ (ridge) or $\{10^{-4},\dots,3\!\cdot\!10^{-2}\}$ (lasso). We report
+accuracy for classification and $R^2$ for regression; log-loss, macro-F1, RMSE and MAE are in the
+released CSVs.
+
+**Baselines.** *Linear* L2/L1 on standardised inputs (the floor SCF must lift);
+*$k$-means(512)+L2*, the naive single-partition cluster-then-predict pipeline;
+*RFF+L2*: random Fourier features [@rahimi2007random] with *the same number of columns as
+SCF*, bandwidth tuned jointly with $C/\alpha$ over $\{\tfrac14,1,4\}/d$, i.e. a kernel-approximation
+control at equal width;
+*kNN* ($k\in\{1,5,15,45\}$, distance weighted);
+*random forest* (300 trees, min-leaf $\in\{1,5\}$) [@breiman2001random]; and histogram
+*gradient boosting* (learning rate $\in\{0.05,0.2\}$, early stopping) [@friedman2001greedy; @ke2017lightgbm]
+as the tabular reference. All models come from scikit-learn [@pedregosa2011scikit] 1.9, with
+L1 logistic models fit by LIBLINEAR [@fan2008liblinear].
+
+**Statistics.** Across datasets we compare average ranks with the Friedman test and the Nemenyi critical difference,
+and run Holm-corrected Wilcoxon signed-rank tests of SCF-local against every other
+method [@demsar2006statistical]. To put classification and regression on one scale we also report
+the *gap closed*:
+$(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is
+the better of random forest and gradient boosting. It is $0$ for the linear model and $1$ for the best
+tree ensemble.

@@ -1,0 +1,36 @@
+# Full configuration used for every number in the paper.
+name: full
+results_dir: results
+n_workers: 5            # parallel processes
+threads_per_worker: 2   # BLAS/OpenMP threads per process
+pca_dim: 64             # clustering space: PCA to 64 dims when d > 64
+max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the largest)
+experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity]
+
+benchmark:
+  datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
+             covertype, fashion_mnist, diabetes, friedman1, kin8nm, california,
+             superconduct, year]
+  seeds: [0, 1, 2]              # hard datasets
+  seeds_small: [0, 1, 2, 3, 4]  # easy datasets
+
+ablation:
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california]
+  seeds: [0, 1, 2]
+
+scaling:
+  datasets: [letter, covertype, kin8nm, california]
+  seeds: [0, 1, 2]
+  k: 64
+  Ms: [1, 2, 4, 8, 16, 32, 64]
+
+label_efficiency:
+  datasets: [letter, covertype, fashion_mnist, california]
+  seeds: [0, 1, 2]
+  fractions: [0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 1.0]
+  methods: [scf_l2, linear_l2, kmeans_l2, rff_l2, knn, hgb]
+
+sparsity:
+  datasets: [letter, covertype, california, kin8nm]
+  seeds: [0]
+  n_points: 12

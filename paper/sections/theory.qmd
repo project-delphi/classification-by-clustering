@@ -1,0 +1,59 @@
+# What a linear model on partitions can and cannot do {#sec-theory}
+
+**The function class.** With hard codes, $W^\top\Phi(x)=\sum_{m=1}^M w_{m,\pi_m(x)}$: an *additive model whose coordinates are
+cluster identities*. Each term is a look-up table over one partition. The class
+$\mathcal F_\Pi=\{\sum_m g_m\circ\pi_m\}$ has dimension at most $\sum_m k_m-M+1$. It contains every
+function that is piecewise constant on *one* partition, but in general not one that is piecewise
+constant on the common refinement $\pi_1\wedge\dots\wedge\pi_M$, whose cell count grows multiplicatively.
+A tree ensemble with $M$ trees spans the same kind of additive class, but its partitions are chosen to
+reduce the loss; ours are fixed in advance.
+Two consequences follow. First, any single partition behaves like a classical partitioning estimator,
+consistent when cell diameters shrink while cell counts grow [@gyorfi2002distribution, Ch. 4].
+Second, structure that varies *within* cells (a linear trend inside each region) costs many fine
+cells to approximate, while the $O(kd)$ gated block of SCF-local represents it exactly.
+
+::: {#prp-kernel}
+## Stacked clusters are a cluster-kernel machine
+
+Let $\hat f$ minimise the squared loss plus $\lambda\lVert W\rVert_2^2$ over hard codes. Then $\hat f$ is the
+kernel-ridge-regression predictor with the positive semi-definite kernel
+$$
+k_\Pi(x,x')=\langle\Phi(x),\Phi(x')\rangle=\sum_{m=1}^M \mathbb{1}\big[\pi_m(x)=\pi_m(x')\big],
+$$
+the number of partitions in which $x$ and $x'$ share a cell.
+:::
+
+::: {.proof}
+*Sketch.* Ridge regression with an explicit feature map is kernel ridge regression with the induced inner
+product. The kernel is a sum of $M$ block-diagonal 0/1 Gram matrices, each PSD.
+:::
+
+Up to a factor of $M$, $k_\Pi$ is the *co-association matrix* of evidence-accumulation cluster
+ensembles [@fred2005combining]. A consensus statistic thus becomes a learning kernel, with
+a supervised read-out in place of consensus re-clustering. When the partitions are randomised
+(random seeds or projections), $k_\Pi/M$ estimates a random-partition kernel [@davies2014random]
+that decays with distance at a rate set by cell diameters. A ladder of granularities therefore yields a
+*multi-scale* kernel, analogous to a sum of RBF kernels with different bandwidths. Because the cells
+come from the data density, $k_\Pi$ also implements the cluster
+assumption [@seeger2000learning; @chapelle2003cluster]: points joined by high-density paths share
+cells more often than equally distant points separated by a gap.
+
+::: {#rem-nested}
+## Nested cuts are hierarchical shrinkage
+
+For nested partitions (Ward cut at $16\subset64\subset256$) ridge is the MAP estimate of a multilevel
+Gaussian model $f(x)=\sum_\ell u_{\ell,c_\ell(x)}$ with $u\sim\mathcal N(0,\lambda^{-1})$. A fine cell's
+prediction is shrunk toward its ancestors, and it departs from them only as far as its own data
+justify. Non-nested families act as crossed random effects.
+:::
+
+**L1 selects the resolution.** The code is an over-complete dictionary of regions of many sizes. Under an $\ell_1$ penalty the read-out
+spends coefficients on fine cells only where the target varies quickly and covers smooth regions with a
+few coarse cells. This is adaptive resolution, chosen by the labels, over partitions chosen without them.
+The resulting attribution of coefficient mass to $(\text{family},k)$ blocks
+(@sec-sparsity) is a cheap diagnostic of which geometric biases a problem rewards.
+
+**Label efficiency.** The partitions never see $y$, so they can be fit on every available input. If the label function is
+roughly constant on cells (the cluster assumption), the read-out needs on the order of one label per
+*active* cell rather than a number of labels that grows with the ambient dimension. We test this directly in
+@sec-label.

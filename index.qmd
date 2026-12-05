@@ -1,0 +1,126 @@
+---
+pagetitle: "Stacked Clustering: many clusterings, one linear model"
+description: "Classification and regression by stacking heterogeneous clusterings and reading them out with an L1/L2 linear model."
+format:
+  html:
+    minimal: true
+    css: site/assets/css/site.css
+    include-in-header:
+      text: |
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+---
+
+<!-- The microsite: hand-written HTML + three.js. Data in site/data and figures in site/assets/img come from `cbc report`. -->
+
+```{=html}
+<nav><div class="wrap"><b>Partitions all the way down</b><a href="#tower">Tower</a><a href="#helix">Helix</a><a href="#results">Results</a><a href="#labels">Few labels</a><a href="#figures">Figures</a><a href="#reproduce">Reproduce</a><a class="paper" href="paper/">Paper</a><a class="paper" href="paper/stacked-clustering.pdf">PDF</a><a class="paper" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div></nav>
+
+<header class="band" id="tower"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="headline">Many clusterings, one linear model</h1>
+      <p class="lede" id="lede">Fit eight clustering algorithms at many granularities without labels. Turn each point into the cells it falls in, then let an L1 or L2 linear model read the codes. The result is a sparse nonlinear model built entirely from unsupervised partitions. It reliably beats a linear model. Random features and boosted trees are still stronger, and the benchmark shows that plainly.</p>
+      <div class="cta"><a class="primary" href="paper/">Read the paper</a><a href="paper/stacked-clustering.pdf">PDF</a><a href="https://github.com/project-delphi/classification-by-clustering">Code &amp; data</a></div>
+    </div>
+    <div class="figs" id="figs"><div><strong>17</strong><span>datasets, 7 easy, 10 hard</span></div><div><strong>8</strong><span>clustering families stacked</span></div><div><strong>11</strong><span>methods compared</span></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="tw" aria-label="Three-dimensional stack of clustering partitions above the decision surface they produce"></canvas>
+    <div class="hud"><span>test accuracy, two spirals</span><strong id="acc">–</strong><span id="blk">loading scene…</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>class A</span><span><i class="sw" style="background:var(--pink)"></i>class B</span><span>drag to orbit</span></div>
+  </div>
+  <div class="controls">
+    <label for="m">Blocks stacked</label>
+    <input id="m" type="range" min="1" max="16" value="1" step="1">
+    <button id="play" aria-pressed="false">Replay stacking</button>
+    <span class="tag" id="sheet"></span>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>Three steps, no labels until the last</h2>
+  <div class="steps">
+    <div><h3>1 · Cluster many ways</h3><p>k-means, bisecting k-means, random-projection k-means, Gaussian mixtures, Ward, BIRCH, spectral and HDBSCAN, each at a ladder of granularities. Every algorithm brings a different idea of what a region is.</p></div>
+    <div><h3>2 · Code by cell</h3><p>Each partition becomes a one-hot block, and soft ones become posteriors or triangle activations. A row has one non-zero per partition, so <code>Φ(x)</code> is wide but very sparse.</p></div>
+    <div><h3>3 · Read out linearly</h3><p>L2 makes this kernel ridge with a cluster co-association kernel. L1 picks which algorithms and which resolutions matter. Adding raw or cluster-gated inputs gives piecewise-linear experts.</p></div>
+  </div>
+</div></section>
+
+<section class="band ink" id="helix"><div class="wrap split">
+  <div>
+    <h2 id="hxh">A linear model can't untangle a double helix. Stacked cells can.</h2>
+    <p>Two interleaved noisy helices in 3-D. Colour the points by class, by a plain logistic regression, by any single clustering, or by the stacked read-out. Each clustering alone ignores the labels; together they carve the coils apart.</p>
+    <div class="seg" id="hxmodes" role="group" aria-label="Colour points by"></div>
+    <p class="tag" id="hxacc" style="color:var(--bg);opacity:.8"></p>
+  </div>
+  <div class="stage" style="margin-top:0"><canvas id="hx" aria-label="Rotating 3-D double helix point cloud"></canvas></div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+  <h2 id="resh">How much of the gap to trees does each method close?</h2>
+  <p>0 is a linear model on raw inputs and 1 is the better of random forest and gradient boosting, per dataset. RFF uses exactly as many features as the stacked code. Hover a mark for its score.</p>
+  <div class="seg" id="gapf" role="group" aria-label="Filter datasets"></div>
+  <div class="panel" style="margin-top:12px"><div class="fig" id="gapfig" style="min-height:560px"><svg id="gap"></svg><div class="tip" id="tip"></div></div></div>
+  <h3 style="margin-top:28px">Mean test score (accuracy or R²) over repeated splits</h3>
+  <div class="scroll panel" style="margin-top:10px"><table id="tbl"></table></div>
+  <p class="tag">Bold = best on the dataset. Shaded = stacked-cluster methods. Full tables with standard deviations are in the paper.</p>
+</div></section>
+
+<section class="band" id="labels" style="background:var(--panel)"><div class="wrap split">
+  <div>
+    <h2 id="leh">Do clusters fit on every input make labels go further? Not here.</h2>
+    <p>The partitions are fit on the whole training set with labels hidden. Only the linear read-out sees the labelled fraction, and the baselines see only the labelled points. Even with that head start, stacked clusters trail a plain linear model at the smallest label budgets on all three classification sets. California regression is the exception. These targets need thousands of fine cells, and each one needs labels.</p>
+    <div class="seg" id="ledata" role="group" aria-label="Dataset"></div>
+  </div>
+  <div class="fig" id="lefig" style="min-height:380px"><svg id="le"></svg></div>
+</div></section>
+
+<section class="band" id="figures"><div class="wrap">
+  <h2>Selected figures from the paper</h2>
+  <div class="gallery" style="margin-top:18px">
+    <figure class="wide"><img src="site/assets/img/fig_toy.png" alt="Decision surfaces of five methods on four 2-D problems" loading="lazy"><figcaption>Decision surfaces on four 2-D problems. Stacked cells (right) trace spirals and rings that no single partition can.</figcaption></figure>
+    <figure><img src="site/assets/img/fig_cd.png" alt="Critical difference diagram of average ranks" loading="lazy"><figcaption>Average ranks across all datasets. Bars join methods that are not significantly different (Nemenyi, α = 0.05).</figcaption></figure>
+    <figure><img src="site/assets/img/fig_scaling.png" alt="Score as more partitions are stacked" loading="lazy"><figcaption>A mix of families beats re-seeding one k-means (hollow diamond against grey), but the big jump comes when soft k-means codes enter.</figcaption></figure>
+    <figure><img src="site/assets/img/fig_ablation.png" alt="Ablation heatmap" loading="lazy"><figcaption>Ablations: keep only one family, drop one family, or restrict to coarse or fine cells.</figcaption></figure>
+    <figure><img src="site/assets/img/fig_attribution.png" alt="Coefficient mass per family and granularity" loading="lazy"><figcaption>Where an L1 read-out puts its weight, by family and by cell size.</figcaption></figure>
+    <figure class="wide"><img src="site/assets/img/fig_sparsity.png" alt="L1 regularisation paths" loading="lazy"><figcaption>Along the L1 path, accuracy against the number of active cells, and which kinds of partition carry the weight.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band ink"><div class="wrap">
+  <h2>What we found</h2>
+  <ul class="find" id="find"></ul>
+</div></section>
+
+<section class="band" id="reproduce"><div class="wrap split">
+  <div>
+    <h2>Reproduce every number</h2>
+    <p>One command rebuilds data, experiments, figures, the paper and this site. Datasets are fingerprinted, and runs are seeded and resumable. A prompt file lets <code>claude -p</code> drive the whole pipeline and check the result against a reference.</p>
+    <p>The full write-up, with every table, ablation and reference, is <a href="paper/">the paper</a> (also as a <a href="paper/stacked-clustering.pdf">two-column PDF</a>).</p>
+  </div>
+  <div><pre><button class="copy" id="cp">Copy</button><code id="cmd">git clone https://github.com/project-delphi/classification-by-clustering
+cd classification-by-clustering
+make env        # uv sync, pinned lockfile
+make smoke      # 2-minute end-to-end check
+make all        # data → experiments → report → Quarto site + PDF
+make verify     # compare with reference numbers
+
+# or hand the whole thing to Claude Code:
+./scripts/reproduce_with_claude.sh</code></pre></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Stacked clustering for classification and regression · scikit-learn 1.9, three.js r170 · figures and tables are generated from the released results files · built with <a href="https://quarto.org">Quarto</a>.</div></footer>
+
+<script type="importmap">{"imports":{"three":"./site/assets/js/vendor/three.module.min.js"}}</script>
+<script>
+// Findings from the paper's ablation, label-efficiency and sparsity studies (see _variables.yml).
+window.FINDINGS = [
+  ["Soft k-means does the heavy lifting", "Alone, the soft k-means code matches the full eight-family bank. Dropping any other single family changes the score by 0.2 points or less. Diversity helps among hard partitions, but a soft centroid code helps more."],
+  ["No free lunch from unlabelled data", "Fitting the clusterings on every input did not make the linear read-out more label-efficient on Letter, Covertype or Fashion-MNIST."],
+  ["L1 asks for resolution", "Along the L1 path the read-out starts with large spectral and HDBSCAN regions, then spends most of its weight on fine cells (k > 160)."],
+];
+</script>
+<script type="module" src="site/assets/js/site.js"></script>
+```

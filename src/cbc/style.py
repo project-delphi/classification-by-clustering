@@ -1,0 +1,62 @@
+"""Figure style. Palette = validated reference categorical palette (light mode).
+
+Colour is assigned by *role*, not by rank: SCF variants are always blue,
+RFF orange, gradient boosting aqua, the linear baseline neutral gray. Anything
+else is gray with a distinct marker/linestyle and a direct label.
+"""
+
+from __future__ import annotations
+
+import matplotlib as mpl
+
+INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
+BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
+    "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+GRAY = "#9a9a9a"
+SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
+DIV_NEG, DIV_MID, DIV_POS = "#ec4647", "#efefef", "#257de0"
+
+METHOD_COLOR = {
+    "scf_l2": BLUE, "scf_l1": BLUE, "scf_raw_l2": BLUE, "scf_local_l2": BLUE,
+    "rff_l2": ORANGE, "hgb": AQUA, "linear_l2": GRAY, "linear_l1": GRAY,
+    "kmeans_l2": GRAY, "knn": GRAY, "rf": GRAY,
+}
+METHOD_MARKER = {
+    "scf_l2": "o", "scf_l1": "o", "scf_raw_l2": "D", "scf_local_l2": "D",
+    "rff_l2": "s", "hgb": "^", "linear_l2": "x", "linear_l1": "x",
+    "kmeans_l2": "v", "knn": "P", "rf": "*",
+}
+
+FAMILY_GROUP = {
+    "kmeans": "centroid", "bisecting": "centroid", "rp-kmeans": "centroid",
+    "kmeans-tri": "soft", "gmm": "soft",
+    "ward": "hierarchical", "birch": "hierarchical",
+    "spectral": "graph/density", "hdbscan": "graph/density",
+    "raw": "raw / gated", "gated": "raw / gated",
+}
+GROUP_COLOR = {"centroid": BLUE, "soft": ORANGE, "hierarchical": AQUA, "graph/density": VIOLET,
+               "raw / gated": GRAY}
+
+
+def diverging_cmap():
+    return mpl.colors.LinearSegmentedColormap.from_list("cbc_div", [DIV_NEG, DIV_MID, DIV_POS])
+
+
+def sequential_cmap():
+    return mpl.colors.LinearSegmentedColormap.from_list("cbc_seq", ["#ffffff"] + SEQ)
+
+
+def apply():
+    mpl.rcParams.update({
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"],
+        "font.size": 8.5, "axes.titlesize": 9, "axes.labelsize": 8.5,
+        "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5,
+        "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
+        "text.color": INK, "axes.titlecolor": INK, "axes.titleweight": "bold",
+        "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6,
+        "axes.spines.top": False, "axes.spines.right": False,
+        "lines.linewidth": 2.0, "lines.markersize": 5,
+        "legend.frameon": False, "figure.dpi": 150, "savefig.dpi": 220,
+        "savefig.bbox": "tight", "savefig.pad_inches": 0.03, "pdf.fonttype": 42,
+    })

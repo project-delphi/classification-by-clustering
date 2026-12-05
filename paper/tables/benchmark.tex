@@ -1,0 +1,30 @@
+\begin{tabular}{lccccccccccc}
+\toprule
+\textbf{Dataset} & \rotatebox{70}{SCF-local + L2} & \rotatebox{70}{SCF+raw + L2} & \rotatebox{70}{SCF + L2} & \rotatebox{70}{SCF + L1} & \rotatebox{70}{Linear L2} & \rotatebox{70}{Linear L1} & \rotatebox{70}{k-means(512) + L2} & \rotatebox{70}{RFF + L2} & \rotatebox{70}{kNN} & \rotatebox{70}{Random forest} & \rotatebox{70}{Grad. boosting} \\
+\midrule
+\multicolumn{12}{@{}l}{\emph{Classification (accuracy)}} \\
+\midrule
+Iris$^\dagger$ & .960 & .960 & \textbf{.967} & .913 & .933 & .947 & .960 & .953 & .947 & .947 & .953 \\
+Wine$^\dagger$ & .994 & .994 & .994 & .978 & .994 & \textbf{1.00} & .972 & \textbf{1.00} & .967 & .994 & .978 \\
+Breast cancer$^\dagger$ & .963 & .963 & .963 & .961 & \textbf{.979} & .975 & .960 & .965 & .970 & .970 & .968 \\
+Digits$^\dagger$ & .975 & \textbf{.976} & .966 & .969 & .971 & .964 & .960 & .973 & .972 & .973 & .972 \\
+Two spirals$^\dagger$ & \textbf{.997} & .997 & .997 & \textbf{.997} & .590 & .588 & .997 & .965 & .997 & .991 & .990 \\
+\cmidrule(l){1-12}
+Phoneme & \underline{.877} & .876 & .875 & .875 & .751 & .752 & .834 & .875 & .901 & \textbf{.913} & .892 \\
+Letter & .909 & .902 & .893 & .894 & .767 & .720 & .779 & \underline{.958} & .949 & \textbf{.963} & .961 \\
+Adult & .852 & .852 & .840 & .843 & \underline{.853} & .853 & .825 & .851 & .834 & .864 & \textbf{.873} \\
+HIGGS & .654 & .660 & .653 & .653 & .646 & .646 & .591 & \underline{.679} & .644 & .721 & \textbf{.727} \\
+Covertype & .766 & .758 & .746 & .758 & .721 & .713 & .684 & \underline{.801} & .847 & \textbf{.875} & .872 \\
+Fashion-MNIST & .876 & .869 & .841 & .845 & .857 & .853 & .787 & \underline{.882} & .852 & .881 & \textbf{.897} \\
+\midrule
+\multicolumn{12}{@{}l}{\emph{Regression ($R^2$)}} \\
+\midrule
+Diabetes$^\dagger$ & .335 & .334 & .304 & .361 & .418 & \textbf{.419} & .212 & .417 & .368 & .377 & .204 \\
+Friedman-1$^\dagger$ & .866 & .860 & .859 & .871 & .722 & .722 & .513 & \underline{.919} & .788 & .886 & \textbf{.943} \\
+\cmidrule(l){1-12}
+kin8nm & .804 & .799 & .798 & .814 & .407 & .407 & .524 & \textbf{.863} & .801 & .690 & .822 \\
+California & .688 & .677 & .665 & .664 & .598 & .595 & .591 & \underline{.756} & .699 & .818 & \textbf{.843} \\
+Superconduct & \underline{.865} & .850 & .841 & .834 & .734 & .733 & .781 & .842 & .909 & \textbf{.927} & .921 \\
+MSD Year & .264 & .256 & .198 & .194 & .232 & .232 & .097 & \underline{.288} & .205 & .269 & \textbf{.298} \\
+\bottomrule
+\end{tabular}

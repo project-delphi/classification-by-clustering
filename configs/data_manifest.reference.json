@@ -1,0 +1,138 @@
+{
+  "adult": {
+    "n": 48842,
+    "d": 108,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "7eb7dd1ef9df03ef",
+    "source": "OpenML 1590"
+  },
+  "breast_cancer": {
+    "n": 569,
+    "d": 30,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "f86286b06e0eb4fb",
+    "source": "sklearn"
+  },
+  "california": {
+    "n": 20640,
+    "d": 8,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "5633e4de6d443d89",
+    "source": "StatLib via sklearn"
+  },
+  "covertype": {
+    "n": 50000,
+    "d": 53,
+    "task": "classification",
+    "classes": 7,
+    "fingerprint": "4bfca631188743cb",
+    "source": "UCI via sklearn"
+  },
+  "diabetes": {
+    "n": 442,
+    "d": 10,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "b327805b60e4b7b5",
+    "source": "sklearn"
+  },
+  "digits": {
+    "n": 1797,
+    "d": 61,
+    "task": "classification",
+    "classes": 10,
+    "fingerprint": "fe3ca9a3bec5f6be",
+    "source": "sklearn"
+  },
+  "fashion_mnist": {
+    "n": 50000,
+    "d": 784,
+    "task": "classification",
+    "classes": 10,
+    "fingerprint": "856a94938a0ba6df",
+    "source": "OpenML 40996"
+  },
+  "friedman1": {
+    "n": 5000,
+    "d": 10,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "4856d4b7553bc775",
+    "source": "synthetic"
+  },
+  "higgs": {
+    "n": 50000,
+    "d": 28,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "d2707f749e00c0d3",
+    "source": "OpenML 23512"
+  },
+  "iris": {
+    "n": 150,
+    "d": 4,
+    "task": "classification",
+    "classes": 3,
+    "fingerprint": "879b817245289647",
+    "source": "sklearn"
+  },
+  "kin8nm": {
+    "n": 8192,
+    "d": 8,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "4127f510acf0a97f",
+    "source": "OpenML 189"
+  },
+  "letter": {
+    "n": 20000,
+    "d": 16,
+    "task": "classification",
+    "classes": 26,
+    "fingerprint": "e4a8e2a7dbcfc9fc",
+    "source": "OpenML 6"
+  },
+  "phoneme": {
+    "n": 5404,
+    "d": 5,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "1fed81715500504a",
+    "source": "OpenML 1489"
+  },
+  "spirals": {
+    "n": 6000,
+    "d": 2,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "f46da81d303bc02b",
+    "source": "synthetic"
+  },
+  "superconduct": {
+    "n": 21263,
+    "d": 79,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "81125da949ef4f77",
+    "source": "OpenML 44148"
+  },
+  "wine": {
+    "n": 178,
+    "d": 13,
+    "task": "classification",
+    "classes": 3,
+    "fingerprint": "300d849b9eb766c3",
+    "source": "sklearn"
+  },
+  "year": {
+    "n": 50000,
+    "d": 90,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "27ffe359b43846db",
+    "source": "OpenML 44027"
+  }
+}

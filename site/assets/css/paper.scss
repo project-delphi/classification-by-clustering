@@ -1,0 +1,23 @@
+/*-- scss:defaults --*/
+// Paper pages share the microsite's palette: ink, ice and a hot-pink accent.
+$font-family-sans-serif: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+$font-family-base: $font-family-sans-serif;
+$headings-font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+$body-color: #06222e;
+$primary: #06222e;
+$link-color: #b0124f;
+$navbar-bg: #dff1f7;
+$navbar-fg: #06222e;
+$navbar-hl: #b0124f;
+$code-color: #0b5f7d;
+
+/*-- scss:rules --*/
+body, main p, main li, .abstract { font-family: $font-family-sans-serif; }
+h1, h2, h3, h4, .title, .subtitle, .navbar-brand { font-family: $headings-font-family; }
+h1, h2, h3, .title { letter-spacing: -0.02em; font-weight: 700; }
+.quarto-title .subtitle { font-family: $headings-font-family; color: #3d5a66; }
+.abstract { border-left: 3px solid #ff2e7e; padding-left: 1rem; }
+figure img { background: #fff; }
+.table { font-variant-numeric: tabular-nums; font-size: 0.86rem; }
+.table td, .table th { white-space: nowrap; }
+.theorem, .proof, .remark { border-left: 3px solid #b9d9e4; padding-left: 0.9rem; }
