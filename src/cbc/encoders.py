@@ -44,6 +44,14 @@ def onehot(labels: np.ndarray, n_cols: int | None = None) -> sp.csr_matrix:
     )
 
 
+def gated_block(labels: np.ndarray, k: int, Z: np.ndarray):
+    """Row-wise Kronecker  onehot(c(x)) (x) z : a separate linear model per cell."""
+    n, d = Z.shape
+    rows = np.repeat(np.arange(n), d)
+    cols = (labels[:, None] * d + np.arange(d)[None, :]).ravel()
+    return sp.csr_matrix((Z.ravel() / 3.0, (rows, cols)), shape=(n, k * d), dtype=np.float32)
+
+
 def triangle(dist: np.ndarray) -> np.ndarray:
     """Coates et al. (2011) 'triangle' activation: max(0, mean(z) - z_j)."""
     return np.maximum(0.0, dist.mean(axis=1, keepdims=True) - dist).astype(np.float32)
@@ -279,6 +287,82 @@ class SubspaceKMeansEncoder(Encoder):
         ]
 
 
+# ----------------------------------------------------------------- random partitions
+# Not in DEFAULT_BANK: these are controls that ask whether *learning* a partition matters. Averaged
+# over many draws, their co-association counts estimate a random-partition kernel (Davies & Ghahramani).
+
+
+def _nearest(X, C, chunk=8192):
+    out = np.empty(len(X), dtype=np.int64)
+    cc = (C * C).sum(1)
+    for i in range(0, len(X), chunk):
+        B = X[i:i + chunk]
+        out[i:i + chunk] = np.argmin(cc[None, :] - 2.0 * B @ C.T, axis=1)
+    return out
+
+
+class RandomVoronoiEncoder(Encoder):
+    """Voronoi cells around k training points drawn at random: k-means with zero Lloyd iterations.
+
+    ``encoding="triangle"`` also emits the soft triangle code around the random centres, which tests
+    whether the strength of soft k-means codes comes from learned centres or from softness alone.
+    """
+
+    family = "random-voronoi"
+
+    def __init__(self, ks, n_draws=1, encoding="onehot"):
+        self.ks, self.n_draws, self.encoding = list(ks), n_draws, encoding
+
+    def fit(self, X, rng):
+        self.centres = []
+        for k in self.ks:
+            for r in range(self.n_draws):
+                C = X[rng.choice(len(X), min(k, len(X)), replace=False)].astype(np.float32)
+                d = np.sqrt(np.maximum(0, (C * C).sum(1)[None, :] - 2 * X[:5000] @ C.T + (X[:5000] ** 2).sum(1)[:, None]))
+                self.centres.append((k, r, C, float(triangle(d).max()) or 1.0))
+        return self
+
+    def transform(self, X):
+        out = []
+        for k, r, C, scale in self.centres:
+            if self.encoding in ("onehot", "both"):
+                out.append(Block(self.family, k, f"{self.family}:k={k}:r={r}", onehot(_nearest(X, C), len(C))))
+            if self.encoding in ("triangle", "both"):
+                d = np.sqrt(np.maximum(0, (C * C).sum(1)[None, :] - 2 * X @ C.T + (X * X).sum(1)[:, None]))
+                out.append(Block(self.family + "-tri", k, f"{self.family}-tri:k={k}:r={r}", triangle(d) / scale))
+        return out
+
+
+class RandomTreesEncoder(Encoder):
+    """Totally random trees (unsupervised extremely randomised trees): each tree's leaves are a partition."""
+
+    family = "random-trees"
+
+    def __init__(self, ks, n_draws=1):
+        self.ks, self.n_draws = list(ks), n_draws
+
+    def fit(self, X, rng):
+        from sklearn.ensemble import RandomTreesEmbedding
+
+        self.models = []
+        for k in self.ks:
+            m = RandomTreesEmbedding(n_estimators=self.n_draws, max_leaf_nodes=max(2, k), max_depth=None,
+                                     random_state=int(rng.integers(2**31 - 1))).fit(X)
+            leaves = m.apply(X)
+            maps = [{v: j for j, v in enumerate(np.unique(leaves[:, t]))} for t in range(leaves.shape[1])]
+            self.models.append((k, m, maps))
+        return self
+
+    def transform(self, X):
+        out = []
+        for k, m, maps in self.models:
+            leaves = m.apply(X)
+            for t, mp in enumerate(maps):
+                lab = np.array([mp.get(v, 0) for v in leaves[:, t]])
+                out.append(Block(self.family, k, f"{self.family}:k={k}:t={t}", onehot(lab, len(mp))))
+        return out
+
+
 FAMILIES = {
     "kmeans": KMeansEncoder,
     "bisecting": BisectingEncoder,
@@ -288,4 +372,6 @@ FAMILIES = {
     "hdbscan": HDBSCANEncoder,
     "birch": BirchEncoder,
     "rp-kmeans": SubspaceKMeansEncoder,
+    "random-voronoi": RandomVoronoiEncoder,
+    "random-trees": RandomTreesEncoder,
 }

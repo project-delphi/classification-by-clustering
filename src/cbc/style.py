@@ -1,7 +1,8 @@
 """Figure style. Palette = validated reference categorical palette (light mode).
 
 Colour is assigned by *role*, not by rank: SCF variants are always blue,
-RFF orange, gradient boosting aqua, the linear baseline neutral gray. Anything
+RFF orange, gradient boosting aqua, the linear baseline neutral gray,
+the MLP violet and the RBF SVM yellow. Anything
 else is gray with a distinct marker/linestyle and a direct label.
 """
 
@@ -20,11 +21,13 @@ METHOD_COLOR = {
     "scf_l2": BLUE, "scf_l1": BLUE, "scf_raw_l2": BLUE, "scf_local_l2": BLUE,
     "rff_l2": ORANGE, "hgb": AQUA, "linear_l2": GRAY, "linear_l1": GRAY,
     "kmeans_l2": GRAY, "knn": GRAY, "rf": GRAY,
+    "scf_svm": BLUE, "svm_rbf": YELLOW, "mlp": VIOLET,
 }
 METHOD_MARKER = {
     "scf_l2": "o", "scf_l1": "o", "scf_raw_l2": "D", "scf_local_l2": "D",
     "rff_l2": "s", "hgb": "^", "linear_l2": "x", "linear_l1": "x",
     "kmeans_l2": "v", "knn": "P", "rf": "*",
+    "scf_svm": "p", "svm_rbf": "h", "mlp": "X",
 }
 
 FAMILY_GROUP = {
@@ -33,9 +36,12 @@ FAMILY_GROUP = {
     "ward": "hierarchical", "birch": "hierarchical",
     "spectral": "graph/density", "hdbscan": "graph/density",
     "raw": "raw / gated", "gated": "raw / gated",
+    "random-voronoi": "random", "random-voronoi-tri": "random", "random-trees": "random",
+    "consensus": "combined", "crossed": "combined",
 }
 GROUP_COLOR = {"centroid": BLUE, "soft": ORANGE, "hierarchical": AQUA, "graph/density": VIOLET,
-               "raw / gated": GRAY}
+               "raw / gated": GRAY, "random": YELLOW, "combined": MAGENTA}
+DOMAIN_ORDER = [("science", "classification"), ("science", "regression"), ("business", None)]
 
 
 def diverging_cmap():

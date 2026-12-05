@@ -1,6 +1,6 @@
 ---
 pagetitle: "Stacked Clustering: many clusterings, one linear model"
-description: "Classification and regression by stacking heterogeneous clusterings and reading them out with an L1/L2 linear model."
+description: "Classification and regression by stacking many clusterings and reading them out with one linear model. An interactive explainer, results on scientific and business datasets, and a Python library."
 format:
   html:
     minimal: true
@@ -9,119 +9,289 @@ format:
       text: |
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 ---
 
-<!-- The microsite: hand-written HTML + three.js. Data in site/data and figures in site/assets/img come from `cbc report`. -->
+<!-- The microsite: hand-written HTML + three.js. Every number shown is read from site/data/*.json, written by `cbc report`. -->
 
 ```{=html}
-<nav><div class="wrap"><b>Partitions all the way down</b><a href="#tower">Tower</a><a href="#helix">Helix</a><a href="#results">Results</a><a href="#labels">Few labels</a><a href="#figures">Figures</a><a href="#reproduce">Reproduce</a><a class="paper" href="paper/">Paper</a><a class="paper" href="paper/stacked-clustering.pdf">PDF</a><a class="paper" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div></nav>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<nav><div class="wrap"><b>Partitions all the way down</b><a href="#idea">Idea</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#kernel">Similarity</a><a href="#results">Results</a><a href="#who">Who wins</a><a href="#business" data-needs="business">Business data</a><a href="#use">Use it</a><a class="paper" href="paper/">Paper</a><a class="paper" href="companion/">Student guide</a><a class="paper" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div></nav>
 
-<header class="band" id="tower"><div class="wrap">
+<header class="band hero"><div class="wrap">
   <div class="top">
     <div>
-      <h1 id="headline">Many clusterings, one linear model</h1>
-      <p class="lede" id="lede">Fit eight clustering algorithms at many granularities without labels. Turn each point into the cells it falls in, then let an L1 or L2 linear model read the codes. The result is a sparse nonlinear model built entirely from unsupervised partitions. It reliably beats a linear model. Random features and boosted trees are still stronger, and the benchmark shows that plainly.</p>
-      <div class="cta"><a class="primary" href="paper/">Read the paper</a><a href="paper/stacked-clustering.pdf">PDF</a><a href="https://github.com/project-delphi/classification-by-clustering">Code &amp; data</a></div>
+      <p class="kicker">An interactive explainer</p>
+      <h1>Many clusterings, one linear model</h1>
+      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. If we group the same data in many different ways, then describe each point by which groups it belongs to, a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> on that description can learn curved, complicated patterns. This page shows how, and how well it works on <span data-n="datasets">25</span> real datasets.</p>
+      <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/">Research paper</a></div>
     </div>
-    <div class="figs" id="figs"><div><strong>17</strong><span>datasets, 7 easy, 10 hard</span></div><div><strong>8</strong><span>clustering families stacked</span></div><div><strong>11</strong><span>methods compared</span></div></div>
+    <div class="figs" id="figs">
+      <div><strong data-count="datasets">–</strong><span>datasets<span data-needs="business">, including <span data-n="business">8</span> from business and finance</span></span></div>
+      <div><strong data-count="families">8</strong><span>clustering algorithms stacked</span></div>
+      <div><strong data-count="methods">–</strong><span>methods compared, from linear models to neural networks</span></div>
+    </div>
   </div>
-  <div class="stage" id="stage">
-    <canvas id="tw" aria-label="Three-dimensional stack of clustering partitions above the decision surface they produce"></canvas>
-    <div class="hud"><span>test accuracy, two spirals</span><strong id="acc">–</strong><span id="blk">loading scene…</span></div>
-    <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>class A</span><span><i class="sw" style="background:var(--pink)"></i>class B</span><span>drag to orbit</span></div>
-  </div>
-  <div class="controls">
-    <label for="m">Blocks stacked</label>
-    <input id="m" type="range" min="1" max="16" value="1" step="1">
-    <button id="play" aria-pressed="false">Replay stacking</button>
-    <span class="tag" id="sheet"></span>
+  <div class="goals reveal"><b>By the end of this page you will be able to</b>
+    <ol>
+      <li>say where the labels enter, and why everything before that is unsupervised;</li>
+      <li>explain how one weight per cell lets a linear model draw a curved boundary;</li>
+      <li>read "similarity" as the share of clusterings that put two points together, and say why varied cells make it smoother;</li>
+      <li>read the benchmark and say when tree ensembles still win.</li>
+    </ol>
+    <p class="tag">You need: linear and logistic regression, train/test splits, over-fitting, and k-means. Everything else is explained on the way (hover or tap <span class="term" data-def="Like this: a short definition.">dotted words</span>).</p>
   </div>
 </div></header>
 
-<section class="band"><div class="wrap">
-  <h2>Three steps, no labels until the last</h2>
-  <div class="steps">
-    <div><h3>1 · Cluster many ways</h3><p>k-means, bisecting k-means, random-projection k-means, Gaussian mixtures, Ward, BIRCH, spectral and HDBSCAN, each at a ladder of granularities. Every algorithm brings a different idea of what a region is.</p></div>
-    <div><h3>2 · Code by cell</h3><p>Each partition becomes a one-hot block, and soft ones become posteriors or triangle activations. A row has one non-zero per partition, so <code>Φ(x)</code> is wide but very sparse.</p></div>
-    <div><h3>3 · Read out linearly</h3><p>L2 makes this kernel ridge with a cluster co-association kernel. L1 picks which algorithms and which resolutions matter. Adding raw or cluster-gated inputs gives piecewise-linear experts.</p></div>
+<section class="band" id="idea"><div class="wrap">
+  <p class="kicker">1 · The idea</p>
+  <h2>Three steps. Labels only enter at the last one.</h2>
+  <div class="steps reveal">
+    <div>
+      <svg viewBox="0 0 120 80" class="ico" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 40 L60 5 L115 30 L90 75 L20 70 Z"/><path d="M60 5 L55 45 L20 70 M55 45 L115 30 M55 45 L90 75"/></g><g fill="var(--teal)"><circle cx="30" cy="40" r="3"/><circle cx="40" cy="55" r="3"/><circle cx="75" cy="30" r="3"/></g><g fill="var(--pink)"><circle cx="85" cy="55" r="3"/><circle cx="65" cy="62" r="3"/></g></svg>
+      <h3>1 · Cluster the data many ways</h3>
+      <p>Run several clustering algorithms (k-means and seven others that draw their groups differently), each with a few big groups (say k = 8) and with many small ones (say k = 128). Each clustering cuts the input space (with two input features, the flat plane the points sit on) into regions called <b>cells</b>. No labels are used.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 120 80" class="ico" aria-hidden="true"><g font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor"><text x="4" y="20">x → [0 1 0 0 | 1 0 | 0 0 1 …]</text><text x="4" y="44">cell of clustering 1</text><text x="4" y="62">cell of clustering 2 …</text></g></svg>
+      <h3>2 · Describe each point by its cells</h3>
+      <p>For every clustering, write a 1 under the cell the point falls in and 0 elsewhere (<span class="term" data-def="A vector with a single 1 marking which category applies, and 0s everywhere else.">one-hot</span>). Glue these together. The result is a long, mostly-zero vector: the point's <b>cluster code</b>. Some clusterings also give a <b>soft</b> code: instead of a single 1, the few nearest cells get values between 0 and 1, larger the closer the point is to their centre. The plain 0/1 version is called <b>hard</b>.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 120 80" class="ico" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 70 L110 10"/></g><g fill="var(--teal)"><circle cx="25" cy="30" r="3"/><circle cx="40" cy="20" r="3"/><circle cx="20" cy="45" r="3"/></g><g fill="var(--pink)"><circle cx="80" cy="60" r="3"/><circle cx="95" cy="45" r="3"/><circle cx="70" cy="70" r="3"/></g></svg>
+      <h3>3 · Fit one linear model</h3>
+      <p>Now use the labels. Fit a logistic regression (for classes) or ridge regression (linear regression with an L2 penalty, for numbers) on the cluster codes. Each cell gets its own weight. A penalty (<span class="term" data-def="L2 (ridge) shrinks all weights a little; L1 (lasso) pushes many weights to exactly zero, so it picks a few features.">L2 or L1</span>) reduces over-fitting. We call the whole method <b>SCF</b>, for stacked cluster features.</p>
+    </div>
+  </div>
+  <p class="aside reveal"><b>Why does this work?</b> With one clustering, the model gives every point in a cell the same score, like a lookup table, so its boundary can only run along cell edges. Add a second clustering whose cells sit at different places, and each point's score becomes the sum of two weights. Overlapping cells cut the plane into many smaller pieces, so the boundary can bend between any one clustering's edges. If you know decision trees: one clustering is a bit like one tree whose splits ignore the labels, and stacking is like a forest, except all the weights are fitted together in one linear model.</p>
+  <details class="check"><summary>Check yourself</summary>
+    <p><b>Q1.</b> You use one k-means with 8 cells, one-hot codes and logistic regression. How many different predicted probabilities can the model output, and where can its boundary lie?<br><b>Q2.</b> At which step do labels enter? Could you fit the clusterings on the test inputs?</p>
+    <p class="ans"><b>A1.</b> At most 8, one per cell; the boundary can only follow cell edges. <b>A2.</b> Only at step 3. No: the test set must not be used to fit anything, unsupervised steps included. Fitting the clusterings on all <i>training</i> inputs is fine.</p>
+  </details>
+</div></section>
+
+<section class="band" id="tower"><div class="wrap">
+  <p class="kicker">2 · Watch the boundary build up</p>
+  <h2>Each glass sheet is one clustering. The landscape is what the model predicts.</h2>
+  <p>Two interleaved spirals: a <b style="color:var(--teal)">teal class</b> and a <b style="color:var(--pink)">pink class</b>. Each sheet floating above is one clustering of the plane, with its cells in different (meaningless) colours. The terrain below is the model's predicted probability of the pink class: high and pink where it expects pink, low and teal where it expects teal. Sheets are added from coarsest to finest, and the linear model is refitted each time.</p>
+  <p class="try" id="twtry">Try this: start at 1 sheet, then drag the slider.</p>
+  <div class="stage" id="stage">
+    <canvas id="tw" aria-label="Three-dimensional stack of clustering partitions above the decision surface they produce"></canvas>
+    <div class="hud"><span>test accuracy, two spirals</span><strong id="acc">–</strong><span id="blk">loading scene…</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>teal class</span><span><i class="sw" style="background:var(--pink)"></i>pink class</span><span>terrain height = predicted probability of pink</span><span>drag to orbit</span></div>
+  </div>
+  <div class="controls">
+    <label for="m">Clusterings stacked</label>
+    <input id="m" type="range" min="1" max="16" value="1" step="1">
+    <button id="play" aria-pressed="false">Play</button>
+    <span class="tag" id="sheet"></span>
   </div>
 </div></section>
 
-<section class="band ink" id="helix"><div class="wrap split">
+<section class="band ink" id="probe"><div class="wrap split">
   <div>
-    <h2 id="hxh">A linear model can't untangle a double helix. Stacked cells can.</h2>
-    <p>Two interleaved noisy helices in 3-D. Colour the points by class, by a plain logistic regression, by any single clustering, or by the stacked read-out. Each clustering alone ignores the labels; together they carve the coils apart.</p>
-    <div class="seg" id="hxmodes" role="group" aria-label="Colour points by"></div>
-    <p class="tag" id="hxacc" style="color:var(--bg);opacity:.8"></p>
+    <p class="kicker">3 · Same model, different description</p>
+    <h2>A straight-line model can't split two rings. Change what it sees.</h2>
+    <p>Lift each point to a height equal to the linear model's score. A score above 0 means "inner ring", below 0 means "outer ring", and where the score surface crosses the grey plane (score = 0) is the decision boundary. On the raw inputs (x, y) the scores form a tilted flat sheet, and no flat cut separates the rings. On the cluster code, the very same kind of model lifts one ring and sinks the other.</p>
+    <p class="try">Try this: 1) On <b>Raw inputs</b>, drag <b>Lift</b> to 0: the points sit on the floor, as in the data. 2) Drag it back to 1: each point rises to its score, and the grey plane cuts across both rings. 3) Click <b>Cluster code</b>. The model is still a weighted sum, but now one ring rises and the other sinks. The score is flat in the <span data-n="probecols">hundreds of</span> code columns. It only looks curved because we draw it over (x, y).</p>
+    <div class="seg" id="prmode" role="group" aria-label="Representation"><button aria-pressed="true" data-m="raw">Raw inputs (x, y)</button><button aria-pressed="false" data-m="code">Cluster code</button></div>
+    <div class="controls"><label for="prlift">Lift (0 = on the floor, 1 = at the score)</label><input id="prlift" type="range" min="0" max="1" step="0.01" value="1"></div>
+    <p class="tag" id="pracc"></p>
+    <p class="aside">This is what deep-learning researchers call a <span class="term" data-def="Keep a description (representation) of the data fixed, fit only a linear model on top, and test it on held-out data. If it does well, the representation has made the problem easy for a straight-line model.">linear probe</span>. Here the linear model on the cluster code is also our final predictor, so we call it a <b>linear read-out</b>. Unlike a neural network, the description was built without labels.</p>
   </div>
-  <div class="stage" style="margin-top:0"><canvas id="hx" aria-label="Rotating 3-D double helix point cloud"></canvas></div>
+  <div class="stage dark"><canvas id="pr" aria-label="Two rings of points lifted to the height of a linear model's score, with a flat decision plane"></canvas><div class="legend"><span><i class="sw" style="background:var(--teal)"></i>inner ring</span><span><i class="sw" style="background:var(--pink)"></i>outer ring</span><span>grey sheet: decision plane (score = 0)</span><span>drag to orbit</span></div></div>
+</div></section>
+
+<section class="band ink" id="helix" style="border-top:1px solid #ffffff14"><div class="wrap split">
+  <div>
+    <p class="kicker">4 · With three input features</p>
+    <h2>Predict first: can a straight cut untangle a double helix?</h2>
+    <p>Two interleaved noisy coils, with three input features (x, y, z). The colours start as the true classes.</p>
+    <p class="try">Try this: 1) Guess, then click <b>Logistic regression</b> to check. 2) Click each <b>One clustering</b> button. Its colours are cells, not classes. A clustering is useful when none of its cells mixes the two coils; the accuracy of a read-out on that clustering alone is shown below. 3) Click <b>Stacked read-out</b>.</p>
+    <div class="seg" id="hxmodes" role="group" aria-label="Colour points by"></div>
+    <p class="tag" id="hxacc"></p>
+  </div>
+  <div class="stage dark" style="margin-top:0"><canvas id="hx" aria-label="Rotating 3-D double helix point cloud"></canvas><div class="legend" id="hxleg"></div></div>
+</div></section>
+
+<section class="band" id="kernel" style="background:var(--panel)"><div class="wrap split rev">
+  <div>
+    <p class="kicker">5 · Going deeper: similarity from shared cells</p>
+    <h2>How similar are two points? Count the clusterings that put them together.</h2>
+    <p>Pick a point by clicking anywhere on the surface or the ground below it. The height at every other spot is the <b>share of clusterings that put that spot in the same cell</b> as your point: 1 if all of them do, 0 if none does.</p>
+    <p>Below we use <i>random</i> partitions: drop k centres on randomly chosen data points and give every location its nearest centre (this is called a Voronoi partition). One random partition gives a flat-topped block. Average many and the blocks blur into a peaked hill that falls off with distance. Re-running k-means from different random starts does not blur: k-means keeps finding nearly the same cells.</p>
+    <p class="try">Try this: 1) At 1 partition you see a block: your point's cell is 1, everything else 0. 2) Drag the slider right (each step doubles the number of partitions) and watch the block round off. 3) Click <b>Re-seeded k-means</b> and drag to 64: it stays blocky. 4) Click in a sparse corner: the hill is wider where data are scarce.</p>
+    <div class="seg" id="kmode" role="group" aria-label="Partition type"><button aria-pressed="true" data-m="random">Random centres</button><button aria-pressed="false" data-m="kmeans">Re-seeded k-means</button></div>
+    <div class="controls"><label for="kM">Number of partitions (1 to 256, doubling)</label><input id="kM" type="range" min="0" max="8" step="1" value="0"><strong id="kMv" class="num">1</strong><button id="kroll">New random draw</button></div>
+    <p class="tag" id="kinfo">Click anywhere on the surface to move the reference point.</p>
+    <details class="explain"><summary>Connection to kernel methods and SVMs</summary>
+      <p>For hard one-hot codes, the dot product of two points' codes counts the clusterings in which they share a cell, because each shared cell contributes 1 × 1 and every other cell contributes 0. A similarity that is a dot product of feature vectors is called a <span class="term" data-def="A similarity score k(x, x′) equal to the dot product of two points' feature vectors. Here: the number of clusterings that put x and x′ in the same cell. (Not the operating-system meaning.)">kernel</span>. So a ridge read-out on hard cluster codes predicts a new point from a weighted sum of its similarities to the training points: it is a kernel method with the shared-cells similarity. Soft codes give a smoother relative of it.</p>
+      <p>Support vector machines (SVMs) usually use the Gaussian or RBF kernel: a smooth bell-shaped bump, highest at your point and fading with distance. The random-partition hill is a close cousin. It is pointier at the top, like the Laplacian kernel, and it adapts to the data, because the centres sit on data points. The results below include an RBF-kernel SVM and random cosine features (RFF, which approximate the RBF kernel with random <i>waves</i> rather than random <i>cells</i>).</p>
+    </details>
+    <details class="check"><summary>Check yourself</summary>
+      <p><b>Q.</b> Two points share a cell in 16 of 64 clusterings. What is their similarity? Why do 64 re-seeded k-means runs give a blockier similarity than 64 random partitions?</p>
+      <p class="ans"><b>A.</b> 16/64 = 0.25. The k-means runs land on nearly identical cells, so averaging them leaves the step in place. Random partitions put their edges in different places, so the edges average out.</p>
+    </details>
+  </div>
+  <div class="stage"><canvas id="kr" aria-label="Kernel surface: share of partitions in which each location shares a cell with the chosen point"></canvas><div class="legend"><span><i class="sw" style="background:var(--pink)"></i>reference point</span><span><i class="sw" style="background:#9aa9b0"></i>data (labels not used)</span><span>height = share of partitions in the same cell</span><span>drag to orbit, click to move</span></div></div>
 </div></section>
 
 <section class="band" id="results"><div class="wrap">
-  <h2 id="resh">How much of the gap to trees does each method close?</h2>
-  <p>0 is a linear model on raw inputs and 1 is the better of random forest and gradient boosting, per dataset. RFF uses exactly as many features as the stacked code. Hover a mark for its score.</p>
+  <p class="kicker">6 · Results on <span data-n="datasets">25</span> datasets</p>
+  <h2 id="resh">How much of the gap to the best trees does each method close?</h2>
+  <p>Datasets use different scores, so we put them on one scale: <b>gap closed = (method − linear) ÷ (best tree ensemble − linear)</b>, all measured on held-out test data. <b>0</b> means "as good as a linear model on the raw inputs", <b>1</b> means "as good as the better of random forest and gradient boosting" (the usual champions on tables of data), above 1 beats them, and below 0 is worse than linear. Example: linear 0.80, best tree 0.90 and a method at 0.85 gives 0.5.</p>
+  <p class="tag" id="gapnote"></p>
+  <details class="explain" open><summary>What are all these methods?</summary>
+    <dl class="gloss">
+      <dt>SCF + L2 / L1</dt><dd>Ours: the cluster code read out by an L2- or L1-penalised linear model.</dd>
+      <dt>SCF+raw</dt><dd>The cluster code plus the original inputs.</dd>
+      <dt>SCF-local</dt><dd>SCF plus the raw inputs plus an extra set of slopes for each coarse k-means cell, all fitted together in one linear model. It can tilt the prediction inside a cell.</dd>
+      <dt>SCF + lin. SVM</dt><dd>The cluster code read out by a linear support vector machine instead of logistic or ridge regression.</dd>
+      <dt>Linear L2 / L1</dt><dd>Logistic or ridge (L2) / lasso (L1) regression on the raw inputs: the floor.</dd>
+      <dt>k-means(512)</dt><dd>A single k-means with 512 cells and a linear read-out. It tests whether stacking many clusterings matters.</dd>
+      <dt>Random cosine features (RFF)</dt><dd>Random Fourier features: random cosine waves of the inputs that approximate the Gaussian kernel, with the same number of columns as SCF.</dd>
+      <dt>RBF SVM</dt><dd>A support vector machine with the Gaussian kernel (exact, trained on up to <span data-n="svm">10,000</span> points).</dd>
+      <dt>MLP</dt><dd>A neural network with one or two hidden layers of 256 units. Unlike SCF, it learns its features using the labels.</dd>
+      <dt>kNN, random forest, gradient boosting</dt><dd>Nearest neighbours, and two tree ensembles. Gradient boosting is the usual winner on tabular data.</dd>
+    </dl>
+  </details>
   <div class="seg" id="gapf" role="group" aria-label="Filter datasets"></div>
+  <p class="tag" id="gaplegend"></p>
   <div class="panel" style="margin-top:12px"><div class="fig" id="gapfig" style="min-height:560px"><svg id="gap"></svg><div class="tip" id="tip"></div></div></div>
-  <h3 style="margin-top:28px">Mean test score (accuracy or R²) over repeated splits</h3>
-  <div class="scroll panel" style="margin-top:10px"><table id="tbl"></table></div>
-  <p class="tag">Bold = best on the dataset. Shaded = stacked-cluster methods. Full tables with standard deviations are in the paper.</p>
 </div></section>
 
-<section class="band" id="labels" style="background:var(--panel)"><div class="wrap split">
+<section class="band" id="who" style="background:var(--panel)"><div class="wrap">
+  <p class="kicker">7 · Which method wins where</p>
+  <h2>No method wins everywhere. Here is who wins on what.</h2>
+  <p>Each row is a dataset and each column a method. Darker means a better rank on that dataset (1 = best, ties share a rank, "–" = not run). Click a dataset for its scoreboard.</p>
+  <p class="try" id="whotry">Try this: click <b>Two spirals</b>, then <b>Adult</b>. Which kinds of method win on a smooth, low-dimensional shape, and which on census-style tables with many categories? Small datasets (Iris, Wine) can be won by a single test example, so treat their wins as ties.</p>
+  <div class="seg" id="whof" role="group" aria-label="Filter datasets"></div>
+  <div class="who reveal">
+    <div class="scroll"><table id="whotbl" class="rank"></table><button class="link" id="whoall" aria-pressed="false">Show all methods</button></div>
+    <div class="board panel"><h3 id="bdh">Pick a dataset</h3><p class="tag" id="bdm"></p><svg id="bd"></svg></div>
+  </div>
+  <div class="guide reveal" id="guide"></div>
+</div></section>
+
+<section class="band" id="business" data-needs="business"><div class="wrap">
+  <p class="kicker">8 · Business and finance data</p>
+  <h2>Marketing, insurance, bankruptcy, credit, audit and stocks</h2>
+  <p><span data-n="business">Eight</span> real, public datasets. Several are <b>imbalanced</b>: for example, only a few percent of firms go bankrupt, so a model that always predicts "fine" would score a high accuracy and be useless. For those we use <span class="term" data-def="Area under the ROC curve: the probability that the model ranks a random positive case above a random negative one. 0.5 = guessing, 1 = perfect ranking.">ROC-AUC</span> instead.</p>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" id="combine" style="background:var(--panel)" data-needs="combine"><div class="wrap split">
   <div>
-    <h2 id="leh">Do clusters fit on every input make labels go further? Not here.</h2>
-    <p>The partitions are fit on the whole training set with labels hidden. Only the linear read-out sees the labelled fraction, and the baselines see only the labelled points. Even with that head start, stacked clusters trail a plain linear model at the smallest label budgets on all three classification sets. California regression is the exception. These targets need thousands of fine cells, and each one needs labels.</p>
+    <p class="kicker">9 · Ways of combining clusterings</p>
+    <h2>Stack them, merge them, or cross them?</h2>
+    <p>Stacking (gluing the codes side by side) is one way to combine clusterings. We also tried:</p>
+    <ul class="plain">
+      <li><b>Consensus.</b> Merge all clusterings into one "agreed" clustering that groups points which are often together. (A classic cluster-ensemble method.)</li>
+      <li><b>Crossing.</b> Intersect pairs of coarse clusterings, so a cell is "k-means cell 3 <i>and</i> Ward cell 7". The model can then give a weight to that combination, not just to each cell separately (an <i>interaction</i>).</li>
+      <li><b>Stack + crossed / + consensus.</b> Keep the stack and add the new cells.</li>
+    </ul>
+    <p class="tag">Bars show the mean change in test score (×100) against stacking the hard (0/1) codes alone. Right of zero is better.</p>
+  </div>
+  <div class="fig" id="cbfig" style="min-height:380px"><svg id="cb"></svg></div>
+</div></section>
+
+<section class="band" id="labels"><div class="wrap split">
+  <div>
+    <p class="kicker">10 · Few labels</p>
+    <h2 id="leh">If the clusterings see all the data, do we need fewer labels?</h2>
+    <p>Clustering needs no labels, so the clusterings can use every training input while the linear model sees only a small labelled fraction. The baselines see only the labelled points. If points in the same cell tended to share a label, a few labels per cell would be enough, and this head start would help.</p>
+    <p class="try">Read the chart at the left edge (fewest labels): is the thick pink line above the others? If unlabelled data helped, it would stay high while the others drop.</p>
+    <p>It doesn't: with few labels, SCF is no better, and often worse, than a plain linear model. Our explanation is that the targets need many small cells, and each cell needs its own labelled examples.</p>
     <div class="seg" id="ledata" role="group" aria-label="Dataset"></div>
   </div>
   <div class="fig" id="lefig" style="min-height:380px"><svg id="le"></svg></div>
 </div></section>
 
-<section class="band" id="figures"><div class="wrap">
-  <h2>Selected figures from the paper</h2>
-  <div class="gallery" style="margin-top:18px">
-    <figure class="wide"><img src="site/assets/img/fig_toy.png" alt="Decision surfaces of five methods on four 2-D problems" loading="lazy"><figcaption>Decision surfaces on four 2-D problems. Stacked cells (right) trace spirals and rings that no single partition can.</figcaption></figure>
-    <figure><img src="site/assets/img/fig_cd.png" alt="Critical difference diagram of average ranks" loading="lazy"><figcaption>Average ranks across all datasets. Bars join methods that are not significantly different (Nemenyi, α = 0.05).</figcaption></figure>
-    <figure><img src="site/assets/img/fig_scaling.png" alt="Score as more partitions are stacked" loading="lazy"><figcaption>A mix of families beats re-seeding one k-means (hollow diamond against grey), but the big jump comes when soft k-means codes enter.</figcaption></figure>
-    <figure><img src="site/assets/img/fig_ablation.png" alt="Ablation heatmap" loading="lazy"><figcaption>Ablations: keep only one family, drop one family, or restrict to coarse or fine cells.</figcaption></figure>
-    <figure><img src="site/assets/img/fig_attribution.png" alt="Coefficient mass per family and granularity" loading="lazy"><figcaption>Where an L1 read-out puts its weight, by family and by cell size.</figcaption></figure>
-    <figure class="wide"><img src="site/assets/img/fig_sparsity.png" alt="L1 regularisation paths" loading="lazy"><figcaption>Along the L1 path, accuracy against the number of active cells, and which kinds of partition carry the weight.</figcaption></figure>
+<section class="band ink" id="findings"><div class="wrap">
+  <p class="kicker">Take-aways</p>
+  <h2>What we found</h2>
+  <ul class="find" id="find"></ul>
+  <div class="aside" style="margin-top:28px"><b>So when would you use this?</b> For the best score on one table of data, use gradient boosting. Consider stacked clustering when (1) you must deploy a <i>linear</i> model, for example for a regulator, a scorecard or very fast scoring, but the pattern is nonlinear; (2) many prediction tasks share the same inputs, because the clusterings are fitted once without labels and each new task needs only a cheap linear fit; or (3) you want to know at which scale the structure lives: <code>attribution()</code> reports how much weight each clustering and cell size gets.</div>
+</div></section>
+
+<section class="band" id="use"><div class="wrap split">
+  <div>
+    <p class="kicker">11 · Use it</p>
+    <h2>A scikit-learn estimator you can pip install</h2>
+    <p>The method is packaged as <code>StackedClusterClassifier</code> and <code>StackedClusterRegressor</code>. They follow the scikit-learn API (<code>fit</code>, <code>predict</code>, <code>predict_proba</code>, <code>score</code>), so they work in pipelines, cross-validation and grid search.</p>
+    <p><code>features="code"</code> is SCF, <code>"raw"</code> is SCF+raw and <code>"local"</code> (the default) is SCF-local; <code>crossed=True</code> adds the crossed cells from section 9. <code>attribution()</code> tells you which clusterings and cell sizes the model relies on, and <code>codes(X)</code> gives you the cluster code itself, so you can run your own linear probe.</p>
+    <pre class="code"><button class="copy" data-copy>Copy</button><code># in a terminal
+pip install "git+https://github.com/project-delphi/classification-by-clustering"</code></pre>
+  </div>
+  <div>
+    <div class="tabs" role="tablist" id="tabs"><button role="tab" aria-selected="true" data-t="t1">Classify</button><button role="tab" aria-selected="false" data-t="t2">Regress</button><button role="tab" aria-selected="false" data-t="t3">Inspect</button><button role="tab" aria-selected="false" data-t="t4">Pipeline</button></div>
+    <pre class="code"><button class="copy" data-copy>Copy</button><code id="t1">from cbc import StackedClusterClassifier
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+
+clf = StackedClusterClassifier(random_state=0)   # clusterings fitted on X_tr only, no labels
+clf.fit(X_tr, y_tr)                               # then a linear read-out on the codes
+print(clf.score(X_te, y_te))
+print(clf.predict_proba(X_te[:3]))</code><code id="t2" hidden>from cbc import StackedClusterRegressor
+from sklearn.datasets import fetch_california_housing
+
+X, y = fetch_california_housing(return_X_y=True)
+reg = StackedClusterRegressor(penalty="l2", features="local", random_state=0)
+reg.fit(X[:15000], y[:15000])
+print(reg.score(X[15000:], y[15000:]))   # R^2 on held-out rows</code><code id="t3" hidden># which clusterings does an L1 read-out actually use?
+clf = StackedClusterClassifier(penalty="l1", features="code", random_state=0).fit(X_tr, y_tr)
+top = sorted(clf.attribution(), key=lambda a: -a["mass"])[:5]
+for a in top:   # mass = share of total |weight|, nnz = cells with a non-zero weight
+    print(f'{a["tag"]:24s} weight share {a["mass"]:.2f}, active cells {a["nnz"]}')
+
+Phi = clf.codes(X_te)     # the sparse cluster code: run your own linear probe on it</code><code id="t4" hidden>from sklearn.pipeline import make_pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.model_selection import GridSearchCV
+
+pipe = make_pipeline(SimpleImputer(), StackedClusterClassifier(random_state=0))
+grid = {"stackedclusterclassifier__features": ["code", "raw", "local"],
+        "stackedclusterclassifier__crossed": [False, True]}
+GridSearchCV(pipe, grid, cv=3).fit(X_tr, y_tr).best_params_</code></pre>
   </div>
 </div></section>
 
-<section class="band ink"><div class="wrap">
-  <h2>What we found</h2>
-  <ul class="find" id="find"></ul>
+<section class="band" id="figures" style="background:var(--panel)"><div class="wrap">
+  <h2>Figures from the paper</h2>
+  <div class="gallery" style="margin-top:18px">
+    <figure class="wide"><img src="site/assets/img/fig_toy.png" alt="Decision surfaces of five methods on four 2-D problems" loading="lazy"><figcaption>Decision boundaries on four 2-D problems. A linear model on stacked cells (right) traces spirals and rings that a straight line, or one coarse clustering, cannot.</figcaption></figure>
+    <figure class="wide"><img src="site/assets/img/fig_winners.png" alt="Rank of every method on every dataset" loading="lazy"><figcaption>Rank of every method on every dataset (1 = best), grouped into science classification, science regression, and business data.</figcaption></figure>
+    <figure class="wide"><img src="site/assets/img/fig_random_kernel.png" alt="Random partition kernel around one point" loading="lazy"><figcaption>Similarity to the starred point: one random partition, then averages over more and more. Re-seeded k-means barely smooths; random cells approach a peaked bump, a cousin of the Gaussian (RBF) kernel on the right.</figcaption></figure>
+    <figure class="wide" data-needs="combine"><img src="site/assets/img/fig_combine_random.png" alt="Combining clusterings and random partitions" loading="lazy"><figcaption>Left: ways of combining clusterings. Right: random partitions against learned k-means of the same size.</figcaption></figure>
+    <figure><img src="site/assets/img/fig_cd.png" alt="Critical difference diagram of average ranks" loading="lazy"><figcaption>Average ranks over all datasets. A bar joins methods that a statistical test cannot tell apart (see the paper).</figcaption></figure>
+    <figure><img src="site/assets/img/fig_ablation.png" alt="Ablation heatmap" loading="lazy"><figcaption>Keep one clustering family, drop one, or keep only coarse or fine cells.</figcaption></figure>
+  </div>
 </div></section>
 
 <section class="band" id="reproduce"><div class="wrap split">
   <div>
-    <h2>Reproduce every number</h2>
-    <p>One command rebuilds data, experiments, figures, the paper and this site. Datasets are fingerprinted, and runs are seeded and resumable. A prompt file lets <code>claude -p</code> drive the whole pipeline and check the result against a reference.</p>
-    <p>The full write-up, with every table, ablation and reference, is <a href="paper/">the paper</a> (also as a <a href="paper/stacked-clustering.pdf">two-column PDF</a>).</p>
+    <p class="kicker">Reproduce</p>
+    <h2>Every number comes from one command</h2>
+    <p>One command rebuilds the data, experiments, figures, both papers and this site. Datasets are fingerprinted, and runs are seeded and resumable. A prompt file lets <code>claude -p</code> drive the whole pipeline and check the result against a reference.</p>
+    <p>For the full story read the <a href="companion/">student guide</a> (gentle, self-contained) or the <a href="paper/">research paper</a> (also as a <a href="paper/stacked-clustering.pdf">two-column PDF</a>).</p>
     <p><b>AI usage.</b> This project was built with Claude Code (Claude Opus 5.5) as a coding and writing assistant: to write and revise the code and experiment pipeline, to produce the figures and this site, and to draft and edit the text. The author directed and checked the work and is responsible for it. The results come from the released code, not from the model. Details are in <a href="paper/#sec-ai-usage">the paper's AI usage statement</a>.</p>
   </div>
-  <div><pre><button class="copy" id="cp">Copy</button><code id="cmd">git clone https://github.com/project-delphi/classification-by-clustering
+  <div><pre><button class="copy" data-copy>Copy</button><code>git clone https://github.com/project-delphi/classification-by-clustering
 cd classification-by-clustering
 make env        # uv sync, pinned lockfile
-make smoke      # 2-minute end-to-end check
-make all        # data → experiments → report → Quarto site + PDF
+make smoke      # few-minute end-to-end check
+make all        # data → experiments → report → site + papers
 make verify     # compare with reference numbers
 
 # or hand the whole thing to Claude Code:
 ./scripts/reproduce_with_claude.sh</code></pre></div>
 </div></section>
 
-<footer class="band"><div class="wrap">Stacked clustering for classification and regression · scikit-learn 1.9, three.js r170 · figures and tables are generated from the released results files · built with <a href="https://quarto.org">Quarto</a>.</div></footer>
+<footer class="band"><div class="wrap">Stacked clustering for classification and regression · scikit-learn 1.9, three.js r170 · every figure and number is generated from the released results files · built with <a href="https://quarto.org">Quarto</a>.</div></footer>
 
+<div class="termtip" id="termtip" role="tooltip"></div>
 <script type="importmap">{"imports":{"three":"./site/assets/js/vendor/three.module.min.js"}}</script>
-<script>
-// Findings from the paper's ablation, label-efficiency and sparsity studies (see _variables.yml).
-window.FINDINGS = [
-  ["Soft k-means does the heavy lifting", "Alone, the soft k-means code matches the full eight-family bank. Dropping any other single family changes the score by 0.2 points or less. Diversity helps among hard partitions, but a soft centroid code helps more."],
-  ["No free lunch from unlabelled data", "Fitting the clusterings on every input did not make the linear read-out more label-efficient on Letter, Covertype or Fashion-MNIST."],
-  ["L1 asks for resolution", "Along the L1 path the read-out starts with large spectral and HDBSCAN regions, then spends most of its weight on fine cells (k > 160)."],
-];
-</script>
 <script type="module" src="site/assets/js/site.js"></script>
 ```

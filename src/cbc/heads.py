@@ -69,6 +69,24 @@ class SparseLogistic(ClassifierMixin, BaseEstimator):
     def predict_proba(self, X):
         return self.est_.predict_proba(X)
 
+    def decision_function(self, X):
+        return self.est_.decision_function(X)
+
+
+def coef_attribution(model, groups) -> list[dict]:
+    """Share of |coef| mass and number of non-zeros per cluster block."""
+    W = np.atleast_2d(model.coef_)
+    absW = np.abs(W).sum(axis=0)
+    tot = absW.sum() or 1.0
+    out = []
+    for g in groups:
+        sl = slice(g["start"], g["stop"])
+        out.append({"family": g["family"], "k": g["k"], "tag": g["tag"],
+                    "mass": float(absW[sl].sum() / tot),
+                    "nnz": int((np.abs(W[:, sl]) > 1e-8).any(axis=0).sum()),
+                    "width": g["stop"] - g["start"]})
+    return out
+
 
 def default_grid(task: str, penalty: str) -> list[float]:
     if task == "classification":
@@ -87,7 +105,7 @@ class Selected:
 
 def select_and_fit(
     make: Callable[[Any], Any], grid: list, X, y, task: str, seed: int,
-    val_frac: float = 0.2, transform: Callable | None = None,
+    val_frac: float = 0.2, transform: Callable | None = None, metric: str | None = None,
 ) -> Selected:
     """Grid-search ``make(param)`` on a validation split, refit best on all of (X, y)."""
     strat = y if task == "classification" else None
@@ -97,12 +115,12 @@ def select_and_fit(
     except ValueError:  # a class too rare to stratify (tiny labelled sets)
         fit_idx, val_idx = train_test_split(idx, test_size=val_frac, random_state=seed + 991)
     t0 = time.perf_counter()
-    best = (-np.inf, None)
+    best = (-np.inf, grid[0])  # if every candidate scores -inf (one-class AUC fold), keep the first
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
         for p in grid:
             m = make(p).fit(X[fit_idx], y[fit_idx])
-            s = primary_score(task, y[val_idx], m, X[val_idx])
+            s = primary_score(task, y[val_idx], m, X[val_idx], metric)
             if s > best[0]:
                 best = (s, p)
         model = make(best[1]).fit(X, y)

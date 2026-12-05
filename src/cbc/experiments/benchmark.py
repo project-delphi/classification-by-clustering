@@ -1,21 +1,33 @@
-"""E1 - main benchmark: every method on every dataset, repeated splits."""
+"""E1 - main benchmark: every method on every dataset, repeated splits.
+
+Each (dataset, seed) has two parts, run as separate tasks:
+  main   the v1 methods (SCF variants and the linear, k-means, RFF, kNN, RF and GBDT baselines);
+         its task key is unchanged from v1, so existing results are reused
+  extra  methods added in v2 (RBF SVM, SCF + linear SVM, MLP)
+"""
 
 from __future__ import annotations
 
 import time
 
 from .. import data
-from ..methods import ALL_METHODS, FeatureCache, run_method
+from ..methods import BASELINES, EXTRA_METHODS, SCF_METHODS, FeatureCache, run_method
+
+PARTS = {"main": SCF_METHODS + BASELINES, "extra": EXTRA_METHODS}
 
 
 def tasks(cfg):
     c = cfg["benchmark"]
+    # a part whose methods the config filters out entirely is skipped: an empty result file would
+    # otherwise mark it as done for every later run
+    parts = [p for p in c.get("parts", list(PARTS)) if "methods" not in c or set(c["methods"]) & set(PARTS[p])]
     out = []
     for name in c["datasets"]:
         ds = data.REGISTRY[name]
         seeds = c["seeds_small"] if ds.difficulty == "easy" or name in c.get("small", []) else c["seeds"]
         for s in seeds:
-            out.append({"dataset": name, "seed": s})
+            for part in parts:
+                out.append({"dataset": name, "seed": s} if part == "main" else {"dataset": name, "seed": s, "part": part})
     return out
 
 
@@ -24,12 +36,14 @@ def run(task, cfg):
     ds = data.load(task["dataset"], cfg.get("max_n", "default"))
     sp = data.split_dataset(ds, task["seed"])
     cache = FeatureCache(pca_dim=cfg.get("pca_dim", 64))
+    methods = [m for m in c.get("methods", PARTS[task.get("part", "main")]) if m in PARTS[task.get("part", "main")]]
     rows = []
-    for m in c.get("methods", ALL_METHODS):
+    for m in methods:
         t = time.perf_counter()
         r = run_method(m, sp, task["seed"], cache, rf_jobs=cfg.get("threads_per_worker", 2))
         r.update(method=m, dataset=ds.name, task=ds.task, difficulty=ds.difficulty, seed=task["seed"],
                  n_train=len(sp.y_train), n_test=len(sp.y_test), d=ds.X.shape[1],
-                 n_classes=ds.n_classes, wall_seconds=time.perf_counter() - t, fingerprint=ds.fingerprint())
+                 n_classes=ds.n_classes, wall_seconds=time.perf_counter() - t, fingerprint=ds.fingerprint(),
+                 domain=ds.domain)
         rows.append(r)
     return rows

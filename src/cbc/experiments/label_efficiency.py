@@ -39,7 +39,7 @@ def run(task, cfg):
     ds = data.load(task["dataset"], cfg.get("max_n", "default"))
     full = data.split_dataset(ds, task["seed"])
     idx = _labelled_subset(full, task["fraction"], task["seed"])
-    lab = Split(full.X_train[idx], full.X_test, full.y_train[idx], full.y_test, full.task, full.y_mean, full.y_std)
+    lab = Split(full.X_train[idx], full.X_test, full.y_train[idx], full.y_test, full.task, full.y_mean, full.y_std, full.metric)
     cache = FeatureCache(pca_dim=cfg.get("pca_dim", 64))
     # SCF: clusterings see every training input (labels hidden), head sees `idx` only
     f, Ftr, Fte, fit_s, groups = cache.scf(full, task["seed"])

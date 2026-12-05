@@ -1,59 +1,74 @@
 # What a linear model on partitions can and cannot do {#sec-theory}
 
-**The function class.** With hard codes, $W^\top\Phi(x)=\sum_{m=1}^M w_{m,\pi_m(x)}$: an *additive model whose coordinates are
-cluster identities*. Each term is a look-up table over one partition. The class
+**The function class.** With hard codes,
+$\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x)=\sum_{m=1}^M w_{m,\pi_m(\boldsymbol x)}$: an *additive model
+whose coordinates are cluster identities*, each term a look-up table over one partition. The class
 $\mathcal F_\Pi=\{\sum_m g_m\circ\pi_m\}$ has dimension at most $\sum_m k_m-M+1$. It contains every
 function that is piecewise constant on *one* partition, but in general not one that is piecewise
 constant on the common refinement $\pi_1\wedge\dots\wedge\pi_M$, whose cell count grows multiplicatively.
 A tree ensemble with $M$ trees spans the same kind of additive class, but its partitions are chosen to
-reduce the loss; ours are fixed in advance.
-Two consequences follow. First, any single partition behaves like a classical partitioning estimator,
-consistent when cell diameters shrink while cell counts grow [@gyorfi2002distribution, Ch. 4].
-Second, structure that varies *within* cells (a linear trend inside each region) costs many fine
-cells to approximate, while the $O(kd)$ gated block of SCF-local represents it exactly.
+reduce the loss; ours are fixed in advance. Any single partition is a classical partitioning estimator,
+consistent when cells shrink while their counts grow [@gyorfi2002distribution, Ch. 4], and structure
+that varies *within* cells (a linear trend inside each region) costs many fine cells to approximate,
+while the $O(kd)$ gated block of SCF-local represents it exactly.
 
 ::: {#prp-kernel}
 ## Stacked clusters are a cluster-kernel machine
 
-Let $\hat f$ minimise the squared loss plus $\lambda\lVert W\rVert_2^2$ over hard codes. Then $\hat f$ is the
-kernel-ridge-regression predictor with the positive semi-definite kernel
+Let $\hat f$ minimise the squared loss plus $\lambda\lVert\boldsymbol w\rVert_2^2$ over hard codes. Then
+$\hat f$ is the kernel-ridge-regression predictor with the positive semi-definite kernel
 $$
-k_\Pi(x,x')=\langle\Phi(x),\Phi(x')\rangle=\sum_{m=1}^M \mathbb{1}\big[\pi_m(x)=\pi_m(x')\big],
+k_\Pi(\boldsymbol x,\boldsymbol x')=\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')=\sum_{m=1}^M \mathbb{1}\big[\pi_m(\boldsymbol x)=\pi_m(\boldsymbol x')\big],
 $$
-the number of partitions in which $x$ and $x'$ share a cell.
+the number of partitions in which $\boldsymbol x$ and $\boldsymbol x'$ share a cell. With the hinge loss
+the same kernel defines an SVM [@cortes1995support].
 :::
 
 ::: {.proof}
 *Sketch.* Ridge regression with an explicit feature map is kernel ridge regression with the induced inner
-product. The kernel is a sum of $M$ block-diagonal 0/1 Gram matrices, each PSD.
+product [@scholkopf2002learning]. The kernel is a sum of $M$ block-diagonal 0/1 Gram matrices, each PSD.
 :::
 
-Up to a factor of $M$, $k_\Pi$ is the *co-association matrix* of evidence-accumulation cluster
-ensembles [@fred2005combining]. A consensus statistic thus becomes a learning kernel, with
-a supervised read-out in place of consensus re-clustering. When the partitions are randomised
-(random seeds or projections), $k_\Pi/M$ estimates a random-partition kernel [@davies2014random]
-that decays with distance at a rate set by cell diameters. A ladder of granularities therefore yields a
-*multi-scale* kernel, analogous to a sum of RBF kernels with different bandwidths. Because the cells
-come from the data density, $k_\Pi$ also implements the cluster
-assumption [@seeger2000learning; @chapelle2003cluster]: points joined by high-density paths share
-cells more often than equally distant points separated by a gap.
+**Consensus is $k$-means on the codes.** Up to a factor of $M$, $k_\Pi$ is the *co-association matrix* of
+evidence-accumulation cluster ensembles [@fred2005combining]. Since every hard code has squared norm $M$,
+$$
+\lVert\boldsymbol\Phi(\boldsymbol x)-\boldsymbol\Phi(\boldsymbol x')\rVert_2^2=2\big(M-k_\Pi(\boldsymbol x,\boldsymbol x')\big),
+$$
+so $k$-means on the stacked code clusters points that are often co-assigned: it is a consensus clustering.
+A consensus is a single partition, so a read-out over it is one look-up table and can only lose resolution
+relative to the stack it summarises; crossing two partitions does the opposite, adding the product cells
+of $\pi_a\wedge\pi_b$ and with them the pairwise interactions that $\mathcal F_\Pi$ lacks. @sec-random
+measures both.
+
+**Random partitions give smooth kernels.** When the partitions are drawn at random,
+$k_\Pi/M$ is a Monte Carlo estimate of a *random-partition kernel* $\mathbb E_\pi\,\mathbb 1[\pi(\boldsymbol x)=\pi(\boldsymbol x')]$
+[@davies2014random]. For random Voronoi partitions with centres drawn from the data, the probability of
+sharing a cell decays with distance at a rate set by the local density of centres, so the kernel is
+both multi-scale and *data-adaptive*: wider where data are sparse. Like random binning
+[@rahimi2007random] it has a cusp at $\boldsymbol x=\boldsymbol x'$ rather than the flat top of a Gaussian,
+so it is closer to a Laplacian kernel. @fig-random-kernel shows the estimate around one point: one partition
+is a step, a few hundred give a smooth bump. Re-seeded $k$-means partitions are strongly correlated, so
+64 of them barely smooth the step, whereas a heterogeneous bank produces a kernel that follows the
+data. The Monte Carlo view predicts that many cheap, weakly correlated partitions should rival a few
+fitted ones; @sec-random tests this.
+
+![The partition kernel $k_\Pi(\boldsymbol x_0,\boldsymbol x)/M$ around the starred point on two moons. From left: one random Voronoi partition ($k=16$); averages over 4, 16 and 256; 64 re-seeded $k$-means runs; the heterogeneous bank (hard partitions); and an RBF kernel for reference.](figures/fig_random_kernel){#fig-random-kernel fig-env="figure*" width="96%"}
 
 ::: {#rem-nested}
 ## Nested cuts are hierarchical shrinkage
 
 For nested partitions (Ward cut at $16\subset64\subset256$) ridge is the MAP estimate of a multilevel
-Gaussian model $f(x)=\sum_\ell u_{\ell,c_\ell(x)}$ with $u\sim\mathcal N(0,\lambda^{-1})$. A fine cell's
-prediction is shrunk toward its ancestors, and it departs from them only as far as its own data
-justify. Non-nested families act as crossed random effects.
+Gaussian model $f(\boldsymbol x)=\sum_\ell u_{\ell,c_\ell(\boldsymbol x)}$ with $u\sim\mathcal N(0,\lambda^{-1})$.
+A fine cell's prediction is shrunk toward its ancestors and departs from them only as far as its own
+data justify. Non-nested families act as crossed random effects.
 :::
 
-**L1 selects the resolution.** The code is an over-complete dictionary of regions of many sizes. Under an $\ell_1$ penalty the read-out
-spends coefficients on fine cells only where the target varies quickly and covers smooth regions with a
-few coarse cells. This is adaptive resolution, chosen by the labels, over partitions chosen without them.
-The resulting attribution of coefficient mass to $(\text{family},k)$ blocks
+**$\ell_1$ selects the resolution.** The code is an over-complete dictionary of regions of many sizes.
+Under an $\ell_1$ penalty the read-out spends coefficients on fine cells only where the target varies
+quickly, and covers smooth regions with a few coarse cells: adaptive resolution chosen by the labels over
+partitions chosen without them. The attribution of coefficient mass to $(\text{family},k)$ blocks
 (@sec-sparsity) is a cheap diagnostic of which geometric biases a problem rewards.
 
-**Label efficiency.** The partitions never see $y$, so they can be fit on every available input. If the label function is
-roughly constant on cells (the cluster assumption), the read-out needs on the order of one label per
-*active* cell rather than a number of labels that grows with the ambient dimension. We test this directly in
-@sec-label.
+**Label efficiency.** The partitions never see $y$, so they can be fit on every available input. If the
+label function is roughly constant on cells (the cluster assumption), the read-out needs on the order of
+one label per *active* cell. We test this in @sec-label.

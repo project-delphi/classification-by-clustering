@@ -20,6 +20,7 @@ import time
 
 import numpy as np
 import scipy.sparse as sp
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.decomposition import PCA
 
 from .encoders import FAMILIES, Block
@@ -50,23 +51,31 @@ def cap_bank(bank: dict, n_train: int, min_per_cell: int = 4) -> dict:
     return out
 
 
-class ClusterStackFeaturizer:
+class ClusterStackFeaturizer(TransformerMixin, BaseEstimator):
+    """Unsupervised map x -> [phi_1(x); ...; phi_M(x)] (a scikit-learn transformer; ``y`` is ignored).
+
+    ``bank=None`` uses :data:`DEFAULT_BANK`. After ``transform``, ``groups_`` lists the column block of
+    every partition as ``{"family", "k", "tag", "start", "stop"}``.
+    """
+
     def __init__(self, bank: dict | None = None, pca_dim: int | None = 64,
                  include_raw: bool = False, random_state: int = 0, verbose: bool = False):
-        self.bank = DEFAULT_BANK if bank is None else bank
+        self.bank = bank
         self.pca_dim = pca_dim
         self.include_raw = include_raw
         self.random_state = random_state
         self.verbose = verbose
 
     # ------------------------------------------------------------------ fit
-    def fit(self, X: np.ndarray):
+    def fit(self, X: np.ndarray, y=None):
+        X = np.asarray(X, dtype=np.float32)
+        self.n_features_in_ = X.shape[1]
         rng = np.random.default_rng(self.random_state)
         self.pca_ = None
         if self.pca_dim is not None and X.shape[1] > self.pca_dim:
             self.pca_ = PCA(self.pca_dim, random_state=self.random_state).fit(X)
         Z = self._space(X)
-        bank = cap_bank(self.bank, len(X))
+        bank = cap_bank(DEFAULT_BANK if self.bank is None else self.bank, len(X))
         self.encoders_, self.fit_seconds_ = [], {}
         for fam, cfg in bank.items():
             t = time.perf_counter()
@@ -78,6 +87,7 @@ class ClusterStackFeaturizer:
         return self
 
     def _space(self, X):
+        X = np.asarray(X, dtype=np.float32)
         Z = self.pca_.transform(X) if self.pca_ is not None else X
         return np.ascontiguousarray(Z, dtype=np.float32)
 
@@ -99,12 +109,12 @@ class ClusterStackFeaturizer:
                                  "start": start, "stop": start + m.shape[1]})
             start += m.shape[1]
         if self.include_raw:
-            mats.append(sp.csr_matrix(X / 3.0))  # standardized raw, scaled to ~[-1,1]
+            mats.append(sp.csr_matrix(np.asarray(X, dtype=np.float32) / 3.0))  # standardized raw, ~[-1,1]
             self.groups_.append({"family": "raw", "k": 0, "tag": "raw",
                                  "start": start, "stop": start + X.shape[1]})
         return sp.hstack(mats, format="csr", dtype=np.float32)
 
-    def fit_transform(self, X):
+    def fit_transform(self, X, y=None):
         return self.fit(X).transform(X)
 
     def n_blocks(self) -> int:

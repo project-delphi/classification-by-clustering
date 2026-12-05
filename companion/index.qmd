@@ -1,0 +1,660 @@
+---
+title: "Stacked Clustering: A Student's Guide"
+subtitle: "How many clusterings and one linear model learn curved patterns, and how well that works on real data"
+author: Ravi Kalia
+date: 2026-12-05
+date-format: "MMMM YYYY"
+abstract: |
+  This guide is a companion to the research paper *Partitions All the Way Down*. It is written for
+  final-year undergraduates who have taken one machine-learning module. It builds the method from
+  first principles: what a clustering does to a dataset, how to turn several clusterings into features,
+  why a linear model on those features can draw curved boundaries, and what this has to do with kernels,
+  support vector machines and the "linear probes" used in deep learning. It then walks through
+  experiments on {{< var NDatasets >}} datasets, {{< var NBusiness >}} of them from marketing, insurance,
+  corporate finance, credit, audit and the stock market, and says plainly which methods win where.
+number-sections: true
+bibliography: ../paper/refs.bib
+format:
+  html:
+    theme: [cosmo, ../site/assets/css/paper.scss]
+    include-in-header:
+      text: |
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    default-image-extension: png
+    toc: true
+    toc-location: left
+    toc-depth: 2
+    fig-align: center
+    citations-hover: true
+    crossrefs-hover: true
+  pdf:
+    output-file: stacked-clustering-student-guide.pdf
+    documentclass: article
+    fontsize: 11pt
+    papersize: letter
+    geometry: [margin=1in]
+    pdf-engine: pdflatex
+    fontfamily: newtxtext,newtxmath
+    default-image-extension: pdf
+    toc: true
+    toc-depth: 2
+    colorlinks: true
+    linkcolor: "blue!55!black"
+    citecolor: "blue!55!black"
+    urlcolor: "blue!55!black"
+    include-in-header:
+      text: |
+        \usepackage{microtype}
+        \usepackage{placeins}
+---
+
+# Introduction {#sec-intro}
+
+Most of the machine learning you have met so far fits into one of two camps. *Linear models*, such as
+linear and logistic regression, are fast, convex and easy to interpret, but they can only draw straight
+boundaries. *Nonlinear models*, such as decision trees, ensembles of trees and neural networks, can
+draw curved boundaries, but they are harder to train and to explain. This guide is about a way of
+getting nonlinear behaviour out of a linear model *without* making the model itself nonlinear. The
+trick is to change the description of the data that the model sees.
+
+The description we use comes from clustering. A clustering groups similar points together without
+looking at the labels. If we cluster the same data in many different ways and describe each point by
+the groups it falls into, a linear model on that description can represent remarkably complicated
+functions. We call the description *stacked cluster features* (SCF). @fig-toy shows the result on four
+two-dimensional problems. A linear model on the raw coordinates can only cut the plane in half. A
+linear model on stacked cluster features follows the spiral arms and the rings.
+
+![Decision boundaries on four small two-dimensional problems. Each column is a method, each row a dataset, and the number in each panel is the test accuracy. Blue and red are the two classes. The right-hand column is a linear model on stacked cluster features.](../paper/figures/fig_toy){#fig-toy width="100%"}
+
+The idea is old. It appears in radial-basis-function networks [@moody1989fast], in the "bag of visual
+words" used in computer vision [@csurka2004visual], and in work showing that a single layer of
+$k$-means features could rival much deeper models on images [@coates2011analysis]. What this guide adds
+is a careful look at *why* it works, what it is equivalent to, and how it compares with the methods
+you would actually reach for, measured fairly on real data.
+
+**What you will learn.** By the end of this guide you should be able to:
+
+1. explain how a clustering turns into features (a *one-hot cluster code*), and why stacking many
+   clusterings lets a linear model draw curved boundaries;
+2. explain what a *linear probe* and a *linear read-out* are, and why "the right representation makes
+   the problem linear" is the central idea of representation learning;
+3. show that a ridge-regularised linear model on cluster codes is a *kernel method*, and explain how
+   averaging *random* partitions produces a smooth kernel related to the Gaussian kernel of an SVM;
+4. read the experimental results and say which kind of method to use on which kind of data,
+   including business and financial data.
+
+**What you need.** Linear algebra (vectors, dot products), basic probability, and one introductory
+course in machine learning: linear and logistic regression, train and test sets, overfitting and
+$k$-means. Everything else is explained when it is first used. Sections end with short questions to
+check your understanding, with [answers at the end](#sec-answers).
+
+# Background {#sec-background}
+
+This section fixes notation and reviews the three ingredients we need: linear models, regularisation,
+and clustering. If these are fresh in your mind, skim it.
+
+## Notation
+
+We follow the notation of the *Deep Learning* book [@goodfellow2016deep]. A scalar is written in
+italics, $a$. A vector is bold lower case, $\boldsymbol{x}\in\mathbb{R}^d$, and its $j$-th entry is
+$x_j$. A matrix is bold upper case, $\boldsymbol{W}$. The training set has $n$ examples
+$(\boldsymbol{x}^{(i)}, y^{(i)})$, $i=1,\dots,n$. For classification the label $y$ is one of $C$
+classes. For regression it is a real number. The vector $\boldsymbol{e}_c$ has a 1 in position $c$ and
+0 everywhere else. We call it the *one-hot* vector for $c$.
+
+## Linear models and what they cannot do
+
+A linear model computes a weighted sum of its input features,
+$$
+\hat{y} = \boldsymbol{w}^\top \boldsymbol{x} + b = \textstyle\sum_{j=1}^d w_j x_j + b .
+$$
+For regression $\hat y$ is the prediction. For binary classification, logistic regression passes the
+same sum through the sigmoid, $P(y=1\mid\boldsymbol{x})=\sigma(\boldsymbol{w}^\top\boldsymbol{x}+b)$, and
+predicts class 1 when the sum is positive. The set of points where the sum is exactly zero is the
+*decision boundary*. Because the sum is linear in $\boldsymbol{x}$, this boundary is a straight line in
+two dimensions, a plane in three, and a *hyperplane* in general.
+
+That is the whole limitation. No choice of $\boldsymbol w$ and $b$ separates two concentric rings, or the
+two arms of a spiral. The usual fix is to give the model new features that are nonlinear functions of
+$\boldsymbol x$, for example $x_1^2$, $x_1x_2$, and so on. The model stays linear *in its features*,
+but the boundary in the original space can curve. Everything in this guide is a particular, very
+flexible choice of such features.
+
+## Regularisation: L2 and L1
+
+When there are many features, a linear model can fit the noise in the training set: it *overfits*. We
+reduce this by adding a penalty on the size of the weights to the training loss $L$:
+$$
+\min_{\boldsymbol w, b}\; L(\boldsymbol w, b) + \lambda\,\Omega(\boldsymbol w).
+$$
+The *L2 penalty* $\Omega(\boldsymbol w)=\lVert\boldsymbol w\rVert_2^2=\sum_j w_j^2$ (ridge regression
+[@hoerl1970ridge]) shrinks every weight a little. The *L1 penalty*
+$\Omega(\boldsymbol w)=\lVert\boldsymbol w\rVert_1=\sum_j |w_j|$ (the lasso [@tibshirani1996regression])
+pushes many weights to *exactly* zero, so it selects a small set of features. The strength $\lambda$ (or
+its inverse, $C$, in scikit-learn's logistic regression) is a *hyper-parameter*: we choose it on a
+validation set that is separate from the test set.
+
+## Clustering and the cells it creates
+
+A *clustering* of the input space is a rule $\pi$ that assigns every input $\boldsymbol x$ to one of $k$
+groups, $\pi(\boldsymbol x)\in\{1,\dots,k\}$. We call the region of input space assigned to group $c$
+a *cell*, and the set of all $k$ cells a *partition*: the cells do not overlap and together they cover
+everything.
+
+The most familiar algorithm is $k$-means [@lloyd1982least]. It places $k$ centres
+$\boldsymbol\mu_1,\dots,\boldsymbol\mu_k$ and assigns each point to its nearest centre. Its cells are
+therefore *Voronoi cells*: convex polygons around the centres. Other algorithms make cells of different
+shapes, which will matter later. Crucially, a clustering is *unsupervised*. It never looks at $y$.
+
+::: {.callout-tip}
+## Check your understanding
+1. Why can't logistic regression on $(x_1, x_2)$ separate two concentric rings?
+2. Which penalty would you use if you wanted the model to tell you which features matter, and why?
+:::
+
+# From clusterings to features {#sec-features}
+
+## One clustering: a lookup table
+
+Suppose we run $k$-means with $k$ centres and replace each input $\boldsymbol x$ by the one-hot vector of
+its cell,
+$$
+\boldsymbol\phi_\pi(\boldsymbol x)=\boldsymbol e_{\pi(\boldsymbol x)}\in\{0,1\}^k .
+$$
+A linear model on this feature has one weight per cell, and since exactly one feature is 1, its
+prediction is simply the weight of the cell the point falls in:
+$$
+\boldsymbol w^\top\boldsymbol\phi_\pi(\boldsymbol x) = w_{\pi(\boldsymbol x)} .
+$$
+In other words, the model is a *lookup table*: one number per cell. It is *piecewise constant*. With
+squared loss and no penalty, the best value for each cell is the average label of the training points in
+it.
+
+This is already nonlinear in $\boldsymbol x$, but it is crude. With $k=32$ cells the decision boundary
+can only follow the edges of 32 Voronoi polygons. With $k=5000$ cells it could follow almost anything,
+but each cell would contain only a handful of training points, and the averages would be noise. This is
+the familiar trade-off between flexibility and overfitting, controlled here by the number of cells. In
+@fig-toy the second column shows a single 32-cell $k$-means partition. It reaches
+{{< var ToySpiralsKmeansThreeTwoLTwo >}}% on the spirals, against {{< var ToySpiralsLinearLTwo >}}% for a
+linear model.
+
+## Many clusterings: the stacked cluster code
+
+Now run $M$ different clusterings $\pi_1,\dots,\pi_M$: different algorithms, different numbers of cells.
+Describe each point by *all* of its cells at once, by gluing (concatenating) the one-hot vectors:
+$$
+\boldsymbol\Phi(\boldsymbol x)=\big[\,\boldsymbol\phi_{\pi_1}(\boldsymbol x);\ \boldsymbol\phi_{\pi_2}(\boldsymbol x);\ \dots;\ \boldsymbol\phi_{\pi_M}(\boldsymbol x)\,\big] \in\{0,1\}^K,
+\qquad K=\textstyle\sum_m k_m .
+$$
+This is the **stacked cluster code**. It is long ($K$ is often a few thousand) but extremely sparse: with hard
+codes each row has exactly $M$ ones. A linear model on it adds up one weight per clustering:
+$$
+f(\boldsymbol x)=\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x)+b=\sum_{m=1}^M w_{m,\pi_m(\boldsymbol x)}+b .
+$$
+
+**A worked example in one dimension.** Let the input be a single number $x\in[0,1]$, and take three
+clusterings of the line: $\pi_1$ cuts at $0.5$ (2 cells), $\pi_2$ at $0.33$ and $0.67$ (3 cells), and $\pi_3$
+at $0.25$, $0.5$ and $0.75$ (4 cells). That is $2+3+4=9$ weights. Each clustering on its own is a staircase
+with 2, 3 or 4 steps. Their sum changes value wherever *any* of them has a cut, at
+$0.25, 0.33, 0.5, 0.67, 0.75$, so it is a staircase with 6 steps: finer than any single clustering. With
+weights fitted to $y=x$, the sum climbs in six small steps where each clustering alone climbs in two to
+four big ones. Cuts in different places give resolution; this is the whole trick.
+
+**The same in code form.** Now take three clusterings in any dimension: $\pi_1$ with 2 cells, $\pi_2$ with 3 cells and $\pi_3$ with
+2 cells, so $K=7$. A point in cell 2 of $\pi_1$, cell 1 of $\pi_2$ and cell 2 of $\pi_3$ has code
+$$
+\boldsymbol\Phi(\boldsymbol x)=[\,0\;1\;|\;1\;0\;0\;|\;0\;1\,],
+$$
+and its score is $w_{1,2}+w_{2,1}+w_{3,2}+b$. A second point that differs only in its $\pi_2$ cell gets
+a different middle term. In two dimensions the cuts are the edges of cells, and the same argument says the
+sum of many clusterings changes value along *all* their edges, so it can approximate curved shapes such
+as a spiral arm.
+
+An analogy helps. Knowing someone's country tells you a little about them. Knowing their country, city,
+postcode and street tells you a lot. Each is a coarse "cell", but together they locate the person
+precisely, and you can attach a separate weight to each level.
+
+![The method built step by step on the spirals. Top: six of the clusterings in the bank, with each cell in its own colour (the colours are arbitrary). Spectral clustering and HDBSCAN make curved cells that follow the arms. Bottom: the decision boundary of the linear model as clusterings are added one at a time, coarsest first, with test accuracy against the number of clusterings.](../paper/figures/fig_anatomy){#fig-anatomy width="100%"}
+
+@fig-anatomy shows the method at work, and it teaches a second lesson. Watch the accuracy curve. The
+first {{< var AnatNBeforeJump >}} clusterings, all coarse, take accuracy only from about {{< var AnatFirstAcc >}}% to
+{{< var AnatBeforeJumpAcc >}}%. The next one, {{< var AnatJumpFamily >}} clustering, jumps it to {{< var AnatAfterJumpAcc >}}%, because its
+cells already follow the arms. On this toy problem one
+shape-aware clustering does most of the work, and none of them ever sees the labels. On real data the
+story is different: there, many clusterings beat one (@sec-results).
+
+## Soft codes
+
+Some clusterings say *how strongly* a point belongs to each cell instead of picking one. A Gaussian
+mixture model gives probabilities ("this point is 70% cell 3, 30% cell 5"). For $k$-means, @coates2011analysis
+proposed the *triangle* code: with $z_j$ the distance from $\boldsymbol x$ to centre $j$ and $\bar z$ the mean of
+these distances,
+$$
+t_j(\boldsymbol x)=\max\{0,\ \bar z-z_j\}.
+$$
+A centre gets a positive value only if it is closer than average, so roughly half the entries are zero,
+and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in @sec-results, this small change matters a lot.
+
+## The bank of clusterings
+
+Different algorithms have different ideas of what a cell should look like. Our default *bank* uses
+eight families, each at several granularities (@tbl-bank). We cluster in a reduced space: the inputs are
+standardised and, if there are more than 64 of them, compressed to 64 by principal component analysis
+(PCA), which keeps the 64 directions along which the data vary most.
+
+| Family | Cell shape, in one sentence | Sizes used |
+|:--|:--|:--|
+| $k$-means [@lloyd1982least] | convex polygons around $k$ centres | $k$ = 8, 32, 128, 512, hard and soft (triangle) code |
+| Bisecting $k$-means | split the biggest cluster in two, repeatedly | 16, 64, 256 |
+| Random-projection $k$-means | $k$-means after projecting the data onto 6 random directions, repeated 4 times | 4 × 64 |
+| Gaussian mixture [@dempster1977em] | soft, elliptical cells | 8, 32 |
+| Ward [@ward1963hierarchical] | merge clusters bottom-up, cut the tree at several levels | 16, 64, 256 |
+| BIRCH [@zhang1996birch] | summarise the data in many tiny clusters, then merge them into $k$ | 32, 128 |
+| Spectral [@ng2001spectral] | groups connected by chains of near neighbours (can be curved) | 16, 64 |
+| HDBSCAN [@campello2013density] | dense regions separated by sparse ones, plus a "noise" cell | minimum cluster size 10, 40 |
+
+: The default bank of clusterings. Ward, spectral and HDBSCAN cannot label a new point by themselves and are slow on big data, so they are fitted on a sample of a few thousand points, and a new point gets the most common cell among its 5 nearest sampled neighbours. {#tbl-bank}
+
+::: {.callout-tip}
+## Check your understanding
+3. A point's stacked hard code has exactly $M$ ones. Why exactly $M$?
+4. With one clustering of $k$ cells and no penalty, what does a squared-loss linear model predict in each cell?
+:::
+
+# Linear probes and linear read-outs {#sec-probe}
+
+In deep learning, a network is often described as two parts: a *representation* (all the layers but the
+last), which turns the input into a vector of features, and a *read-out* (the last layer), which is a
+linear model on those features. To test how good a representation is, researchers freeze it and train
+only a new linear model on top. This is called a **linear probe** [@alain2016understanding]. If a linear
+probe does well, the representation has made the task *linearly easy*: the hard, nonlinear work has
+already been done.
+
+Stacked clustering fits exactly this picture. The cluster code $\boldsymbol\Phi$ is the representation,
+built without labels. The penalised linear model is the read-out, and the only part that sees labels.
+The whole method is a linear probe on an unsupervised representation. The difference from a neural
+network is where the representation comes from. A neural network learns its features *using* the labels,
+by gradient descent through all its layers [@rumelhart1986learning]. Here the features come from
+clustering alone.
+
+@fig-probe makes this concrete on two concentric rings, a problem no line can solve. The colour shows the
+linear model's score at each location, and the black line is where the score is zero: the decision
+boundary. On the raw coordinates $(x_1,x_2)$ the score changes steadily in one direction, so the zero
+line is straight and cuts both rings: accuracy on held-out points is {{< var ProbeAccRaw >}}%. The same
+kind of linear model on the cluster code ({{< var ProbeCols >}} columns) scores the inner ring positive
+and the outer ring negative, so the zero line wraps around the inner ring: held-out accuracy
+{{< var ProbeAccCode >}}%. (On the project site you can see the scores as heights in 3-D.) The model did not change. The
+representation did. (We quote held-out accuracy on purpose: with hundreds of columns and a thousand
+points, a linear model could fit the training set by memorising it, so training accuracy alone would
+prove little.)
+
+![A linear probe on two representations of two concentric rings. Colour is the linear score, the black line is where it is zero, and the title gives held-out accuracy. Left: on the raw inputs the zero line is straight. Right: on the cluster code it wraps around the inner ring.](../paper/figures/fig_probe){#fig-probe width="80%"}
+
+::: {.callout-tip}
+## Check your understanding
+5. In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?
+:::
+
+# Why it works: kernels and random partitions {#sec-kernels}
+
+This section explains what a linear model on cluster codes is *equivalent* to. It connects the method
+to kernels and support vector machines (SVMs), which you may know only by name.
+
+## Similarity by counting shared cells
+
+Take two points $\boldsymbol x$ and $\boldsymbol x'$ and compute the dot product of their codes. Each
+block $\boldsymbol\phi_{\pi_m}$ contributes 1 if the two points are in the same cell of $\pi_m$ and 0
+otherwise. So
+$$
+k(\boldsymbol x,\boldsymbol x')=\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')
+=\sum_{m=1}^M \mathbb 1\!\left[\pi_m(\boldsymbol x)=\pi_m(\boldsymbol x')\right],
+$$
+the **number of clusterings that put the two points together**. This is a natural similarity: points
+that many different algorithms group together are probably alike.
+
+A *kernel* is a similarity function that can be written as a dot product of feature vectors, like this
+one. You know $k$-nearest neighbours: predict from the labels of the training points closest to
+$\boldsymbol x$. Kernel methods are a smooth version of the same idea, in which every training point
+votes, weighted by its similarity to $\boldsymbol x$. A classic result makes this precise: a ridge-regularised linear model on features
+$\boldsymbol\Phi$ makes predictions that can be written as a weighted sum of similarities to the training
+points,
+$$
+f(\boldsymbol x)=\sum_{i=1}^n \alpha_i\, k(\boldsymbol x,\boldsymbol x^{(i)}) ,
+$$
+for some weights $\alpha_i$ [@scholkopf2002learning]. With squared loss this is *kernel ridge
+regression*; with the logistic loss we use for classification it is kernel logistic regression. Either way,
+the read-out predicts a new point from the training points it most often shares cells with. Swap in the
+*hinge loss*, $\max(0,\,1-yf(\boldsymbol x))$ for labels $y=\pm1$, which is zero once a point is on the right
+side of the boundary with a margin, and you get a *support vector machine* (SVM) [@cortes1995support]
+with this kernel. We test that variant (SCF + linear SVM) in the experiments.
+
+The count is exact for hard codes. A soft block contributes $\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')$
+instead of 0 or 1: a similarity that fades *gradually* as two points move apart, rather than dropping from
+1 to 0 at a cell wall. That smoothness is exactly what the counting kernel lacks, and it is one reason the
+soft $k$-means code turns out to matter so much in @sec-results.
+
+## Random partitions give smooth kernels
+
+The most common kernel in practice is the Gaussian or *RBF* kernel,
+$k(\boldsymbol x,\boldsymbol x')=\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert^2/2s^2)$: similarity
+decays smoothly with distance. How does our counting kernel compare?
+
+Here is a thought experiment. Instead of carefully fitted clusterings, use *random* ones. Pick $k$
+training points at random as centres and assign every point to its nearest centre. This is $k$-means
+with no iterations; we call it a *random Voronoi* partition. One random partition gives a crude
+similarity: 1 inside the reference point's cell and 0 outside. Now average over $M$ independent random
+partitions. Two points that are very close almost always share a cell. Two points that are far apart
+almost never do. In between, the fraction of shared cells falls off gradually. As $M$ grows, this
+average converges to a *random-partition kernel* [@davies2014random]. It falls off smoothly with distance,
+like the RBF kernel, though it peaks more sharply at zero distance, like the Laplacian kernel
+$\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert/s)$ [@rahimi2007random]. The number of cells $k$ sets its width:
+more cells, smaller cells, narrower bump. Because the centres are data points, it is also *adaptive*: the
+bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel [@balog2016mondrian].
+
+@fig-kernel shows this. With one partition the similarity is a block. With 256 it is a smooth bump,
+comparable to the RBF kernel on the right. Re-running $k$-means 64 times from different random starts does
+*not* smooth things out, because $k$-means keeps finding nearly the same cells: the 64 partitions agree
+with each other too much. The heterogeneous bank (its hard clusterings only) gives a lumpier kernel whose shape
+depends on where the cells of its different algorithms fall.
+
+![The similarity $k(\boldsymbol x_0,\boldsymbol x)/M$ between the starred point $\boldsymbol x_0$ and every other location, for different banks of partitions. Darker means more similar. From left: one random Voronoi partition; averages over 4, 16 and 256 random partitions; 64 re-seeded $k$-means runs; the heterogeneous bank; and an RBF kernel for comparison.](../paper/figures/fig_random_kernel){#fig-kernel width="100%"}
+
+This connects our method to *random Fourier features* (RFF) [@rahimi2007random]. RFF draws random
+directions $\boldsymbol\omega$ and offsets $b$ and uses the features $\cos(\boldsymbol\omega^\top\boldsymbol x+b)$:
+random *waves* rather than random *cells*. A linear model on enough of them approximates an RBF-kernel
+method. RFF and the RBF-kernel SVM itself both appear as baselines. Both appear as
+baselines in our experiments. If learned clusterings were no better than random ones, we would expect
+stacked clustering to behave much like these kernel methods. @sec-random tests this directly.
+
+## What a sum over partitions cannot do
+
+The model has two built-in limitations.
+
+1. *It is additive.* The score is a *sum* of one term per clustering, so it has no weight for an
+   *interaction* such as "high risk only if in cell A of one clustering **and** cell B of another". The fix
+   is to add *crossed* cells, the intersections of pairs of clusterings, as extra features.
+2. *It is piecewise constant.* Inside a cell the score cannot change, so even a straight-line trend
+   $y=x$ must be imitated by a staircase of many small cells. The fix, which we call *SCF-local*, adds
+   the raw inputs and an extra set of slopes for each coarse $k$-means cell, all fitted together in one
+   linear model, so the prediction can tilt inside a cell.
+
+We test both fixes in @sec-results.
+
+::: {.callout-tip}
+## Check your understanding
+6. Two points share a cell in 30 of 40 (hard) clusterings. What is $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$?
+7. Why do 64 re-seeded $k$-means runs give a less smooth kernel than 64 random Voronoi partitions?
+:::
+
+# How we tested it {#sec-setup}
+
+A method is only as convincing as the comparison behind it. This section describes the experiment in
+enough detail that you could repeat it, and the repository lets you do exactly that with one command.
+
+**Data.** We use {{< var NDatasets >}} public datasets: {{< var NScience >}} standard scientific benchmarks
+(images, speech, physics, housing, ecology and more) and {{< var NBusiness >}} from business and finance
+(@tbl-business). The largest are subsampled to 50,000 rows.
+
+| Dataset | Question | Score |
+|:--|:--|:--|
+| Bank marketing [@moro2014data] | Will a customer sign up for a term deposit after a phone call? | AUC |
+| Motor claims, freMTPL2 [@noll2018case] | Will a motor insurance policy report a claim? (insurance pricing) | AUC |
+| Loss reserving, CAS [@meyers2011loss] | What will an insurer's final paid loss ratio be, given the first three years? | $R^2$ |
+| Polish bankruptcy [@zieba2016ensemble] | Will a company go bankrupt within 1 to 5 years, from balance-sheet and P&L ratios? | AUC |
+| Taiwan bankruptcy [@liang2016financial] | Will a listed company go bankrupt, from 95 financial ratios? | AUC |
+| Credit default [@yeh2009comparisons] | Will a credit-card client default next month? | AUC |
+| Audit risk [@hooda2018fraudulent] | Is a firm flagged high-risk by the auditors' scoring rule? (A recovered rule, not fraud prediction.) | accuracy |
+| Dow Jones [@brown2013dynamic] | Will a stock rise next week? (a buy signal) | accuracy |
+
+: The business and finance datasets. Columns that are only known after the outcome, or that were used to construct the label, are removed. {#tbl-business}
+
+The loss-reserving data deserve a word of explanation. An insurer that sells policies in a given
+*accident year* keeps paying claims on them for years afterwards. Actuaries arrange the cumulative
+payments in a *loss triangle*: one row per accident year, one column per year of development. They must
+predict the bottom-right part of the triangle, the payments still to come, to decide how much money to
+hold in reserve. The CAS database contains real triangles from US insurers' regulatory filings for
+accident years 1988 to 1997, including the later years that were unknown at the time
+[@meyers2011loss]. We predict the paid loss ratio after ten years from the first three years of
+development. The classical *chain-ladder* method [@mack1993distribution] does this with ratios that are
+linear in the early payments, so this is a dataset where we expect a linear model to do well.
+
+**Metrics.** For the other classification datasets we report *accuracy*. For regression we report $R^2$: the
+fraction of the variance of $y$ that the model explains (1 is perfect, 0 is no better than predicting the
+mean). Several business datasets are *imbalanced*: only {{< var PosRateTaiwanBankruptcy >}}% of the Taiwanese
+and {{< var PosRatePolishBankruptcy >}}% of the Polish firms go bankrupt. A model that always predicts "no bankruptcy"
+would then be about {{< var AlwaysNoPolishBankruptcy >}}% accurate on the Polish data, and useless. For these we report the area
+under the ROC curve, *AUC* [@fawcett2006introduction]. AUC is the probability that the model gives a
+randomly chosen positive case a higher score than a randomly chosen negative one. It is 0.5 for random
+guessing and 1 for a perfect ranking. When we compare scores we speak of *points*: one point is one
+percentage point of accuracy or AUC, or 0.01 of $R^2$.
+
+**Protocol.** Every dataset is split 80/20 into training and test sets, several times with different
+random seeds. Every method follows the same rule. It picks its hyper-parameters on a validation split
+carved out of the training set, is refitted on the whole training set, and is evaluated once on the test
+set. The clusterings are fitted on the training inputs only. The test set is never used for anything
+except the final score.
+
+**Methods compared.**
+
+| Method | Idea |
+|:--|:--|
+| SCF + L2, SCF + L1 | stacked cluster code with a ridge or lasso read-out (ours) |
+| SCF + raw | the code plus the original inputs as extra columns (ours) |
+| SCF-local | the code plus raw inputs plus extra slopes per coarse cell (ours) |
+| SCF + linear SVM | the code with a (squared) hinge-loss read-out: an SVM with the shared-cells kernel (ours) |
+| Linear | logistic or ridge regression on the raw inputs |
+| $k$-means(512) | one big clustering with a linear read-out |
+| RFF | random Fourier features with the same number of columns as SCF, then a linear read-out |
+| RBF SVM | an SVM with the Gaussian kernel [@cortes1995support], trained on at most {{< var SvmMaxN >}} points |
+| kNN | $k$ nearest neighbours |
+| MLP | a neural network with one or two hidden layers of 256 units, trained with Adam [@kingma2015adam] |
+| Random forest, gradient boosting | ensembles of decision trees [@breiman2001random; @friedman2001greedy] |
+
+: The methods compared. {#tbl-methods}
+
+# What we found {#sec-results}
+
+## The big picture
+
+To compare datasets with different metrics, we use one scale: the *share of the gap closed*. For each
+dataset, 0 means "as good as a linear model" and 1 means "as good as the better of random forest and
+gradient boosting", the usual champions on tabular data. Over all datasets, SCF-local beats the linear
+model on {{< var NScfBeatsLinear >}} of {{< var NDatasets >}} datasets and closes a median
+{{< var GapScfLocalLTwo >}}% of the gap. Random Fourier features of the same width close a median
+{{< var GapRffLTwo >}}%, the MLP {{< var GapMlp >}}% and the RBF SVM {{< var GapSvmRbf >}}%. So stacked clustering
+does what it promises, turning a linear model into a useful nonlinear one, but it is not the strongest
+method overall. The read-out matters too: the hinge-loss read-out (SCF + linear SVM) closes a median
+{{< var GapScfSvm >}}% of the gap, against {{< var GapScfLTwo >}}% for the ridge read-out on the same code.
+
+## Does stacking many clusterings matter?
+
+On the toy problems a single fine clustering is often enough: on the two spirals, one 512-cell $k$-means
+with a linear read-out scores {{< var SSpiralsKmeansLTwo >}}%. Real data are different. With the same L2 read-out, the stacked code beats one large 512-cell
+$k$-means on {{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}} datasets, by
+{{< var StackOverKmeans >}} points on average, and the code alone (without the raw inputs) beats a
+linear model on {{< var NCodeBeatsLinear >}}. Part of that gain comes from the soft codes in the stack, but not all:
+a stack of *hard* clusterings alone still beats the single 512-cell $k$-means on
+{{< var NHardBeatsKmeans >}} of the {{< var NHardKmeansDatasets >}} datasets where we measured it, by
+{{< var HardOverKmeans >}} points. A plausible explanation (we did not test it directly) is that one
+clustering fine enough to capture the pattern has few training points per cell, while many coarser,
+overlapping clusterings let every cell borrow strength from more points.
+
+## Which method wins where
+
+@fig-winners ranks every method on every dataset. Read across a row to see who wins a dataset, and
+down a column to see whether a method is consistently good. The wins, by kind of method:
+
+- **Tree ensembles:** {{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets, including every large one and
+  {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. If you have one tabular problem and want
+  the best score, start with gradient boosting.
+- **Kernel methods** (RBF SVM, RFF): {{< var WinsKindKernel >}}. **Neural networks** (MLP):
+  {{< var WinsKindNeuralNetwork >}}. These wins are on smooth targets, such as the synthetic Friedman
+  function and the robot-arm data kin8nm.
+- **Stacked clusters:** {{< var WinsKindStackedClusters >}}, both small, low-dimensional sets (Iris and the
+  two spirals). **Linear models:** {{< var WinsKindLinear >}}, all small, where a flexible model has too
+  little data to pay off.
+
+Loss reserving is a near tie. The {{< var WinnerCasReserving >}} wins with $R^2$ {{< var SCasReservingMlp >}}, but a
+plain linear model reaches {{< var SCasReservingLinearLOne >}}. An actuary would expect that: the standard
+chain-ladder method is itself close to a linear model.
+
+Several methods are close on many datasets, and on the smallest ones a single test example can decide
+the winner, so treat these counts as a rough guide rather than a ranking.
+
+![Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner. SCF+raw is the code plus the raw inputs; SCF-local adds per-cell slopes.](../paper/figures/fig_winners){#fig-winners width="100%"}
+
+On the business datasets, bankruptcy and credit data are typical "tables of ratios" with skewed
+distributions and outliers, and bank marketing and motor claims mix categorical and numeric features:
+the kind of data on which tree ensembles are usually strong. The audit label is a set of thresholds on
+the inputs, exactly the shape a decision tree draws, so trees win it easily. The Dow Jones task is close to a coin toss for
+every method, which is what you should expect from predicting next week's stock price from this week's
+prices: if it were easy, markets would already have priced it in.
+
+## Which clusterings matter
+
+When we remove clusterings one family at a time, a surprise appears. **The soft $k$-means code does most
+of the work.** Used *alone*, the soft $k$-means code (at four sizes) differs from the whole eight-family bank
+by {{< var AblOnlyKmeansTri >}} points on average over {{< var NAblDatasets >}} datasets (positive means the soft
+code alone is *better*). In a separate test, removing any one of the other families from the bank changes
+the score by no more than a few tenths of a point. An L1 read-out tells the same story: it
+puts most of its weight on the soft $k$-means code and on the finest cells. The variety of cell
+*shapes* matters less than having many small, smoothly varying cells.
+
+## Random versus learned partitions {#sec-random}
+
+If the kernel view is right, carefully fitted clusterings might not be needed at all. We compared
+learned $k$-means partitions with random Voronoi partitions and random trees of the same sizes on
+{{< var NRandDatasets >}} datasets. On average, random Voronoi partitions changed the score by
+{{< var RandRandomVoronoi >}} points relative to learned $k$-means, and soft codes around random centres
+beat soft codes around learned centres by {{< var RandTriVsLearned >}} points. Random trees, which cut
+along the coordinate axes and ignore where the data are, changed it by {{< var RandRandomTrees >}} points.
+The full bank was {{< var RandScf >}} points ahead of learned $k$-means.
+
+The surprise: a bank of soft codes around *random* centres beat the full, carefully fitted bank by
+{{< var RandTriOverScf >}} points on average, on {{< var RandWinsTriOverScf >}} of the {{< var NRandDatasets >}} datasets. Read this
+with @sec-kernels in mind. Random partitions disagree with each other more than fitted ones, so their
+average is a smoother kernel, and on these datasets a smooth, multi-scale code matters more than
+fitting each clustering carefully. Our experiments do not tell us whether this holds on data with real
+cluster structure.
+
+## Ways of combining clusterings
+
+Stacking is not the only way to combine clusterings. We also tried merging them into one *consensus*
+clustering (a classic cluster-ensemble method [@strehl2002cluster]) and adding *crossed* cells
+(intersections of pairs of coarse clusterings). Relative to stacking the hard clusterings, a single
+consensus clustering changed the score by {{< var CombConsensus >}} points and crossed cells alone by
+{{< var CombCrossed >}}. Adding the crossed cells to the stack changed it by
+{{< var CombStackCrossed >}} points, and adding consensus cells by {{< var CombStackConsensus >}}: neither helped, and the
+consensus alone was worse on every dataset. The theory predicts
+the consensus result: a consensus is a single clustering, so a read-out on it is one lookup table and
+cannot represent what many disagreeing clusterings can. That disagreement is what gives the read-out its
+flexibility.
+
+## Do unlabelled data help?
+
+Clustering needs no labels, so we can fit the clusterings on *all* the training inputs and give the
+linear model only a small labelled fraction. If points in the same cell tended to share a label (the
+*cluster assumption* [@chapelle2006semi]: classes are separated by regions where there is little data), a
+few labels per cell would be enough, and this head start would help a lot. On our classification datasets
+it did not: with 0.5% of the labels, stacked clusters scored below a plain linear model on Letter
+({{< var LELetterScfLTwoHalf >}}% against {{< var LELetterLinearLTwoHalf >}}%) and Covertype
+({{< var LECovertypeScfLTwoHalf >}}% against {{< var LECovertypeLinearLTwoHalf >}}%). Our explanation: the read-out
+has thousands of weights and most cells contain no labelled point, while a linear model has only one
+weight per input feature; and these classes are not separated by empty gaps in the data.
+
+::: {.callout-tip}
+## Check your understanding
+8. In the one-dimensional example of @sec-features, how many distinct values can the sum of the three
+   clusterings take, and how many weights does it use?
+9. What happens to the width of the random-partition kernel as the number of cells $k$ grows from 16 to 256?
+10. Why do we score the bankruptcy datasets with AUC rather than accuracy?
+11. With 0.5% of the labels, why can a plain linear model beat stacked clusters?
+12. The target is $y=x$ on $[0,1]$. Roughly how many cells does a single clustering need to get within 0.01
+    of it everywhere, and what does SCF-local add?
+:::
+
+# Using it yourself {#sec-use}
+
+The method is available as a scikit-learn estimator. Install it from GitHub and use it like any other
+classifier or regressor:
+
+```python
+# pip install "git+https://github.com/project-delphi/classification-by-clustering"
+from cbc import StackedClusterClassifier
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+
+clf = StackedClusterClassifier(random_state=0)  # default features="local": SCF-local
+clf.fit(X_tr, y_tr)                             # clusterings on X_tr only, then the read-out
+print(clf.score(X_te, y_te))
+
+# which clusterings does a sparse (L1) read-out on the code alone rely on?
+sparse = StackedClusterClassifier(penalty="l1", features="code", random_state=0).fit(X_tr, y_tr)
+for a in sorted(sparse.attribution(), key=lambda a: -a["mass"])[:3]:
+    print(a["tag"], round(a["mass"], 2))    # mass = share of total |weight|
+```
+
+**When should you use it?** Reach for stacked clustering when you need a *linear* model (for example
+because a regulator, an auditor or a scoring system requires one) but the relationship is nonlinear;
+when the same unlabelled data feed many prediction tasks, because the clusterings are fitted once and
+each task only needs a cheap linear fit; or when you want to see at which scale the structure in your
+data lives. For the best possible score on one tabular task, use gradient boosting.
+
+# Summary {#sec-summary}
+
+A clustering turns each input into a one-hot code. Gluing together the codes of many different
+clusterings gives a sparse representation on which a linear model can draw curved boundaries. The model
+is a linear probe on an unsupervised representation, and with a ridge penalty it is a kernel method whose
+kernel counts shared cells. Averaging random partitions turns that kernel into a smooth similarity
+related to the Gaussian kernel of an SVM. In fair comparisons on {{< var NDatasets >}} datasets, stacked
+clustering with the raw inputs added beats a linear model on {{< var NScfBeatsLinear >}} of them, and many
+clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Soft,
+fine, numerous cells matter more than clever cell shapes, so much so that soft codes around random
+centres did better than the fitted bank.
+
+**Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
+representation learning; @hastie2009elements for regularisation and kernels; @scholkopf2002learning for
+kernel methods and SVMs; @davies2014random for random-partition kernels; and the research paper
+accompanying this guide for the full experiments and statistics. The [interactive site](../index.html)
+lets you play with the build-up, the linear probe and the random-partition kernel in 3-D.
+
+# Answers to the questions {#sec-answers .unnumbered}
+
+1. Its decision boundary is a straight line. Any line that keeps the whole inner ring on one side also
+   has an arc of the outer ring on that side, so some points are always misclassified.
+2. L1, because it sets the weights of unhelpful features to exactly zero, so the remaining non-zero
+   weights show which features the model uses.
+3. Each of the $M$ clusterings puts the point in exactly one cell, so each block contributes exactly one 1.
+4. The average label of the training points in that cell.
+5. In a linear probe the representation is frozen and only the linear model is trained. In stacked
+   clustering only the linear read-out uses the labels; the clusterings never see them.
+6. 30, the number of clusterings in which the two points share a cell.
+7. Re-seeded $k$-means runs converge to nearly the same cells, so the partitions are highly correlated
+   and averaging them changes little. Random Voronoi partitions are independent, so their cell boundaries
+   fall in different places and average out into a smooth similarity.
+8. Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.
+9. It narrows: more cells means smaller cells, so only very close points share them. The number of cells
+   plays the role of an inverse bandwidth.
+10. Only a few percent of firms go bankrupt, so "always no" is about {{< var AlwaysNoPolishBankruptcy >}}% accurate (Polish data) but has AUC 0.5: it
+    ranks no bankrupt firm above any healthy one.
+11. Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model
+    has one weight per input feature, which a few labels can pin down.
+12. About 50: a staircase with $k$ equal steps is off by up to $1/(2k)$. SCF-local adds the raw input as a
+    feature, so a single weight represents $y=x$ exactly.
+
+# AI usage statement {.unnumbered}
+
+This guide was written with Claude Code, using Anthropic's Claude Opus 5.5, as a writing and coding
+assistant, under the author's direction. The author checked it and takes full responsibility for it. All
+results quoted are read from files generated by the released code; see the research paper's AI usage
+statement for details.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

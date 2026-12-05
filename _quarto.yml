@@ -6,6 +6,7 @@ project:
   render:
     - index.qmd
     - paper/index.qmd
+    - companion/index.qmd
   resources:
     - site/assets/
     - site/data/
@@ -23,6 +24,8 @@ website:
         text: Paper
       - href: paper/stacked-clustering.pdf
         text: PDF
+      - href: companion/index.qmd
+        text: Student guide
     right:
       - icon: github
         href: https://github.com/project-delphi/classification-by-clustering

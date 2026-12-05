@@ -10,34 +10,42 @@ Classification and Regression by Stacked Clustering"**. A bank of heterogeneous
 clusterings (k-means, bisecting k-means, random-projection k-means, GMM, Ward,
 BIRCH, spectral, HDBSCAN) is fit **without labels**. Every point is encoded as the
 cells it falls in (sparse one-hot plus soft codes), and an L1 or L2 linear model
-maps the codes to the target. We benchmark this on 17 datasets against linear, RFF,
-kNN, random forest and gradient boosting baselines.
+maps the codes to the target. We benchmark this on 25 datasets (17 scientific, 8
+business and finance) against linear, RFF, RBF-SVM, kNN, MLP, random forest and
+gradient boosting baselines, and ship the method as scikit-learn estimators.
 
 ## Layout
 
 ```
 src/cbc/
-  data.py          dataset registry (17 sets), loading, caching, fingerprints, splits
-  encoders.py      one class per clustering family -> list[Block] of codes
+  estimators.py    StackedClusterClassifier / StackedClusterRegressor (public library API)
+  data.py          dataset registry (25 sets, each with a task, domain and primary metric),
+                   loading, caching, fingerprints, splits
+  encoders.py      one class per clustering family -> list[Block] of codes; random-voronoi
+                   and random-trees are controls, registered but not in DEFAULT_BANK
   stack.py         ClusterStackFeaturizer + DEFAULT_BANK (the method)
+  combine.py       Consensus (k-means on the hard code), Crossed (pairwise cell intersections)
   heads.py         L1/L2/EN linear read-outs, shared model-selection protocol
   methods.py       every method in the paper behind run_method(name, split, seed, cache)
   metrics.py       accuracy / R^2 (primary), log-loss, F1, RMSE, MAE
   stats.py         Friedman, Nemenyi CD, Holm-corrected Wilcoxon
-  experiments/     toy, benchmark, ablation, scaling, label_efficiency, sparsity
+  experiments/     toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine,
+                   random_partitions, illustrations (arrays for the site's 3-D scenes)
   runner.py        parallel, resumable executor: one JSON per task in results/raw/
   report.py        results -> figures (paper/figures, site/assets/img), LaTeX tables,
                    _variables.yml (paper numbers), site/data/*.json
   style.py         figure palette (CVD-validated) and matplotlib style
   cli.py           `cbc data|run|report|verify`
 configs/           full.yaml (paper), smoke.yaml (CI), reference manifests
-_quarto.yml        Quarto website: index.qmd (microsite) + paper/index.qmd (paper, HTML + PDF)
+_quarto.yml        Quarto website: index.qmd (microsite), paper/index.qmd and companion/index.qmd (HTML + PDF)
 _variables.yml     GENERATED: every number in the paper, used as {{< var Name >}}
 paper/             index.qmd, sections/*.qmd, refs.bib, _preamble.tex; figures/ tables/ are GENERATED
+companion/         index.qmd: the student guide (HTML + PDF); reuses paper/figures and _variables.yml
 site/              microsite assets (three.js r170 vendored, CSS); data/ and assets/img/ are GENERATED
 prompts/           reproduce.md: the headless reproduction prompt
 scripts/           reproduce_with_claude.sh: runs prompts/reproduce.md with `claude -p`
-tests/             pytest suite (fast, < 10 s)
+tests/             pytest suite (fast)
+.claude/agents/    reviewer personas: undergrad-reviewer (final-year student), pedagogy-reviewer
 ```
 
 ## Commands
@@ -48,7 +56,7 @@ tests/             pytest suite (fast, < 10 s)
 | Unit tests | `make test` | 10 s |
 | End-to-end smoke | `make smoke` | ~3 min |
 | Download data | `make data` | 2–5 min (first time) |
-| All experiments | `make experiments` | ~4 h, resumable |
+| All experiments | `make experiments` | ~10 h, resumable |
 | Figures/tables/site data | `make report` | 1 min |
 | Site + paper (HTML, PDF) | `make paper` | 1 min (first run may install LaTeX packages) |
 | Live preview | `make serve` | |
@@ -72,10 +80,14 @@ Run a single experiment or dataset with
    hidden). That is the point of the experiment, and it is still test-clean.
 3. **Same protocol for every method.** A new baseline goes into `methods.py` and uses
    `select_and_fit` with a fixed grid. Its grid size should be comparable to the others.
+   Selection and scoring use the dataset's primary metric (`data.metric_of`): ROC-AUC for
+   the imbalanced binary business sets, accuracy or R² otherwise. Pass `metric=split.metric`.
 4. **Seeds.** Everything is seeded from the task seed. `PYTHONHASHSEED=0` is set by
    the Makefile. BLAS/OpenMP thread counts can perturb k-means/lbfgs in the 3rd decimal;
    `cbc verify` uses tolerance 0.015 for that reason.
-5. **Resumability.** The runner skips tasks whose JSON exists. If you change a
+5. **Resumability.** The runner skips tasks whose JSON exists. Benchmark tasks come in two
+   parts: `main` (keys `{dataset, seed}`) and `extra` (`part: extra`: RBF SVM, SCF + linear SVM,
+   MLP), so adding methods did not invalidate earlier results. If you change a
    method's code, delete the affected `results/raw/<experiment>/` files (or run with
    `--force`), or the change will silently not take effect.
 6. **Generated files.** Do not hand-edit `paper/figures`, `paper/tables`,
@@ -95,6 +107,12 @@ Run a single experiment or dataset with
   and commit the updated manifest.
 - **A figure:** a `fig_*` function in `report.py` that saves through `save()`, so it
   lands in both `paper/figures/*.pdf` and `site/assets/img/*.png`.
+- **A baseline method:** add it to `EXTRA_METHODS` (or a new benchmark part) rather than to the
+  main list, so existing results stay valid; give it a `PRETTY` name, a `style` colour and marker,
+  and a `report.KIND`.
+- **Site or student-guide text:** the audience is a final-year undergraduate. Run the two
+  reviewer personas in `.claude/agents/` on the change, and keep every number data-driven (site:
+  from `site/data/*.json` in `site.js`; guide: `{{< var >}}`).
 
 ## Style
 
@@ -114,6 +132,12 @@ aqua, linear = grey). The site follows the palette defined at the top of
   which is about 30× faster than saga on sparse codes.
 - Spectral clustering may warn "graph is not fully connected" on small or odd
   data. That is harmless.
+- **Packaging.** Core dependencies are only numpy, scipy, scikit-learn, joblib and threadpoolctl,
+  enough for `from cbc import StackedClusterClassifier`. The pipeline (data, runner, report)
+  needs the `research` extra (pandas, matplotlib, pyarrow, pyyaml), which `uv sync` installs via
+  the default `dev` group.
+- The research paper must stay within 12 two-column pages excluding references; check with
+  `pdfinfo` after `make paper`.
 - `make paper` needs Quarto with TinyTeX (`quarto install tinytex`) and network access on its
   first run.
 - The microsite uses ES modules. Open it through `make serve`, not `file://`.

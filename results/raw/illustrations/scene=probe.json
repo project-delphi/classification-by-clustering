@@ -1,0 +1,1 @@
+{"experiment": "illustrations", "task": {"scene": "probe"}, "status": "ok", "error": null, "seconds": 0.22626562499499414, "rows": [{"scene": "probe", "acc_raw": 0.5083333333333333, "acc_code": 1.0, "acc_raw_train": 0.5, "acc_code_train": 1.0}], "host": {"python": "3.12.13", "machine": "arm64"}}

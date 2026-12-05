@@ -7,13 +7,13 @@ repository works.
 
 ## Ground rules
 
-- Do not edit anything under `src/`, `configs/` or `paper/sections/` to make
+- Do not edit anything under `src/`, `configs/`, `paper/sections/`, `companion/` or `index.qmd` to make
   numbers match. If something fails, diagnose it, and only fix *environmental*
   problems (missing tool, network hiccup, path issue). Record every deviation.
 - Never delete `results/raw/` unless the instructions below say so. The runner is
   resumable: re-running a failed `make` target continues where it stopped.
 - Long commands: run them with a generous timeout (the full experiment suite takes
-  about 2–3 hours on a 10-core laptop). Prefer running `make experiments` in the
+  about 10 hours on a 10-core laptop). Prefer running `make experiments` in the
   background and polling `results/run.log` sparingly (every ~10 minutes).
 - Use only the Makefile targets and `uv run cbc ...` commands. No ad-hoc scripts
   that write into `results/`, `paper/` or `site/`.

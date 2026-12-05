@@ -1,30 +1,41 @@
-\begin{tabular}{lccccccccccc}
+\begin{tabular}{lcccccccccccccc}
 \toprule
-\textbf{Dataset} & \rotatebox{70}{SCF-local + L2} & \rotatebox{70}{SCF+raw + L2} & \rotatebox{70}{SCF + L2} & \rotatebox{70}{SCF + L1} & \rotatebox{70}{Linear L2} & \rotatebox{70}{Linear L1} & \rotatebox{70}{k-means(512) + L2} & \rotatebox{70}{RFF + L2} & \rotatebox{70}{kNN} & \rotatebox{70}{Random forest} & \rotatebox{70}{Grad. boosting} \\
+\textbf{Dataset} & \rotatebox{70}{SCF-local + L2} & \rotatebox{70}{SCF+raw + L2} & \rotatebox{70}{SCF + L2} & \rotatebox{70}{SCF + L1} & \rotatebox{70}{SCF + lin. SVM} & \rotatebox{70}{Linear L2} & \rotatebox{70}{Linear L1} & \rotatebox{70}{k-means(512) + L2} & \rotatebox{70}{RFF + L2} & \rotatebox{70}{RBF SVM} & \rotatebox{70}{kNN} & \rotatebox{70}{MLP} & \rotatebox{70}{Random forest} & \rotatebox{70}{Grad. boosting} \\
 \midrule
-\multicolumn{12}{@{}l}{\emph{Classification (accuracy)}} \\
+\multicolumn{15}{@{}l}{\emph{Classification (accuracy)}} \\
 \midrule
-Iris$^\dagger$ & .960 & .960 & \textbf{.967} & .913 & .933 & .947 & .960 & .953 & .947 & .947 & .953 \\
-Wine$^\dagger$ & .994 & .994 & .994 & .978 & .994 & \textbf{1.00} & .972 & \textbf{1.00} & .967 & .994 & .978 \\
-Breast cancer$^\dagger$ & .963 & .963 & .963 & .961 & \textbf{.979} & .975 & .960 & .965 & .970 & .970 & .968 \\
-Digits$^\dagger$ & .975 & \textbf{.976} & .966 & .969 & .971 & .964 & .960 & .973 & .972 & .973 & .972 \\
-Two spirals$^\dagger$ & \textbf{.997} & .997 & .997 & \textbf{.997} & .590 & .588 & .997 & .965 & .997 & .991 & .990 \\
-\cmidrule(l){1-12}
-Phoneme & \underline{.877} & .876 & .875 & .875 & .751 & .752 & .834 & .875 & .901 & \textbf{.913} & .892 \\
-Letter & .909 & .902 & .893 & .894 & .767 & .720 & .779 & \underline{.958} & .949 & \textbf{.963} & .961 \\
-Adult & .852 & .852 & .840 & .843 & \underline{.853} & .853 & .825 & .851 & .834 & .864 & \textbf{.873} \\
-HIGGS & .654 & .660 & .653 & .653 & .646 & .646 & .591 & \underline{.679} & .644 & .721 & \textbf{.727} \\
-Covertype & .766 & .758 & .746 & .758 & .721 & .713 & .684 & \underline{.801} & .847 & \textbf{.875} & .872 \\
-Fashion-MNIST & .876 & .869 & .841 & .845 & .857 & .853 & .787 & \underline{.882} & .852 & .881 & \textbf{.897} \\
+Iris$^\dagger$ & .960 & .960 & \textbf{.967} & .913 & \textbf{.967} & .933 & .947 & .960 & .953 & .953 & .947 & .940 & .947 & .953 \\
+Wine$^\dagger$ & .994 & .994 & .994 & .978 & .994 & .994 & \textbf{1.00} & .972 & \textbf{1.00} & \textbf{1.00} & .967 & .994 & .994 & .978 \\
+Breast cancer$^\dagger$ & .963 & .963 & .963 & .961 & .961 & \textbf{.979} & .975 & .960 & .965 & .974 & .970 & .974 & .970 & .968 \\
+Digits$^\dagger$ & .975 & \underline{.976} & .966 & .969 & .969 & .971 & .964 & .960 & .973 & \textbf{.982} & .972 & .971 & .973 & .972 \\
+Two spirals$^\dagger$ & \textbf{.997} & .997 & .997 & \textbf{.997} & .997 & .590 & .588 & .997 & .965 & .993 & .997 & .919 & .991 & .990 \\
+\cmidrule(l){1-15}
+Phoneme & \underline{.877} & .876 & .875 & .875 & .875 & .751 & .752 & .834 & .875 & .888 & .901 & .858 & \textbf{.913} & .892 \\
+Letter & .909 & .902 & .893 & .894 & .895 & .767 & .720 & .779 & \underline{.958} & .962 & .949 & .961 & \textbf{.963} & .961 \\
+Adult & .852 & .852 & .840 & .843 & .841 & \underline{.853} & .853 & .825 & .851 & .851 & .834 & .854 & .864 & \textbf{.873} \\
+HIGGS & .654 & .660 & .653 & .653 & .652 & .646 & .646 & .591 & \underline{.679} & .669 & .644 & .707 & .721 & \textbf{.727} \\
+Covertype & .766 & .758 & .746 & .758 & .751 & .721 & .713 & .684 & \underline{.801} & .781 & .847 & .863 & \textbf{.875} & .872 \\
+Fashion-MNIST & .876 & .869 & .841 & .845 & .847 & .857 & .853 & .787 & \underline{.882} & .875 & .852 & .891 & .881 & \textbf{.897} \\
 \midrule
-\multicolumn{12}{@{}l}{\emph{Regression ($R^2$)}} \\
+\multicolumn{15}{@{}l}{\emph{Regression ($R^2$)}} \\
 \midrule
-Diabetes$^\dagger$ & .335 & .334 & .304 & .361 & .418 & \textbf{.419} & .212 & .417 & .368 & .377 & .204 \\
-Friedman-1$^\dagger$ & .866 & .860 & .859 & .871 & .722 & .722 & .513 & \underline{.919} & .788 & .886 & \textbf{.943} \\
-\cmidrule(l){1-12}
-kin8nm & .804 & .799 & .798 & .814 & .407 & .407 & .524 & \textbf{.863} & .801 & .690 & .822 \\
-California & .688 & .677 & .665 & .664 & .598 & .595 & .591 & \underline{.756} & .699 & .818 & \textbf{.843} \\
-Superconduct & \underline{.865} & .850 & .841 & .834 & .734 & .733 & .781 & .842 & .909 & \textbf{.927} & .921 \\
-MSD Year & .264 & .256 & .198 & .194 & .232 & .232 & .097 & \underline{.288} & .205 & .269 & \textbf{.298} \\
+Diabetes$^\dagger$ & .335 & .334 & .304 & .361 & .275 & .418 & \textbf{.419} & .212 & .417 & .376 & .368 & .338 & .377 & .204 \\
+Friedman-1$^\dagger$ & .866 & .860 & .859 & .871 & .848 & .722 & .722 & .513 & \underline{.919} & \textbf{.950} & .788 & .950 & .886 & .943 \\
+\cmidrule(l){1-15}
+kin8nm & .804 & .799 & .798 & .814 & .776 & .407 & .407 & .524 & \underline{.863} & .926 & .801 & \textbf{.928} & .690 & .822 \\
+California & .688 & .677 & .665 & .664 & .652 & .598 & .595 & .591 & \underline{.756} & .761 & .699 & .796 & .818 & \textbf{.843} \\
+Superconduct & \underline{.865} & .850 & .841 & .834 & .821 & .734 & .733 & .781 & .842 & .875 & .909 & .899 & \textbf{.927} & .921 \\
+MSD Year & .264 & .256 & .198 & .194 & .158 & .232 & .232 & .097 & \underline{.288} & .256 & .205 & .279 & .269 & \textbf{.298} \\
+\midrule
+\multicolumn{15}{@{}l}{\emph{Business and finance (metric in brackets)}} \\
+\midrule
+Bank marketing (AUC) & .780 & .778 & .771 & .770 & .774 & .769 & .770 & .741 & \underline{.783} & .708 & .757 & .786 & \textbf{.803} & .802 \\
+Motor claims (AUC) & .621 & .621 & .574 & .583 & .576 & .627 & \underline{.629} & .534 & .628 & .571 & .571 & .623 & .672 & \textbf{.685} \\
+Polish bankruptcy (AUC) & .795 & .799 & .777 & .768 & .776 & .775 & .779 & .723 & \underline{.814} & .844 & .802 & .932 & .937 & \textbf{.973} \\
+Taiwan bankruptcy (AUC) & .914 & .914 & .891 & .873 & .879 & .923 & \underline{.923} & .847 & .915 & .866 & .897 & .887 & .932 & \textbf{.934} \\
+Credit default (AUC) & .767 & .767 & .763 & .763 & .764 & .720 & .720 & .730 & \underline{.769} & .714 & .749 & .768 & .780 & \textbf{.782} \\
+Audit risk (acc.) & .891 & .899 & .803 & .894 & .782 & \underline{.927} & .913 & .653 & .782 & .882 & .855 & .740 & \textbf{.976} & .974 \\
+Dow Jones (acc.) & .492 & .504 & .489 & .499 & .499 & .539 & \textbf{.545} & .503 & .492 & .496 & .473 & .504 & .521 & .512 \\
+Loss reserving ($R^2$) & .635 & \underline{.649} & .567 & .560 & .555 & .639 & .642 & .506 & .591 & .579 & .600 & \textbf{.659} & .597 & .581 \\
 \bottomrule
 \end{tabular}

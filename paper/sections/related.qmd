@@ -1,48 +1,30 @@
 # Related work {#sec-related}
 
-**Clusters as features.** Using cluster memberships as a representation is old and recurrent.
-Radial-basis-function networks place Gaussian units at $k$-means centroids and fit a linear output
-layer [@broomhead1988radial; @moody1989fast]; bag-of-visual-words pipelines quantise local descriptors with
-$k$-means and train a linear classifier on cell histograms [@csurka2004visual]; and
-Coates and Ng [@coates2011analysis; @coates2012learning] showed that a single layer of $k$-means features with a
-"triangle" activation rivalled far deeper unsupervised models on image benchmarks.
-@trivedi2015utility studied cluster-then-predict pipelines on tabular data and found gains to come
-mostly from ensembling over several clusterings.
-Deep clustering uses cluster assignments as pseudo-labels for representation learning [@caron2018deep];
-see @bengio2013representation for a broader review.
-We differ in using a *heterogeneous* bank---centroid, probabilistic, hierarchical, spectral and
-density-based algorithms---at many granularities, and in studying sparse read-outs over it.
+**Clusters as features.** Radial-basis-function networks place Gaussian units at $k$-means centroids and
+fit a linear output layer [@broomhead1988radial; @moody1989fast]; bag-of-visual-words pipelines quantise
+descriptors with $k$-means [@csurka2004visual]; and @coates2011analysis [@coates2012learning] showed that one
+layer of $k$-means features with a "triangle" activation rivalled deeper unsupervised models on images.
+@trivedi2015utility found cluster-then-predict gains on tabular data to come mostly from ensembling over
+clusterings. We use a *heterogeneous* bank at many granularities and study sparse read-outs over it.
 
-**Partitions from trees.** The supervised counterpart of our featurisation encodes each example by the leaves it reaches in a tree
-ensemble: randomized clustering forests build visual codebooks [@moosmann2007fast], forest leaves induce
-features [@vens2011random], and the click-prediction system of @he2014practical feeds
-one-hot GBDT leaves to a logistic regression.
-Random forests themselves are adaptive nearest-neighbour or partition-kernel
-estimators [@breiman2001random; @lin2006random; @scornet2016random]. @davies2014random make the
-link explicit with *random partition kernels*, including a fast cluster kernel built from repeated
-randomised clusterings and used inside GPs and SVMs; @prp-kernel shows that a ridge
-read-out over stacked cluster codes is exactly such a kernel machine, with heterogeneous rather than
-random partitions.
-Relative to leaf encodings, stacked clustering is the *unsupervised* analogue: the partitions never see labels, which costs
-accuracy when labels are plentiful but makes the representation reusable across tasks and usable for
-semi-supervised learning.
+**Partitions from trees and random partitions.** The supervised counterpart encodes an example by the
+leaves it reaches in a tree ensemble [@moosmann2007fast; @vens2011random; @he2014practical]; totally random
+trees [@geurts2006extremely] give an unsupervised version. Random forests are adaptive partition-kernel
+estimators [@breiman2001random; @lin2006random; @scornet2016random], and @davies2014random define *random
+partition kernels* from repeated randomised clusterings, used inside GPs and SVMs; the Mondrian kernel
+[@balog2016mondrian] is another. @prp-kernel shows that our read-out is such a kernel machine, and
+@sec-random compares learned and random partitions directly.
 
-**Ensembles and stacking.** Cluster ensembles combine many partitions into one consensus clustering, e.g. through a co-association
-matrix [@strehl2002cluster; @fred2005combining]. We keep the partitions separate and let a supervised
-read-out weight them, which is stacked generalisation [@wolpert1992stacked; @breiman1996stacked] with
-clusterings as level-0 models. Diversity of the base partitions matters for the same reasons it matters in
-classifier ensembles [@kuncheva2003measures; @ho1998random].
+**Ensembles, kernels and semi-supervised learning.** Cluster ensembles merge partitions into a consensus
+through a co-association matrix [@strehl2002cluster; @fred2005combining]; we keep them separate and let a
+supervised read-out weight them, which is stacked generalisation [@wolpert1992stacked; @breiman1996stacked]
+with clusterings as level-0 models, and we test consensus as an alternative. Cluster kernels
+[@chapelle2003cluster; @weston2005semi] encode the cluster assumption [@seeger2000learning; @chapelle2006semi].
+Random Fourier features [@rahimi2007random] and Nyström maps [@williams2001using; @zhang2008improved]
+approximate kernel machines such as SVMs [@cortes1995support; @scholkopf2002learning]; RFF at the same
+width as SCF is our main controlled baseline.
 
-**Kernels and semi-supervised learning.** @chapelle2003cluster and @weston2005semi proposed *cluster kernels* that make points in
-the same cluster more similar, an instance of the cluster assumption in semi-supervised
-learning [@seeger2000learning; @chapelle2006semi]. Random Fourier features [@rahimi2007random] and
-Nyström approximations [@williams2001using], including with $k$-means
-landmarks [@zhang2008improved], give explicit finite-dimensional maps for kernel machines; we use RFF at
-the same width as SCF as our main controlled baseline.
-
-**Sparse linear models and benchmarks.** Our read-outs are ridge [@hoerl1970ridge], lasso [@tibshirani1996regression] and
-elastic-net [@zou2005regularization] models fit by coordinate descent or
-quasi-Newton methods [@friedman2010regularization; @fan2008liblinear]. Block structure invites group
-penalties [@yuan2006model], which we leave to future work. Tree ensembles remain the reference on
-tabular data [@friedman2001greedy; @ke2017lightgbm; @grinsztajn2022why], and we follow
-@demsar2006statistical for multi-dataset comparisons.
+**Read-outs and benchmarks.** Our read-outs are ridge [@hoerl1970ridge], lasso [@tibshirani1996regression]
+and linear SVMs, fit by coordinate descent or quasi-Newton methods [@friedman2010regularization; @fan2008liblinear].
+Tree ensembles remain the reference on tabular data [@friedman2001greedy; @ke2017lightgbm; @grinsztajn2022why];
+we follow @demsar2006statistical for multi-dataset comparisons.

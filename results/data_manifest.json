@@ -7,6 +7,22 @@
     "fingerprint": "7eb7dd1ef9df03ef",
     "source": "OpenML 1590"
   },
+  "audit_risk": {
+    "n": 776,
+    "d": 54,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "8a7400c7755e21ce",
+    "source": "UCI 475"
+  },
+  "bank_marketing": {
+    "n": 45211,
+    "d": 50,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "39471bf28dbf76c7",
+    "source": "OpenML 1461"
+  },
   "breast_cancer": {
     "n": 569,
     "d": 30,
@@ -23,6 +39,14 @@
     "fingerprint": "5633e4de6d443d89",
     "source": "StatLib via sklearn"
   },
+  "cas_reserving": {
+    "n": 3214,
+    "d": 19,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "970c3f405c628fe0",
+    "source": "CAS Schedule P"
+  },
   "covertype": {
     "n": 50000,
     "d": 53,
@@ -30,6 +54,14 @@
     "classes": 7,
     "fingerprint": "4bfca631188743cb",
     "source": "UCI via sklearn"
+  },
+  "credit_default": {
+    "n": 30000,
+    "d": 23,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "31b2b1ae261823be",
+    "source": "OpenML 42477"
   },
   "diabetes": {
     "n": 442,
@@ -47,6 +79,14 @@
     "fingerprint": "fe3ca9a3bec5f6be",
     "source": "sklearn"
   },
+  "dow_jones": {
+    "n": 750,
+    "d": 38,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "e0f38da127ca33b8",
+    "source": "UCI 312"
+  },
   "fashion_mnist": {
     "n": 50000,
     "d": 784,
@@ -54,6 +94,14 @@
     "classes": 10,
     "fingerprint": "856a94938a0ba6df",
     "source": "OpenML 40996"
+  },
+  "fremtpl": {
+    "n": 50000,
+    "d": 47,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "503a398c29e41297",
+    "source": "OpenML 41214"
   },
   "friedman1": {
     "n": 5000,
@@ -103,6 +151,14 @@
     "fingerprint": "1fed81715500504a",
     "source": "OpenML 1489"
   },
+  "polish_bankruptcy": {
+    "n": 43405,
+    "d": 65,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "c8b7c5d84fdef7f9",
+    "source": "UCI 365"
+  },
   "spirals": {
     "n": 6000,
     "d": 2,
@@ -118,6 +174,14 @@
     "classes": 0,
     "fingerprint": "81125da949ef4f77",
     "source": "OpenML 44148"
+  },
+  "taiwan_bankruptcy": {
+    "n": 6819,
+    "d": 94,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "2980989678e1cfc4",
+    "source": "UCI 572"
   },
   "wine": {
     "n": 178,
