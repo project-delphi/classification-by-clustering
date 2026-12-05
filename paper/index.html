@@ -195,6 +195,7 @@ window.Quarto = {
   </ul></li>
   <li><a href="#sec-discussion" id="toc-sec-discussion" class="nav-link" data-scroll-target="#sec-discussion"><span class="header-section-number">7</span> Discussion</a></li>
   <li><a href="#sec-conclusion" id="toc-sec-conclusion" class="nav-link" data-scroll-target="#sec-conclusion"><span class="header-section-number">8</span> Conclusion</a></li>
+  <li><a href="#sec-ai-usage" id="toc-sec-ai-usage" class="nav-link" data-scroll-target="#sec-ai-usage">AI usage statement</a></li>
   </ul>
 <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="stacked-clustering.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
 </nav>
@@ -992,6 +993,10 @@ Figure&nbsp;10: Test score against the number of labelled training examples. The
 <section id="sec-conclusion" class="level1" data-number="8">
 <h1 data-number="8"><span class="header-section-number">8</span> Conclusion</h1>
 <p>Classification and regression by stacked clustering works: many label-free partitions read out by one penalised linear model turn a linear learner into a competitive nonlinear one. Its cluster-kernel view explains both its successes and its failure modes. The honest lesson of our experiments is about which partitions matter. Diversity among hard partitions helps, but soft, fine, centroid-based codes do most of the work, and random features of the same width are a strong and cheaper alternative. Clusterings are best seen as a convenient, inspectable basis for linear models, not as a substitute for supervised partitioning.</p>
+</section>
+<section id="sec-ai-usage" class="level1 unnumbered">
+<h1 class="unnumbered">AI usage statement</h1>
+<p>This project was carried out with Claude Code, using Anthropic’s Claude Opus 5.5, as a coding and writing assistant. It was used to write and revise the code and experiment pipeline, to produce the figures and this paper’s companion website, and to draft and edit the text. The author directed the work, checked its output, and takes full responsibility for the content. The reported results come from the released code, not from the model: the benchmark scores, test statistics, tables and figures are read into the paper from files that the pipeline generates, so each one can be checked by rerunning it. Separately, <code>scripts/reproduce_with_claude.sh</code> uses the same assistant as a tool to rerun and verify the pipeline (see the reproducibility paragraph in <a href="#sec-discussion" class="quarto-xref">Section&nbsp;7</a>).</p>
 
 
 
