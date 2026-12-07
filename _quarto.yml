@@ -7,6 +7,7 @@ project:
     - index.qmd
     - paper/index.qmd
     - companion/index.qmd
+    - api/index.qmd
   resources:
     - site/assets/
     - site/data/
@@ -26,6 +27,8 @@ website:
         text: PDF
       - href: companion/index.qmd
         text: Student guide
+      - href: api/index.qmd
+        text: API
     right:
       - icon: github
         href: https://github.com/project-delphi/classification-by-clustering

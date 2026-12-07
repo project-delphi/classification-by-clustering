@@ -25,8 +25,14 @@ the same kernel defines an SVM [@cortes1995support].
 :::
 
 ::: {.proof}
-*Sketch.* Ridge regression with an explicit feature map is kernel ridge regression with the induced inner
-product [@scholkopf2002learning]. The kernel is a sum of $M$ block-diagonal 0/1 Gram matrices, each PSD.
+Each hard block of $\boldsymbol\Phi(\boldsymbol x)$ is one-hot, so the inner product of two codes counts
+the blocks whose ones coincide, which is $k_\Pi$. Write $\boldsymbol w=\boldsymbol\Phi_n^\top\boldsymbol\alpha+\boldsymbol w_\perp$
+with $\boldsymbol w_\perp$ orthogonal to every training code; $\boldsymbol w_\perp$ leaves every fitted value unchanged
+and only adds $\lambda\lVert\boldsymbol w_\perp\rVert^2$, so the minimiser has $\boldsymbol w_\perp=0$
+(the representer theorem). Then $\hat f(\boldsymbol x)=\sum_i\alpha_i k_\Pi(\boldsymbol x_i,\boldsymbol x)$ with
+$\boldsymbol\alpha=(\boldsymbol K+\lambda\boldsymbol I)^{-1}\boldsymbol y$ [@scholkopf2002learning]. $\boldsymbol K$ is a sum of
+$M$ block-diagonal 0/1 Gram matrices, each PSD. Numerically, on two rings with {{< var KCheckParts >}}
+hard partitions, the two predictors agree to {{< var KCheckDiff >}}.
 :::
 
 **Consensus is $k$-means on the codes.** Up to a factor of $M$, $k_\Pi$ is the *co-association matrix* of
@@ -46,7 +52,13 @@ $k_\Pi/M$ is a Monte Carlo estimate of a *random-partition kernel* $\mathbb E_\p
 sharing a cell decays with distance at a rate set by the local density of centres, so the kernel is
 both multi-scale and *data-adaptive*: wider where data are sparse. Like random binning
 [@rahimi2007random] it has a cusp at $\boldsymbol x=\boldsymbol x'$ rather than the flat top of a Gaussian,
-so it is closer to a Laplacian kernel. @fig-random-kernel shows the estimate around one point: one partition
+so it is closer to a Laplacian kernel. The link is exact for axis-aligned grids: in one dimension, a grid
+of spacing $\delta$ with a uniform random offset puts $x,x'$ in one cell with probability
+$\max(0,1-\lvert x-x'\rvert/\delta)$, and drawing $\delta\sim\Gamma(2,\sigma)$ makes the average
+$e^{-\lvert x-x'\rvert/\sigma}$; independent grids per axis multiply to the Laplacian kernel
+$e^{-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/\sigma}$ [@rahimi2007random]. Random Fourier features
+$\sqrt2\cos(\boldsymbol w^\top\boldsymbol x+b)$ with Gaussian $\boldsymbol w$ instead average to the Gaussian
+kernel: smooth waves rather than cells. @fig-random-kernel shows the estimate around one point: one partition
 is a step, a few hundred give a smooth bump. Re-seeded $k$-means partitions are strongly correlated, so
 64 of them barely smooth the step, whereas a heterogeneous bank produces a kernel that follows the
 data. The Monte Carlo view predicts that many cheap, weakly correlated partitions should rival a few

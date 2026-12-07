@@ -27,6 +27,7 @@ from .heads import coef_attribution, default_grid, linear_head, select_and_fit
 from .stack import ClusterStackFeaturizer, resolve_bank, scale_bank
 
 FEATURES = ("code", "raw", "local")
+PENALTIES = ("l2", "l1", "en")
 SOFT = ("kmeans-tri", "gmm")
 AXIS = ("marginal", "subspace")  # per-feature partitions: too many to cross pairwise
 
@@ -84,6 +85,8 @@ class _StackedCluster(BaseEstimator):
         return sp.hstack(mats, format="csr", dtype=np.float32)
 
     def _fit(self, X, y):
+        if self.penalty not in PENALTIES:
+            raise ValueError(f"penalty must be one of {PENALTIES}, got {self.penalty!r}")
         if self.features not in FEATURES:
             raise ValueError(f"features must be one of {FEATURES}, got {self.features!r}")
         # one integer seed for the featurizer and the read-out; None or a RandomState draws it, as sklearn does
@@ -106,7 +109,9 @@ class _StackedCluster(BaseEstimator):
             if fixed and len(scales) == 1:
                 cand = (np.inf, make(grid[0]).fit(F, y), grid[0])
             else:
-                sel = select_and_fit(make, grid, F, y, self._task, seed)
+                # re-weighted classes: select C on balanced accuracy, so selection agrees with the weighting
+                metric = "balanced_accuracy" if isinstance(self._class_weight, str) else None
+                sel = select_and_fit(make, grid, F, y, self._task, seed, metric=metric)
                 cand = (sel.val_score, sel.model, sel.param)
             state = {k: getattr(self, k) for k in ("featurizer_", "groups_", "gate_", "crossed_") if hasattr(self, k)}
             if best is None or cand[0] > best[0]:
@@ -118,13 +123,31 @@ class _StackedCluster(BaseEstimator):
         return self
 
     def codes(self, X):
-        """The design matrix the read-out sees: stacked codes (+ raw / gated / crossed blocks)."""
+        """The design matrix the read-out sees: stacked codes (+ raw / gated / crossed blocks).
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+
+        Returns
+        -------
+        scipy.sparse.csr_matrix of shape (n_samples, n_columns), float32
+            Column blocks are described by ``groups_``.
+        """
         check_is_fitted(self, "head_")
         X = validate_data(self, X, dtype=np.float32, reset=False)
         return self._design(np.clip(self.scaler_.transform(X), -20, 20).astype(np.float32))
 
     def attribution(self) -> list[dict]:
-        """Share of |coefficient| mass and active cells per partition block (family, k)."""
+        """Share of |coefficient| mass and active cells per partition block (family, k).
+
+        Returns
+        -------
+        list of dict
+            One dict per entry of ``groups_``, with keys ``family``, ``k``, ``tag``, ``mass`` (share of the
+            summed absolute coefficients, over all classes; the shares add up to 1), ``nnz`` (columns with a
+            non-zero coefficient for some class) and ``width`` (number of columns).
+        """
         check_is_fitted(self, "head_")
         return coef_attribution(self.head_, self.groups_)
 
@@ -137,29 +160,84 @@ class _StackedCluster(BaseEstimator):
 class StackedClusterClassifier(ClassifierMixin, _StackedCluster):
     """Classification by stacked clustering.
 
+    The inputs are standardised, a bank of clusterings is fit on ``X`` alone (``y`` is never used to build
+    features), every point is encoded by the cells it falls in, and a penalised logistic regression is fit
+    on that sparse code. The model is a linear probe on an unsupervised representation.
+
     Parameters
     ----------
-    bank : None, "default", "extended" or dict
-        Clustering bank, ``{family: kwargs}``. ``None`` / ``"default"`` = the paper's eight-family bank;
-        ``"extended"`` adds per-feature bins and k-means on random feature triples.
-    features : {"local", "raw", "code"}
-        ``"code"``: stacked cluster codes only (SCF). ``"raw"``: also the standardised inputs.
-        ``"local"`` (default): also a cluster-gated linear term, i.e. a linear model per coarse cell.
-    penalty : {"l2", "l1"}
-        Read-out penalty. ``"l1"`` selects which clusterings and granularities matter.
-    strength : "auto" or float
-        Inverse regularisation C; ``"auto"`` selects it on an inner 80/20 validation split.
-    granularity : float or list of float
-        Multiplies every clustering's number of cells (0.5 halves each k). A list is tried in turn and
-        the scale with the best inner-validation score is kept (``granularity_``).
-    crossed : bool
-        Add pairwise intersections of coarse partitions from different families (interactions).
-    pca_dim : int or None
-        Clustering runs in a PCA space of this dimension when the input is wider.
-    random_state : int, RandomState or None
-        Seeds both the clusterings and the read-out.
-    class_weight : None, "balanced" or dict
-        Class weights in the read-out's loss; "balanced" gives every class the same total weight.
+    bank : None, "default", "extended" or dict, default=None
+        Clustering bank, ``{family: kwargs}`` with keys from :data:`cbc.encoders.FAMILIES`.
+        ``None`` or ``"default"``: the paper's eight-family bank (:data:`cbc.stack.DEFAULT_BANK`).
+        ``"extended"``: that bank plus per-feature bins (``"marginal"``) and k-means on random triples of
+        original features (``"subspace"``) (:data:`cbc.stack.EXTENDED_BANK`). A dict is used as given.
+    features : {"local", "raw", "code"}, default="local"
+        ``"code"``: stacked cluster codes only (SCF). ``"raw"``: also the standardised inputs (divided by 3).
+        ``"local"``: also a cluster-gated linear term, i.e. a separate linear model in each cell of the
+        k-means partition whose k is closest to 32.
+    penalty : {"l2", "l1", "en"}, default="l2"
+        Read-out penalty: ``"l2"`` (lbfgs, multinomial), ``"l1"`` (liblinear, one-vs-rest when there are more
+        than two classes; zeroes out whole cells and so shows which clusterings matter) or ``"en"`` (elastic
+        net with ``l1_ratio=0.5``, saga). Any other value raises ``ValueError``.
+    strength : "auto" or float, default="auto"
+        Inverse regularisation C of the logistic read-out. ``"auto"`` picks C from
+        ``[0.01, 0.1, 1, 10, 100]`` by accuracy on an inner 80/20 stratified validation split of the
+        training data, then refits on all of it.
+    granularity : float or list of float, default=1.0
+        Multiplies every clustering's number of cells (0.5 halves each k, 2 doubles it; HDBSCAN's minimum
+        cluster size is divided instead, and ``"marginal"`` bins are unchanged). A list is tried in turn
+        and the scale with the best inner-validation score is kept (``granularity_``).
+    crossed : bool, default=False
+        Add the pairwise intersections of coarse hard partitions (at most 32 cells) from different
+        families, which lets the read-out express interactions between partitions.
+    pca_dim : int or None, default=64
+        When the input has more than ``pca_dim`` columns, the clusterings (except the axis-aware
+        ``"marginal"`` and ``"subspace"`` families) run in a PCA space of this dimension. ``None``: never.
+    random_state : int, RandomState or None, default=0
+        Seeds both the clusterings and the read-out. ``None`` or a ``RandomState`` draws one integer seed.
+    class_weight : None, "balanced" or dict, default=None
+        Class weights in the read-out's loss; ``"balanced"`` gives every class the same total weight.
+        With ``"balanced"`` and ``strength="auto"``, C is selected by balanced accuracy, so selection agrees
+        with the weights; a dict keeps plain accuracy. Dict keys are the original class labels.
+
+    Attributes
+    ----------
+    classes_ : ndarray of shape (n_classes,)
+        Class labels seen in ``fit``.
+    label_encoder_ : LabelEncoder
+        Maps the labels to ``0 .. n_classes - 1`` for the read-out.
+    scaler_ : StandardScaler
+        Standardises the inputs; standardised values are clipped to [-20, 20].
+    featurizer_ : ClusterStackFeaturizer
+        The fitted clustering bank (at the selected granularity).
+    head_ : estimator
+        The fitted linear read-out (``LogisticRegression`` or, for ``penalty="l1"``, a liblinear wrapper).
+    strength_ : float
+        The C that was used (selected or given).
+    granularity_ : float
+        The granularity that was used (selected from the list, or the single value given).
+    groups_ : list of dict
+        One entry per column block of :meth:`codes`: ``{"family", "k", "tag", "start", "stop"}``.
+    gate_ : dict or None
+        The k-means block that gates the local linear term. Only set when ``features="local"``.
+    crossed_ : Crossed
+        The fitted pairwise intersections. Only set when ``crossed=True``.
+    n_features_in_ : int
+        Number of input features.
+
+    See Also
+    --------
+    StackedClusterRegressor : the same model with a ridge, lasso or elastic-net read-out.
+    cbc.stack.ClusterStackFeaturizer : the unsupervised code on its own, as a transformer.
+
+    Examples
+    --------
+    >>> from sklearn.datasets import load_iris
+    >>> from cbc import StackedClusterClassifier
+    >>> X, y = load_iris(return_X_y=True)
+    >>> clf = StackedClusterClassifier(random_state=0).fit(X, y)
+    >>> clf.predict(X[:2])
+    array([0, 0])
     """
 
     _task = "classification"
@@ -172,7 +250,11 @@ class StackedClusterClassifier(ClassifierMixin, _StackedCluster):
 
     @property
     def _class_weight(self):
-        return self.class_weight
+        cw = self.class_weight
+        if isinstance(cw, dict) and hasattr(self, "label_encoder_"):  # keys are user labels; the head sees 0..n-1
+            known = set(self.label_encoder_.classes_.tolist())
+            return {int(self.label_encoder_.transform([k])[0]): v for k, v in cw.items() if k in known}
+        return cw
 
     def fit(self, X, y):
         X, y = validate_data(self, X, y, dtype=np.float32)
@@ -182,22 +264,83 @@ class StackedClusterClassifier(ClassifierMixin, _StackedCluster):
         return self._fit(X, self.label_encoder_.transform(y))
 
     def decision_function(self, X):
+        """Linear scores of the read-out: shape (n_samples,) for two classes, else (n_samples, n_classes)."""
         F = self.codes(X)
         return self.head_.decision_function(F)
 
     def predict_proba(self, X):
+        """Class probabilities, shape (n_samples, n_classes), columns ordered as ``classes_``."""
         F = self.codes(X)
         return self.head_.predict_proba(F)
 
     def predict(self, X):
+        """Predicted class labels, in the original label type."""
         F = self.codes(X)
         return self.label_encoder_.inverse_transform(self.head_.predict(F))
 
 
 class StackedClusterRegressor(RegressorMixin, _StackedCluster):
-    """Regression by stacked clustering (ridge or lasso read-out on a standardised target).
+    """Regression by stacked clustering (ridge, lasso or elastic-net read-out on a standardised target).
 
-    Parameters are those of :class:`StackedClusterClassifier`; ``strength`` is the penalty alpha.
+    The inputs are standardised, a bank of clusterings is fit on ``X`` alone, every point is encoded by the
+    cells it falls in, and a penalised linear regression is fit on that sparse code to ``(y - mean) / std``.
+    Predictions are mapped back to the original scale of ``y``.
+
+    Parameters
+    ----------
+    bank : None, "default", "extended" or dict, default=None
+        Clustering bank, ``{family: kwargs}`` with keys from :data:`cbc.encoders.FAMILIES`.
+        ``None`` or ``"default"``: :data:`cbc.stack.DEFAULT_BANK`. ``"extended"``:
+        :data:`cbc.stack.EXTENDED_BANK` (adds ``"marginal"`` and ``"subspace"``). A dict is used as given.
+    features : {"local", "raw", "code"}, default="local"
+        ``"code"``: stacked cluster codes only. ``"raw"``: also the standardised inputs (divided by 3).
+        ``"local"``: also a separate linear model in each cell of the k-means partition whose k is
+        closest to 32.
+    penalty : {"l2", "l1", "en"}, default="l2"
+        Read-out: ``Ridge`` (``"l2"``), ``Lasso`` (``"l1"``) or ``ElasticNet`` with ``l1_ratio=0.5``
+        (``"en"``). Any other value raises ``ValueError``.
+    strength : "auto" or float, default="auto"
+        Penalty weight alpha, on the standardised target. ``"auto"`` picks alpha by R^2 on an inner 80/20
+        validation split of the training data, from ``[0.1, 1, 10, 100, 1000]`` for ``"l2"`` and
+        ``[1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2]`` otherwise, then refits on all of it.
+    granularity : float or list of float, default=1.0
+        Multiplies every clustering's number of cells (HDBSCAN's minimum cluster size is divided instead,
+        and ``"marginal"`` bins are unchanged). A list is tried in turn and the scale with the best
+        inner-validation score is kept (``granularity_``).
+    crossed : bool, default=False
+        Add the pairwise intersections of coarse hard partitions (at most 32 cells) from different families.
+    pca_dim : int or None, default=64
+        When the input has more than ``pca_dim`` columns, the clusterings (except ``"marginal"`` and
+        ``"subspace"``) run in a PCA space of this dimension. ``None``: never.
+    random_state : int, RandomState or None, default=0
+        Seeds both the clusterings and the read-out. ``None`` or a ``RandomState`` draws one integer seed.
+
+    Attributes
+    ----------
+    y_mean_, y_std_ : float
+        Mean and standard deviation of the training target (``y_std_`` is 1.0 when ``y`` is constant).
+    scaler_ : StandardScaler
+        Standardises the inputs; standardised values are clipped to [-20, 20].
+    featurizer_ : ClusterStackFeaturizer
+        The fitted clustering bank (at the selected granularity).
+    head_ : estimator
+        The fitted ``Ridge``, ``Lasso`` or ``ElasticNet``.
+    strength_ : float
+        The alpha that was used (selected or given).
+    granularity_ : float
+        The granularity that was used.
+    groups_ : list of dict
+        One entry per column block of :meth:`codes`: ``{"family", "k", "tag", "start", "stop"}``.
+    gate_ : dict or None
+        The k-means block that gates the local linear term. Only set when ``features="local"``.
+    crossed_ : Crossed
+        The fitted pairwise intersections. Only set when ``crossed=True``.
+    n_features_in_ : int
+        Number of input features.
+
+    See Also
+    --------
+    StackedClusterClassifier : the same model with a logistic read-out.
     """
 
     _task = "regression"
@@ -209,5 +352,6 @@ class StackedClusterRegressor(RegressorMixin, _StackedCluster):
         return self._fit(X, (y - self.y_mean_) / self.y_std_)
 
     def predict(self, X):
+        """Predicted targets, on the original scale of ``y``."""
         F = self.codes(X)
         return self.head_.predict(F) * self.y_std_ + self.y_mean_

@@ -1,0 +1,1 @@
+{"experiment": "illustrations", "task": {"scene": "kernel_check"}, "status": "ok", "error": null, "seconds": 0.2565775419934653, "rows": [{"scene": "kernel_check", "max_abs_diff": 2.185751579730777e-14}], "host": {"python": "3.12.13", "machine": "arm64"}}

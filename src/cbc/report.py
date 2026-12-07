@@ -23,8 +23,11 @@ import numpy as np
 import pandas as pd
 
 from . import stats, style
-from .data import DATA_HOME, REGISTRY, load, metric_of
+from .data import DATA_HOME, LARGE_N, REGISTRY, load, metric_of
 from .methods import PRETTY, SVM_MAX_N
+from .stack import DEFAULT_BANK as _BANK
+
+BANK_KMAX = max(_BANK["kmeans"]["ks"])  # where the scaled bank sits on the granularity plots' k axis
 
 ROOT = Path.cwd()
 FIG_PDF = ROOT / "paper" / "figures"
@@ -50,9 +53,11 @@ DS_PRETTY = {
     "bank_marketing": "Bank marketing", "fremtpl": "Motor claims (freMTPL2)", "cas_reserving": "Loss reserving (CAS)",
     "polish_bankruptcy": "Polish bankruptcy", "taiwan_bankruptcy": "Taiwan bankruptcy",
     "credit_default": "Credit default", "audit_risk": "Audit risk", "dow_jones": "Dow Jones (next week)",
+    "miniboone": "MiniBooNE", "diabetes130": "Hospital readmission", "airlines": "Airline delays",
+    "black_friday": "Black Friday", "sgemm": "GPU kernel (SGEMM)",
 }
 DS_SHORT = {**{k: v for k, v in DS_PRETTY.items()}, "fremtpl": "Motor claims", "cas_reserving": "Loss reserving",
-            "dow_jones": "Dow Jones"}
+            "dow_jones": "Dow Jones", "diabetes130": "Readmission", "sgemm": "SGEMM"}
 METRIC_TAG = {"auc": "AUC", "accuracy": "acc.", "r2": "$R^2$"}
 
 
@@ -632,6 +637,187 @@ def fig_combine_random(comb_rows, rand_rows, out: dict):
     save(fig, "fig_combine_random")
 
 
+# ------------------------------------------------------------------------- v3: knobs and extensions
+EXT_COLS = ["scf+marginal", "scf+subspace", "extended", "extended+raw", "marginal", "raw+marginal"]
+EXT_PRETTY = {"scf": "SCF", "scf+marginal": "+ bins", "scf+subspace": "+ triples", "extended": "+ both",
+              "extended+raw": "+ both + raw", "marginal": "bins only", "raw+marginal": "raw + bins"}
+BAL_METRICS = ["score", "balanced_accuracy", "minority_recall", "minority_f1", "log_loss"]
+
+
+def _selected(df: pd.DataFrame, by: str) -> pd.Series:
+    """Per (dataset, seed): the test score of the setting with the best inner-validation score; mean over seeds."""
+    pick = df.loc[df.groupby(["dataset", "seed"])["val_score"].idxmax()]
+    return pick.groupby("dataset")["score"].mean()
+
+
+def v3_results(results_dir: Path, out: dict):
+    """Aggregate the granularity, extensions and balance experiments (each optional)."""
+    g = load_rows(results_dir, "granularity")
+    if g:
+        G = pd.DataFrame(g)
+        km, sc = G[G["method"] == "kmeans_k"], G[G["method"] == "scf_scale"]
+        out["gran_km"] = km.groupby(["dataset", "k"])["score"].mean().unstack()
+        out["gran_scale"] = sc.groupby(["dataset", "scale"])["score"].mean().unstack()
+        out["gran_km_sel"], out["gran_scale_sel"] = _selected(km, "k"), _selected(sc, "scale")
+        out["gran_scale_pick"] = sc.loc[sc.groupby(["dataset", "seed"])["val_score"].idxmax()].groupby("dataset")["scale"]\
+            .agg(lambda s: s.value_counts().index[0])
+        out["gran_km_pick"] = km.loc[km.groupby(["dataset", "seed"])["val_score"].idxmax()].groupby("dataset")["k"]\
+            .agg(lambda s: s.value_counts().index[0])
+        fig_granularity(out)
+    e = load_rows(results_dir, "extensions")
+    if e:
+        E = pd.DataFrame(e).groupby(["dataset", "variant"])["score"].mean().unstack()
+        E = E.loc[dsorder(E.index)]
+        out["ext_raw"], out["ext"] = E, E.sub(E["scf"], axis=0)
+        fig_extensions(out)
+    b = load_rows(results_dir, "balance")
+    if b:
+        B = pd.DataFrame(b)
+        out["balance"] = B.groupby(["dataset", "method", "weight"])[[m for m in BAL_METRICS if m in B]].mean()
+        out["balance_share"] = B.groupby("dataset")["minority_share"].first()
+
+
+def fig_granularity(out: dict):
+    km, sc = out["gran_km"], out["gran_scale"]
+    names = dsorder(km.index)
+    cols = 4
+    rows = int(np.ceil(len(names) / cols))
+    fig, axes = plt.subplots(rows, cols, figsize=(6.9, 1.55 * rows + 0.35), squeeze=False)
+    for ax, d in zip(axes.ravel(), names):
+        k = km.loc[d].dropna()
+        ax.plot(k.index, k.values, color=style.GRAY, marker="v", ms=3, lw=1.2, label="one k-means")
+        if d in sc.index:
+            s = sc.loc[d].dropna()
+            ax.plot(BANK_KMAX * s.index.to_numpy(), s.values, color=style.BLUE, marker="o", ms=3.5, lw=1.6,
+                    label="bank, k scaled")
+            ax.scatter([BANK_KMAX], [s.get(1.0, np.nan)], s=36, facecolor="white", edgecolor=style.BLUE, zorder=5, lw=1.5)
+        ax.set_xscale("log", base=2)
+        ax.set_title(f"{DS_SHORT[d]} ({METRIC_TAG[metric_of(d)]})", loc="left", fontsize=7.5)
+        ax.tick_params(labelsize=6)
+        ax.xaxis.set_major_locator(matplotlib.ticker.LogLocator(base=4))
+    for ax in axes.ravel()[len(names):]:
+        ax.set_visible(False)
+    axes[0, 0].legend(fontsize=6, frameon=False, loc="lower right")
+    fig.supxlabel("cells: k of one k-means, or the bank's largest k (open circle: SCF as benchmarked)", fontsize=7)
+    fig.tight_layout(h_pad=0.6, w_pad=0.5)
+    save(fig, "fig_granularity")
+
+
+def fig_extensions(out: dict):
+    D = out["ext"]
+    cols = [c for c in EXT_COLS if c in D]
+    fig, ax = plt.subplots(figsize=(3.3, 0.16 * len(D) + 1.1))
+    P = D[cols].rename(columns=EXT_PRETTY)
+    _delta_heat(ax, P, list(P.columns), "Δ vs SCF + L2 (×100)", lim=0.05)
+    fig.tight_layout()
+    save(fig, "fig_extensions")
+
+
+def v3_numbers(out: dict, cmd, pct):
+    def sc(d, v):
+        return pct(v) if REGISTRY[d].task == "classification" else f"{v:.3f}"
+
+    if "gran_km" in out:
+        km, s = out["gran_km"], out["gran_scale"]
+        best_k = km.max(axis=1)
+        base = s[1.0] if 1.0 in s else None
+        cmd("NGranDatasets", len(km))
+        cmd("GranKs", ", ".join(str(int(k)) for k in km.columns))
+        cmd("GranScales", ", ".join(f"{x:g}" for x in s.columns))
+        if base is not None:
+            both = best_k.index.intersection(base.index)
+            cmd("NGranStackBeatsBestK", int((base[both] > best_k[both] + 0.001).sum()))
+            cmd("GranStackOverBestK", f"{100 * (base[both] - best_k[both]).mean():+.1f}")
+            sel = out["gran_scale_sel"].reindex(both)
+            cmd("GranScaleSelDelta", f"{100 * (sel - base[both]).mean():+.1f}")
+            cmd("NGranScaleSelBetter", int((sel > base[both] + 0.001).sum()))
+            cmd("NGranScaleSelWorse", int((sel < base[both] - 0.001).sum()))
+            best_s = s.idxmax(axis=1)
+            cmd("NGranBestScaleOne", int((best_s == 1.0).sum()))
+            cmd("NGranBestScaleFiner", int((best_s > 1.0).sum()))
+            cmd("NGranBestScaleCoarser", int((best_s < 1.0).sum()))
+        kmax = km.apply(lambda r: r.dropna().index.max(), axis=1)
+        cmd("NGranBestKLargest", int((km.idxmax(axis=1) == kmax).sum()))
+        cmd("GranKmSelGap", f"{100 * (out['gran_km_sel'] - best_k).mean():+.1f}")
+        for d in km.index:
+            cmd(f"GranBestK{mk(d)}", int(km.loc[d].idxmax()))
+            cmd(f"GranBestKScore{mk(d)}", sc(d, km.loc[d].max()))
+            if base is not None and d in base:
+                cmd(f"GranScf{mk(d)}", sc(d, base[d]))
+    if "ext" in out:
+        D, raw = out["ext"], out["ext_raw"]
+        cmd("NExtDatasets", len(D))
+        for c in D.columns:
+            if c == "scf":
+                continue
+            cmd("Ext" + mk(c.replace("+", "_")), f"{100 * D[c].mean():+.1f}")
+            cmd("ExtMedian" + mk(c.replace("+", "_")), f"{100 * D[c].median():+.1f}")
+            cmd("ExtWins" + mk(c.replace("+", "_")), int((D[c] > 0.001).sum()))
+            cmd("ExtLosses" + mk(c.replace("+", "_")), int((D[c] < -0.001).sum()))
+        for d in raw.index:
+            for c in ("scf", "extended", "extended+raw"):
+                if c in raw and pd.notna(raw.loc[d, c]):
+                    cmd(f"ExtRaw{mk(c.replace('+', '_'))}{mk(d)}", sc(d, raw.loc[d, c]))
+        if "mean" in out:
+            # columns may be missing (e.g. the benchmark's `extra` part not run): guard every one
+            m = out["mean"].reindex(index=raw.index, columns=["rf", "hgb", "linear_l2", "scf_local_l2", "rff_l2", "mlp"])
+            best = raw["extended+raw"] if "extended+raw" in raw else None
+            if best is not None:
+                tree = m[["rf", "hgb"]].max(axis=1)
+                gap = (best - m["linear_l2"]) / (tree - m["linear_l2"])
+                ok = ((tree - m["linear_l2"]).abs() > 0.005) & gap.notna()
+                if ok.any():
+                    cmd("GapExtendedRaw", pct(gap[ok].median()))
+                for name, col in (("Local", "scf_local_l2"), ("Hgb", "hgb"), ("Rff", "rff_l2"), ("Mlp", "mlp")):
+                    if m[col].notna().any():
+                        cmd(f"NExtRawBeats{name}", int((best > m[col] + 0.001).sum()))
+    if "balance" in out:
+        Bm = out["balance"]
+        ds = Bm.index.get_level_values(0).unique()
+        cmd("NBalDatasets", len(ds))
+        for meth in Bm.index.get_level_values(1).unique():
+            for met in BAL_METRICS:
+                if met not in Bm:
+                    continue
+                try:
+                    a = Bm.xs((meth, "balanced"), level=(1, 2))[met]
+                    n = Bm.xs((meth, "none"), level=(1, 2))[met]
+                except KeyError:
+                    continue
+                dlt = (a - n).dropna()
+                cmd(f"Bal{mk(meth)}{mk(met)}", f"{100 * dlt.mean():+.1f}" if met != "log_loss" else f"{dlt.mean():+.3f}")
+                cmd(f"BalWins{mk(meth)}{mk(met)}", int((dlt > 0.001).sum()))
+
+
+def v3_site(out: dict, payload: dict, results_dir: Path):
+    nn = lambda v: None if pd.isna(v) else round(float(v), 4)  # noqa: E731
+    if "gran_km" in out:
+        km, s = out["gran_km"], out["gran_scale"]
+        payload["granularity_kmax"] = BANK_KMAX
+        payload["granularity"] = {d: {"kmeans": [[int(k), nn(v)] for k, v in km.loc[d].dropna().items()],
+                                      "scale": [[float(x), nn(v)] for x, v in s.loc[d].dropna().items()] if d in s.index else [],
+                                      "kmeans_sel": nn(out["gran_km_sel"].get(d)), "scale_sel": nn(out["gran_scale_sel"].get(d)),
+                                      "kmeans_pick": int(out["gran_km_pick"].get(d)),
+                                      "scale_pick": float(out["gran_scale_pick"].get(d, 1.0))} for d in dsorder(km.index)}
+    if "ext" in out:
+        raw = out["ext_raw"]
+        payload["extensions"] = {"cols": ["scf"] + [c for c in EXT_COLS if c in raw], "names": EXT_PRETTY,
+                                 "rows": {d: {c: nn(raw.loc[d, c]) for c in raw.columns} for d in raw.index}}
+    if "balance" in out:
+        Bm = out["balance"].reset_index()
+        payload["balance"] = {"metrics": [m for m in BAL_METRICS if m in Bm],
+                              "share": {d: round(float(v), 4) for d, v in out["balance_share"].items()},
+                              "rows": [{k: (nn(v) if isinstance(v, float) else v) for k, v in r.items()}
+                                       for r in Bm.to_dict("records")]}
+    p = results_dir / "arrays" / "illus_kernel_check.npz"
+    if p.exists():
+        z = np.load(p)
+        payload["kernel_check"] = {"max_abs_diff": float(z["max_abs_diff"]), "pred_scale": float(z["pred_scale"]),
+                                   "n_partitions": int(z["n_partitions"]), "n_cols": int(z["n_cols"]),
+                                   "K_example": z["K_example"].astype(int).tolist(), "n_train": int(z["n_train"]),
+                                   "n_test": int(z["n_test"]), "acc": float(z["acc"])}
+
+
 def fig_random_kernel(results_dir: Path, out: dict):
     p = results_dir / "arrays" / "illus_kernel.npz"
     if not p.exists():
@@ -718,7 +904,8 @@ def _r(a, nd=3):
 
 def site_data(out: dict, results_dir: Path):
     SITE_DATA.mkdir(parents=True, exist_ok=True)
-    payload = {}
+    from .stack import AXIS_FAMILIES
+    payload = {"bank": {**_BANK, **AXIS_FAMILIES}}  # the cards and texts on the site read the bank settings from here
     if "mean" in out:
         mean, std = out["mean"], out["std"]
         man = json.loads((results_dir / "data_manifest.json").read_text()) if (results_dir / "data_manifest.json").exists() else {}
@@ -726,7 +913,8 @@ def site_data(out: dict, results_dir: Path):
             "methods": [{"id": m, "name": PRETTY[m]} for m in mean.columns],
             "datasets": [{"id": d, "name": DS_PRETTY[d], "task": REGISTRY[d].task, "difficulty": REGISTRY[d].difficulty,
                           "domain": REGISTRY[d].domain, "metric": metric_of(d), "n": man.get(d, {}).get("n"),
-                          "d": man.get(d, {}).get("d"), "pos_rate": _pos_rate(d)} for d in mean.index],
+                          "d": man.get(d, {}).get("d"), "pos_rate": _pos_rate(d),
+                          "large": REGISTRY[d].max_n == LARGE_N} for d in mean.index],
             "mean": {d: {m: (None if pd.isna(mean.loc[d, m]) else round(float(mean.loc[d, m]), 4)) for m in mean.columns}
                      for d in mean.index},
             "std": {d: {m: (None if pd.isna(std.loc[d, m]) else round(float(std.loc[d, m]), 4)) for m in std.columns}
@@ -742,6 +930,7 @@ def site_data(out: dict, results_dir: Path):
     if "ablation" in out:
         D = out["ablation"]
         payload["ablation"] = {c: round(float(D[c].mean()), 4) for c in D.columns}
+        payload["ablation_n"] = int(len(D))
     if "attr_gran" in out:
         payload["attr_fine"] = [round(float(out["attr_gran"][">160"].min()), 3), round(float(out["attr_gran"][">160"].max()), 3)]
     if "winners" in out:
@@ -762,6 +951,7 @@ def site_data(out: dict, results_dir: Path):
         le = out["label_eff"].reset_index()
         payload["label_eff"] = {d: {m: _r(g.sort_values("fraction")[["fraction", "score"]].to_numpy(), 4)
                                     for m, g in gd.groupby("method")} for d, gd in le.groupby("dataset")}
+    v3_site(out, payload, results_dir)
     (SITE_DATA / "results.json").write_text(json.dumps(payload))
 
     # 3-D tower scene (spirals): partition label maps + cumulative surfaces, downsampled
@@ -819,6 +1009,14 @@ def illus_scenes(results_dir: Path):
                  "acc_raw": float(z["acc_raw"]), "acc_code": float(z["acc_code"]), "n_cols": int(z["n_cols"]),
                  "acc_raw_train": float(z["acc_raw_train"]), "acc_code_train": float(z["acc_code_train"]),
                  "n_train": int(z["n_train"])}
+        if "contrib" in z.files:  # v3: one coarse clustering for contrast, and each score split by clustering
+            tags = [str(t) for t in z["tags"]]
+            one = tags.index(str(z["one_tag"]))
+            probe.update({"one_tag": str(z["one_tag"]), "acc_one": float(z["acc_one"]),
+                          "one_pts": _r(z["one_pts"][sub], 3), "one_grid": _r(z["one_grid"], 3),
+                          "one_cells": z["grid_labels"][one].astype(int).tolist(), "tags": tags,
+                          "soft": z["soft"].astype(bool).tolist(), "intercept": round(float(z["intercept"]), 3),
+                          "contrib": _r(z["contrib"][sub], 3), "cell": z["cell"][sub].astype(int).tolist()})
         (SITE_DATA / "probe.json").write_text(json.dumps(probe))
 
 
@@ -841,6 +1039,10 @@ def helix_scene(results_dir: Path):
              "p_linear": _r(z["p_linear"], 3), "acc_scf": float(z["acc_scf"]), "acc_linear": float(z["acc_linear"]),
              "layers": {str(t): lab.astype(int).tolist() for t, lab in zip(z["tags"], z["layers"], strict=True)},
              "layer_acc": {str(t): float(a) for t, a in zip(z["tags"], z["layer_acc"], strict=True)}}
+    if "layer_purity" in z.files:
+        scene["layer_purity"] = {str(t): float(a) for t, a in zip(z["tags"], z["layer_purity"], strict=True)}
+        scene["layer_cells"] = {str(t): int(a) for t, a in zip(z["tags"], z["layer_cells"], strict=True)}
+        scene["stack_mass"] = {str(t): round(float(a), 3) for t, a in zip(z["stack_tags"], z["stack_mass"], strict=True)}
     (SITE_DATA / "helix.json").write_text(json.dumps(scene))
 
 
@@ -951,6 +1153,11 @@ def numbers_yml(out: dict, results_dir: Path):
         win, kind = out["winners"], out["winner_kind"]
         cmd("NBusiness", sum(is_business(d) for d in win.index))
         cmd("NScience", sum(not is_business(d) for d in win.index))
+        cmd("NHardScience", sum(not is_business(d) and REGISTRY[d].difficulty == "hard" for d in win.index))
+        cmd("NEasy", sum(REGISTRY[d].difficulty == "easy" for d in win.index))
+        large = [d for d in win.index if REGISTRY[d].max_n == LARGE_N]
+        cmd("NLarge", len(large))
+        cmd("LargeRows", f"{LARGE_N:,}")
         for m in MAIN_METHODS:
             cmd("Wins" + mk(m), int((win == m).sum()))
         for k in sorted(set(KIND.values())):
@@ -1017,6 +1224,13 @@ def numbers_yml(out: dict, results_dir: Path):
             cmd("Time" + mk(m), f"{v:.0f}")
         cmd("TimeScfFeat", f"{out['scf_feat_sec']:.0f}")
         cmd("TimeScfHead", f"{out['scf_head_sec']:.0f}")
+    v3_numbers(out, cmd, pct)
+    kc = results_dir / "arrays" / "illus_kernel_check.npz"
+    if kc.exists():  # the kernel identity checked numerically (Proposition 1)
+        z = np.load(kc)
+        cmd("KCheckParts", str(int(z["n_partitions"])))
+        cmd("KCheckCols", str(int(z["n_cols"])))
+        cmd("KCheckDiff", f"{float(z['max_abs_diff']):.1e}")
     probe = results_dir / "arrays" / "illus_probe.npz"
     if probe.exists():
         z = np.load(probe)
@@ -1108,6 +1322,7 @@ def build_report(cfg: dict):
     fig_random_curves(out)
     fig_random_kernel(results_dir, out)
     fig_probe(results_dir)
+    v3_results(results_dir, out)
     numbers_yml(out, results_dir)
     datasets_table()
     site_data(out, results_dir)

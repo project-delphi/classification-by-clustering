@@ -1,53 +1,9 @@
 // Microsite for "Partitions all the way down". Every number shown comes from site/data/*.json (written by `cbc report`).
 import * as THREE from "three";
-import { OrbitControls } from "./vendor/OrbitControls.js";
+import { $, css, esc, pct, getJSON, pressed, reduce, nice, onFirstView, visibleLoop, makeRenderer, fit, orbit, lights, cellColor, ramp, countUp } from "./common.js";
+import { codebook, probe, families, kernel, highlight } from "./explainers.js";
 
 {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const $ = (id) => document.getElementById(id);
-  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const pct = (v) => (100 * v).toFixed(1) + "%";
-  const getJSON = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
-  const pressed = (box, el) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === el)));
-
-  // colour helpers ---------------------------------------------------------
-  const TEAL = new THREE.Color("#138fb5"), PINK = new THREE.Color("#ff2e7e"), MID = new THREE.Color("#d9e4e8");
-  const ramp = (p, out = new THREE.Color()) => p < 0.5 ? out.copy(TEAL).lerp(MID, p * 2) : out.copy(MID).lerp(PINK, (p - 0.5) * 2);
-  const GLASS = ["#7fd1e8", "#ffd36e", "#a6e3a1", "#f5a3c7", "#b7a6f5", "#8fe3d0", "#ffb38a", "#9ec5ff", "#e9e38b", "#f7b2b2", "#c3e88d", "#d0b3ff"];
-  const cellColor = (lab) => GLASS[((lab * 2654435761) >>> 0) % GLASS.length];
-  const FAM = { kmeans: "k-means", "kmeans-tri": "soft k-means", gmm: "Gaussian mixture", bisecting: "bisecting k-means", ward: "Ward (hierarchical)", spectral: "spectral", hdbscan: "HDBSCAN (density)", birch: "BIRCH", "rp-kmeans": "random-projection k-means" };
-  const nice = (t) => { // "kmeans:k=32:s=0" -> "k-means, 32 cells"
-    const [f, ...r] = t.split(":"), get = (p) => (r.find((x) => x.startsWith(p)) || "").slice(p.length);
-    return (FAM[f] || f) + (get("k=") ? `, ${get("k=")} cells` : get("mcs=") ? `, min. cluster size ${get("mcs=")}` : "") + (get("m=") ? ` #${+get("m=") + 1}` : "");
-  };
-  const onFirstView = (el, fn) => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); fn(); } }, { threshold: 0.35 }); io.observe(el); };
-
-  function visibleLoop(el, tick) {
-    let on = false, raf = 0;
-    const loop = () => { tick(); raf = on ? requestAnimationFrame(loop) : 0; };
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) loop(); });
-    io.observe(el);
-  }
-  function makeRenderer(canvas) {
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(devicePixelRatio, 2));
-    return r;
-  }
-  function fit(renderer, camera, el) {
-    const ro = new ResizeObserver(() => {
-      const w = el.clientWidth, h = el.clientHeight;
-      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-    });
-    ro.observe(el);
-  }
-  function orbit(camera, canvas, speed) {
-    const c = new OrbitControls(camera, canvas);
-    c.enableDamping = true; c.enableZoom = false; c.enablePan = false; c.autoRotate = !reduce; c.autoRotateSpeed = speed;
-    return c;
-  }
-  const lights = (scene) => { scene.add(new THREE.HemisphereLight(0xffffff, 0x8fb6c4, 2.2)); const s = new THREE.DirectionalLight(0xffffff, 1.6); s.position.set(6, 14, 8); scene.add(s); };
-
   // ============================================================ page chrome
   addEventListener("scroll", () => { const h = document.documentElement; $("progress").style.width = (100 * h.scrollTop / (h.scrollHeight - h.clientHeight)) + "%"; }, { passive: true });
   const rio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } }), { threshold: 0.15 });
@@ -65,19 +21,15 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
   $("tabs").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     $("tabs").querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    ["t1", "t2", "t3", "t4"].forEach((id) => ($(id).hidden = id !== b.dataset.t));
+    $("tabs").closest(".codecard").querySelectorAll("pre code").forEach((c) => (c.hidden = c.id !== b.dataset.t));
   });
   document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
-    const code = [...btn.parentElement.querySelectorAll("code")].find((c) => !c.hidden);
+    const code = [...btn.closest(".codecard, pre").querySelectorAll("code")].find((c) => !c.hidden);
     try { await navigator.clipboard.writeText(code.textContent); btn.textContent = "Copied"; } catch { btn.textContent = "Select and copy"; }
     setTimeout(() => (btn.textContent = "Copy"), 1600);
   }));
-  function countUp(el, to) {
-    if (reduce) { el.textContent = to; return; }
-    const t0 = performance.now();
-    const step = (t) => { const u = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  }
+
+  document.querySelectorAll("code.py").forEach(highlight);
 
   // ===================================================================== tower
   async function tower() {
@@ -169,169 +121,6 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
     setM(1); onFirstView(stage, replay);
   }
 
-  // ============================================================ linear probe
-  async function probe() {
-    const P = await getJSON("site/data/probe.json");
-    const canvas = $("pr"), el = canvas.parentElement;
-    const renderer = makeRenderer(canvas), scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100); camera.position.set(9, 6.5, 9);
-    const controls = orbit(camera, canvas, 0.7); fit(renderer, camera, el); lights(scene);
-    const S = 7, H = 2.2, G = P.grid;
-    const X = (x) => ((x - P.extent[0]) / (P.extent[1] - P.extent[0]) - 0.5) * S;
-    const Z = (y) => -((y - P.extent[2]) / (P.extent[3] - P.extent[2]) - 0.5) * S;
-    const squash = (s) => Math.tanh(s / 2.5) * H;
-    const n = P.points.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-    P.points.forEach(([x, y], i) => { pos[3 * i] = X(x); pos[3 * i + 2] = Z(y); (P.y[i] ? TEAL : PINK).toArray(col, 3 * i); });
-    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pg.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.11, vertexColors: true })));
-    // score surface and the decision plane (score = 0)
-    const sg = new THREE.PlaneGeometry(S, S, G - 1, G - 1); sg.rotateX(-Math.PI / 2);
-    const surf = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x9fd8ea, transparent: true, opacity: 0.28, side: THREE.DoubleSide, roughness: 0.8, depthWrite: false }));
-    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(sg), new THREE.LineBasicMaterial({ color: 0x9fd8ea, transparent: true, opacity: 0.15 }));
-    scene.add(surf, wire);
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.05, S * 1.05), new THREE.MeshBasicMaterial({ color: 0xbfcfd6, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
-    plane.rotation.x = -Math.PI / 2; scene.add(plane);
-    let mode = "raw", lift = 1, cur = 1, target = 1, from = null;
-    document.querySelectorAll('[data-n="probecols"]').forEach((e) => (e.textContent = P.n_cols.toLocaleString()));
-    const heights = (m) => ({ pts: P[m + "_pts"].map(squash), grid: P[m + "_grid"].map(squash) });
-    const H0 = { raw: heights("raw"), code: heights("code") };
-    let shown = { pts: H0.raw.pts.slice(), grid: H0.raw.grid.slice() };
-    function apply() {
-      for (let i = 0; i < n; i++) pos[3 * i + 1] = shown.pts[i] * lift;
-      pg.attributes.position.needsUpdate = true;
-      const p = sg.attributes.position;
-      for (let g = 0; g < G; g++) for (let k = 0; k < G; k++) p.setY(g * G + k, shown.grid[(G - 1 - g) * G + k] * lift);
-      p.needsUpdate = true; wire.geometry.dispose(); wire.geometry = new THREE.WireframeGeometry(sg);
-    }
-    function setMode(m) {
-      from = { pts: shown.pts.slice(), grid: shown.grid.slice() }; mode = m; cur = 0; target = 1;
-      if (reduce) cur = 1;
-      $("pracc").textContent = m === "code"
-        ? `Linear model on the cluster code (${P.n_cols.toLocaleString()} columns): test accuracy ${pct(P.acc_code)} on points it never saw. With this many columns, training accuracy alone would prove little.`
-        : `Linear model on the raw inputs (2 columns): test accuracy ${pct(P.acc_raw)}, no better than guessing.`;
-    }
-    $("prmode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; pressed($("prmode"), b); setMode(b.dataset.m); });
-    $("prlift").addEventListener("input", (e) => { lift = +e.target.value; apply(); });
-    setMode("raw"); cur = 1; apply();
-    visibleLoop(el, () => {
-      if (from && cur < target) {
-        cur = Math.min(1, cur + 0.04); const e = 1 - (1 - cur) ** 3, tgt = H0[mode];
-        for (let i = 0; i < n; i++) shown.pts[i] = from.pts[i] + (tgt.pts[i] - from.pts[i]) * e;
-        for (let i = 0; i < shown.grid.length; i++) shown.grid[i] = from.grid[i] + (tgt.grid[i] - from.grid[i]) * e;
-        apply();
-      }
-      controls.update(); renderer.render(scene, camera);
-    });
-  }
-
-  // ===================================================== random-partition kernel
-  async function kernel() {
-    const K = await getJSON("site/data/kernel.json");
-    const canvas = $("kr"), el = canvas.parentElement;
-    const renderer = makeRenderer(canvas), scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100); camera.position.set(8.5, 7.5, 8.5);
-    const controls = orbit(camera, canvas, 0.45); fit(renderer, camera, el); lights(scene);
-    const S = 7, H = 3, G = K.grid, ex = K.extent;
-    const gx = (k) => ex[0] + (k / (G - 1)) * (ex[1] - ex[0]), gy = (g) => ex[3] - (g / (G - 1)) * (ex[3] - ex[2]);
-    const toX = (x) => ((x - ex[0]) / (ex[1] - ex[0]) - 0.5) * S, toZ = (y) => -((y - ex[2]) / (ex[3] - ex[2]) - 0.5) * S;
-    const geo = new THREE.PlaneGeometry(S, S, G - 1, G - 1); geo.rotateX(-Math.PI / 2);
-    const colors = new Float32Array(G * G * 3); geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })));
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshBasicMaterial({ visible: false })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-    const n = K.points.length, pp = new Float32Array(n * 3), pc = new Float32Array(n * 3);
-    K.points.forEach(([x, y], i) => { pp[3 * i] = toX(x); pp[3 * i + 1] = 0.02; pp[3 * i + 2] = toZ(y); new THREE.Color("#9aa9b0").toArray(pc, 3 * i); });
-    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pp, 3)); pg.setAttribute("color", new THREE.BufferAttribute(pc, 3));
-    scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.09, vertexColors: true })));
-    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), new THREE.MeshStandardMaterial({ color: 0xff2e7e, emissive: 0x551030 }));
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, H, 8), new THREE.MeshBasicMaterial({ color: 0xff2e7e }));
-    scene.add(pin, stick);
-    const Ms = [1, 2, 4, 8, 16, 32, 64, 128, 256];
-    let mode = "random", anchor = [-0.9, 0.9], M = 1, random = [];
-    const near = (C, x, y) => { let b = 0, bd = Infinity; for (let j = 0; j < C.length; j++) { const dx = C[j][0] - x, dy = C[j][1] - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; b = j; } } return b; };
-    function draw() { // random Voronoi: k centres at random data points
-      random = [];
-      for (let m = 0; m < 256; m++) { const C = []; for (let j = 0; j < K.k; j++) C.push(K.data[(Math.random() * K.data.length) | 0]); random.push(C); }
-      random.forEach((C) => { C.labels = new Int16Array(G * G); for (let g = 0; g < G; g++) for (let k = 0; k < G; k++) C.labels[g * G + k] = near(C, gx(k), gy(g)); });
-    }
-    function update() {
-      const kv = new Float32Array(G * G);
-      if (mode === "random") {
-        const m = Math.min(M, random.length);
-        for (let t = 0; t < m; t++) { const C = random[t], a = near(C, anchor[0], anchor[1]); for (let i = 0; i < G * G; i++) if (C.labels[i] === a) kv[i] += 1 / m; }
-      } else {
-        const m = Math.min(M, K.km_labels.length);
-        for (let t = 0; t < m; t++) { const L = K.km_labels[t], a = near(K.km_centres[t], anchor[0], anchor[1]); for (let i = 0; i < G * G; i++) if (L[i] === a) kv[i] += 1 / m; }
-      }
-      const pos = geo.attributes.position, c = new THREE.Color();
-      for (let i = 0; i < G * G; i++) { pos.setY(i, kv[i] * H); ramp(0.5 + kv[i] / 2, c).toArray(colors, 3 * i); }
-      pos.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.computeVertexNormals();
-      pin.position.set(toX(anchor[0]), H + 0.15, toZ(anchor[1])); stick.position.set(toX(anchor[0]), H / 2, toZ(anchor[1]));
-      const capped = mode === "kmeans" && M > K.km_labels.length;
-      $("kMv").textContent = capped ? K.km_labels.length : M;
-      $("kinfo").textContent = mode === "random"
-        ? `${M} random partition${M > 1 ? "s" : ""}, each with ${K.k} cells around randomly chosen data points. Click the surface to move the reference point.`
-        : `${Math.min(M, K.km_labels.length)} k-means run${M > 1 ? "s" : ""} with different random starts, ${K.k} cells each.${capped ? " (64 runs is the most we precomputed.)" : ""}`;
-    }
-    $("kM").addEventListener("input", (e) => { M = Ms[+e.target.value]; update(); });
-    $("kmode").addEventListener("click", (e) => {
-      const b = e.target.closest("button"); if (!b) return; pressed($("kmode"), b); mode = b.dataset.m; $("kroll").disabled = mode !== "random";
-      const top = mode === "random" ? Ms.length - 1 : Ms.indexOf(K.km_labels.length); $("kM").max = top;
-      if (+$("kM").value > top) { $("kM").value = top; M = Ms[top]; }
-      update();
-    });
-    $("kroll").addEventListener("click", () => { draw(); update(); });
-    const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
-    canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
-    canvas.addEventListener("pointerup", (e) => {
-      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-      const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(mouse, camera); const hit = ray.intersectObject(floor)[0]; if (!hit) return;
-      anchor = [ex[0] + (hit.point.x / S + 0.5) * (ex[1] - ex[0]), ex[2] + (-hit.point.z / S + 0.5) * (ex[3] - ex[2])]; update();
-    });
-    draw(); update();
-    visibleLoop(el, () => { controls.update(); renderer.render(scene, camera); });
-  }
-
-  // ===================================================================== helix
-  async function helix() {
-    const D = await getJSON("site/data/helix.json");
-    const canvas = $("hx"), el = canvas.parentElement;
-    const renderer = makeRenderer(canvas), scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100); camera.position.set(5.2, 2.6, 5.2);
-    const controls = orbit(camera, canvas, 1.1); fit(renderer, camera, el);
-    const n = D.points.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-    D.points.forEach(([x, y, z], i) => { pos[3 * i] = x; pos[3 * i + 1] = z; pos[3 * i + 2] = y; });
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.075, vertexColors: true })));
-    const c = new THREE.Color();
-    const R = await getJSON("site/data/results.json").catch(() => null);
-    const acc = D.layer_acc || {}, tags = Object.keys(D.layers);
-    const PROB = `<span><i class="sw" style="background:var(--teal)"></i>teal class</span><span><i class="sw" style="background:#d9e4e8"></i>unsure</span><span><i class="sw" style="background:var(--pink)"></i>pink class</span><span>colour = predicted probability</span>`;
-    const good = tags.filter((t) => acc[t] >= D.acc_scf - 0.01).length;
-    let stackNote = "";
-    if (R && R.benchmark) {
-      const mm = Object.values(R.benchmark.mean).filter((r) => r.scf_l2 != null && r.kmeans_l2 != null);
-      stackNote = ` On real data it is different: the stack beats a single 512-cell k-means on ${mm.filter((r) => r.scf_l2 > r.kmeans_l2 + 0.001).length} of ${mm.length} benchmark datasets.`;
-    }
-    const modes = [
-      ["True class", (i) => (D.y[i] ? PINK : TEAL), "Colours: the two true classes.", `<span><i class="sw" style="background:var(--teal)"></i>teal class</span><span><i class="sw" style="background:var(--pink)"></i>pink class</span>`],
-      ["Logistic regression", (i) => ramp(D.p_linear[i], c), `Logistic regression on (x, y, z): test accuracy ${pct(D.acc_linear)}. A flat cut can't follow a coil.`, PROB],
-      ...tags.map((t) => ["One clustering: " + nice(t), (i) => c.set(cellColor(D.layers[t][i])),
-        `Colours are cells, not classes. A read-out on this clustering alone: test accuracy ${acc[t] !== undefined ? pct(acc[t]) : "–"}.`, `<span>colours = cells (they do not mean classes)</span>`]),
-      ["Stacked read-out", (i) => ramp(D.p_scf[i], c), `Stacked read-out on all ${tags.length} clusterings: test accuracy ${pct(D.acc_scf)}. Here ${good} of ${tags.length} single clusterings are already fine enough that none of their cells mixes the coils, so on this easy shape one good clustering is enough.${stackNote}`, PROB],
-    ];
-    const box = $("hxmodes");
-    box.innerHTML = modes.map(([name], i) => `<button aria-pressed="${i === 0}" data-i="${i}">${esc(name)}</button>`).join("");
-    const paint = (k) => {
-      for (let i = 0; i < n; i++) modes[k][1](i).toArray(col, 3 * i);
-      g.attributes.color.needsUpdate = true; box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === k)));
-      $("hxacc").textContent = modes[k][2]; $("hxleg").innerHTML = modes[k][3] + "<span>drag to orbit</span>";
-    };
-    box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) paint(+b.dataset.i); });
-    paint(0);
-    visibleLoop(el, () => { controls.update(); renderer.render(scene, camera); });
-  }
-
   // ================================================================= charts
   const SHOW = [["scf_local_l2", "SCF-local (ours)", "--pink", "dot"], ["scf_l2", "SCF + L2 (ours)", "--pink", "ring"],
     ["rff_l2", "Random cosine features (RFF)", "--orange", "sq"], ["svm_rbf", "RBF SVM", "--yellow", "hex"], ["mlp", "Neural net (MLP)", "--violet", "x"], ["hgb", "Gradient boosting", "--ink", "tri"]];
@@ -351,14 +140,18 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
     const bus = ds.filter((d) => d.domain === "business");
     // counts in the text
     const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString() };
-    const have = { business: bus.length > 0, combine: !!R.combine };
+    const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large),
+      granularity: !!R.granularity, extensions: !!R.extensions, balance: !!R.balance,
+      knobs: !!(R.granularity || R.extensions || R.balance) };
+    document.querySelectorAll("[data-bank]").forEach((e) => { const [f, k] = e.dataset.bank.split("."), v = R.bank?.[f]?.[k]; if (v != null) e.textContent = v; });
     document.querySelectorAll("[data-needs]").forEach((e) => { if (!have[e.dataset.needs]) e.hidden = true; });
     document.querySelectorAll("[data-n]").forEach((e) => { const v = nums[e.dataset.n]; if (v !== undefined) e.textContent = e.textContent.match(/^[A-Z]/) && e.dataset.n === "business" ? ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][v] || v : v; });
     countUp(document.querySelector('[data-count="datasets"]'), ds.length);
     countUp(document.querySelector('[data-count="methods"]'), B.methods.length);
 
     // ---- gap chart
-    const filters = [["All", () => true], ["Science: classification", (d) => d.domain !== "business" && d.task === "classification"], ["Science: regression", (d) => d.domain !== "business" && d.task === "regression"], ["Business", (d) => d.domain === "business"]].slice(0, bus.length ? 4 : 3);
+    const filters = [["All", () => true], ["Science: classification", (d) => d.domain !== "business" && d.task === "classification"], ["Science: regression", (d) => d.domain !== "business" && d.task === "regression"], ["Business", (d) => d.domain === "business"], ["Large real-world", (d) => d.large]]
+      .filter(([n]) => (n !== "Business" || bus.length) && (!n.startsWith("Large") || ds.some((d) => d.large)));
     let fi = 0;
     $("gapf").innerHTML = filters.map(([n], i) => `<button aria-pressed="${i === 0}" data-i="${i}">${n}</button>`).join("");
     $("gaplegend").innerHTML = SHOW.map(([, n, c, s]) => `<svg width="16" height="16" style="vertical-align:-3px" viewBox="-8 -8 16 16">${mark(s, 0, 0, css(c))}</svg> ${n}`).join("&nbsp;&nbsp; ") +
@@ -454,6 +247,111 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
     $("cards").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b) return; board(b.dataset.d); $("who").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
     document.querySelectorAll(".card").forEach((el) => { el.classList.add("reveal"); rio.observe(el); });
 
+    // ---- large real-world datasets
+    const large = ds.filter((d) => d.large);
+    const aboutL = { miniboone: "Particle physics: is a detector event an electron neutrino (signal) or a muon neutrino? Reconstructed-event variables from the MiniBooNE experiment.", diabetes130: "Hospital records from 130 US hospitals (1999–2008): will a diabetic patient be readmitted within 30 days? One visit per patient, so no patient is in both train and test.", airlines: "US domestic flights: will this flight arrive late? Airline, airports, day, departure time and scheduled length, all known before take-off.", black_friday: "Retail: how much will a customer spend on a product? Customer age, occupation and city, and the product's category codes.", sgemm: "GPU engineering: how long does a matrix-multiply kernel run under its tuning settings (log run time)? Strong interactions between settings." };
+    if (large.length) {
+      document.querySelectorAll('[data-n="largemin"]').forEach((e) => (e.textContent = (large.some((d) => d.n) ? Math.min(...large.filter((d) => d.n).map((d) => d.n)).toLocaleString() : "–")));
+      $("lcards").innerHTML = large.map((d) => {
+        const row = B.mean[d.id] || {}, win = (R.winners || {})[d.id];
+        const pr = d.pos_rate ? ` ${(100 * d.pos_rate).toFixed(1)}% positive, so scored by AUC.` : "";
+        return `<article class="card"><h3>${esc(d.name)}</h3><p>${esc((aboutL[d.id] || "") + pr)}</p><dl>${d.n ? `<dt>Size</dt><dd>${d.n.toLocaleString()} rows × ${d.d} features</dd>` : ""}<dt>Score</dt><dd>${METRIC[d.metric]}</dd><dt>Best</dt><dd>${esc(nm[win] || "–")} ${fmt(row[win])}</dd><dt>Ours</dt><dd>SCF-local ${fmt(row.scf_local_l2)}</dd><dt>Linear</dt><dd>${fmt(row.linear_l2)}</dd></dl><button class="link" data-d="${d.id}">Scoreboard ↑</button></article>`;
+      }).join("");
+      $("lcards").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b) return; board(b.dataset.d); $("who").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
+      document.querySelectorAll("#lcards .card").forEach((el) => { el.classList.add("reveal"); rio.observe(el); });
+    }
+
+    // ---- knobs a: granularity
+    if (R.granularity) {
+      const KMAX = R.granularity_kmax || 512, G = R.granularity, keys = Object.keys(G), dn = Object.fromEntries(ds.map((d) => [d.id, d]));
+      let gk = keys.includes("letter") ? "letter" : keys[0];
+      $("grdata").innerHTML = keys.map((d) => `<button aria-pressed="${d === gk}" data-d="${d}">${esc(dn[d]?.name || d)}</button>`).join("");
+      const s4 = $("gr");
+      const drawGR = () => {
+        const g = G[gk], W = s4.clientWidth, H = s4.clientHeight, ml = 52, mr = 16, mt = 14, mb = 42;
+        const pts = [...g.kmeans, ...g.scale.map(([s, v]) => [KMAX * s, v])], ys = pts.map((p) => p[1]).filter((v) => v != null);
+        let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.08 || 0.01; y0 -= pad; y1 += pad;
+        const x0 = Math.log2(2), x1 = Math.log2(Math.max(2048, ...pts.map((p) => p[0])));
+        const X = (k) => ml + ((Math.log2(k) - x0) / (x1 - x0)) * (W - ml - mr), Y = (v) => mt + (1 - (v - y0) / (y1 - y0)) * (H - mt - mb);
+        let s = "";
+        for (let i = 0; i <= 4; i++) { const v = y0 + ((y1 - y0) * i) / 4; s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`; }
+        [2, 8, 32, 128, 512, 2048].forEach((k) => (s += `<text x="${X(k)}" y="${H - mb + 18}" text-anchor="middle">${k}</text>`));
+        s += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" text-anchor="middle">number of cells k (log scale)</text>`;
+        s += `<polyline fill="none" stroke="var(--gray)" stroke-width="2" points="${g.kmeans.map(([k, v]) => X(k) + "," + Y(v)).join(" ")}"/>` + g.kmeans.map(([k, v]) => `<circle cx="${X(k)}" cy="${Y(v)}" r="${k === g.kmeans_pick ? 6 : 3.5}" fill="${k === g.kmeans_pick ? "var(--panel)" : "var(--gray)"}" stroke="var(--gray)" stroke-width="2"><title>one k-means, k = ${k}: ${v.toFixed(3)}${k === g.kmeans_pick ? " (chosen on validation)" : ""}</title></circle>`).join("");
+        if (g.scale.length) {
+          s += `<polyline fill="none" stroke="var(--pink)" stroke-width="3" points="${g.scale.map(([sc, v]) => X(KMAX * sc) + "," + Y(v)).join(" ")}"/>` + g.scale.map(([sc, v]) => `<circle cx="${X(KMAX * sc)}" cy="${Y(v)}" r="${sc === 1 ? 7 : 4.5}" fill="${sc === 1 ? "var(--panel)" : "var(--pink)"}" stroke="var(--pink)" stroke-width="2.5"><title>bank with every k × ${sc}: ${v.toFixed(3)}</title></circle>`).join("");
+          const last = g.scale[g.scale.length - 1]; s += `<text x="${X(KMAX * last[0]) - 8}" y="${Y(last[1]) - 12}" text-anchor="end" style="fill:var(--pink);font-weight:600">stacked bank</text>`;
+        }
+        const lk = g.kmeans[g.kmeans.length - 1]; s += `<text x="${X(lk[0]) - 6}" y="${Y(lk[1]) + 18}" text-anchor="end" style="fill:var(--ink2);font-weight:600">one k-means</text>`;
+        s4.innerHTML = s;
+        const best = g.kmeans.reduce((a, b) => (b[1] > a[1] ? b : a)), base = (g.scale.find((x) => x[0] === 1) || [])[1];
+        const d = dn[gk], unit = d && d.metric === "r2" ? "R²" : d && d.metric === "auc" ? "AUC" : "accuracy";
+        $("grnote").textContent = `${dn[gk]?.name || gk} (${unit}). Best single k-means: k = ${best[0]}, ${best[1].toFixed(3)}. Stacked bank as benchmarked: ${base != null ? base.toFixed(3) : "–"}. Choosing k on validation: one k-means picks k = ${g.kmeans_pick} (${fmt(g.kmeans_sel)}); the bank picks scale ×${g.scale_pick} (${fmt(g.scale_sel)}).`;
+      };
+      $("grdata").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; gk = b.dataset.d; pressed($("grdata"), b); drawGR(); });
+      new ResizeObserver(drawGR).observe($("grfig"));
+    } else $("grfig").closest(".knob").hidden = true;
+
+    // ---- knobs b: raw features and axis-aware clusterings, on the gap-closed scale
+    if (R.extensions) {
+      const Ex = R.extensions.rows, items = [["scf", "SCF (code only)", "ring", "--gray"], ["scf_raw", "SCF + raw inputs", "sq", "--teal"], ["extended+raw", "SCF + bins + triples + raw", "dot", "--pink"]];
+      const val = (d, k) => k === "scf_raw" ? B.mean[d]?.scf_raw_l2 : Ex[d]?.[k];
+      const gapOf = (d, v) => { const m = B.mean[d]; if (!m || v == null) return null; const t = Math.max(m.rf ?? -Infinity, m.hgb ?? -Infinity), den = t - m.linear_l2; return Math.abs(den) > 0.005 ? (v - m.linear_l2) / den : null; };
+      let xf = 0;
+      $("exf").innerHTML = filters.map(([n], i) => `<button aria-pressed="${i === 0}" data-i="${i}">${n}</button>`).join("");
+      $("exnote").innerHTML = items.map(([, n, sh, c]) => `<svg width="16" height="16" style="vertical-align:-3px" viewBox="-8 -8 16 16">${mark(sh, 0, 0, css(c))}</svg> ${n}`).join("&nbsp;&nbsp; ");
+      const s5 = $("ex"), f5 = $("exfig"), tip5 = $("extip"), lo = -0.6, hi = 1.3;
+      const drawEX = () => {
+        const rows = ds.filter(filters[xf][1]).filter((d) => Ex[d.id] && gapOf(d.id, val(d.id, "scf")) !== null);
+        const W = s5.clientWidth, rowH = 28, top = 30, H = top + rows.length * rowH + 12; f5.style.minHeight = H + "px";
+        const L = W < 520 ? 110 : 160, X = (v) => L + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (W - L - 24);
+        let s = "";
+        for (const v of [-0.5, 0, 0.5, 1]) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${top - 8}" y2="${H - 8}" stroke="var(--rule)" stroke-width="${v === 0 || v === 1 ? 1.5 : 1}" ${v === 1 ? 'stroke-dasharray="4 3"' : ""}/>`;
+        s += `<text x="${X(0)}" y="${top - 12}" text-anchor="middle">linear = 0</text><text x="${X(1)}" y="${top - 12}" text-anchor="middle">best trees = 1</text>`;
+        rows.forEach((d, r) => {
+          const y = top + r * rowH + rowH / 2, g = items.map(([k]) => gapOf(d.id, val(d.id, k)));
+          s += `<text x="${L - 10}" y="${y + 4}" text-anchor="end" style="fill:var(--ink)">${esc(W < 520 ? d.name.slice(0, 13) : d.name)}</text>`;
+          if (g[0] !== null && g[2] !== null) s += `<line x1="${X(g[0])}" x2="${X(g[2])}" y1="${y}" y2="${y}" stroke="var(--pink)" stroke-opacity=".3" stroke-width="4"/>`;
+          items.forEach(([, , sh, c], j) => { if (g[j] !== null) s += mark(sh, X(g[j]), y, `var(${c})`); });
+          s += `<rect x="0" y="${y - rowH / 2}" width="${W}" height="${rowH}" fill="transparent" data-d="${d.id}"/>`;
+        });
+        s5.innerHTML = s;
+      };
+      s5.addEventListener("mousemove", (e) => {
+        const t = e.target.closest("[data-d]"); if (!t) { tip5.style.opacity = 0; return; }
+        const d = t.dataset.d, m = B.mean[d], e2 = Ex[d];
+        tip5.textContent = `${ds.find((x) => x.id === d).name}: linear ${fmt(m.linear_l2)} · SCF ${fmt(e2.scf)} · +raw ${fmt(m.scf_raw_l2)} · +bins ${fmt(e2["scf+marginal"])} · +triples ${fmt(e2["scf+subspace"])} · +both+raw ${fmt(e2["extended+raw"])} · bins alone ${fmt(e2.marginal)} · boosting ${fmt(m.hgb)}`;
+        const r = f5.getBoundingClientRect(); tip5.style.left = Math.max(4, Math.min(e.clientX - r.left + 12, r.width - tip5.offsetWidth - 4)) + "px"; tip5.style.top = e.clientY - r.top + 14 + "px"; tip5.style.opacity = 1;
+      });
+      s5.addEventListener("mouseleave", () => (tip5.style.opacity = 0));
+      $("exf").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; xf = +b.dataset.i; pressed($("exf"), b); drawEX(); });
+      new ResizeObserver(drawEX).observe(f5);
+    } else $("exfig").closest(".knob").hidden = true;
+
+    // ---- knobs c: class weights
+    if (R.balance) {
+      const Bl = R.balance, mets = [["score", "primary score (AUC / acc.)"], ["balanced_accuracy", "balanced accuracy"], ["minority_recall", "recall on the rare class"], ["minority_f1", "F1 on the rare class"]];
+      const meths = [["scf_l2", "SCF + L2", "--pink"], ["linear_l2", "Linear", "--gray"], ["hgb", "Boosting", "--ink"]];
+      const dsets = [...new Set(Bl.rows.map((r) => r.dataset))];
+      document.querySelectorAll('[data-n="baln"]').forEach((e) => (e.textContent = dsets.length));
+      const delta = (m, met) => { const v = dsets.map((d) => { const a = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "balanced"), b = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "none"); return a && b && a[met] != null && b[met] != null ? a[met] - b[met] : null; }).filter((x) => x !== null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+      const s6 = $("bal");
+      const drawBal = () => {
+        const W = s6.clientWidth, H = s6.clientHeight, L = W < 520 ? 120 : 190, gh = (H - 30) / mets.length, bh = Math.min(14, (gh - 10) / meths.length);
+        const vals = mets.flatMap(([met]) => meths.map(([m]) => delta(m, met))).filter((v) => v !== null), lim = Math.max(0.02, ...vals.map(Math.abs)) * 1.2;
+        const X = (v) => L + ((v + lim) / (2 * lim)) * (W - L - 56);
+        let s = `<line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${H - 24}" stroke="var(--ink2)"/>`;
+        mets.forEach(([met, name], i) => {
+          const y0 = 8 + i * gh; s += `<text x="${L - 10}" y="${y0 + (meths.length * bh) / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${name}</text>`;
+          meths.forEach(([m, mn, c], j) => { const v = delta(m, met), y = y0 + j * bh; if (v === null) { s += `<text x="${X(0) + 6}" y="${y + bh - 4}" style="fill:var(--gray)">n/a</text>`; return; } s += `<rect x="${Math.min(X(0), X(v))}" y="${y}" width="${Math.max(1, Math.abs(X(v) - X(0)))}" height="${bh - 2}" rx="2" fill="var(${c})"><title>${mn}: ${(100 * v).toFixed(1)}</title></rect><text x="${v >= 0 ? X(v) + 5 : X(v) - 5}" y="${y + bh - 4}" text-anchor="${v >= 0 ? "start" : "end"}" style="font-size:11px">${(100 * v).toFixed(1)}</text>`; });
+        });
+        s += `<text x="${X(0)}" y="${H - 6}" text-anchor="middle">change from re-weighting (×100); right = re-weighting helps</text>`;
+        s6.innerHTML = s;
+        $("balnote").innerHTML = meths.map(([, n, c]) => `<i class="sw" style="background:var(${c})"></i>${n}`).join("&nbsp;&nbsp; ") + `. Datasets: ${dsets.map((d) => esc(ds.find((x) => x.id === d)?.name || d)).join(", ")}. Re-weighting moves the decision threshold towards the rare class: more rare cases are caught, at the cost of more false alarms. AUC, which ignores the threshold, barely moves.`;
+      };
+      new ResizeObserver(drawBal).observe($("balfig"));
+    } else $("balfig").closest(".knob").hidden = true;
+
     // ---- combining clusterings: mean change vs stacked hard partitions
     if (R.combine) {
       const names = { stack: "Stack (all, incl. soft)", consensus: "Consensus (1 clustering)", "consensus-ladder": "Consensus at 3 sizes", crossed: "Crossed pairs only", "stack+crossed": "Stack + crossed", "stack+consensus": "Stack + consensus" };
@@ -531,8 +429,11 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
   }
 
   tower().catch((e) => { $("blk").textContent = "3-D scene unavailable: " + e.message; });
+  codebook().catch((e) => { $("vqread").textContent = "Scene unavailable: " + e.message; });
   probe().catch((e) => { $("pracc").textContent = "3-D scene unavailable: " + e.message; });
   kernel().catch((e) => { $("kinfo").textContent = "3-D scene unavailable: " + e.message; });
-  helix().catch((e) => { $("hxacc").textContent = "3-D scene unavailable: " + e.message; });
-  getJSON("site/data/results.json").then(results).catch((e) => { $("resh").textContent = "Results not built yet: run make report"; console.warn(e); });
+  // the helix and the cards need only parts of results.json: run them even if it is missing or results() throws
+  getJSON("site/data/results.json").catch(() => ({})).then((R) => families(R)).catch((e) => { $("hxacc").textContent = "3-D scene unavailable: " + e.message; });
+  getJSON("site/data/results.json").then((R) => { results(R); })
+    .catch((e) => { $("resh").textContent = "Results not built yet: run make report"; console.warn(e); });
 }

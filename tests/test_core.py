@@ -390,3 +390,29 @@ def test_v3_experiment_tasks():
     assert len(granularity.tasks(cfg)) == 2 and len(balance.tasks(cfg)) == 1
     assert {task_key(t) for t in extensions.tasks(cfg)} == {"dataset=iris__seed=0", "dataset=iris__seed=1",
                                                            "dataset=letter__seed=0"}
+
+
+def test_estimator_validates_penalty_and_balances_selection():
+    from sklearn.datasets import make_classification
+
+    from cbc import StackedClusterClassifier
+
+    X, y = make_classification(n_samples=300, n_features=6, weights=[0.9, 0.1], random_state=0)
+    bank = {"kmeans": {"ks": [8], "encoding": "both"}}
+    with pytest.raises(ValueError):
+        StackedClusterClassifier(bank=bank, penalty="L2").fit(X, y)
+    clf = StackedClusterClassifier(bank=bank, class_weight="balanced").fit(X, y)
+    assert clf.predict(X).mean() > 0.05  # re-weighted: the minority class is actually predicted
+
+
+def test_class_weight_dict_uses_original_labels():
+    from cbc import StackedClusterClassifier
+    from sklearn.datasets import make_classification
+
+    X, y = make_classification(n_samples=300, n_features=6, weights=[0.85, 0.15], random_state=1)
+    labels = np.array(["neg", "pos"])[y]
+    bank = {"kmeans": {"ks": [8], "encoding": "both"}}
+    for pen in ("l2", "l1"):
+        plain = StackedClusterClassifier(bank=bank, penalty=pen, strength=1.0).fit(X, labels)
+        heavy = StackedClusterClassifier(bank=bank, penalty=pen, strength=1.0, class_weight={"pos": 10}).fit(X, labels)
+        assert (heavy.predict(X) == "pos").sum() > (plain.predict(X) == "pos").sum()

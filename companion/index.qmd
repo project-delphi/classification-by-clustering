@@ -148,6 +148,15 @@ $\boldsymbol\mu_1,\dots,\boldsymbol\mu_k$ and assigns each point to its nearest 
 therefore *Voronoi cells*: convex polygons around the centres. Other algorithms make cells of different
 shapes, which will matter later. Crucially, a clustering is *unsupervised*. It never looks at $y$.
 
+The words *code* and *codebook* come from **vector quantization**, an old method for compressing
+signals. Choose $k$ representative points, the *codewords*; together they form the *codebook*. To store
+a point cheaply, store only the index of its nearest codeword: that index is the point's *code*.
+Rebuilding the point from its code (reading back its codeword) loses a little, the *quantization error*.
+$k$-means is exactly the algorithm that picks a codebook with small total squared quantization error
+(Lloyd devised it for this purpose). For prediction we keep the code, not the rebuilt point: written
+one-hot, it becomes $k$ columns of features. Algorithms such as Ward or spectral clustering have no
+codewords, but they still assign every point to a cell, so they still give a code.
+
 ::: {.callout-tip}
 ## Check your understanding
 1. Why can't logistic regression on $(x_1, x_2)$ separate two concentric rings?
@@ -349,7 +358,14 @@ partitions. Two points that are very close almost always share a cell. Two point
 almost never do. In between, the fraction of shared cells falls off gradually. As $M$ grows, this
 average converges to a *random-partition kernel* [@davies2014random]. It falls off smoothly with distance,
 like the RBF kernel, though it peaks more sharply at zero distance, like the Laplacian kernel
-$\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert/s)$ [@rahimi2007random]. The number of cells $k$ sets its width:
+$\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/s)$ [@rahimi2007random].
+
+For the simplest random partition, a grid, this can be worked out exactly. In one dimension, lay a grid
+of spacing $\delta$ at a random offset. Two points a distance $\Delta$ apart land in the same cell with
+probability $\max(0,\,1-\Delta/\delta)$: always when $\Delta=0$, never when $\Delta\ge\delta$. If the
+spacing $\delta$ is itself random, drawn from a Gamma distribution with shape 2 and scale $s$, averaging
+over $\delta$ gives exactly $e^{-\Delta/s}$. With an independent grid on every axis the probabilities
+multiply, giving the Laplacian kernel. This is the *random binning* construction of Rahimi and Recht. The number of cells $k$ sets its width:
 more cells, smaller cells, narrower bump. Because the centres are data points, it is also *adaptive*: the
 bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel [@balog2016mondrian].
 
@@ -364,8 +380,9 @@ depends on where the cells of its different algorithms fall.
 This connects our method to *random Fourier features* (RFF) [@rahimi2007random]. RFF draws random
 directions $\boldsymbol\omega$ and offsets $b$ and uses the features $\cos(\boldsymbol\omega^\top\boldsymbol x+b)$:
 random *waves* rather than random *cells*. A linear model on enough of them approximates an RBF-kernel
-method. RFF and the RBF-kernel SVM itself both appear as baselines. Both appear as
-baselines in our experiments. If learned clusterings were no better than random ones, we would expect
+method: averaged over many random waves, $2\cos(\boldsymbol\omega^\top\boldsymbol x+b)\cos(\boldsymbol\omega^\top\boldsymbol x'+b)$
+tends to the Gaussian kernel when $\boldsymbol\omega$ is drawn from a Gaussian. RFF and the RBF-kernel
+SVM itself both appear as baselines in our experiments. If learned clusterings were no better than random ones, we would expect
 stacked clustering to behave much like these kernel methods. @sec-random tests this directly.
 
 ## What a sum over partitions cannot do
@@ -395,7 +412,11 @@ enough detail that you could repeat it, and the repository lets you do exactly t
 
 **Data.** We use {{< var NDatasets >}} public datasets: {{< var NScience >}} standard scientific benchmarks
 (images, speech, physics, housing, ecology and more) and {{< var NBusiness >}} from business and finance
-(@tbl-business). The largest are subsampled to 50,000 rows.
+(@tbl-business). The largest are subsampled to 50,000 rows, except {{< var NLarge >}} large, messy
+real-world sets that we keep at up to {{< var LargeRows >}} rows: neutrino identification (MiniBooNE)
+[@roe2005boosted], 30-day hospital readmission of diabetes patients [@strack2014impact], flight delays
+[@ikonomovska2011learning], Black Friday purchase amounts [@blackfriday2019] and GPU kernel run times
+[@nugteren2015cltune]. They answer the fair worry that small or synthetic datasets flatter a method.
 
 | Dataset | Question | Score |
 |:--|:--|:--|
@@ -407,6 +428,8 @@ enough detail that you could repeat it, and the repository lets you do exactly t
 | Credit default [@yeh2009comparisons] | Will a credit-card client default next month? | AUC |
 | Audit risk [@hooda2018fraudulent] | Is a firm flagged high-risk by the auditors' scoring rule? (A recovered rule, not fraud prediction.) | accuracy |
 | Dow Jones [@brown2013dynamic] | Will a stock rise next week? (a buy signal) | accuracy |
+| Airlines [@ikonomovska2011learning] | Will a US flight be delayed, from carrier, airports, day and time? | accuracy |
+| Black Friday [@blackfriday2019] | How much will a shopper spend on a product, from customer and product categories? | $R^2$ |
 
 : The business and finance datasets. Columns that are only known after the outcome, or that were used to construct the label, are removed. {#tbl-business}
 

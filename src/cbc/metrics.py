@@ -44,6 +44,8 @@ def primary_score(task, y_true, model, X, metric: str | None = None) -> float:
             return float("-inf")
         return float(roc_auc_score(y_true, positive_score(model, X)))
     pred = model.predict(X)
+    if metric == "balanced_accuracy":  # mean per-class recall: used to select C when the classes are re-weighted
+        return float(balanced_accuracy_score(y_true, pred))
     return float(accuracy_score(y_true, pred) if metric == "accuracy" else r2_score(y_true, pred))
 
 

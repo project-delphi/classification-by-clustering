@@ -19,9 +19,9 @@ the overall best; $\dagger$: easy dataset. Standard deviations and secondary met
 :::
 
 **Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets). {{< var NScience >}} are scientific
-benchmarks: seven deliberately easy ($\dagger$: Iris, Wine, Breast cancer, Digits, two spirals, Diabetes,
-Friedman-1) and ten standard hard ones spanning physics, ecology, vision, speech, census, robotics,
-housing, materials and audio. {{< var NBusiness >}} are business and finance problems: bank telemarketing
+benchmarks: {{< var NEasy >}} deliberately easy ($\dagger$: Iris, Wine, Breast cancer, Digits, two spirals, Diabetes,
+Friedman-1) and {{< var NHardScience >}} standard hard ones spanning physics, ecology, vision, speech, census, robotics,
+housing, materials, audio, medicine and GPU engineering. {{< var NBusiness >}} are business and finance problems: bank telemarketing
 response [@moro2014data]; motor-insurance claim occurrence, the pricing frequency task of freMTPL2
 [@noll2018case]; insurance loss reserving from the CAS Schedule P triangles [@meyers2011loss], where we
 predict the paid loss ratio at development lag ten from the first three lags of paid, incurred and bulk
@@ -29,7 +29,13 @@ reserves (the task a chain ladder [@mack1993distribution] solves with ratios lin
 payments); corporate bankruptcy from balance-sheet and P&L ratios, Polish [@zieba2016ensemble] and
 Taiwanese [@liang2016financial]; credit-card default [@yeh2009comparisons]; audit risk
 [@hooda2018fraudulent], whose label is the auditors' rule (a firm is high-risk unless every finding is in
-its lowest band), so this task measures how well a method recovers a banded scoring rule; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. Columns known
+its lowest band), so this task measures how well a method recovers a banded scoring rule; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. To answer the fair criticism that
+method papers lean on small or synthetic data, {{< var NLarge >}} sets are large and messy, each capped at
+{{< var LargeRows >}} rows: MiniBooNE neutrino identification [@roe2005boosted]; 30-day readmission from
+US hospital records [@strack2014impact], one encounter per patient, with diagnoses grouped by ICD-9
+chapter and discharges to hospice or death removed; flight delay [@ikonomovska2011learning]; Black
+Friday purchase amounts [@blackfriday2019]; and log GPU kernel run time over tuning parameters
+[@nugteren2015cltune]. Columns known
 only after the outcome (call duration, later-week prices) or used to build the label are removed. Remote
 data come from OpenML [@vanschoren2014openml], UCI and the CAS; categoricals are one-hot encoded, missing
 values median-imputed, and the largest sets subsampled to 50k rows ($\ast$) with a fixed, stratified

@@ -1,1 +1,1 @@
-{"experiment": "illustrations", "task": {"scene": "kernel"}, "status": "ok", "error": null, "seconds": 3.6863817919947905, "rows": [{"scene": "kernel"}], "host": {"python": "3.12.13", "machine": "arm64"}}
+{"experiment": "illustrations", "task": {"scene": "kernel"}, "status": "ok", "error": null, "seconds": 3.6004508750047535, "rows": [{"scene": "kernel"}], "host": {"python": "3.12.13", "machine": "arm64"}}
