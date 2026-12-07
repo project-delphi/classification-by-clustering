@@ -1097,8 +1097,10 @@ def _r(a, nd=3):
 
 def site_data(out: dict, results_dir: Path):
     SITE_DATA.mkdir(parents=True, exist_ok=True)
-    from .stack import AXIS_FAMILIES
-    payload = {"bank": {**_BANK, **AXIS_FAMILIES}}  # the cards and texts on the site read the bank settings from here
+    from .stack import AXIS_FAMILIES, RANDOM_SOFT_BANK
+    rv = RANDOM_SOFT_BANK["random-voronoi"]
+    rsc = {"n_draws": rv["n_draws"], "ks": ", ".join(map(str, rv["ks"])), "cols": f"{rv['n_draws'] * sum(rv['ks']):,}"}
+    payload = {"bank": {**_BANK, **AXIS_FAMILIES, "rsc": rsc}}  # the cards and texts on the site read the bank settings from here
     if "mean" in out:
         mean, std = out["mean"], out["std"]
         man = json.loads((results_dir / "data_manifest.json").read_text()) if (results_dir / "data_manifest.json").exists() else {}
@@ -1120,6 +1122,8 @@ def site_data(out: dict, results_dir: Path):
             payload["gap"] = {d: {m: (None if pd.isna(v) else round(float(v), 3)) for m, v in r.items()}
                               for d, r in out["gap"].iterrows()}
     payload["svm_max_n"] = SVM_MAX_N
+    from .methods import TABPFN_MAX_CLASSES, TABPFN_MAX_N
+    payload["tabpfn_max_n"], payload["tabpfn_max_classes"] = TABPFN_MAX_N, TABPFN_MAX_CLASSES
     if "ablation" in out:
         D = out["ablation"]
         payload["ablation"] = {c: round(float(D[c].mean()), 4) for c in D.columns}

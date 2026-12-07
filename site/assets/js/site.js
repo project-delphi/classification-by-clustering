@@ -139,7 +139,7 @@ import { codebook, probe, families, kernel, highlight } from "./explainers.js";
     const B = R.benchmark, ds = B.datasets, nm = Object.fromEntries(B.methods.map((m) => [m.id, m.name]));
     const bus = ds.filter((d) => d.domain === "business");
     // counts in the text
-    const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString() };
+    const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString(), tabpfn: (R.tabpfn_max_n || 10000).toLocaleString(), tabpfncls: R.tabpfn_max_classes || 10 };
     const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large),
       granularity: !!R.granularity, extensions: !!R.extensions, balance: !!R.balance,
       knobs: !!(R.granularity || R.extensions || R.balance) };
