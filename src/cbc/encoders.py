@@ -287,6 +287,90 @@ class SubspaceKMeansEncoder(Encoder):
         ]
 
 
+# ----------------------------------------------------------------- axis-aware families (v3)
+# Every family above clusters in one rotated (PCA) space, so all features enter every distance. On
+# tabular data with a few informative features among many, that dilutes the cells, and tree ensembles,
+# whose splits are axis-aligned, win. The two families below cluster *original features*: one at a time
+# (additive structure, as in a GAM) and a few at a time (low-order interactions). ``space = "raw"`` tells
+# the featurizer to hand them the standardised inputs rather than the PCA space.
+
+
+def _graded_columns(X, max_fit=20_000, rng=None):
+    """Columns with more than two distinct values: one-hot indicator columns are already a partition."""
+    Xs = _sub(X, max_fit, rng) if rng is not None else X[:max_fit]
+    return np.array([j for j in range(X.shape[1]) if len(np.unique(Xs[:, j])) > 2], dtype=int)
+
+
+class MarginalEncoder(Encoder):
+    """1-D k-means on every graded feature: k intervals per feature, one partition each.
+
+    The read-out then fits a step function of each feature and adds them up, i.e. an additive model
+    (GAM) learned without labels for the bin edges.
+    """
+
+    family = "marginal"
+    space = "raw"
+
+    def __init__(self, k=8, max_fit=20_000):
+        self.k, self.max_fit = k, max_fit
+
+    def fit(self, X, rng):
+        Xs = _sub(X, self.max_fit, rng)
+        self.cols = _graded_columns(Xs)
+        self.edges = []
+        for j in self.cols:
+            v = np.sort(Xs[:, j])
+            u = np.unique(v)
+            k = min(self.k, len(u))
+            if len(u) <= k:  # few levels: one cell per level
+                c = u
+            else:  # 1-D k-means, initialised at quantiles (exact Lloyd in 1-D is cheap)
+                c = np.quantile(v, (np.arange(k) + 0.5) / k)
+                for _ in range(30):
+                    lab = np.searchsorted((c[1:] + c[:-1]) / 2, v)
+                    new = np.array([v[lab == i].mean() if (lab == i).any() else c[i] for i in range(k)])
+                    if np.allclose(new, c):
+                        break
+                    c = np.sort(new)
+            self.edges.append(((c[1:] + c[:-1]) / 2).astype(np.float32))
+        return self
+
+    def transform(self, X):
+        return [Block(self.family, len(e) + 1, f"{self.family}:k={self.k}:j={j}",
+                      onehot(np.searchsorted(e, X[:, j]), len(e) + 1)) for j, e in zip(self.cols, self.edges)]
+
+
+class AxisSubspaceEncoder(Encoder):
+    """k-means on random subsets of ``dim`` original (graded) features: axis-aligned, low-order interactions.
+
+    Unlike ``rp-kmeans`` (random *directions* that mix all features), each member sees only a few raw
+    features, so its cells can resolve an interaction between them that full-space cells blur.
+    """
+
+    family = "subspace"
+    space = "raw"
+
+    def __init__(self, k=32, n_members=8, dim=3, minibatch_above=20_000):
+        self.k, self.n_members, self.dim, self.minibatch_above = k, n_members, dim, minibatch_above
+
+    def fit(self, X, rng):
+        cols = _graded_columns(X, rng=rng)
+        if len(cols) == 0:
+            cols = np.arange(X.shape[1])
+        self.members = []
+        for i in range(self.n_members):
+            S = np.sort(rng.choice(cols, min(self.dim, len(cols)), replace=False))
+            rs = int(rng.integers(2**31 - 1))
+            m = (MiniBatchKMeans(self.k, batch_size=4096, n_init=3, random_state=rs) if len(X) > self.minibatch_above
+                 else KMeans(self.k, n_init=1, random_state=rs)).fit(X[:, S])
+            self.members.append((i, S, m))
+        return self
+
+    def transform(self, X):
+        return [Block(self.family, self.k, f"{self.family}:k={self.k}:m={i}", onehot(m.predict(X[:, S]), self.k))
+                for i, S, m in self.members]
+
+
 # ----------------------------------------------------------------- random partitions
 # Not in DEFAULT_BANK: these are controls that ask whether *learning* a partition matters. Averaged
 # over many draws, their co-association counts estimate a random-partition kernel (Davies & Ghahramani).
@@ -372,6 +456,8 @@ FAMILIES = {
     "hdbscan": HDBSCANEncoder,
     "birch": BirchEncoder,
     "rp-kmeans": SubspaceKMeansEncoder,
+    "marginal": MarginalEncoder,
+    "subspace": AxisSubspaceEncoder,
     "random-voronoi": RandomVoronoiEncoder,
     "random-trees": RandomTreesEncoder,
 }

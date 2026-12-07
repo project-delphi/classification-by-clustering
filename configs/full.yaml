@@ -5,7 +5,8 @@ n_workers: 5            # parallel processes
 threads_per_worker: 2   # BLAS/OpenMP threads per process
 pca_dim: 64             # clustering space: PCA to 64 dims when d > 64
 max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the largest)
-experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations]
+experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
+              granularity, extensions, balance]
 
 benchmark:
   datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
@@ -13,7 +14,9 @@ benchmark:
              superconduct, year,
              # business (v2): marketing, insurance pricing and reserving, corporate finance, credit, audit, equities
              bank_marketing, fremtpl, cas_reserving, polish_bankruptcy, taiwan_bankruptcy, credit_default,
-             audit_risk, dow_jones]
+             audit_risk, dow_jones,
+             # large real-world (v3): physics, hospital records, aviation, retail, GPU engineering; 100k rows each
+             miniboone, diabetes130, airlines, black_friday, sgemm]
   seeds: [0, 1, 2]              # hard datasets
   seeds_small: [0, 1, 2, 3, 4]  # easy and small datasets
   small: [audit_risk, dow_jones, taiwan_bankruptcy, cas_reserving]
@@ -45,4 +48,22 @@ combine:
 
 random_partitions:
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+
+# v3 ------------------------------------------------------------------------------------------
+granularity:   # one k-means at k = 2..2048, and the whole bank with every k scaled by 0.25..2
+  datasets: [phoneme, letter, adult, higgs, kin8nm, california, credit_default, superconduct]
+  seeds: [0, 1, 2]
+
+extensions:    # axis-aware families (per-feature bins, feature-triple k-means) and codes + raw inputs
+  datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
+             covertype, fashion_mnist, diabetes, friedman1, kin8nm, california,
+             superconduct, year, bank_marketing, fremtpl, cas_reserving, polish_bankruptcy, taiwan_bankruptcy,
+             credit_default, audit_risk, dow_jones, miniboone, diabetes130, airlines, black_friday, sgemm]
+  seeds: [0, 1, 2]
+  seeds_small: [0, 1, 2, 3, 4]
+
+balance:       # binary sets whose rarer class is under 30% of rows
+  datasets: [adult, bank_marketing, fremtpl, polish_bankruptcy, taiwan_bankruptcy, credit_default, diabetes130,
+             miniboone]
   seeds: [0, 1, 2]

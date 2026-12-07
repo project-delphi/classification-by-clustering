@@ -37,6 +37,46 @@ DEFAULT_BANK: dict[str, dict] = {
     "rp-kmeans": {"k": 64, "n_members": 4, "dim": 6},
 }
 
+# v3: the default bank plus two axis-aware families that cluster original features rather than the PCA
+# space: one feature at a time (additive structure) and three at a time (low-order interactions).
+AXIS_FAMILIES: dict[str, dict] = {
+    "marginal": {"k": 8},
+    "subspace": {"k": 32, "n_members": 8, "dim": 3},
+}
+EXTENDED_BANK: dict[str, dict] = {**DEFAULT_BANK, **AXIS_FAMILIES}
+BANKS = {"default": DEFAULT_BANK, "extended": EXTENDED_BANK}
+
+
+def resolve_bank(bank) -> dict:
+    """None or "default" -> DEFAULT_BANK, "extended" -> EXTENDED_BANK; a dict is used as given."""
+    if bank is None:
+        return DEFAULT_BANK
+    if isinstance(bank, str):
+        if bank not in BANKS:
+            raise ValueError(f"bank must be one of {sorted(BANKS)} or a dict, got {bank!r}")
+        return BANKS[bank]
+    return bank
+
+
+def scale_bank(bank: dict, s: float) -> dict:
+    """Multiply every family's number of cells by s (HDBSCAN: divide its minimum cluster size by s).
+
+    s is the single granularity knob: 0.5 halves every k, 2 doubles it. Marginal bins are left alone.
+    """
+    out = copy.deepcopy(bank)
+    if s == 1:
+        return out
+    for fam, cfg in out.items():
+        if fam == "marginal":
+            continue
+        if "ks" in cfg:
+            cfg["ks"] = sorted({max(2, int(round(k * s))) for k in cfg["ks"]})
+        if "k" in cfg:
+            cfg["k"] = max(2, int(round(cfg["k"] * s)))
+        if "min_cluster_sizes" in cfg:
+            cfg["min_cluster_sizes"] = sorted({max(2, int(round(m / s))) for m in cfg["min_cluster_sizes"]})
+    return out
+
 
 def cap_bank(bank: dict, n_train: int, min_per_cell: int = 4) -> dict:
     """Drop granularities that would leave < ``min_per_cell`` points per cell."""
@@ -46,7 +86,7 @@ def cap_bank(bank: dict, n_train: int, min_per_cell: int = 4) -> dict:
         if "ks" in cfg:
             ks = [k for k in cfg["ks"] if k <= kmax]
             cfg["ks"] = ks or [min(cfg["ks"][0], kmax)]
-        if fam == "rp-kmeans":
+        if fam in ("rp-kmeans", "subspace"):
             cfg["k"] = min(cfg["k"], kmax)
     return out
 
@@ -54,7 +94,7 @@ def cap_bank(bank: dict, n_train: int, min_per_cell: int = 4) -> dict:
 class ClusterStackFeaturizer(TransformerMixin, BaseEstimator):
     """Unsupervised map x -> [phi_1(x); ...; phi_M(x)] (a scikit-learn transformer; ``y`` is ignored).
 
-    ``bank=None`` uses :data:`DEFAULT_BANK`. After ``transform``, ``groups_`` lists the column block of
+    ``bank=None`` uses :data:`DEFAULT_BANK`; "extended" adds the axis-aware families. After ``transform``, ``groups_`` lists the column block of
     every partition as ``{"family", "k", "tag", "start", "stop"}``.
     """
 
@@ -75,11 +115,12 @@ class ClusterStackFeaturizer(TransformerMixin, BaseEstimator):
         if self.pca_dim is not None and X.shape[1] > self.pca_dim:
             self.pca_ = PCA(self.pca_dim, random_state=self.random_state).fit(X)
         Z = self._space(X)
-        bank = cap_bank(DEFAULT_BANK if self.bank is None else self.bank, len(X))
+        bank = cap_bank(resolve_bank(self.bank), len(X))
         self.encoders_, self.fit_seconds_ = [], {}
         for fam, cfg in bank.items():
             t = time.perf_counter()
-            enc = FAMILIES[fam](**cfg).fit(Z, rng)
+            enc = FAMILIES[fam](**cfg)
+            enc.fit(X if getattr(enc, "space", "") == "raw" else Z, rng)
             self.fit_seconds_[fam] = time.perf_counter() - t
             if self.verbose:
                 print(f"  [scf] {fam:10s} {self.fit_seconds_[fam]:6.1f}s", flush=True)
@@ -93,10 +134,11 @@ class ClusterStackFeaturizer(TransformerMixin, BaseEstimator):
 
     # ------------------------------------------------------------ transform
     def transform_blocks(self, X) -> list[Block]:
+        X = np.asarray(X, dtype=np.float32)
         Z = self._space(X)
         blocks = []
         for enc in self.encoders_:
-            blocks.extend(enc.transform(Z))
+            blocks.extend(enc.transform(X if getattr(enc, "space", "") == "raw" else Z))
         return blocks
 
     def transform(self, X) -> sp.csr_matrix:

@@ -4,7 +4,8 @@ name: smoke
 results_dir: results_smoke
 max_n: 1500
 n_workers: 4
-experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations]
+experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
+              granularity, extensions, balance]
 
 benchmark:
   datasets: [iris, spirals, letter, covertype, california, fashion_mnist, credit_default, cas_reserving]
@@ -36,4 +37,19 @@ combine:
 
 random_partitions:
   datasets: [letter, credit_default]
+  seeds: [0]
+
+granularity:
+  datasets: [letter]
+  seeds: [0]
+  ks: [2, 8, 32]
+  scales: [0.5, 1.0]
+
+extensions:
+  datasets: [iris, letter, adult, california, sgemm]
+  seeds: [0]
+  seeds_small: [0]
+
+balance:
+  datasets: [credit_default, diabetes130]
   seeds: [0]
