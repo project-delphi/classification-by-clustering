@@ -1,0 +1,18 @@
+# v4: pre-tuned modern tabular baselines (CatBoost, RealMLP, TabM) on every benchmark dataset.
+# Merged into configs/full.yaml (benchmark.parts) for the report. Needs: uv sync --group modern.
+name: full
+results_dir: results
+n_workers: 2            # the neural models share one Apple-silicon GPU
+threads_per_worker: 3
+pca_dim: 64
+max_n: default
+experiments: [benchmark]
+benchmark:
+  datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
+             covertype, fashion_mnist, diabetes, friedman1, kin8nm, california,
+             superconduct, year, bank_marketing, fremtpl, cas_reserving, polish_bankruptcy, taiwan_bankruptcy,
+             credit_default, audit_risk, dow_jones, miniboone, diabetes130, airlines, black_friday, sgemm]
+  parts: [modern]
+  seeds: [0, 1, 2]
+  seeds_small: [0, 1, 2, 3, 4]
+  small: [audit_risk, dow_jones, taiwan_bankruptcy, cas_reserving]

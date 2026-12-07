@@ -44,11 +44,18 @@ AXIS_FAMILIES: dict[str, dict] = {
     "subspace": {"k": 32, "n_members": 8, "dim": 3},
 }
 EXTENDED_BANK: dict[str, dict] = {**DEFAULT_BANK, **AXIS_FAMILIES}
-BANKS = {"default": DEFAULT_BANK, "extended": EXTENDED_BANK}
+# v4: random soft codes (RSC). Soft "triangle" codes around centres drawn at random from the training points,
+# four independent draws at each of the default k-means sizes: no clustering is fitted at all. Its width
+# (4 x 680 = 2,720 columns) matches the default bank's (about 2,600).
+RANDOM_SOFT_BANK: dict[str, dict] = {
+    "random-voronoi": {"ks": [8, 32, 128, 512], "n_draws": 4, "encoding": "triangle"},
+}
+BANKS = {"default": DEFAULT_BANK, "extended": EXTENDED_BANK, "random-soft": RANDOM_SOFT_BANK}
 
 
 def resolve_bank(bank) -> dict:
-    """None or "default" -> DEFAULT_BANK, "extended" -> EXTENDED_BANK; a dict is used as given."""
+    """None or "default" -> DEFAULT_BANK, "extended" -> EXTENDED_BANK, "random-soft" -> RANDOM_SOFT_BANK;
+    a dict is used as given."""
     if bank is None:
         return DEFAULT_BANK
     if isinstance(bank, str):
