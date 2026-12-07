@@ -5,7 +5,7 @@
 spirals, and the stacked bank {{< var ToySpiralsScfLTwo >}}%. @fig-anatomy adds partitions from coarsest
 to finest. The coarse Voronoi, mixture and hierarchical blocks barely help; accuracy jumps when spectral
 clustering enters, because its 15-NN graph cells follow the arms, and later blocks only reshape the
-boundary. In two dimensions one well-shaped or fine partition is enough. On the checkerboard, whose
+boundary. On the checkerboard, whose
 structure is axis-aligned and independent of the density, SCF ({{< var ToyCheckerboardScfLTwo >}}%) trails
 RFF ({{< var ToyCheckerboardRffLTwo >}}%) and boosting ({{< var ToyCheckerboardHgb >}}%).
 
@@ -36,7 +36,7 @@ exactly that information. Adding the inputs back (SCF+raw) and the cluster-gated
 
 *3. At equal width, random Fourier features are the stronger kernel approximation.* RFF with as many
 columns as SCF wins {{< var WLRffLTwo >}} (W/T/L, from the side of SCF-local) and closes a median {{< var GapRffLTwo >}}%
-of the gap ({{< var GapHardRff >}}% on hard datasets, against {{< var GapHardScfLocal >}}% for SCF-local). The difference is
+of the gap ({{< var GapHardRff >}}% on standard datasets, against {{< var GapHardScfLocal >}}% for SCF-local). The difference is
 not significant after Holm correction ($p={{< var WPRffLTwo >}}$). SCF-local wins on Superconduct
 ({{< var SSuperconductScfLocalLTwo >}} vs {{< var SSuperconductRffLTwo >}}) and Audit risk, and is marginally ahead on Phoneme and Adult. RFF wins clearly on
 Letter, HIGGS, Covertype, kin8nm and California.
@@ -45,35 +45,42 @@ Letter, HIGGS, Covertype, kin8nm and California.
 {{< var GapMlp >}}% of the gap (average rank {{< var RankMlp >}}), and SCF-local's W/T/L record against it is
 {{< var WLMlp >}}. The RBF SVM, limited to {{< var SvmMaxN >}} training points, closes {{< var GapSvmRbf >}}% (rank
 {{< var RankSvmRbf >}}), and SCF-local's record against it is {{< var WLSvmRbf >}}: the SVM wins on Letter, kin8nm and Friedman 1, and
-loses on the large business tables, where the subsample hurts it. A hinge-loss read-out on the code (SCF + lin. SVM, rank
+loses on most large business tables, where the subsample hurts it. A hinge-loss read-out on the code (SCF + lin. SVM, rank
 {{< var RankScfSvm >}}) is no better than the ridge read-out.
 
-*5. Tree ensembles remain the reference.* Gradient boosting and random forest have the best average
-ranks ({{< var RankHgb >}} and {{< var RankRf >}}), and SCF-local ranks {{< var RankScfLocalLTwo >}} (@fig-cd). The Friedman test rejects equal ranks ($p={{< var FriedmanP >}}$), but with {{< var NDatasets >}}
+*5. Tree ensembles remain the reference.* Random forest and gradient boosting have the best average
+ranks ({{< var RankRf >}} and {{< var RankHgb >}}), and SCF-local ranks {{< var RankScfLocalLTwo >}} (@fig-cd). The Friedman test rejects equal ranks ($p={{< var FriedmanP >}}$), but with {{< var NDatasets >}}
 datasets the Nemenyi critical difference is {{< var CD >}} ranks, so only large rank gaps are resolved; the
 naive $k$-means(512) pipeline is last (rank {{< var RankKmeansLTwo >}}). Against gradient boosting SCF-local wins {{< var WLHgb >}} (W/T/L).
+
+*Large datasets.* On the {{< var NLarge >}} large sets (up to {{< var LargeRows >}} rows) the picture is unchanged.
+SCF-local trails the best tree ensemble by about one point on MiniBooNE ({{< var SMinibooneScfLocalLTwo >}} vs
+{{< var SMinibooneHgb >}}%), Airlines and Black Friday, and is far behind on SGEMM, a smooth but sharply interacting
+runtime surface ($R^2$ {{< var SSgemmScfLocalLTwo >}} against {{< var SSgemmHgb >}} for boosting and {{< var SSgemmMlp >}} for the MLP,
+from {{< var SSgemmLinearLTwo >}} for linear). On hospital readmission plain SCF+L2 is again below linear
+({{< var SDiabetesOneThreeZeroScfLTwo >}} vs {{< var SDiabetesOneThreeZeroLinearLTwo >}}% AUC), and the raw and gated terms
+repair it ({{< var SDiabetesOneThreeZeroScfLocalLTwo >}}%).
 
 ![Share of the linear-to-tree gap closed per dataset ($0$ = linear L2, $1$ = the better of RF and gradient boosting). The light bar joins SCF+L2 to SCF-local and shows what the raw and gated terms add. Datasets where neither tree ensemble beats linear by more than half a point (Wine, Breast cancer, Digits, Diabetes) are omitted because the gap is undefined there; values are clipped to $[-0.6,1.25]$.](figures/fig_benchmark){#fig-benchmark fig-env="figure*" width="78%"}
 
 ![Critical-difference diagram over {{< var NDatasets >}} datasets (average rank, lower is better). Bars join methods whose ranks differ by less than the Nemenyi CD at $\alpha=0.05$.](figures/fig_cd){#fig-cd width="100%"}
 
-**Cost.** Fitting the whole bank is cheap: a median of {{< var TimeScfFeat >}} s on the hard datasets, on one core pair.
+**Cost.** Fitting the whole bank is cheap: a median of {{< var TimeScfFeat >}} s on the standard datasets, with two cores.
 The read-out is not. Model selection for the multinomial logistic read-out over about 2.6k mixed sparse
 and dense columns takes a median of {{< var TimeScfHead >}} s, so SCF+L2 needs {{< var TimeScfLTwo >}} s end to end,
-against {{< var TimeRffLTwo >}} s for RFF and {{< var TimeHgb >}} s for histogram boosting .
-SCF is therefore not on the accuracy--time Pareto front in our implementation. A warm-started path
-solver would narrow the gap, since the clustering features are fit once and can be shared by every
-hyper-parameter and every task.
+against {{< var TimeRffLTwo >}} s for RFF and {{< var TimeHgb >}} s for histogram boosting.
+SCF is therefore not on the accuracy--time Pareto front in our implementation, although the bank is fit
+once and can be shared by every hyper-parameter and task.
 
 ## Which method wins where {#sec-winners}
 
 ![Rank of every method on every dataset (1 = best; ties share a rank), grouped into scientific classification, scientific regression and business. The right column names the winner.](figures/fig_winners){#fig-winners fig-env="figure*" width="100%"}
 
 @fig-winners maps the ranks. Tree ensembles win {{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets: every
-dataset with more than about ten thousand rows (Letter, Covertype, HIGGS, Fashion-MNIST, Year, the
-census and credit tables) and {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. The RBF
-SVM wins {{< var WinsKindKernel >}} (Digits, Friedman 1) and the MLP {{< var WinsKindNeuralNetwork >}} (kin8nm and loss
-reserving), all smooth targets. Stacked-cluster variants win {{< var WinsKindStackedClusters >}} (Iris and Spirals),
+dataset with more than about ten thousand rows except MiniBooNE and SGEMM (Letter, Covertype, HIGGS, Fashion-MNIST, Year, the
+census, credit, readmission and airline tables) and {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. The RBF
+SVM wins {{< var WinsKindKernel >}} (Digits, Friedman 1) and the MLP {{< var WinsKindNeuralNetwork >}} (kin8nm, loss
+reserving, MiniBooNE and SGEMM), all smooth targets. Stacked-cluster variants win {{< var WinsKindStackedClusters >}} (Iris and Spirals),
 and linear models {{< var WinsKindLinear >}} (Wine, Breast cancer, Diabetes, Dow Jones), all small. On the
 business block the average ranks are {{< var BusRankHgb >}} for boosting, {{< var BusRankRf >}} for random forest,
 {{< var BusRankMlp >}} for the MLP, {{< var BusRankScfLocalLTwo >}} for SCF-local and {{< var BusRankLinearLTwo >}} for the
@@ -86,7 +93,7 @@ stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% 
 
 ![Ablations: change in test score ($\times100$) relative to the full bank when only one family is kept, when one family is dropped, and for hard-only, soft-only, coarse ($k\le32$) and fine ($k\ge128$) sub-banks. All variants share one fitted featuriser per seed, so differences isolate the read-out's input.](figures/fig_ablation){#fig-ablation fig-env="figure*" width="92%"}
 
-@fig-ablation removes and isolates families on six hard datasets, and its clearest message is
+@fig-ablation removes and isolates families on six standard datasets, and its clearest message is
 uncomfortable for the premise of this paper. **The soft $k$-means code
 ("triangle" activation [@coates2011analysis]) carries most of the signal.** Alone it matches the
 full bank (on average {{< var AblOnlyKmeansTri >}} points). Removing it costs {{< var AblDropKmeansTri >}} points, while
@@ -97,26 +104,20 @@ columns slightly hurt the read-out's model selection. Every single hard family a
 especially HDBSCAN, whose cells are few and include a large noise cell. Granularity matters too: a
 coarse bank ($k\le32$) loses {{< var AblCoarse >}} points, while a fine-only bank loses nothing ({{< var AblFine >}}).
 
-**Among hard partitions, diversity beats re-seeding.** We grow the bank three ways (figure in the
-repository). *Homogeneous*: $M$ re-seeded $k$-means partitions at $k=64$. *Multiscale*: one
-$k$-means partition at each of $M$ granularities. *Heterogeneous*: whole families added in a fixed
-order. On Letter, 64 re-seeded partitions reach {{< var ScaleHomogeneousLetterMSixFour >}}%, while the
-$\approx 20$ hard partitions of the full bank, spread over seven families and many scales, reach
-{{< var AblRawHardOnlyLetter >}}%. On kin8nm the figures are $R^2$ {{< var ScaleHomogeneousKinEightNmMSixFour >}} and
-{{< var AblRawHardOnlyKinEightNm >}}. This is the ensemble-diversity effect [@kuncheva2003measures]:
-re-seeded $k$-means partitions are highly correlated, so the co-association kernel they induce is nearly
-that of one partition. However, the heterogeneous curve jumps the moment the soft $k$-means block
-enters (Letter {{< var ScaleHeterogeneousLetterMFour >}}%$\to${{< var ScaleHeterogeneousLetterMEight >}}%), and it is flat or
-slightly falling afterwards. Diverse hard partitions are a good approximation to a smooth multi-scale
-kernel, but a soft code is a better one.
+**Diversity versus re-seeding.** We also grow the bank by whole families, against $M$ re-seeded
+$k$-means partitions at $k=64$ (figure in the repository). The $\approx 20$ hard partitions of the bank reach
+{{< var AblRawHardOnlyLetter >}}% on Letter, against {{< var ScaleHomogeneousLetterMSixFour >}}% for 64 re-seeded partitions
+[the ensemble-diversity effect, @kuncheva2003measures], but on kin8nm re-seeding is slightly better ($R^2$
+{{< var ScaleHomogeneousKinEightNmMSixFour >}} against {{< var AblRawHardOnlyKinEightNm >}}). The family curve jumps when the soft
+$k$-means block enters (Letter {{< var ScaleHeterogeneousLetterMFour >}}%$\to${{< var ScaleHeterogeneousLetterMEight >}}%) and is flat
+afterwards: a soft code approximates a smooth multi-scale kernel better than more hard partitions do.
 
 
 ## Random partitions and other ways to combine them {#sec-random}
 
 ![Left: ways of combining partitions, as the change in test score ($\times100$) relative to stacking the hard partitions. Right: random partitions against learned $k$-means partitions of the same sizes ($k\in\{8,32,128,512\}$, four draws each), and the full bank for reference.](figures/fig_combine_random){#fig-combine-random fig-env="figure*" width="92%"}
 
-**Random versus learned cells.** @sec-theory predicts that many weakly correlated random partitions should
-rival fitted ones. On {{< var NRandDatasets >}} hard datasets (@fig-combine-random, right), random Voronoi
+**Random versus learned cells.** On {{< var NRandDatasets >}} standard datasets (@fig-combine-random, right), random Voronoi
 partitions change the score by {{< var RandRandomVoronoi >}} points on average relative to $k$-means
 partitions of the same sizes and number, and are better on {{< var RandWinsRandomVoronoi >}} of {{< var NRandDatasets >}}. Triangle
 codes around random centres beat triangle codes around learned ones by {{< var RandTriVsLearned >}} points
@@ -137,13 +138,64 @@ points; added to the stack, crossed cells change it by {{< var CombStackCrossed 
 {{< var CombStackConsensus >}}, so neither helps. The soft codes in the full stack add {{< var CombStack >}} points over hard
 partitions alone, in line with the ablation.
 
+## Granularity, per-feature cells and class weights {#sec-knobs}
+
+![Granularity on {{< var NGranDatasets >}} datasets. Grey: one hard $k$-means partition with $k$ cells. Blue: the whole bank with every family's number of cells multiplied by {{< var GranScales >}}, drawn at its largest $k$; the open circle is the bank as benchmarked.](figures/fig_granularity){#fig-granularity fig-env="figure*" width="92%"}
+
+**How many cells?** One hard $k$-means partition improves steadily with $k$ (@fig-granularity): over
+$k$ = {{< var GranKs >}} (capped at a quarter of the training rows), the best $k$ is the largest one tried on {{< var NGranBestKLargest >}} of
+{{< var NGranDatasets >}} datasets, and choosing $k$ on the inner validation split finds it (mean
+{{< var GranKmSelGap >}} points against the best $k$ in hindsight). The best single partition still falls short of the bank
+on {{< var NGranStackBeatsBestK >}} of {{< var NGranDatasets >}} datasets, by a median of {{< var GranStackOverBestKMedian >}} points (mean
+{{< var GranStackOverBestK >}}, inflated by kin8nm: $R^2$ {{< var GranBestKScoreKinEightNm >}} at $k$ = {{< var GranBestKKinEightNm >}} against
+{{< var GranScfKinEightNm >}}). On Letter one 2,048-cell partition matches it ({{< var GranBestKScoreLetter >}} against
+{{< var GranScfLetter >}}%). Width alone does not explain the gap: the bank has about {{< var GranBankCols >}} columns, and at half
+scale (about {{< var GranHalfBankCols >}}) it still wins on {{< var NGranHalfBeatsBestK >}} datasets. This experiment does not separate
+many partitions from soft codes (the ablation suggests the soft code).
+Scaling every family's $k$ together, doubling is best on {{< var NGranBestScaleFiner >}} datasets, the default on
+{{< var NGranBestScaleOne >}} and a coarser bank on {{< var NGranBestScaleCoarser >}}. Choosing the scale on the inner split adds
+{{< var GranScaleSelDelta >}} points (better on {{< var NGranScaleSelBetter >}}, worse on {{< var NGranScaleSelWorse >}}). The default bank is
+slightly too coarse for these targets, so the scale is worth selecting.
+
+![Change in test score ($\times100$) against SCF+L2 when per-feature bins, feature-triple $k$-means, both, and both plus the raw inputs are added to the code, and for bins alone and raw inputs plus bins. Black Friday has only one-hot inputs, so there are no bins to fit.](figures/fig_extensions){#fig-extensions width="88%"}
+
+**Per-feature and feature-triple cells.** Every family in the default bank clusters the same space (the standardised inputs, reduced by PCA when
+$d>64$), so every input enters every distance, whereas a tree splits one feature at a time. When a few of many
+columns matter, distances are dominated by the rest. We add two families that cluster *original*
+features (@fig-extensions): per-feature bins (1-D $k$-means on each standardised feature) and
+feature triples ($k$-means on random sets of three features). Over {{< var NExtDatasets >}} datasets, bins add
+{{< var ExtScfMarginal >}} points on average (better on {{< var ExtWinsScfMarginal >}}, worse on {{< var ExtLossesScfMarginal >}}),
+triples {{< var ExtScfSubspace >}} ({{< var ExtWinsScfSubspace >}}/{{< var ExtLossesScfSubspace >}}), and both together with the raw
+inputs {{< var ExtExtendedRaw >}} (median {{< var ExtMedianExtendedRaw >}}; better on {{< var ExtWinsExtendedRaw >}}, worse on
+{{< var ExtLossesExtendedRaw >}}). The largest gains are on business tables with many heterogeneous columns:
+Audit risk {{< var ExtRawScfAuditRisk >}}$\to${{< var ExtRawExtendedRawAuditRisk >}}%, Polish bankruptcy
+{{< var ExtRawScfPolishBankruptcy >}}$\to${{< var ExtRawExtendedRawPolishBankruptcy >}}% and motor claims
+{{< var ExtRawScfFremtpl >}}$\to${{< var ExtRawExtendedRawFremtpl >}}%, and on California ($R^2$ {{< var ExtRawScfCalifornia >}}$\to${{< var ExtRawExtendedRawCalifornia >}}).
+The Audit risk gain partly recovers what the PCA code lost (linear L2 reaches {{< var SAuditRiskLinearLTwo >}}%).
+SCF+L2 with bins, triples and raw inputs (SCF-ext, the best of the six variants, so the comparison favours it)
+closes a median {{< var GapExtendedRaw >}}% of the linear-to-tree gap, against {{< var GapScfLocalLTwo >}}% for
+SCF-local, {{< var GapRffLTwo >}}% for RFF and {{< var GapMlp >}}% for the MLP. Per dataset it beats SCF-local on
+{{< var NExtRawBeatsLocal >}} of {{< var NExtDatasets >}}, RFF on {{< var NExtRawBeatsRff >}} and gradient boosting on only
+{{< var NExtRawBeatsHgb >}}. Bins *alone*, an additive model, are {{< var ExtMarginal >}} points worse than the default code and
+collapse where the target is an interaction (Spirals {{< var ExtRawMarginalSpirals >}}% against {{< var ExtRawScfSpirals >}}%;
+kin8nm, SGEMM). Per-feature cells carry main effects,
+joint cells carry interactions, and a bank needs both.
+
+**Class weights.** On the {{< var NBalDatasets >}} binary sets whose rarer class is under 30% of rows, we refit SCF+L2,
+linear L2 and gradient boosting with class weights that give both classes equal total weight. For SCF, AUC
+changes by {{< var BalScfLTwoAuc >}} points on the {{< var NBalAuc >}} sets scored by AUC, which ignores the threshold, and
+accuracy by {{< var BalScfLTwoAcc >}} on the {{< var NBalAcc >}} scored by accuracy, which counts the extra false alarms. Balanced accuracy rises by {{< var BalScfLTwoBalancedAccuracy >}} and
+minority recall by {{< var BalScfLTwoMinorityRecall >}} points on average, rising on each of the {{< var BalWinsScfLTwoMinorityRecall >}} sets,
+while log-loss worsens on every set (mean {{< var BalScfLTwoLogLoss >}}). The linear model and boosting behave alike
+(minority recall {{< var BalLinearLTwoMinorityRecall >}} and {{< var BalHgbMinorityRecall >}}). Re-weighting trades calibration for
+recall; it is a choice of error costs, not a better ranking.
+
 ## What an $\ell_1$ read-out selects {#sec-sparsity}
 
 Where does the selected $\ell_1$ read-out put its coefficient mass? The soft
-$k$-means block takes the largest share on {{< var NAttrTriTop >}} of {{< var NAttrDatasets >}} hard datasets (median
-{{< var AttrTriMedian >}}%), and the finest granularities ($k>160$) take {{< var AttrFineMin >}}--{{< var AttrFineMax >}}%. This agrees
-with the ablation and with the theory: the targets vary on a scale finer than any coarse cluster
-structure, so the read-out needs small cells. Graph- and density-based families never get more than
+$k$-means block takes the largest share on {{< var NAttrTriTop >}} of {{< var NAttrDatasets >}} standard datasets (median
+{{< var AttrTriMedian >}}%), and the finest granularities ($k>160$) take between {{< var AttrFineMin >}}% and {{< var AttrFineMax >}}%, so some
+targets do need small cells, consistent with the ablation. Graph- and density-based families never get more than
 {{< var AttrGraphDensityMax >}}% of the mass.
 
 The regularisation path adds a twist (figures in the repository). On Letter and Covertype, when only a

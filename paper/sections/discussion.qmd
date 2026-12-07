@@ -1,18 +1,12 @@
 # Discussion {#sec-discussion}
 
-**What we learned.** A linear probe on many unsupervised partitions is a real nonlinear learner. It
-reproduces spiral and circle boundaries from Voronoi-like pieces, beats a single large clustering on
-{{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}} datasets, and, with raw and gated terms, closes a
-median {{< var GapScfLocalLTwo >}}% of the gap to tree ensembles. Four caveats temper this. First, the pure
-code needs the raw inputs and a cluster-gated linear term on high-dimensional or nearly linear problems,
-as the additive-over-partitions function class predicts. Second, random Fourier features of the same
-width and MLPs are better on most hard datasets, an RBF SVM is on par, and trees win most business
-tables. Third, the *heterogeneity* of the bank matters less than we expected: the soft $k$-means code
-alone matches the full bank, and soft codes around random centres beat the whole learned bank on
-{{< var RandWinsTriOverScf >}} of {{< var NRandDatasets >}} datasets. Fourth, the right
-way to combine partitions is to keep them apart: a consensus throws away the disagreement that the
-read-out uses. The cluster kernel of @prp-kernel is best seen as a cheap, data-adaptive multi-scale
-smoother.
+**What we learned.** Partitions fit without labels make a linear read-out a real nonlinear learner, but
+four findings temper this. The code needs raw and cluster-gated linear terms, or per-feature cells
+(@sec-knobs), when targets are near-linear or high-dimensional. Random Fourier features and MLPs are
+stronger, an RBF SVM is on par, and trees win most business tables. A soft $k$-means code, even around
+random centres, matters more than the bank's heterogeneity. And partitions should be stacked, not merged:
+a consensus throws away the disagreement the read-out uses. The cluster kernel of @prp-kernel is best
+seen as a cheap, data-adaptive multi-scale smoother.
 
 **When to use stacked clustering.** We would reach for it when (i) a linear or GLM read-out is required, for calibration, monotone
 auditing or deployment in a system that only scores linear models, and some nonlinearity is wanted
@@ -23,27 +17,24 @@ would not use it to chase the last point of accuracy on a single tabular task, w
 remains the better tool, nor, on our evidence, as a semi-supervised method on data without clear gaps.
 
 **Limitations.** Our benchmark has {{< var NDatasets >}} datasets and 3--5 seeds, and the RBF SVM sees at most
-{{< var SvmMaxN >}} training points. That is enough to separate SCF from linear
-and from naive cluster-then-predict, but not to order the top six methods. The four largest datasets
-are subsampled to 50k rows. All clusterings run in a 64-dimensional PCA space with Euclidean geometry, and
+{{< var SvmMaxN >}} training points. That is enough to separate SCF-local from linear
+and from naive cluster-then-predict, but not to order the top six methods. All clusterings use Euclidean geometry on standardised inputs (PCA-reduced to 64 dimensions when wider), and
 a learned or task-appropriate metric (cosine for text, a CNN embedding for images) could change the
 picture, as it did for $k$-means features on images [@coates2011analysis]. The bank's granularities
-were set once, not tuned per dataset. Spectral clustering, Ward and HDBSCAN are fit on subsamples and
+were set once; @sec-knobs shows that a finer bank is often slightly better, and that scale can be chosen on the inner split. Spectral clustering, Ward and HDBSCAN are fit on subsamples and
 extended by nearest neighbours, which blurs their cells. We did not tune RFF beyond three bandwidths,
 nor try group-lasso read-outs that would select whole partitions [@yuan2006model], deeper stacks
 (clustering the codes), or supervised cell refinement. Each of these is a natural next step.
 
-**Reproducibility.** The repository contains the code, configuration, data fingerprints, raw per-task results and the scripts
-that turn them into every number, table and figure in this paper. `make all` reruns the pipeline
-(about 10 hours on a 10-core laptop, resumable), and `make verify` checks the benchmark against
-the reference to within $0.015$ per entry, which covers BLAS thread nondeterminism.
-`scripts/reproduce_with_claude.sh` hands the same steps to a coding agent (`claude -p`)
-under a fixed prompt and tool allow-list that permits running the pipeline but not editing the method
-or the paper, and it writes a reproduction report.
+**Reproducibility.** The repository holds the code, configuration, data fingerprints and raw per-task
+results. `make all` reruns everything (about 10 h on a 10-core laptop, resumable); `make verify` checks
+the benchmark to within $0.015$ per entry, which covers BLAS thread nondeterminism; and
+`scripts/reproduce_with_claude.sh` reruns it headlessly with a coding agent that may run the pipeline but
+not edit the method or the paper.
 
 # Conclusion {#sec-conclusion}
 Classification and regression by stacked clustering works: many label-free partitions read out by one
-penalised linear model turn a linear learner into a competitive nonlinear one, and the cluster-kernel
+penalised linear model turn a linear learner into a useful nonlinear one, and the cluster-kernel
 view explains both its successes and its failure modes. The honest lesson of our experiments is about
 which partitions matter. Many weakly correlated partitions with soft, fine codes do most of the work,
 whether they are fitted or random, and kernel approximations, neural networks and tree ensembles remain

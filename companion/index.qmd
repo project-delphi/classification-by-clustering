@@ -509,12 +509,12 @@ overlapping clusterings let every cell borrow strength from more points.
 @fig-winners ranks every method on every dataset. Read across a row to see who wins a dataset, and
 down a column to see whether a method is consistently good. The wins, by kind of method:
 
-- **Tree ensembles:** {{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets, including every large one and
+- **Tree ensembles:** {{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets, including most large ones and
   {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. If you have one tabular problem and want
   the best score, start with gradient boosting.
 - **Kernel methods** (RBF SVM, RFF): {{< var WinsKindKernel >}}. **Neural networks** (MLP):
   {{< var WinsKindNeuralNetwork >}}. These wins are on smooth targets, such as the synthetic Friedman
-  function and the robot-arm data kin8nm.
+  function, the robot-arm data kin8nm, and GPU run times (SGEMM).
 - **Stacked clusters:** {{< var WinsKindStackedClusters >}}, both small, low-dimensional sets (Iris and the
   two spirals). **Linear models:** {{< var WinsKindLinear >}}, all small, where a flexible model has too
   little data to pay off.
@@ -575,6 +575,51 @@ the consensus result: a consensus is a single clustering, so a read-out on it is
 cannot represent what many disagreeing clusterings can. That disagreement is what gives the read-out its
 flexibility.
 
+## Three knobs: cell count, extra clusterings, class weights
+
+**How many cells?** One hard $k$-means clustering keeps getting better as $k$ grows: over $k$ = {{< var GranKs >}},
+the largest $k$ we tried was best on {{< var NGranBestKLargest >}} of {{< var NGranDatasets >}} datasets. Even so, the best
+single $k$ fell short of the stacked bank on {{< var NGranStackBeatsBestK >}} of them, by a median of
+{{< var GranStackOverBestKMedian >}} points. On kin8nm the gap is huge ($R^2$ {{< var GranBestKScoreKinEightNm >}} against
+{{< var GranScfKinEightNm >}}); on Letter one 2,048-cell $k$-means does as well as the bank. Is the bank just wider? No:
+it has about {{< var GranBankCols >}} columns, and a half-size bank (about {{< var GranHalfBankCols >}} columns, fewer than
+one 2,048-cell $k$-means) still wins on {{< var NGranHalfBeatsBestK >}} datasets. The bank also differs in having many
+clusterings and soft codes, and this test cannot say which of the two matters more; the ablation above
+points to the soft codes. Doubling every clustering's number of cells helped on {{< var NGranBestScaleFiner >}} of
+the {{< var NGranDatasets >}} datasets, but coarser cells were better on {{< var NGranBestScaleCoarser >}}, so the
+estimator can choose the scale on a validation split: `granularity=[0.5, 1, 2]`.
+
+**Clusterings of the original features.** Imagine 32 features, of which only $x_1$ and $x_2$ affect the
+label. $k$-means measures distance with all 32, so two points with the same $x_1$ and $x_2$ can land in
+different cells because of the 30 noise features. A tree avoids this by splitting on one feature at a
+time. We added two clusterings that look at original features:
+
+- **Per-feature bins:** cut each feature into intervals with 1-D $k$-means. A linear read-out then
+  learns a step function of each feature and adds them up.
+- **Feature triples:** $k$-means on a few random groups of three features. Its cells can capture
+  *interactions* (the effect of one feature depending on another), but only among features that happen
+  to share a group.
+
+Compared with the code alone, adding both plus the raw inputs raised the score by {{< var ExtExtendedRaw >}} points on
+average and helped on {{< var ExtWinsExtendedRaw >}} of {{< var NExtDatasets >}} datasets, most on business tables such as
+Audit risk ({{< var ExtRawScfAuditRisk >}}% $\to$ {{< var ExtRawExtendedRawAuditRisk >}}%). Compared with SCF-local, the
+estimator's default, it was better on {{< var NExtRawBeatsLocal >}} of {{< var NExtDatasets >}}. It closes a median
+{{< var GapExtendedRaw >}}% of the gap between a linear model and the best tree ensemble, a little more than random
+Fourier features ({{< var GapRffLTwo >}}%), though per dataset the two are roughly level. Bins *alone* fail on the
+two spirals ({{< var ExtRawMarginalSpirals >}}% against {{< var ExtRawScfSpirals >}}% for the code): a sum of one function per
+feature cannot draw a spiral. Ask for this version with `bank="extended", features="raw"`.
+
+**Re-weighting rare classes.** Suppose 5% of firms go bankrupt. `class_weight="balanced"` makes each
+bankrupt firm count 19 times as much as a healthy one in the loss. In a logistic model this mostly
+raises every point's log-odds of "bankrupt" by about the same amount, so the model flags more firms.
+*Recall on the rare class*, the share of truly bankrupt firms that the model flags, rose by
+{{< var BalScfLTwoMinorityRecall >}} points on average over {{< var NBalDatasets >}} datasets with a rare class. AUC, which only
+asks whether rare cases are ranked above common ones, hardly moved ({{< var BalScfLTwoAuc >}} points), while accuracy
+fell ({{< var BalScfLTwoAcc >}} points on the {{< var NBalAcc >}} datasets scored by it), because each extra alarm on a healthy
+firm is an error. The predicted probabilities also became less trustworthy. Re-weighting moves the
+threshold, not the ranking; you could get much the same effect by lowering the threshold of the
+unweighted model.
+
 ## Do unlabelled data help?
 
 Clustering needs no labels, so we can fit the clusterings on *all* the training inputs and give the
@@ -596,6 +641,10 @@ weight per input feature; and these classes are not separated by empty gaps in t
 11. With 0.5% of the labels, why can a plain linear model beat stacked clusters?
 12. The target is $y=x$ on $[0,1]$. Roughly how many cells does a single clustering need to get within 0.01
     of it everywhere, and what does SCF-local add?
+13. Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?
+14. One 2,048-cell $k$-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things
+    the bank has that one hard $k$-means does not.
+15. Why can per-feature bins alone not separate the two spirals?
 :::
 
 # Using it yourself {#sec-use}
@@ -669,6 +718,14 @@ lets you play with the build-up, the linear probe and the random-partition kerne
     has one weight per input feature, which a few labels can pin down.
 12. About 50: a staircase with $k$ equal steps is off by up to $1/(2k)$. SCF-local adds the raw input as a
     feature, so a single weight represents $y=x$ exactly.
+13. AUC asks only whether rare cases are ranked above common ones. Re-weighting adds roughly the same
+    amount to every point's log-odds (mainly through the intercept). That lowers the bar for saying
+    "rare", so recall jumps, but leaves the order almost unchanged. Not exactly unchanged, because the
+    slopes shift a little too.
+14. Many different clusterings, whose borders fall in different places, and soft codes, which record how
+    close a point is to each centre. (Not simply more columns: a half-size bank still wins.)
+15. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
+    depends on $x_1$ and $x_2$ *together*, an interaction that no such sum can express.
 
 # AI usage statement {.unnumbered}
 

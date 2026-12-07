@@ -11,12 +11,13 @@ abstract: |
   it is a kernel machine whose kernel counts the partitions two points share. This view links the method
   to cluster ensembles, whose consensus is $k$-means on the codes, and to random-partition kernels, which
   averaging random Voronoi partitions approximates. On {{< var NDatasets >}} datasets, {{< var NBusiness >}}
-  of them from marketing, insurance pricing and reserving, bankruptcy, credit, audit and equities, the
+  of them from marketing, insurance pricing and reserving, bankruptcy, credit, audit, equities, airline delays and retail, the
   stack beats a single 512-cell $k$-means on {{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}}
-  and a linear model on {{< var NCodeBeatsLinear >}}. A variant with raw and cluster-gated linear terms closes
-  a median {{< var GapScfLocalLTwo >}}% of the gap to tree ensembles. Random Fourier features of the same width
-  ({{< var GapRffLTwo >}}%), RBF SVMs and MLPs are as strong or stronger, and tree ensembles win
-  {{< var WinsKindTrees >}} datasets. Soft $k$-means codes carry most of the signal, and soft codes around random
+  and a linear model on only {{< var NCodeBeatsLinear >}}. A variant with raw and cluster-gated linear terms closes
+  a median {{< var GapScfLocalLTwo >}}% of the gap to tree ensembles, and adding per-feature and feature-triple
+  cells raises this to {{< var GapExtendedRaw >}}%. Random Fourier features of the same width
+  ({{< var GapRffLTwo >}}%) and MLPs are stronger than the default variant, an RBF SVM is on par, and tree
+  ensembles win {{< var WinsKindTrees >}} datasets. Soft $k$-means codes carry most of the signal, and soft codes around random
   centres even beat the learned bank; merging partitions into a consensus loses accuracy; and clusterings fit on
   unlabelled inputs gave no clear label-efficiency gain. A scikit-learn estimator and one-command
   reproduction are released.

@@ -7,6 +7,14 @@
     "fingerprint": "7eb7dd1ef9df03ef",
     "source": "OpenML 1590"
   },
+  "airlines": {
+    "n": 100000,
+    "d": 611,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "0a2188d1c30a18e7",
+    "source": "OpenML 1169"
+  },
   "audit_risk": {
     "n": 776,
     "d": 54,
@@ -22,6 +30,14 @@
     "classes": 2,
     "fingerprint": "39471bf28dbf76c7",
     "source": "OpenML 1461"
+  },
+  "black_friday": {
+    "n": 100000,
+    "d": 81,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "dfad28e4f1228655",
+    "source": "OpenML 41540"
   },
   "breast_cancer": {
     "n": 569,
@@ -70,6 +86,14 @@
     "classes": 0,
     "fingerprint": "b327805b60e4b7b5",
     "source": "sklearn"
+  },
+  "diabetes130": {
+    "n": 69973,
+    "d": 260,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "1e8e676431487b0b",
+    "source": "OpenML 4541"
   },
   "digits": {
     "n": 1797,
@@ -143,6 +167,14 @@
     "fingerprint": "e4a8e2a7dbcfc9fc",
     "source": "OpenML 6"
   },
+  "miniboone": {
+    "n": 100000,
+    "d": 50,
+    "task": "classification",
+    "classes": 2,
+    "fingerprint": "02092d69f5c3e7be",
+    "source": "OpenML 41150"
+  },
   "phoneme": {
     "n": 5404,
     "d": 5,
@@ -158,6 +190,14 @@
     "classes": 2,
     "fingerprint": "c8b7c5d84fdef7f9",
     "source": "UCI 365"
+  },
+  "sgemm": {
+    "n": 100000,
+    "d": 14,
+    "task": "regression",
+    "classes": 0,
+    "fingerprint": "0d6f488695e93846",
+    "source": "OpenML 44961"
   },
   "spirals": {
     "n": 6000,

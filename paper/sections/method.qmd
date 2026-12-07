@@ -64,7 +64,7 @@ HDBSCAN & min.\ size $\in\{10,40\}$ & one-hot & 5-NN vote\\
 | HDBSCAN | min. size $\in\{10,40\}$ | one-hot | 5-NN vote |
 :::
 
-Default clustering bank (SCF-full). "Out-of-sample" is how a new point is encoded.
+Default clustering bank. "Out-of-sample" is how a new point is encoded.
 :::
 
 **Out-of-sample extension.** Ward, spectral clustering and HDBSCAN are transductive and super-linear in $n$, so we fit them on a

@@ -659,6 +659,8 @@ def v3_results(results_dir: Path, out: dict):
         out["gran_km"] = km.groupby(["dataset", "k"])["score"].mean().unstack()
         out["gran_scale"] = sc.groupby(["dataset", "scale"])["score"].mean().unstack()
         out["gran_km_sel"], out["gran_scale_sel"] = _selected(km, "k"), _selected(sc, "scale")
+        if "n_features" in sc:
+            out["gran_cols"] = sc.groupby("scale")["n_features"].median()
         out["gran_scale_pick"] = sc.loc[sc.groupby(["dataset", "seed"])["val_score"].idxmax()].groupby("dataset")["scale"]\
             .agg(lambda s: s.value_counts().index[0])
         out["gran_km_pick"] = km.loc[km.groupby(["dataset", "seed"])["val_score"].idxmax()].groupby("dataset")["k"]\
@@ -727,7 +729,14 @@ def v3_numbers(out: dict, cmd, pct):
         if base is not None:
             both = best_k.index.intersection(base.index)
             cmd("NGranStackBeatsBestK", int((base[both] > best_k[both] + 0.001).sum()))
-            cmd("GranStackOverBestK", f"{100 * (base[both] - best_k[both]).mean():+.1f}")
+            cmd("GranStackOverBestK", f"{100 * (base[both] - best_k[both]).mean():.1f}")
+            cmd("GranStackOverBestKMedian", f"{100 * (base[both] - best_k[both]).median():.1f}")
+            if 0.5 in s:
+                cmd("NGranHalfBeatsBestK", int((s[0.5][both] > best_k[both] + 0.001).sum()))
+            if "gran_cols" in out:
+                cmd("GranBankCols", f"{int(round(out['gran_cols'].get(1.0, 0), -2)):,}")
+                if 0.5 in out["gran_cols"]:
+                    cmd("GranHalfBankCols", f"{int(round(out['gran_cols'][0.5], -2)):,}")
             sel = out["gran_scale_sel"].reindex(both)
             cmd("GranScaleSelDelta", f"{100 * (sel - base[both]).mean():+.1f}")
             cmd("NGranScaleSelBetter", int((sel > base[both] + 0.001).sum()))
@@ -755,7 +764,7 @@ def v3_numbers(out: dict, cmd, pct):
             cmd("ExtWins" + mk(c.replace("+", "_")), int((D[c] > 0.001).sum()))
             cmd("ExtLosses" + mk(c.replace("+", "_")), int((D[c] < -0.001).sum()))
         for d in raw.index:
-            for c in ("scf", "extended", "extended+raw"):
+            for c in ("scf", "extended", "extended+raw", "marginal"):
                 if c in raw and pd.notna(raw.loc[d, c]):
                     cmd(f"ExtRaw{mk(c.replace('+', '_'))}{mk(d)}", sc(d, raw.loc[d, c]))
         if "mean" in out:
@@ -775,6 +784,7 @@ def v3_numbers(out: dict, cmd, pct):
         Bm = out["balance"]
         ds = Bm.index.get_level_values(0).unique()
         cmd("NBalDatasets", len(ds))
+        n_kind: dict[str, int] = {}
         for meth in Bm.index.get_level_values(1).unique():
             for met in BAL_METRICS:
                 if met not in Bm:
@@ -787,6 +797,16 @@ def v3_numbers(out: dict, cmd, pct):
                 dlt = (a - n).dropna()
                 cmd(f"Bal{mk(meth)}{mk(met)}", f"{100 * dlt.mean():+.1f}" if met != "log_loss" else f"{dlt.mean():+.3f}")
                 cmd(f"BalWins{mk(meth)}{mk(met)}", int((dlt > 0.001).sum()))
+                if met == "score":
+                    kinds = pd.Series({d: metric_of(d) for d in dlt.index})
+                    for kind, tag in (("auc", "Auc"), ("accuracy", "Acc")):
+                        sub = dlt[kinds[kinds == kind].index]
+                        if len(sub):
+                            cmd(f"Bal{mk(meth)}{tag}", f"{100 * sub.mean():+.1f}")
+                            n_kind[tag] = len(sub)
+
+        for tag, n in n_kind.items():
+            cmd(f"NBal{tag}", n)
 
 
 def v3_site(out: dict, payload: dict, results_dir: Path):
@@ -799,6 +819,8 @@ def v3_site(out: dict, payload: dict, results_dir: Path):
                                       "kmeans_sel": nn(out["gran_km_sel"].get(d)), "scale_sel": nn(out["gran_scale_sel"].get(d)),
                                       "kmeans_pick": int(out["gran_km_pick"].get(d)),
                                       "scale_pick": float(out["gran_scale_pick"].get(d, 1.0))} for d in dsorder(km.index)}
+        if "gran_cols" in out:
+            payload["granularity_cols"] = {f"{x:g}": int(v) for x, v in out["gran_cols"].items()}
     if "ext" in out:
         raw = out["ext_raw"]
         payload["extensions"] = {"cols": ["scf"] + [c for c in EXT_COLS if c in raw], "names": EXT_PRETTY,

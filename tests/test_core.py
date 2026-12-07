@@ -406,8 +406,9 @@ def test_estimator_validates_penalty_and_balances_selection():
 
 
 def test_class_weight_dict_uses_original_labels():
-    from cbc import StackedClusterClassifier
     from sklearn.datasets import make_classification
+
+    from cbc import StackedClusterClassifier
 
     X, y = make_classification(n_samples=300, n_features=6, weights=[0.85, 0.15], random_state=1)
     labels = np.array(["neg", "pos"])[y]

@@ -52,7 +52,7 @@ format:
     <div>
       <svg viewBox="0 0 120 80" class="ico" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 40 L60 5 L115 30 L90 75 L20 70 Z"/><path d="M60 5 L55 45 L20 70 M55 45 L115 30 M55 45 L90 75"/></g><g fill="var(--teal)"><circle cx="30" cy="40" r="3"/><circle cx="40" cy="55" r="3"/><circle cx="75" cy="30" r="3"/></g><g fill="var(--pink)"><circle cx="85" cy="55" r="3"/><circle cx="65" cy="62" r="3"/></g></svg>
       <h3>1 · Cluster the data many ways</h3>
-      <p>Run several clustering algorithms (k-means and seven others that draw their groups differently), each with a few big groups (say k = 8) and with many small ones (say k = 128). Each clustering cuts the input space (with two input features, the flat plane the points sit on) into regions called <b>cells</b>. No labels are used.</p>
+      <p>Run several clustering algorithms (k-means and seven others that draw their groups differently), each with a few big groups (say k = 8) and with many small ones (say k = 128). Each clustering cuts the input space (with two input features, the flat plane the points sit on) into regions called <b>cells</b>. No labels are used. We call this fixed list of clusterings the <b>bank</b> (as in a bank of filters): the default bank has eight algorithms, each at several sizes.</p>
     </div>
     <div>
       <svg viewBox="0 0 120 80" class="ico" aria-hidden="true"><g font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor"><text x="4" y="20">x → [0 1 0 0 | 1 0 | 0 0 1 …]</text><text x="4" y="44">cell of clustering 1</text><text x="4" y="62">cell of clustering 2 …</text></g></svg>
@@ -149,7 +149,7 @@ format:
     <div class="stage dark" style="margin-top:0"><canvas id="hx" aria-label="Rotating 3-D double helix point cloud"></canvas><div class="legend" id="hxleg"></div></div>
   </div>
   <p class="aside" id="hxtake"></p>
-  <h3 class="sub">The algorithms in the bank, and what each one looks for</h3>
+  <h3 class="sub">The algorithms in the <span class="term" data-def="The bank: the fixed list of clusterings that SCF fits, each algorithm at several numbers of cells. The default bank has eight algorithms and about 20 clusterings in all.">bank</span>, and what each one looks for</h3>
   <p class="tag">The first eight cards are the default bank; each thumbnail shows that algorithm's cells on the two-spirals data from section 3. The last two act on original features (their thumbnails are schematic), are used with <code>bank="extended"</code>, and are tested in section 11. Under each card: how the mean benchmark score (in percentage points, i.e. score × 100) changes when that algorithm is left out. Positive means the bank did slightly better without it; changes under about half a point are within seed-to-seed noise.</p>
   <div class="fams" id="fams"></div>
   <details class="explain"><summary>What is a random projection?</summary>
@@ -240,20 +240,21 @@ format:
 <section class="band" id="large" data-needs="large" style="background:var(--panel)"><div class="wrap">
   <p class="kicker">10 · Large real-world data</p>
   <h2>Five big public datasets, up to 100,000 rows each</h2>
-  <p>A fair criticism of many method papers is that the datasets are small, clean or synthetic. These five come from particle physics, hospital records, aviation, retail and GPU engineering. Each has <span data-n="largemin">70,000</span> to 100,000 rows after preprocessing (larger sources are subsampled to 100,000). Every method uses the same protocol as everywhere else on this page.</p>
+  <p>A fair criticism of many method papers is that the datasets are small, clean or synthetic. These five come from particle physics, hospital records, aviation, retail and GPU engineering. Each has <span data-n="largemin">70,000</span> to 100,000 rows after preprocessing (larger sources are subsampled to 100,000). Every method uses the same protocol as everywhere else on this page (the exact RBF SVM is trained on a <span data-n="svmmax">10,000</span>-row sample, because its cost grows with the square of the rows).</p>
+  <p class="tag" id="largetake"></p>
   <div class="cards" id="lcards"></div>
 </div></section>
 
 <section class="band" id="knobs" data-needs="knobs"><div class="wrap">
   <p class="kicker">11 · Knobs and add-ons</p>
   <h2>How many cells? Add the raw features? Which extra clusterings? Re-weight the classes?</h2>
-  <p>Three questions readers asked. Each answer is a separate experiment with the same splits and the same model-selection protocol as the benchmark.</p>
+  <p>Three experiments, one per panel. Each uses the same splits and model selection as the benchmark.</p>
 
   <div class="knob">
     <div>
       <h3>a · Does the number of cells k matter?</h3>
-      <p>Grey line: <b>one</b> k-means clustering with k cells, from 2 to 2,048, read out by the same L2 model. Pink line: the <b>whole bank</b> with every algorithm's number of cells multiplied by ¼, ½, 1 or 2 (the open circle is the bank as benchmarked). The bank is drawn at x = 512 × scale, its largest k-means. It has many more columns than one k-means at the same x; that is the point being tested: is one clustering, however well sized, enough?</p>
-      <p class="try"><b>Read it:</b> does the grey line ever reach the pink? If it did, one well-chosen k would be enough and stacking would not matter.</p>
+      <p>Grey line: <b>one</b> hard k-means clustering with k cells, from 2 to 2,048, read out by the same L2 model. Pink line: the <b>whole <span class="term" data-def="The bank: the fixed list of clusterings that SCF fits, each algorithm at several numbers of cells. The default bank has eight algorithms and about 20 clusterings in all.">bank</span></b> with every algorithm's number of cells multiplied by ¼, ½, 1 or 2 (open circle: the bank as benchmarked). The bank has clusterings of many sizes, so each pink point is placed at the size of its biggest k-means (512 cells at ×1). In total the bank at ×1 has about <span data-n="grcols">2,600</span> columns, and at ×½ fewer than one 2,048-cell k-means.</p>
+      <p class="try"><b>Read it:</b> on kin8nm, the grey line climbs with k but stops far below the pink. Then click Letter: there one 2,048-cell k-means does catch the bank as benchmarked. The bank also differs by having soft codes, so this test shows that one hard clustering is not enough, not which ingredient of the bank matters.</p>
       <div class="seg" id="grdata" role="group" aria-label="Dataset"></div>
       <p class="tag" id="grnote"></p>
     </div>
@@ -263,12 +264,13 @@ format:
   <div class="knob">
     <div>
       <h3>b · Raw features and axis-aware clusterings</h3>
-      <p>All eight algorithms in the bank cluster the same space: the standardised inputs, rotated by <span class="term" data-def="Principal component analysis: rotate the data so the first axes carry the most variance, and keep the first 64 when there are more columns than that.">PCA</span> when there are many columns. So every feature enters every distance. If only a few features matter, the cells get diluted: with 2 useful features and 30 noise features, distances are mostly noise. Tree ensembles split one feature at a time and don't have this problem. Two new families cluster <b>original features</b> instead:</p>
+      <p>All eight algorithms in the bank cluster the same space: the standardised inputs, rotated and cut down by <span class="term" data-def="Principal component analysis: rotate the data so the first axes carry the most variance, and keep the first 64 when there are more columns than that.">PCA</span> when there are many columns. So every feature enters every distance. If only a few features matter, the cells get diluted: with 2 useful features and 30 noise features, distances are mostly noise. Tree ensembles split one feature at a time and don't have this problem. Two new families cluster <b>original features</b> instead:</p>
       <ul class="plain">
         <li><b>Per-feature bins</b>: 1-D k-means on each feature (<span data-bank="marginal.k">8</span> intervals). With a linear read-out this fits a step function of each feature and adds them up. That is an additive model, like a <span class="term" data-def="Generalised additive model: the prediction is a sum of one smooth (here, step-shaped) function per feature, f₁(x₁) + f₂(x₂) + …">GAM</span>.</li>
-        <li><b>Feature triples</b>: k-means on <span data-bank="subspace.n_members">8</span> random sets of <span data-bank="subspace.dim">3</span> original features (<span data-bank="subspace.k">32</span> cells each). Its cells can capture <i>interactions</i> (effects of one feature that depend on another) between a few features, much as a shallow tree does.</li>
+        <li><b>Feature triples</b>: k-means on <span data-bank="subspace.n_members">8</span> random sets of <span data-bank="subspace.dim">3</span> original features (<span data-bank="subspace.k">32</span> cells each). Its cells can capture <i>interactions</i> (effects of one feature that depend on another), but only among features that happen to share a group.</li>
       </ul>
       <p>Rows show the gap-closed scale from section 7 (0 = linear, 1 = best tree ensemble). They compare the default code (SCF), the code plus raw inputs (SCF+raw), and the code plus both new families plus raw inputs.</p>
+      <p class="try"><b>Read it:</b> each row runs from the grey ring (code only) to the pink dot (code + bins + triples + raw). Filter to <b>Business</b>: the bars are longest there. Then find kin8nm and Phoneme, where the dot sits slightly left of the ring: when every feature matters together, cutting features apart adds nothing.</p>
       <div class="seg" id="exf" role="group" aria-label="Filter datasets"></div>
       <p class="tag" id="exnote"></p>
     </div>
@@ -278,10 +280,11 @@ format:
   <div class="knob">
     <div>
       <h3>c · Class imbalance: re-weight or not?</h3>
-      <p>On the <span data-n="baln">eight</span> binary datasets whose rarer class is under 30% of rows, each model was fitted twice: as in the benchmark, and with <code>class_weight="balanced"</code>, which weights each class so both carry the same total weight in the loss. Bars show the mean change (re-weighted minus plain, ×100) over these datasets.</p>
+      <p>On the <span data-n="baln">eight</span> binary datasets whose rarer class is under 30% of rows, each model was fitted twice: as in the benchmark, and with <code>class_weight="balanced"</code>, which weights each class so both carry the same total weight in the loss. Bars show the mean change (re-weighted minus plain, ×100) over these datasets. Hover for definitions: <span class="term" data-def="The share of truly rare cases (for example, bankrupt firms) that the model flags.">recall on the rare class</span>, <span class="term" data-def="The average of the recall on each class, so the rare class counts as much as the common one.">balanced accuracy</span>, <span class="term" data-def="A balance (harmonic mean) of how many rare cases are caught and how many alarms are real.">F1</span>.</p>
+      <p class="try"><b>Read it:</b> the recall bars are long and to the right: re-weighting catches far more rare cases. The AUC bars are near zero, because the ranking hardly changes. The accuracy bars point left, because the extra false alarms count as errors.</p>
       <p class="tag" id="balnote"></p>
     </div>
-    <div class="fig" id="balfig" style="min-height:300px"><svg id="bal"></svg></div>
+    <div class="fig" id="balfig" style="min-height:370px"><svg id="bal"></svg></div>
   </div>
 </div></section>
 

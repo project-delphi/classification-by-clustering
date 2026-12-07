@@ -259,12 +259,19 @@ import { codebook, probe, families, kernel, highlight } from "./explainers.js";
       }).join("");
       $("lcards").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b) return; board(b.dataset.d); $("who").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
       document.querySelectorAll("#lcards .card").forEach((el) => { el.classList.add("reveal"); rio.observe(el); });
+      document.querySelectorAll('[data-n="svmmax"]').forEach((e) => R.svm_max_n && (e.textContent = R.svm_max_n.toLocaleString()));
+      const rows = large.map((d) => B.mean[d.id] || {}).filter((m) => m.scf_local_l2 != null);
+      const beatLin = rows.filter((m) => m.scf_local_l2 > m.linear_l2 + 0.001).length;
+      const tree = rows.filter((m) => Math.max(m.rf ?? -Infinity, m.hgb ?? -Infinity) > m.scf_local_l2 + 0.001).length;
+      if (rows.length) $("largetake").textContent = `Across these ${rows.length} sets, SCF-local beats the linear model on ${beatLin} and trails the best tree ensemble on ${tree}. Click a card's "Scoreboard" for every method.`;
     }
 
     // ---- knobs a: granularity
     if (R.granularity) {
       const KMAX = R.granularity_kmax || 512, G = R.granularity, keys = Object.keys(G), dn = Object.fromEntries(ds.map((d) => [d.id, d]));
-      let gk = keys.includes("letter") ? "letter" : keys[0];
+      let gk = keys.includes("kin8nm") ? "kin8nm" : keys[0];
+      const GC = R.granularity_cols || {};
+      if (GC["1"]) document.querySelectorAll('[data-n="grcols"]').forEach((e) => (e.textContent = (Math.round(GC["1"] / 100) * 100).toLocaleString()));
       $("grdata").innerHTML = keys.map((d) => `<button aria-pressed="${d === gk}" data-d="${d}">${esc(dn[d]?.name || d)}</button>`).join("");
       const s4 = $("gr");
       const drawGR = () => {
@@ -280,6 +287,8 @@ import { codebook, probe, families, kernel, highlight } from "./explainers.js";
         s += `<polyline fill="none" stroke="var(--gray)" stroke-width="2" points="${g.kmeans.map(([k, v]) => X(k) + "," + Y(v)).join(" ")}"/>` + g.kmeans.map(([k, v]) => `<circle cx="${X(k)}" cy="${Y(v)}" r="${k === g.kmeans_pick ? 6 : 3.5}" fill="${k === g.kmeans_pick ? "var(--panel)" : "var(--gray)"}" stroke="var(--gray)" stroke-width="2"><title>one k-means, k = ${k}: ${v.toFixed(3)}${k === g.kmeans_pick ? " (chosen on validation)" : ""}</title></circle>`).join("");
         if (g.scale.length) {
           s += `<polyline fill="none" stroke="var(--pink)" stroke-width="3" points="${g.scale.map(([sc, v]) => X(KMAX * sc) + "," + Y(v)).join(" ")}"/>` + g.scale.map(([sc, v]) => `<circle cx="${X(KMAX * sc)}" cy="${Y(v)}" r="${sc === 1 ? 7 : 4.5}" fill="${sc === 1 ? "var(--panel)" : "var(--pink)"}" stroke="var(--pink)" stroke-width="2.5"><title>bank with every k × ${sc}: ${v.toFixed(3)}</title></circle>`).join("");
+          const frac = { 0.25: "×¼", 0.5: "×½", 1: "×1", 2: "×2" };
+          s += g.scale.map(([sc, v]) => `<text x="${X(KMAX * sc)}" y="${Y(v) + 20}" text-anchor="middle" style="fill:var(--pink);font-size:11px">${frac[sc] || "×" + sc}</text>`).join("");
           const last = g.scale[g.scale.length - 1]; s += `<text x="${X(KMAX * last[0]) - 8}" y="${Y(last[1]) - 12}" text-anchor="end" style="fill:var(--pink);font-weight:600">stacked bank</text>`;
         }
         const lk = g.kmeans[g.kmeans.length - 1]; s += `<text x="${X(lk[0]) - 6}" y="${Y(lk[1]) + 18}" text-anchor="end" style="fill:var(--ink2);font-weight:600">one k-means</text>`;
@@ -330,24 +339,26 @@ import { codebook, probe, families, kernel, highlight } from "./explainers.js";
 
     // ---- knobs c: class weights
     if (R.balance) {
-      const Bl = R.balance, mets = [["score", "primary score (AUC / acc.)"], ["balanced_accuracy", "balanced accuracy"], ["minority_recall", "recall on the rare class"], ["minority_f1", "F1 on the rare class"]];
+      const Bl = R.balance, mkind = (id) => ds.find((x) => x.id === id)?.metric;
+      const nKind = (k) => new Set(Bl.rows.filter((r) => mkind(r.dataset) === k).map((r) => r.dataset)).size;
+      const mets = [["score", `AUC (${nKind("auc")} sets)`, "auc"], ["score", `accuracy (${nKind("accuracy")} sets)`, "accuracy"], ["balanced_accuracy", "balanced accuracy"], ["minority_recall", "recall on the rare class"], ["minority_f1", "F1 on the rare class"]].filter(([, , k]) => !k || nKind(k) > 0);
       const meths = [["scf_l2", "SCF + L2", "--pink"], ["linear_l2", "Linear", "--gray"], ["hgb", "Boosting", "--ink"]];
       const dsets = [...new Set(Bl.rows.map((r) => r.dataset))];
       document.querySelectorAll('[data-n="baln"]').forEach((e) => (e.textContent = dsets.length));
-      const delta = (m, met) => { const v = dsets.map((d) => { const a = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "balanced"), b = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "none"); return a && b && a[met] != null && b[met] != null ? a[met] - b[met] : null; }).filter((x) => x !== null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+      const delta = (m, met, kind) => { const v = dsets.filter((d) => !kind || mkind(d) === kind).map((d) => { const a = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "balanced"), b = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "none"); return a && b && a[met] != null && b[met] != null ? a[met] - b[met] : null; }).filter((x) => x !== null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
       const s6 = $("bal");
       const drawBal = () => {
         const W = s6.clientWidth, H = s6.clientHeight, L = W < 520 ? 120 : 190, gh = (H - 30) / mets.length, bh = Math.min(14, (gh - 10) / meths.length);
-        const vals = mets.flatMap(([met]) => meths.map(([m]) => delta(m, met))).filter((v) => v !== null), lim = Math.max(0.02, ...vals.map(Math.abs)) * 1.2;
+        const vals = mets.flatMap(([met, , k]) => meths.map(([m]) => delta(m, met, k))).filter((v) => v !== null), lim = Math.max(0.02, ...vals.map(Math.abs)) * 1.2;
         const X = (v) => L + ((v + lim) / (2 * lim)) * (W - L - 56);
         let s = `<line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${H - 24}" stroke="var(--ink2)"/>`;
-        mets.forEach(([met, name], i) => {
+        mets.forEach(([met, name, kind], i) => {
           const y0 = 8 + i * gh; s += `<text x="${L - 10}" y="${y0 + (meths.length * bh) / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${name}</text>`;
-          meths.forEach(([m, mn, c], j) => { const v = delta(m, met), y = y0 + j * bh; if (v === null) { s += `<text x="${X(0) + 6}" y="${y + bh - 4}" style="fill:var(--gray)">n/a</text>`; return; } s += `<rect x="${Math.min(X(0), X(v))}" y="${y}" width="${Math.max(1, Math.abs(X(v) - X(0)))}" height="${bh - 2}" rx="2" fill="var(${c})"><title>${mn}: ${(100 * v).toFixed(1)}</title></rect><text x="${v >= 0 ? X(v) + 5 : X(v) - 5}" y="${y + bh - 4}" text-anchor="${v >= 0 ? "start" : "end"}" style="font-size:11px">${(100 * v).toFixed(1)}</text>`; });
+          meths.forEach(([m, mn, c], j) => { const v = delta(m, met, kind), y = y0 + j * bh; if (v === null) { s += `<text x="${X(0) + 6}" y="${y + bh - 4}" style="fill:var(--gray)">n/a</text>`; return; } s += `<rect x="${Math.min(X(0), X(v))}" y="${y}" width="${Math.max(1, Math.abs(X(v) - X(0)))}" height="${bh - 2}" rx="2" fill="var(${c})"><title>${mn}: ${(100 * v).toFixed(1)}</title></rect><text x="${v >= 0 ? X(v) + 5 : X(v) - 5}" y="${y + bh - 4}" text-anchor="${v >= 0 ? "start" : "end"}" style="font-size:11px">${(100 * v).toFixed(1)}</text>`; });
         });
-        s += `<text x="${X(0)}" y="${H - 6}" text-anchor="middle">change from re-weighting (×100); right = re-weighting helps</text>`;
+        s += `<text x="${X(0)}" y="${H - 6}" text-anchor="middle">change from re-weighting (×100); right = higher after re-weighting</text>`;
         s6.innerHTML = s;
-        $("balnote").innerHTML = meths.map(([, n, c]) => `<i class="sw" style="background:var(${c})"></i>${n}`).join("&nbsp;&nbsp; ") + `. Datasets: ${dsets.map((d) => esc(ds.find((x) => x.id === d)?.name || d)).join(", ")}. Re-weighting moves the decision threshold towards the rare class: more rare cases are caught, at the cost of more false alarms. AUC, which ignores the threshold, barely moves.`;
+        $("balnote").innerHTML = meths.map(([, n, c]) => `<i class="sw" style="background:var(${c})"></i>${n}`).join("&nbsp;&nbsp; ") + `. Datasets: ${dsets.map((d) => esc(ds.find((x) => x.id === d)?.name || d)).join(", ")}. Re-weighting moves the decision threshold towards the rare class: more rare cases are caught, at the cost of more false alarms. AUC, which ignores the threshold, barely moves; accuracy (on the sets scored by accuracy) falls, because each extra false alarm counts as an error.` + ((delta("scf_l2", "log_loss") ?? 0) > 0 ? ` Probabilities also become less calibrated: SCF's log-loss rises by ${delta("scf_l2", "log_loss").toFixed(2)} on average.` : "");
       };
       new ResizeObserver(drawBal).observe($("balfig"));
     } else $("balfig").closest(".knob").hidden = true;

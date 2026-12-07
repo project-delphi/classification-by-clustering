@@ -20,7 +20,7 @@ the overall best; $\dagger$: easy dataset. Standard deviations and secondary met
 
 **Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets). {{< var NScience >}} are scientific
 benchmarks: {{< var NEasy >}} deliberately easy ($\dagger$: Iris, Wine, Breast cancer, Digits, two spirals, Diabetes,
-Friedman-1) and {{< var NHardScience >}} standard hard ones spanning physics, ecology, vision, speech, census, robotics,
+Friedman-1) and {{< var NHardScience >}} standard ones (we call every non-easy set *standard*) spanning physics, ecology, vision, speech, census, robotics,
 housing, materials, audio, medicine and GPU engineering. {{< var NBusiness >}} are business and finance problems: bank telemarketing
 response [@moro2014data]; motor-insurance claim occurrence, the pricing frequency task of freMTPL2
 [@noll2018case]; insurance loss reserving from the CAS Schedule P triangles [@meyers2011loss], where we
@@ -29,8 +29,7 @@ reserves (the task a chain ladder [@mack1993distribution] solves with ratios lin
 payments); corporate bankruptcy from balance-sheet and P&L ratios, Polish [@zieba2016ensemble] and
 Taiwanese [@liang2016financial]; credit-card default [@yeh2009comparisons]; audit risk
 [@hooda2018fraudulent], whose label is the auditors' rule (a firm is high-risk unless every finding is in
-its lowest band), so this task measures how well a method recovers a banded scoring rule; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. To answer the fair criticism that
-method papers lean on small or synthetic data, {{< var NLarge >}} sets are large and messy, each capped at
+its lowest band), so this task measures how well a method recovers a banded scoring rule; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. Five of the {{< var NDatasets >}} (three scientific, two business) are large, each capped at
 {{< var LargeRows >}} rows: MiniBooNE neutrino identification [@roe2005boosted]; 30-day readmission from
 US hospital records [@strack2014impact], one encounter per patient, with diagnoses grouped by ICD-9
 chapter and discharges to hospice or death removed; flight delay [@ikonomovska2011learning]; Black
@@ -54,10 +53,10 @@ seed. Every processed array is fingerprinted (SHA-256) in a committed manifest.
 {{< include tables/datasets.md >}}
 :::
 
-Datasets. $C$ = classes; $\ast$ = stratified 50k subsample; $\dagger$ = easy.
+Datasets. $C$ = classes; $\ast$ = stratified subsample (50k, or 100k for the five large sets); $\dagger$ = easy.
 :::
 
-**Protocol.** For each dataset and seed we draw a stratified 80/20 train/test split (3 seeds for hard sets, 5 for easy
+**Protocol.** For each dataset and seed we draw a stratified 80/20 train/test split (3 seeds for standard sets, 5 for easy
 ones). Inputs are standardised with training statistics, as are regression targets. Every method then
 follows the same selection rule: an inner 80/20 split of the training data picks the hyper-parameter
 from a fixed grid by the dataset's primary score, the winner is refit on the full training split, and it is
@@ -65,8 +64,8 @@ scored once on the test split. The test split is never used for clustering, scal
 $C\in\{10^{-2},\dots,10^{2}\}$ (logistic) and
 $\alpha\in\{10^{-1},\dots,10^{3}\}$ (ridge) or $\{10^{-4},\dots,3\!\cdot\!10^{-2}\}$ (lasso). The primary
 score is accuracy for classification, $R^2$ for regression, and ROC-AUC [@fawcett2006introduction] for the
-five imbalanced binary business sets (bank marketing, motor claims, both bankruptcy sets and credit
-default), where accuracy rewards predicting the majority class. Log-loss, macro-F1, RMSE and MAE are in
+six imbalanced binary sets (bank marketing, motor claims, both bankruptcy sets, credit default and
+readmission), where accuracy rewards predicting the majority class. Log-loss, macro-F1, RMSE and MAE are in
 the released CSVs.
 
 **Baselines.** *Linear* L2/L1 on standardised inputs (the floor SCF must lift);
