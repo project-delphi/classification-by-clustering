@@ -868,6 +868,11 @@ def v4_results(results_dir: Path, out: dict):
                                  "target_alignment": dd["target_alignment"][str(m)], "rho": dd["rho"],
                                  "novelty": dd.get("novelty")})
         out["mech_diag"] = pd.DataFrame(rows)
+    a = load_rows(results_dir, "soft_activation")
+    if a:
+        A = pd.DataFrame(a)
+        out["act"] = A.groupby(["dataset", "variant"])["score"].mean().unstack()
+    if "mech" in out:
         fig_mechanism(out)
     m = load_rows(results_dir, "multitask")
     if m:
@@ -885,7 +890,9 @@ def _mech_delta(out):
 
 def fig_mechanism(out: dict):
     D, G = _mech_delta(out), out["mech_diag"]
-    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.15))
+    act = "act" in out
+    fig, axes = plt.subplots(1, 4 if act else 3, figsize=(7.0, 2.45),
+                             gridspec_kw={"width_ratios": [1, 1, 1, 0.8] if act else [1, 1, 1]})
     ax = axes[0]
     for fam, c, mk_, lab in (("learned", style.BLUE, "o", "k-means restarts"), ("random", style.MAGENTA, "s", "random draws")):
         cols = [f"{fam}@{m}" for m in MECH_MS if f"{fam}@{m}" in D]
@@ -899,7 +906,6 @@ def fig_mechanism(out: dict):
     ax.set_xlabel("draws M (centre sets per k)")
     ax.set_ylabel("score vs one k-means draw (×100)")
     ax.set_title("a · draws", loc="left")
-    ax.legend(fontsize=5.5, frameon=False, loc="lower right")
     ax = axes[1]
     ks = [k for k in (8, 32, 128, 512) if f"random-k={k}" in D]
     ax.plot(ks, [D[f"random-k={k}"].mean() for k in ks], color=style.MAGENTA, marker="s", lw=1.6, ms=4, label="random")
@@ -907,9 +913,9 @@ def fig_mechanism(out: dict):
     ax.plot(lk, [D[f"learned-k={k}"].mean() for k in lk], color=style.BLUE, marker="o", lw=1.6, ms=4, label="k-means")
     ax.set_xscale("log", base=2)
     ax.set_xticks([8, 32, 128, 512], ["8", "32", "128", "512"])
-    ax.set_xlabel("k, with ≈2,720 centres in total")
+    ax.set_xlabel("k (cells per draw)")
     ax.set_ylabel("vs one k-means draw (×100)")
-    ax.set_title("b · same centres, split by k", loc="left")
+    ax.set_title("b · ≈2,720 centres, split by k", loc="left")
     ax.legend(fontsize=6, frameon=False)
     ax = axes[2]
     for fam, c, mk_ in (("learned", style.BLUE, "o"), ("random", style.MAGENTA, "s")):
@@ -919,9 +925,29 @@ def fig_mechanism(out: dict):
     ax.set_xticks(MECH_MS, [str(m) for m in MECH_MS])
     ax.set_xlabel("draws M")
     ax.set_ylabel("directions for 99% variance")
-    ax.set_title("c · what new draws add", loc="left")
-    fig.tight_layout(w_pad=0.8)
+    ax.set_title("c · new directions", loc="left")
+    if act:
+        ax = axes[3]
+        Ad = out["act"].sub(out["act"]["triangle"], axis=0) * 100
+        order = [v for v in ACT_VARIANTS if v in Ad]
+        y = np.arange(len(order))[::-1]
+        ax.axvline(0, color=style.AXIS, lw=1)
+        for yi, v in zip(y, order):
+            ax.scatter(Ad[v], [yi] * len(Ad), color=ACT_COLOR[v], s=10, alpha=0.45, lw=0)
+            ax.scatter([Ad[v].mean()], [yi], color=ACT_COLOR[v], s=40, marker="D", edgecolor="white", lw=0.8, zorder=3)
+        ax.set_yticks(y, [ACT_LABEL[v] for v in order])
+        ax.set_xlabel("vs triangle (×100)")
+        ax.set_title("d · which soft code", loc="left")
+        ax.grid(axis="y", visible=False)
+    h, lab = axes[0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=5, fontsize=6, frameon=False, bbox_to_anchor=(0.5, -0.02))
+    fig.tight_layout(w_pad=0.8, rect=(0, 0.08, 1, 1))
     save(fig, "fig_mechanism")
+
+
+ACT_VARIANTS = ["triangle", "triangle-norm", "gaussian", "softmax"]
+ACT_LABEL = {"triangle": "triangle", "triangle-norm": "triangle, sum 1", "gaussian": "Gaussian", "softmax": "softmax"}
+ACT_COLOR = {"triangle": style.MAGENTA, "triangle-norm": "#f5a3c7", "gaussian": style.ORANGE, "softmax": "#ffc48a"}
 
 
 MT_METHODS = [("rsc_shared", "RSC, shared ridge", style.MAGENTA, "o"), ("scf_shared", "SCF, shared ridge", style.BLUE, "o"),
@@ -984,6 +1010,19 @@ def v4_numbers(out: dict, cmd, pct):
             cmd(f"MechRank{mk(fam)}MOne", f"{g[g.M == 1]['rank99'].mean():.0f}")
             cmd(f"MechRank{mk(fam)}MEight", f"{g[g.M == 8]['rank99'].mean():.0f}")
             cmd(f"MechDissim{mk(fam)}", f"{1 - g['rho'].mean():.4f}")
+    if "act" in out:
+        A = out["act"]
+        cmd("NActDatasets", len(A))
+        for v in ACT_VARIANTS:
+            if v in A and v != "triangle":
+                dlt = (A[v] - A["triangle"]) * 100
+                key = mk(v.replace("-", "_"))
+                cmd(f"Act{key}", f"{dlt.mean():+.1f}")
+                cmd(f"NActWins{key}", int((dlt > 0.1).sum()))
+        if {"softmax", "gaussian"} <= set(A.columns):
+            cmd("ActNormCostGauss", f"{((A['softmax'] - A['gaussian']) * 100).mean():+.1f}")
+        if {"triangle-norm", "triangle"} <= set(A.columns):
+            cmd("ActNormCostTri", f"{((A['triangle-norm'] - A['triangle']) * 100).mean():+.1f}")
     if "mt" in out:
         mt = out["mt"]
         for d in mt.index.get_level_values(0).unique():
@@ -1005,6 +1044,9 @@ def v4_site(out: dict, payload: dict):
     if "mech" in out:
         D = _mech_delta(out)
         payload["mechanism"] = {"mean_delta": {v: round(float(D[v].mean()), 2) for v in D.columns}}
+    if "act" in out:
+        A = out["act"]
+        payload["activation"] = {v: round(float(((A[v] - A["triangle"]) * 100).mean()), 2) for v in ACT_VARIANTS if v in A}
     if "mt" in out:
         mt = out["mt"].reset_index()
         payload["multitask"] = [{k: (round(float(v), 4) if isinstance(v, float) else v) for k, v in r.items()}

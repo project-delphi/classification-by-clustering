@@ -6,7 +6,7 @@ threads_per_worker: 2   # BLAS/OpenMP threads per process
 pca_dim: 64             # clustering space: PCA to 64 dims when d > 64
 max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the largest)
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
-              granularity, extensions, balance, soft_random, multitask]
+              granularity, extensions, balance, soft_random, multitask, soft_activation]
 
 benchmark:
   datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
@@ -76,4 +76,8 @@ soft_random:   # why soft codes around random centres match learned ones: draws,
 
 multitask:     # one code, many targets: the one-vs-rest tasks of multi-class sets
   datasets: [letter, covertype, fashion_mnist]
+  seeds: [0, 1, 2]
+
+soft_activation:
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]

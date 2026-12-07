@@ -1,0 +1,11 @@
+# v4: triangle vs Gaussian vs softmax codes around the same random centres (merged into full.yaml for the report)
+name: full
+results_dir: results
+n_workers: 2
+threads_per_worker: 2
+pca_dim: 64
+max_n: default
+experiments: [soft_activation]
+soft_activation:
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]

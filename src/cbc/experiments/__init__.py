@@ -20,6 +20,7 @@ from . import (
     multitask,
     random_partitions,
     scaling,
+    soft_activation,
     soft_random,
     sparsity,
     toy,
@@ -40,4 +41,5 @@ EXPERIMENTS = {
     "balance": balance,
     "soft_random": soft_random,
     "multitask": multitask,
+    "soft_activation": soft_activation,
 }

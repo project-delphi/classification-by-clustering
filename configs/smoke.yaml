@@ -5,7 +5,7 @@ results_dir: results_smoke
 max_n: 1500
 n_workers: 4
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
-              granularity, extensions, balance, soft_random, multitask]
+              granularity, extensions, balance, soft_random, multitask, soft_activation]
 
 benchmark:
   datasets: [iris, spirals, letter, covertype, california, fashion_mnist, credit_default, cas_reserving]
@@ -61,4 +61,8 @@ soft_random:
 
 multitask:
   datasets: [letter]
+  seeds: [0]
+
+soft_activation:
+  datasets: [kin8nm]
   seeds: [0]
