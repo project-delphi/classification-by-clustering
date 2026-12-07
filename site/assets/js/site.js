@@ -1,7 +1,7 @@
 // Microsite for "Partitions all the way down". Every number shown comes from site/data/*.json (written by `cbc report`).
 import * as THREE from "three";
 import { $, css, esc, pct, getJSON, pressed, reduce, nice, onFirstView, visibleLoop, makeRenderer, fit, orbit, lights, cellColor, ramp, countUp } from "./common.js";
-import { codebook, probe, families, kernel, highlight } from "./explainers.js";
+import { codebook, softcodes, probe, families, kernel, highlight } from "./explainers.js";
 
 {
   // ============================================================ page chrome
@@ -145,6 +145,10 @@ import { codebook, probe, families, kernel, highlight } from "./explainers.js";
       knobs: !!(R.granularity || R.extensions || R.balance) };
     document.querySelectorAll("[data-bank]").forEach((e) => { const [f, k] = e.dataset.bank.split("."), v = R.bank?.[f]?.[k]; if (v != null) e.textContent = v; });
     document.querySelectorAll("[data-needs]").forEach((e) => { if (!have[e.dataset.needs]) e.hidden = true; });
+    if (R.activation && $("scres")) {
+      const A = R.activation, sg = (v) => (v > 0 ? "+" : "") + v.toFixed(1);
+      $("scres").textContent = `Result, averaged over the datasets of the paper's test, in points (score × 100) relative to the triangle code on the same random codewords: Gaussian bump ${sg(A.gaussian)}, softmax ${sg(A.softmax)}, triangle scaled to sum to 1 ${sg(A["triangle-norm"])}.`;
+    }
     document.querySelectorAll("[data-n]").forEach((e) => { const v = nums[e.dataset.n]; if (v !== undefined) e.textContent = e.textContent.match(/^[A-Z]/) && e.dataset.n === "business" ? ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][v] || v : v; });
     countUp(document.querySelector('[data-count="datasets"]'), ds.length);
     countUp(document.querySelector('[data-count="methods"]'), B.methods.length);
@@ -441,6 +445,7 @@ import { codebook, probe, families, kernel, highlight } from "./explainers.js";
 
   tower().catch((e) => { $("blk").textContent = "3-D scene unavailable: " + e.message; });
   codebook().catch((e) => { $("vqread").textContent = "Scene unavailable: " + e.message; });
+  try { softcodes(); } catch (e) { $("scread").textContent = "Scene unavailable: " + e.message; }
   probe().catch((e) => { $("pracc").textContent = "3-D scene unavailable: " + e.message; });
   kernel().catch((e) => { $("kinfo").textContent = "3-D scene unavailable: " + e.message; });
   // the helix and the cards need only parts of results.json: run them even if it is missing or results() throws

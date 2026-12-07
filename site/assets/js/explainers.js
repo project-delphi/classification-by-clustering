@@ -137,6 +137,73 @@ export async function codebook() {
   build();
 }
 
+// ============================================================ 2b · four ways to code one point (1-D)
+// One-hot, triangle, Gaussian bump and softmax codes of a point on a line with five fixed codewords. Each row
+// draws the selected codeword's score as a function of position, plus all five scores at the current point.
+export function softcodes() {
+  const cv = $("sc"), ctx = cv.getContext("2d"), read = $("scread"), wIn = $("scw");
+  const C = [0.1, 0.27, 0.43, 0.7, 0.88], X0 = -0.05;
+  let X1 = 1.0;
+  const INK = "#06222e", PK = "#ff2e7e", MUT = "#9aa9b0";
+  const ROWS = [["onehot", "one-hot", INK], ["tri", "triangle (soft code)", PK], ["gauss", "Gaussian bump", "#e8710a"], ["softmax", "softmax", "#c0587e"]];
+  let x = 0.33, sel = 2, W = 0, H = 0, far = false, keep = 0.33;
+  const width = () => 0.02 * Math.pow(10, (+wIn.value / 100) * 1.4); // 0.02 .. 0.5
+  function codes(p) {
+    const d = C.map((c) => Math.abs(p - c)), mean = d.reduce((a, b) => a + b, 0) / d.length, w = width();
+    const near = d.indexOf(Math.min(...d)), g = d.map((v) => Math.exp(-(v * v) / (2 * w * w)));
+    const lg = d.map((v) => -(v * v) / (2 * w * w)), mx = Math.max(...lg), e = lg.map((v) => Math.exp(v - mx)), se = e.reduce((a, b) => a + b, 0);
+    return { onehot: d.map((_, j) => +(j === near)), tri: d.map((v) => Math.max(0, mean - v)), gauss: g, softmax: e.map((v) => v / se), near };
+  }
+  const px = (v) => 16 + ((v - X0) / (X1 - X0)) * (W - 16 - 150);
+  function draw() {
+    const dpr = Math.min(devicePixelRatio, 2), r = cv.getBoundingClientRect();
+    if (Math.abs(r.width - W) > 1) { W = r.width; H = 330; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    ctx.fillStyle = "#f7fbfd"; ctx.fillRect(0, 0, W, H);
+    // axis with codewords and the point
+    const ay = 34;
+    ctx.strokeStyle = MUT; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px(X0), ay); ctx.lineTo(px(X1), ay); ctx.stroke();
+    ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    C.forEach((c, j) => { ctx.beginPath(); ctx.arc(px(c), ay, j === sel ? 10 : 8, 0, 2 * Math.PI); ctx.fillStyle = j === sel ? INK : "#fff"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = j === sel ? "#fff" : INK; ctx.fillText(String(j + 1), px(c), ay + 0.5); });
+    ctx.beginPath(); ctx.arc(px(x), ay, 7, 0, 2 * Math.PI); ctx.fillStyle = PK; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.font = "500 10px Inter, sans-serif"; ctx.fillText("drag the pink point; click a codeword to plot its score", px(X0), 10);
+    // one row per code: the selected codeword's score along the line, and all five scores at the point
+    const top = 62, rh = 66, cur = codes(x);
+    ROWS.forEach(([key, label, col], i) => {
+      const y0 = top + i * rh, y1 = y0 + rh - 18, xs = [], N = 240;
+      for (let t = 0; t <= N; t++) { const p = X0 + ((X1 - X0) * t) / N; xs.push([p, codes(p)[key][sel]]); }
+      const vmax = key === "tri" ? Math.max(...xs.map((q) => q[1]), 1e-9) : 1, Y = (v) => y1 - (v / vmax) * (y1 - y0 - 4);
+      ctx.strokeStyle = "#dde6ea"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px(X0), y1); ctx.lineTo(px(X1), y1); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); xs.forEach(([p, v], t) => (t ? ctx.lineTo(px(p), Y(v)) : ctx.moveTo(px(p), Y(v)))); ctx.stroke();
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = PK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px(x), y0); ctx.lineTo(px(x), y1); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = INK; ctx.font = "600 11px Inter, sans-serif"; ctx.fillText(label + `: codeword ${sel + 1}'s score`, px(X0), y0 + 2);
+      // bars for all five codewords at the current point
+      const bx = W - 140, bw = 20, vm = key === "tri" ? Math.max(...cur.tri, 1e-9) : 1;
+      cur[key].forEach((v, j) => { const h = (v / vm) * (y1 - y0 - 8); ctx.fillStyle = j === sel ? col : "#b9c7cd"; ctx.fillRect(bx + j * (bw + 6), y1 - h, bw, Math.max(h, 1)); ctx.fillStyle = INK; ctx.font = "500 9px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(String(j + 1), bx + j * (bw + 6) + bw / 2, y1 + 8); ctx.textAlign = "left"; });
+    });
+    const f = (a) => "(" + a.map((v) => v.toFixed(2)).join(", ") + ")";
+    read.innerHTML = `<div><span class="tag">Point</span> x = ${x.toFixed(2)}; nearest codeword ${cur.near + 1}; width w = ${width().toFixed(2)}</div>` +
+      `<div><span class="tag">One-hot</span> ${f(cur.onehot)}</div><div><span class="tag">Triangle</span> ${f(cur.tri)}</div>` +
+      `<div><span class="tag">Gaussian bump</span> ${f(cur.gauss)}</div><div><span class="tag">Softmax</span> ${f(cur.softmax)} (sums to 1)</div>`;
+    $("scwv").textContent = width().toFixed(2);
+  }
+  const pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  let drag = false;
+  cv.addEventListener("pointerdown", (ev) => {
+    const [mx, my] = pos(ev), hit = C.findIndex((c) => Math.abs(px(c) - mx) < 12 && Math.abs(my - 34) < 14);
+    if (hit >= 0) { sel = hit; draw(); return; }
+    drag = true; cv.setPointerCapture(ev.pointerId); x = Math.min(X1, Math.max(X0, X0 + ((mx - 16) / (W - 166)) * (X1 - X0))); draw();
+  });
+  cv.addEventListener("pointermove", (ev) => { if (!drag) return; const [mx] = pos(ev); x = Math.min(X1, Math.max(X0, X0 + ((mx - 16) / (W - 166)) * (X1 - X0))); draw(); });
+  cv.addEventListener("pointerup", () => (drag = false));
+  cv.tabIndex = 0;
+  cv.addEventListener("keydown", (ev) => { const m = { ArrowLeft: -0.01, ArrowRight: 0.01 }[ev.key]; if (!m) return; ev.preventDefault(); x = Math.min(X1, Math.max(X0, x + m)); draw(); });
+  wIn.addEventListener("input", () => { wIn.style.setProperty("--fill", wIn.value + "%"); draw(); });
+  wIn.style.setProperty("--fill", wIn.value + "%");
+  $("scfar").addEventListener("click", (ev) => { far = !far; if (far) { keep = x; X1 = 1.55; x = 1.5; } else { X1 = 1.0; x = keep; } ev.currentTarget.setAttribute("aria-pressed", String(far)); draw(); });
+  new ResizeObserver(() => { W = 0; draw(); }).observe(cv.parentElement);
+  draw();
+}
+
 // ============================================================ 4 · linear probe
 export async function probe() {
   const P = await getJSON("site/data/probe.json");
