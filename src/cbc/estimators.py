@@ -166,11 +166,13 @@ class StackedClusterClassifier(ClassifierMixin, _StackedCluster):
 
     Parameters
     ----------
-    bank : None, "default", "extended" or dict, default=None
+    bank : None, "default", "extended", "random-soft" or dict, default=None
         Clustering bank, ``{family: kwargs}`` with keys from :data:`cbc.encoders.FAMILIES`.
         ``None`` or ``"default"``: the paper's eight-family bank (:data:`cbc.stack.DEFAULT_BANK`).
         ``"extended"``: that bank plus per-feature bins (``"marginal"``) and k-means on random triples of
-        original features (``"subspace"``) (:data:`cbc.stack.EXTENDED_BANK`). A dict is used as given.
+        original features (``"subspace"``) (:data:`cbc.stack.EXTENDED_BANK`). ``"random-soft"``: no clustering
+        at all, soft triangle codes around training points drawn at random, 4 draws at each k in 8, 32, 128,
+        512 (:data:`cbc.stack.RANDOM_SOFT_BANK`; RSC in the paper). A dict is used as given.
     features : {"local", "raw", "code"}, default="local"
         ``"code"``: stacked cluster codes only (SCF). ``"raw"``: also the standardised inputs (divided by 3).
         ``"local"``: also a cluster-gated linear term, i.e. a separate linear model in each cell of the
@@ -288,10 +290,11 @@ class StackedClusterRegressor(RegressorMixin, _StackedCluster):
 
     Parameters
     ----------
-    bank : None, "default", "extended" or dict, default=None
+    bank : None, "default", "extended", "random-soft" or dict, default=None
         Clustering bank, ``{family: kwargs}`` with keys from :data:`cbc.encoders.FAMILIES`.
         ``None`` or ``"default"``: :data:`cbc.stack.DEFAULT_BANK`. ``"extended"``:
-        :data:`cbc.stack.EXTENDED_BANK` (adds ``"marginal"`` and ``"subspace"``). A dict is used as given.
+        :data:`cbc.stack.EXTENDED_BANK` (adds ``"marginal"`` and ``"subspace"``). ``"random-soft"``:
+        :data:`cbc.stack.RANDOM_SOFT_BANK` (soft codes around random training points). A dict is used as given.
     features : {"local", "raw", "code"}, default="local"
         ``"code"``: stacked cluster codes only. ``"raw"``: also the standardised inputs (divided by 3).
         ``"local"``: also a separate linear model in each cell of the k-means partition whose k is

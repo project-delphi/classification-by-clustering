@@ -24,14 +24,16 @@ src/cbc/
   encoders.py      one class per clustering family -> list[Block] of codes; random-voronoi
                    and random-trees are controls, registered but not in DEFAULT_BANK
   stack.py         ClusterStackFeaturizer + DEFAULT_BANK (the method), EXTENDED_BANK (+ axis-aware
-                   "marginal" and "subspace" families, which see raw standardised X), scale_bank
+                   "marginal" and "subspace" families, which see raw standardised X), RANDOM_SOFT_BANK
+                   (RSC: triangle codes around random training points, no clustering), scale_bank
   combine.py       Consensus (k-means on the hard code), Crossed (pairwise cell intersections)
   heads.py         L1/L2/EN linear read-outs, shared model-selection protocol
   methods.py       every method in the paper behind run_method(name, split, seed, cache)
   metrics.py       accuracy / R^2 (primary), log-loss, F1, RMSE, MAE
   stats.py         Friedman, Nemenyi CD, Holm-corrected Wilcoxon
   experiments/     toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine,
-                   random_partitions, granularity, extensions, balance,
+                   random_partitions, granularity, extensions, balance, soft_random (why random centres
+                   work: draws, k-split, diagnostics), multitask (many targets, one shared ridge),
                    illustrations (arrays for the site's 3-D scenes and the kernel-identity check)
   runner.py        parallel, resumable executor: one JSON per task in results/raw/
   report.py        results -> figures (paper/figures, site/assets/img), LaTeX tables,
@@ -89,9 +91,10 @@ Run a single experiment or dataset with
 4. **Seeds.** Everything is seeded from the task seed. `PYTHONHASHSEED=0` is set by
    the Makefile. BLAS/OpenMP thread counts can perturb k-means/lbfgs in the 3rd decimal;
    `cbc verify` uses tolerance 0.015 for that reason.
-5. **Resumability.** The runner skips tasks whose JSON exists. Benchmark tasks come in two
-   parts: `main` (keys `{dataset, seed}`) and `extra` (`part: extra`: RBF SVM, SCF + linear SVM,
-   MLP), so adding methods did not invalidate earlier results. If you change a
+5. **Resumability.** The runner skips tasks whose JSON exists. Benchmark tasks come in parts:
+   `main` (keys `{dataset, seed}`), `extra` (RBF SVM, SCF + linear SVM, MLP), and the v4 parts `rsc`
+   (RSC, RSC-local, Nyström), `modern` (CatBoost, RealMLP, TabM) and `tabpfn`, so adding methods did not
+   invalidate earlier results. A config chooses parts with `benchmark.parts` (default `[main, extra]`). If you change a
    method's code, delete the affected `results/raw/<experiment>/` files (or run with
    `--force`), or the change will silently not take effect.
 6. **Generated files.** Do not hand-edit `paper/figures`, `paper/tables`,
@@ -136,6 +139,11 @@ aqua, linear = grey). The site follows the palette defined at the top of
   which is about 30× faster than saga on sparse codes.
 - Spectral clustering may warn "graph is not fully connected" on small or odd
   data. That is harmless.
+- **Modern baselines.** `modern`, `tabpfn` and the CatBoost arm of `multitask` need
+  `uv sync --group modern` (torch, pytabkit, catboost, tabpfn). Neural models use `CBC_TORCH_DEVICE`, else
+  CUDA, else MPS, else CPU. TabPFN weights are gated: the user accepts the licence at Prior Labs and runs
+  `scripts/fetch_tabpfn_weights.py` with their own `TABPFN_TOKEN`. Agents must not handle that token.
+  Running `modern` and the CPU parts at once on a 16 GB laptop thrashes swap; run them one after the other.
 - **Packaging.** Core dependencies are only numpy, scipy, scikit-learn, joblib and threadpoolctl,
   enough for `from cbc import StackedClusterClassifier`. The pipeline (data, runner, report)
   needs the `research` extra (pandas, matplotlib, pyarrow, pyyaml), which `uv sync` installs via

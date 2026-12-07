@@ -79,11 +79,12 @@ The features are learned without labels; the only supervised part is the linear 
 
 ### Parameters
 
-**bank** : `None`, `"default"`, `"extended"` or dict, default=`None`
+**bank** : `None`, `"default"`, `"extended"`, `"random-soft"` or dict, default=`None`
 :   The clusterings to fit. `None` or `"default"` uses [`DEFAULT_BANK`](#banks), the eight-family bank used
     in the paper. `"extended"` uses [`EXTENDED_BANK`](#banks), which adds per-feature bins (`"marginal"`) and
-    k-means on random triples of original features (`"subspace"`). A dict `{family: kwargs}` is used as
-    given; see [Custom banks](#custom-banks).
+    k-means on random triples of original features (`"subspace"`). `"random-soft"` uses
+    [`RANDOM_SOFT_BANK`](#banks): no clustering is fitted; every point is coded by its soft distances to
+    training points drawn at random (the paper's RSC), so it is the cheapest bank to fit. A dict `{family: kwargs}` is used as given; see [Custom banks](#custom-banks).
 
 **features** : `{"local", "raw", "code"}`, default=`"local"`
 :   What the read-out sees.
@@ -369,7 +370,7 @@ predictions are mapped back to the original scale. There is no `class_weight`.
 
 ### Parameters
 
-**bank** : `None`, `"default"`, `"extended"` or dict, default=`None`
+**bank** : `None`, `"default"`, `"extended"`, `"random-soft"` or dict, default=`None`
 :   The clusterings to fit: [`DEFAULT_BANK`](#banks) for `None` or `"default"`, [`EXTENDED_BANK`](#banks)
     for `"extended"`, or a dict `{family: kwargs}` (see [Custom banks](#custom-banks)).
 
@@ -476,7 +477,7 @@ of it, as in the example below.
 
 ### Parameters
 
-**bank** : `None`, `"default"`, `"extended"` or dict, default=`None`
+**bank** : `None`, `"default"`, `"extended"`, `"random-soft"` or dict, default=`None`
 :   As for the estimators.
 
 **pca_dim** : int or None, default=`64`
@@ -583,6 +584,14 @@ cluster the original features rather than the PCA space:
 EXTENDED_BANK = {**DEFAULT_BANK,
                  "marginal": {"k": 8},
                  "subspace": {"k": 32, "n_members": 8, "dim": 3}}
+```
+
+**`cbc.stack.RANDOM_SOFT_BANK`** (`bank="random-soft"`) fits no clustering. Each "draw" picks k training
+points at random as centres and codes every point by the soft triangle code around them; four draws at
+each of four values of k give 4 × (8 + 32 + 128 + 512) = 2,720 columns:
+
+```{.python .signature}
+RANDOM_SOFT_BANK = {"random-voronoi": {"ks": [8, 32, 128, 512], "n_draws": 4, "encoding": "triangle"}}
 ```
 
 **`cbc.stack.scale_bank(bank, s)`** returns a copy of `bank` with every number of cells multiplied by

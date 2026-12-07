@@ -35,15 +35,21 @@ FIG_PNG = ROOT / "site" / "assets" / "img"
 TAB = ROOT / "paper" / "tables"
 SITE_DATA = ROOT / "site" / "data"
 
-MAIN_METHODS = ["scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2", "linear_l1",
-                "kmeans_l2", "rff_l2", "svm_rbf", "knn", "mlp", "rf", "hgb"]
-LINEAR_HEAD = {"scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2", "linear_l1", "kmeans_l2",
-               "rff_l2"}
+MAIN_METHODS = ["rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2",
+                "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "tabpfn",
+                "rf", "hgb", "catboost"]
+# the paper's table shows these (every method is in the released CSVs and the HTML table)
+PAPER_TABLE_METHODS = ["rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_l2", "linear_l2", "rff_l2", "nystrom_l2", "svm_rbf",
+                       "mlp", "realmlp", "tabm", "tabpfn", "rf", "hgb", "catboost"]
+LINEAR_HEAD = {"rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2",
+               "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2"}
 # method families for "which method wins where"
 KIND = {"scf_local_l2": "stacked clusters", "scf_raw_l2": "stacked clusters", "scf_l2": "stacked clusters",
         "scf_l1": "stacked clusters", "scf_svm": "stacked clusters", "linear_l2": "linear", "linear_l1": "linear",
         "kmeans_l2": "single clustering", "rff_l2": "kernel", "svm_rbf": "kernel", "knn": "neighbours",
-        "mlp": "neural network", "rf": "trees", "hgb": "trees"}
+        "mlp": "neural network", "rf": "trees", "hgb": "trees",
+        "rsc_l2": "random soft codes", "rsc_local_l2": "random soft codes", "nystrom_l2": "kernel",
+        "realmlp": "neural network", "tabm": "neural network", "tabpfn": "foundation model", "catboost": "trees"}
 DS_PRETTY = {
     "iris": "Iris", "wine": "Wine", "breast_cancer": "Breast cancer", "digits": "Digits",
     "spirals": "Two spirals", "phoneme": "Phoneme", "letter": "Letter", "adult": "Adult",
@@ -114,45 +120,43 @@ def benchmark_tables(df: pd.DataFrame, out: dict):
     mean, std = mean.loc[order], std.loc[order]
     out["mean"], out["std"] = mean, std
     TAB.mkdir(parents=True, exist_ok=True)
-    cols = methods
-    tex = [r"\begin{tabular}{l" + "c" * len(cols) + "}", r"\toprule",
-           " & ".join([r"\textbf{Dataset}"] + [r"\rotatebox{70}{%s}" % PRETTY[m] for m in cols]) + r" \\"]
-    md = ["| Dataset | " + " | ".join(PRETTY[m] for m in cols) + " |", "|:--" + "|--:" * len(cols) + "|"]
+    tcols = [m for m in PAPER_TABLE_METHODS if m in methods]  # the PDF table; the HTML table shows every method
+    tex = [r"\begin{tabular}{l" + "c" * len(tcols) + "}", r"\toprule",
+           " & ".join([r"\textbf{Dataset}"] + [r"\rotatebox{70}{%s}" % PRETTY[m] for m in tcols]) + r" \\"]
+    md = ["| Dataset | " + " | ".join(PRETTY[m] for m in methods) + " |", "|:--" + "|--:" * len(methods) + "|"]
     labels = {("science", "classification"): "Classification (accuracy)", ("science", "regression"): "Regression ($R^2$)",
               ("business", None): "Business and finance (metric in brackets)"}
+
+    def cells(d, cols, bold, under, missing):
+        best = mean.loc[d, cols].max()
+        best_lin = mean.loc[d, [c for c in cols if c in LINEAR_HEAD]].max()
+        out_cells = []
+        for m in cols:
+            v = mean.loc[d, m]
+            if pd.isna(v):
+                out_cells.append(missing)
+                continue
+            sv = f"{v:.3f}".replace("0.", ".", 1) if abs(v) < 1 else f"{v:.2f}"
+            out_cells.append(bold(sv) if np.isclose(v, best) else under(sv) if m in LINEAR_HEAD and np.isclose(v, best_lin)
+                             else sv)
+        return out_cells
+
     for key, rows in blocks(order):
         label = labels[key]
-        tex += [r"\midrule", r"\multicolumn{%d}{@{}l}{\emph{%s}} \\" % (len(cols) + 1, label), r"\midrule"]
-        md.append("| ***" + label + "*** |" + " |" * len(cols))
+        tex += [r"\midrule", r"\multicolumn{%d}{@{}l}{\emph{%s}} \\" % (len(tcols) + 1, label), r"\midrule"]
+        md.append("| ***" + label + "*** |" + " |" * len(methods))
         prev = None
         for d in rows:
             diff = REGISTRY[d].difficulty
             if prev is not None and diff != prev:
-                tex.append(r"\cmidrule(l){1-%d}" % (len(cols) + 1))
+                tex.append(r"\cmidrule(l){1-%d}" % (len(tcols) + 1))
             prev = diff
-            best = mean.loc[d, cols].max()
-            best_lin = mean.loc[d, [c for c in cols if c in LINEAR_HEAD]].max()
-            tcells, mcells = [], []
-            for m in cols:
-                v = mean.loc[d, m]
-                if pd.isna(v):
-                    tcells.append("--")
-                    mcells.append("–")
-                    continue
-                sv = f"{v:.3f}".replace("0.", ".", 1) if abs(v) < 1 else f"{v:.2f}"
-                if np.isclose(v, best):
-                    tcells.append(r"\textbf{" + sv + "}")
-                    mcells.append(f"**{sv}**")
-                elif m in LINEAR_HEAD and np.isclose(v, best_lin):
-                    tcells.append(r"\underline{" + sv + "}")
-                    mcells.append(f"[{sv}]{{.underline}}")
-                else:
-                    tcells.append(sv)
-                    mcells.append(sv)
             easy = diff == "easy"
             tag = f" ({METRIC_TAG[metric_of(d)]})" if is_business(d) else ""
-            tex.append(DS_SHORT[d] + tag + (r"$^\dagger$" if easy else "") + " & " + " & ".join(tcells) + r" \\")
-            md.append(f"| {DS_SHORT[d]}{tag}{'†' if easy else ''} | " + " | ".join(mcells) + " |")
+            tc = cells(d, tcols, lambda v: r"\textbf{" + v + "}", lambda v: r"\underline{" + v + "}", "--")
+            mc = cells(d, methods, lambda v: f"**{v}**", lambda v: f"[{v}]{{.underline}}", "–")
+            tex.append(DS_SHORT[d] + tag + (r"$^\dagger$" if easy else "") + " & " + " & ".join(tc) + r" \\")
+            md.append(f"| {DS_SHORT[d]}{tag}{'†' if easy else ''} | " + " | ".join(mc) + " |")
     tex += [r"\bottomrule", r"\end{tabular}"]
     (TAB / "benchmark.tex").write_text("\n".join(tex) + "\n")
     (TAB / "benchmark.md").write_text("\n".join(md) + "\n")
@@ -194,7 +198,9 @@ def fig_benchmark(mean: pd.DataFrame, std: pd.DataFrame, out: dict):
 
 
 def fig_cd(mean: pd.DataFrame, out: dict):
-    methods = [m for m in MAIN_METHODS if m in mean.columns]
+    # a method missing on some dataset (TabPFN beyond 10 classes) is left out of the ranking rather than imputed
+    methods = [m for m in MAIN_METHODS if m in mean.columns and mean[m].notna().all()]
+    out["cd_excluded"] = [m for m in MAIN_METHODS if m in mean.columns and m not in methods]
     tab = mean[methods].dropna()
     ranks = stats.average_ranks(tab)
     k, n = len(methods), len(tab)
@@ -202,7 +208,9 @@ def fig_cd(mean: pd.DataFrame, out: dict):
     fr = stats.friedman(tab)
     out["ranks"], out["cd"], out["friedman"] = ranks, cd, fr
     lo, hi = 1, k
-    fig, ax = plt.subplots(figsize=(6.6, 2.5))
+    half = (len(methods) + 1) // 2
+    step = min(0.11, 0.66 / max(half, 1))
+    fig, ax = plt.subplots(figsize=(6.6, 2.5 if half <= 7 else 3.4))
     ax.set_xlim(lo - 0.3, hi + 0.3)
     ax.set_ylim(0, 1)
     ax.axis("off")
@@ -216,7 +224,7 @@ def fig_cd(mean: pd.DataFrame, out: dict):
     half = (len(items) + 1) // 2
     for i, (m, r) in enumerate(items):
         left = i < half
-        yy = 0.72 - 0.11 * (i if left else len(items) - 1 - i)
+        yy = 0.72 - step * (i if left else len(items) - 1 - i)
         xx = lo - 0.25 if left else hi + 0.25
         c = style.METHOD_COLOR.get(m, style.GRAY)
         c = c if c != style.GRAY else style.INK2
@@ -840,6 +848,169 @@ def v3_site(out: dict, payload: dict, results_dir: Path):
                                    "n_test": int(z["n_test"]), "acc": float(z["acc"])}
 
 
+# ------------------------------------------------------------------------- v4: random soft codes
+MECH_MS = [1, 2, 4, 8]
+
+
+def v4_results(results_dir: Path, out: dict):
+    """Aggregate the soft_random (mechanism) and multitask experiments (each optional)."""
+    r = load_rows(results_dir, "soft_random")
+    if r:
+        R = pd.DataFrame([x for x in r if x.get("variant") != "_diagnostics"])
+        out["mech"] = R.groupby(["dataset", "variant"])["score"].mean().unstack()
+        diags = [x for x in r if x.get("variant") == "_diagnostics"]
+        rows = []
+        for x in diags:
+            for fam, dd in x["diagnostics"].items():
+                for m in MECH_MS:
+                    rows.append({"dataset": x["dataset"], "seed": x["seed"], "family": fam, "M": m,
+                                 "rank99": dd["rank99"][str(m)], "entropy_rank": dd["entropy_rank"][str(m)],
+                                 "target_alignment": dd["target_alignment"][str(m)], "rho": dd["rho"],
+                                 "novelty": dd.get("novelty")})
+        out["mech_diag"] = pd.DataFrame(rows)
+        fig_mechanism(out)
+    m = load_rows(results_dir, "multitask")
+    if m:
+        T = pd.DataFrame(m)
+        out["mt"] = T.groupby(["dataset", "method"])[["mean_auc", "seconds"]].mean()
+        out["mt_tasks"] = T.groupby("dataset")["n_tasks"].first()
+        fig_multitask(out)
+
+
+def _mech_delta(out):
+    """Points (x100) relative to one learned draw, per dataset."""
+    M = out["mech"]
+    return M.sub(M["learned@1"], axis=0) * 100
+
+
+def fig_mechanism(out: dict):
+    D, G = _mech_delta(out), out["mech_diag"]
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.15))
+    ax = axes[0]
+    for fam, c, mk_, lab in (("learned", style.BLUE, "o", "k-means restarts"), ("random", style.MAGENTA, "s", "random draws")):
+        cols = [f"{fam}@{m}" for m in MECH_MS if f"{fam}@{m}" in D]
+        ax.plot(MECH_MS[:len(cols)], D[cols].mean().to_numpy(), color=c, marker=mk_, lw=1.6, ms=4, label=lab)
+    for v, c, mk_, lab in (("bagged@4", style.BLUE, "^", "bagged k-means"), ("kpp@4", style.GRAY, "v", "k-means++ seeds"),
+                           ("rbf@4", style.ORANGE, "D", "random, Gaussian")):
+        if v in D:
+            ax.scatter([4], [D[v].mean()], color=c, marker=mk_, s=26, zorder=4, label=lab, edgecolor="white", lw=0.6)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(MECH_MS, [str(m) for m in MECH_MS])
+    ax.set_xlabel("draws M (centre sets per k)")
+    ax.set_ylabel("score vs one k-means draw (×100)")
+    ax.set_title("a · draws", loc="left")
+    ax.legend(fontsize=5.5, frameon=False, loc="lower right")
+    ax = axes[1]
+    ks = [k for k in (8, 32, 128, 512) if f"random-k={k}" in D]
+    ax.plot(ks, [D[f"random-k={k}"].mean() for k in ks], color=style.MAGENTA, marker="s", lw=1.6, ms=4, label="random")
+    lk = sorted(int(c.split("=")[1]) for c in D.columns if c.startswith("learned-k="))
+    ax.plot(lk, [D[f"learned-k={k}"].mean() for k in lk], color=style.BLUE, marker="o", lw=1.6, ms=4, label="k-means")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks([8, 32, 128, 512], ["8", "32", "128", "512"])
+    ax.set_xlabel("k, with ≈2,720 centres in total")
+    ax.set_ylabel("vs one k-means draw (×100)")
+    ax.set_title("b · same centres, split by k", loc="left")
+    ax.legend(fontsize=6, frameon=False)
+    ax = axes[2]
+    for fam, c, mk_ in (("learned", style.BLUE, "o"), ("random", style.MAGENTA, "s")):
+        g = G[G.family == fam].groupby("M")["rank99"].mean()
+        ax.plot(g.index, g.to_numpy(), color=c, marker=mk_, lw=1.6, ms=4, label=fam)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(MECH_MS, [str(m) for m in MECH_MS])
+    ax.set_xlabel("draws M")
+    ax.set_ylabel("directions for 99% variance")
+    ax.set_title("c · what new draws add", loc="left")
+    fig.tight_layout(w_pad=0.8)
+    save(fig, "fig_mechanism")
+
+
+MT_METHODS = [("rsc_shared", "RSC, shared ridge", style.MAGENTA, "o"), ("scf_shared", "SCF, shared ridge", style.BLUE, "o"),
+              ("rsc_logistic", "RSC, logistic per task", style.MAGENTA, "s"),
+              ("linear_shared", "Linear, shared ridge", style.GRAY, "x"), ("hgb", "Grad. boosting per task", style.AQUA, "^"),
+              ("catboost", "CatBoost per task", style.AQUA, "v")]
+
+
+def fig_multitask(out: dict):
+    mt = out["mt"]
+    names = dsorder(mt.index.get_level_values(0).unique())
+    fig, axes = plt.subplots(1, len(names), figsize=(6.9, 2.0), squeeze=False)
+    for ax, d in zip(axes[0], names):
+        sub = mt.loc[d]
+        for m, lab, c, mk_ in MT_METHODS:
+            if m in sub.index:
+                kw = {} if mk_ == "x" else {"edgecolor": "white", "lw": 0.6}
+                ax.scatter(sub.loc[m, "seconds"], sub.loc[m, "mean_auc"], color=c, marker=mk_, s=30, label=lab, zorder=3,
+                           **kw)
+        ax.set_xscale("log")
+        ax.set_title(f"{DS_SHORT[d]} ({int(out['mt_tasks'][d])} tasks)", loc="left", fontsize=7.5)
+        ax.set_xlabel("total seconds, all tasks")
+    axes[0, 0].set_ylabel("mean AUC over tasks")
+    h, lab = axes[0, 0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=3, fontsize=6, frameon=False, bbox_to_anchor=(0.5, -0.12))
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    save(fig, "fig_multitask")
+
+
+def v4_numbers(out: dict, cmd, pct):
+    if "mech" in out:
+        D, raw = _mech_delta(out), out["mech"]
+        cmd("NMechDatasets", len(D))
+        for v in D.columns:
+            cmd("Mech" + mk(v.replace("@", "_at_").replace("-k=", "_k_").replace("-", "_")), f"{D[v].mean():+.1f}")
+        cmd("NMechLearnedWinsMOne", int((raw["learned@1"] > raw["random@1"] + 1e-3).sum()))
+        cmd("NMechRandomWinsMEight", int((raw["random@8"] > raw["learned@8"] + 1e-3).sum()))
+        cmd("MechRandomGainMOneToEight", f"{(D['random@8'] - D['random@1']).mean():.1f}")
+        cmd("MechLearnedGainMOneToEight", f"{(D['learned@8'] - D['learned@1']).mean():.1f}")
+        cmd("MechRandomOverLearnedMEight", f"{(D['random@8'] - D['learned@8']).mean():+.1f}")
+        if "rbf@4" in D:
+            cmd("MechRbfOverTri", f"{(D['rbf@4'] - D['random@4']).mean():+.1f}")
+            cmd("NMechRbfBeatsTri", int((raw["rbf@4"] > raw["random@4"] + 1e-3).sum()))
+        if "bagged@4" in D:
+            cmd("MechBaggedOverLearned", f"{(D['bagged@4'] - D['learned@4']).mean():+.1f}")
+            cmd("MechBaggedVsRandom", f"{(D['bagged@4'] - D['random@4']).mean():+.1f}")
+        if "kpp@4" in D:
+            cmd("MechKppVsRandom", f"{(D['kpp@4'] - D['random@4']).mean():+.1f}")
+        split = [c for c in D.columns if c.startswith("random-k=")]
+        if split:
+            m_ = D[split].mean()
+            cmd("MechRandomSplitRange", f"{m_.max() - m_.min():.1f}")
+            # per dataset: spread across k for random centres, and the learned k=32 vs k=512 gap
+            cmd("MechRandomSplitRangeMedian", f"{(D[split].max(axis=1) - D[split].min(axis=1)).median():.1f}")
+        if {"learned-k=32", "learned-k=512"} <= set(D.columns):
+            cmd("MechLearnedSplitGap", f"{(D['learned-k=512'] - D['learned-k=32']).mean():+.1f}")
+        G = out["mech_diag"]
+        for fam in ("random", "learned"):
+            g = G[G.family == fam]
+            cmd(f"MechRank{mk(fam)}MOne", f"{g[g.M == 1]['rank99'].mean():.0f}")
+            cmd(f"MechRank{mk(fam)}MEight", f"{g[g.M == 8]['rank99'].mean():.0f}")
+            cmd(f"MechDissim{mk(fam)}", f"{1 - g['rho'].mean():.4f}")
+    if "mt" in out:
+        mt = out["mt"]
+        for d in mt.index.get_level_values(0).unique():
+            sub = mt.loc[d]
+            cmd(f"MtTasks{mk(d)}", int(out["mt_tasks"][d]))
+            for m in sub.index:
+                cmd(f"MtAuc{mk(d)}{mk(m)}", f"{sub.loc[m, 'mean_auc']:.4f}")
+                sec = sub.loc[m, "seconds"]
+                cmd(f"MtSec{mk(d)}{mk(m)}", f"{sec:.0f}" if sec >= 10 else f"{sec:.1f}")
+            if {"rsc_shared", "hgb"} <= set(sub.index):
+                cmd(f"MtSpeedupHgb{mk(d)}", f"{sub.loc['hgb', 'seconds'] / sub.loc['rsc_shared', 'seconds']:.0f}")
+            if {"rsc_shared", "catboost"} <= set(sub.index):
+                cmd(f"MtSpeedupCatboost{mk(d)}", f"{sub.loc['catboost', 'seconds'] / sub.loc['rsc_shared', 'seconds']:.0f}")
+            if {"rsc_shared", "rsc_logistic"} <= set(sub.index):
+                cmd(f"MtSpeedupShared{mk(d)}", f"{sub.loc['rsc_logistic', 'seconds'] / sub.loc['rsc_shared', 'seconds']:.0f}")
+
+
+def v4_site(out: dict, payload: dict):
+    if "mech" in out:
+        D = _mech_delta(out)
+        payload["mechanism"] = {"mean_delta": {v: round(float(D[v].mean()), 2) for v in D.columns}}
+    if "mt" in out:
+        mt = out["mt"].reset_index()
+        payload["multitask"] = [{k: (round(float(v), 4) if isinstance(v, float) else v) for k, v in r.items()}
+                                for r in mt.to_dict("records")]
+
+
 def fig_random_kernel(results_dir: Path, out: dict):
     p = results_dir / "arrays" / "illus_kernel.npz"
     if not p.exists():
@@ -974,6 +1145,7 @@ def site_data(out: dict, results_dir: Path):
         payload["label_eff"] = {d: {m: _r(g.sort_values("fraction")[["fraction", "score"]].to_numpy(), 4)
                                     for m, g in gd.groupby("method")} for d, gd in le.groupby("dataset")}
     v3_site(out, payload, results_dir)
+    v4_site(out, payload)
     (SITE_DATA / "results.json").write_text(json.dumps(payload))
 
     # 3-D tower scene (spirals): partition label maps + cumulative surfaces, downsampled
@@ -1192,6 +1364,8 @@ def numbers_yml(out: dict, results_dir: Path):
         for m in R.columns:
             cmd("BusRank" + mk(m), f"{R.loc[bus, m].mean():.1f}")
     cmd("SvmMaxN", f"{SVM_MAX_N:,}")
+    from .methods import TABPFN_MAX_N
+    cmd("TabpfnMaxN", f"{TABPFN_MAX_N:,}")
     # positive rates of the imbalanced business sets (student guide), from the local cache only
     for d in REGISTRY:
         pr = _pos_rate(d)
@@ -1247,6 +1421,7 @@ def numbers_yml(out: dict, results_dir: Path):
         cmd("TimeScfFeat", f"{out['scf_feat_sec']:.0f}")
         cmd("TimeScfHead", f"{out['scf_head_sec']:.0f}")
     v3_numbers(out, cmd, pct)
+    v4_numbers(out, cmd, pct)
     kc = results_dir / "arrays" / "illus_kernel_check.npz"
     if kc.exists():  # the kernel identity checked numerically (Proposition 1)
         z = np.load(kc)
@@ -1329,8 +1504,10 @@ def build_report(cfg: dict):
         fig_pareto(df, out["mean"], out)
         fig_attribution(df, out)
         fig_winners(out["mean"], out)
-        tab = out["mean"].dropna()
+        tab = out["mean"].loc[:, out["mean"].notna().all()]  # methods missing somewhere are compared separately
         out["wilcoxon"] = stats.wilcoxon_vs(tab, "scf_local_l2")
+        if "rsc_local_l2" in tab:
+            out["wilcoxon_rsc"] = stats.wilcoxon_vs(tab, "rsc_local_l2")
         out["wilcoxon"].to_csv(results_dir / "wilcoxon_scf_local.csv", index=False)
         out["mean"].to_csv(results_dir / "benchmark_mean.csv")
         out["std"].to_csv(results_dir / "benchmark_std.csv")
@@ -1345,6 +1522,7 @@ def build_report(cfg: dict):
     fig_random_kernel(results_dir, out)
     fig_probe(results_dir)
     v3_results(results_dir, out)
+    v4_results(results_dir, out)
     numbers_yml(out, results_dir)
     datasets_table()
     site_data(out, results_dir)

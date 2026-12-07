@@ -5,12 +5,13 @@ results_dir: results_smoke
 max_n: 1500
 n_workers: 4
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
-              granularity, extensions, balance]
+              granularity, extensions, balance, soft_random, multitask]
 
 benchmark:
   datasets: [iris, spirals, letter, covertype, california, fashion_mnist, credit_default, cas_reserving]
   seeds: [0]
   seeds_small: [0]
+  parts: [main, extra, rsc]
 
 ablation:
   datasets: [letter, california]
@@ -52,4 +53,12 @@ extensions:
 
 balance:
   datasets: [credit_default, diabetes130]
+  seeds: [0]
+
+soft_random:
+  datasets: [kin8nm]
+  seeds: [0]
+
+multitask:
+  datasets: [letter]
   seeds: [0]

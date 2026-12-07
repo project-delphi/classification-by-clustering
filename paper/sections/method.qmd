@@ -93,9 +93,18 @@ matrix [@strehl2002cluster; @fred2005combining]. *Crossing* adds the intersectio
 coarse ($k\le32$) hard partitions from different families; a pair of cells never seen in training maps
 to a zero row.
 
+**Random soft codes (RSC).** The analysis of @sec-theory and the random-partition results of
+@sec-random suggest dropping the clustering altogether. RSC draws $k$ centres uniformly from the
+training inputs (in the same 64-d space), encodes every point by the triangle code around them, and
+repeats this for 4 independent draws at each $k\in\{8,32,128,512\}$: 2,720 dense columns, the same
+ladder as the $k$-means rung of the bank, and no fitting beyond the read-out. *RSC-local* adds the raw
+inputs and the gated linear block of SCF-local, gated by the nearest of the 32 centres of the first draw.
+Its classical counterpart is a *Nyström* map [@williams2001using]: the same number of uniformly sampled
+landmarks with a Gaussian kernel, whose bandwidth is tuned with the read-out.
+
 **Software.** The method is released as `StackedClusterClassifier` and `StackedClusterRegressor`,
 scikit-learn estimators that pass the library's estimator checks; the read-out strength is selected
-by the same inner split used for every method in this paper.
+by the same inner split used for every method in this paper. `bank="random-soft"` gives RSC.
 
 **Cost.** Fitting the bank is dominated by $k$-means at the largest $k$, $O(nkd)$ per Lloyd
 iteration [@lloyd1982least], and by the fixed-size subsample fits; encoding a point costs one
