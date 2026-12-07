@@ -1,6 +1,6 @@
 # Related work {#sec-related}
 
-**What is not new.** Every ingredient of the method exists. *$k$-means features* (codes, or soft
+**What is not new.** Every ingredient of the method exists. *$k$-means features* (codes, or triangle
 distances to centroids, fed to a linear model) go back to RBF networks and were the strongest
 single-layer image features of their time [@coates2011analysis]. *Cluster kernels* turn cluster
 membership into a kernel for semi-supervised learning [@chapelle2003cluster; @weston2005semi].

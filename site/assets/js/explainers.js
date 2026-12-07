@@ -116,7 +116,7 @@ export async function codebook() {
       `<div><span class="tag">Nearest codeword</span> #${ca} at (${c[0].toFixed(2)}, ${c[1].toFixed(2)}): x is in Voronoi cell ${ca} of ${k}</div>` +
       `<div><span class="tag">Code${two ? " A" : ""}</span> ${ca} &nbsp;→ one-hot ${boxes(k, ca, "var(--ink)")}</div>` +
       (two ? `<div><span class="tag">Code B</span> ${cb} &nbsp;→ one-hot ${boxes(kB(), cb, "var(--pink)")}</div><div><span class="tag">Stacked code</span> [A | B]: ${k + kB()} entries, two of them 1. The point sits where cell ${ca} of A overlaps cell ${cb} of B.</div>` : "") +
-      `<div><span class="tag">Soft code</span> <span class="soft">${tri.map((t, j) => `<i title="codeword ${j}: ${t.toFixed(2)}" style="height:${Math.max(1, (22 * t) / tmax)}px;${j === ca ? "background:var(--pink)" : ""}"></i>`).join("")}</span> nearby codewords get a share, max(0, mean distance − distance)</div>` +
+      `<div><span class="tag">Triangle code</span> <span class="soft">${tri.map((t, j) => `<i title="codeword ${j}: ${t.toFixed(2)}" style="height:${Math.max(1, (22 * t) / tmax)}px;${j === ca ? "background:var(--pink)" : ""}"></i>`).join("")}</span> nearby codewords get a share, max(0, mean distance − distance)</div>` +
       `<div><span class="tag">Quantization error</span> ‖x − codeword‖ = ${e.toFixed(2)}; average over the data ${A.err.toFixed(2)}${two ? ` (B, with ${kB()} codewords: ${B.err.toFixed(2)})` : ""}</div>`;
   }
   const move = (ev) => { const r = cv.getBoundingClientRect(); probe = fromPx(ev.clientX - r.left, ev.clientY - r.top); draw(); };
@@ -145,7 +145,7 @@ export function softcodes() {
   const C = [0.1, 0.27, 0.43, 0.7, 0.88], X0 = -0.05;
   let X1 = 1.0;
   const INK = "#06222e", PK = "#ff2e7e", MUT = "#9aa9b0";
-  const ROWS = [["onehot", "one-hot", INK], ["tri", "triangle (soft code)", PK], ["gauss", "Gaussian bump", "#e8710a"], ["softmax", "softmax", "#c0587e"]];
+  const ROWS = [["onehot", "one-hot", INK], ["tri", "triangle code", PK], ["gauss", "Gaussian bump", "#e8710a"], ["softmax", "softmax", "#c0587e"]];
   let x = 0.33, sel = 2, W = 0, H = 0, far = false, keep = 0.33;
   const width = () => 0.02 * Math.pow(10, (+wIn.value / 100) * 1.4); // 0.02 .. 0.5
   function codes(p) {
@@ -268,9 +268,9 @@ export async function probe() {
     const bar = (v, label) => `<div class="term-row"><span class="lbl">${label}</span><span class="track"><i style="left:${v < 0 ? 50 - (50 * -v) / lim : 50}%;width:${(50 * Math.abs(v)) / lim}%;background:${v > 0 ? "var(--pink)" : "var(--teal)"}"></i></span><span class="val">${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}</span></div>`;
     const total = P.code_pts ? P.code_pts[i] : P.intercept + P.contrib[i].reduce((a, b) => a + b, 0); // the model's own score; the terms are rounded
     $("prsum").innerHTML = `<b>This point (${ring})</b>: score = b + one term per clustering = <b>${total.toFixed(2)}</b> (${total > 0 ? "inner" : "outer"}).` +
-      top.map(([v, j]) => bar(v, esc(nice(P.tags[j])) + (P.soft[j] ? " (soft)" : `, cell ${P.cell[i][j]}`))).join("") +
+      top.map(([v, j]) => bar(v, esc(nice(P.tags[j])) + (P.soft[j] ? " (graded)" : `, cell ${P.cell[i][j]}`))).join("") +
       bar(rest, `${terms.length - 6} other clusterings`) + bar(P.intercept, "intercept b") +
-      `<p class="tag">Pink terms push up, towards "inner"; teal terms push down, towards "outer". Soft clusterings add a weighted mix of cell weights rather than one cell's weight. No single clustering decides; their weights add up.</p>`;
+      `<p class="tag">Pink terms push up, towards "inner"; teal terms push down, towards "outer". Graded codes add a weighted mix of cell weights rather than one cell's weight. No single clustering decides; their weights add up.</p>`;
   }
   $("prmode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; pressed($("prmode"), b); setMode(b.dataset.m); });
   $("prlift").addEventListener("input", (e) => { lift = +e.target.value; e.target.style.setProperty("--fill", lift * 100 + "%"); apply(); });
@@ -299,7 +299,7 @@ export async function probe() {
 
 // ======================================================= 5 · algorithms + helix
 const CARDS = [
-  ["kmeans", "kmeans:k=8:s=0", "k-means", "centroid", "Cells are the Voronoi cells of k centres: compact, roughly round and of similar size. Also gives the soft (triangle) code.", "k = 8, 32, 128, 512"],
+  ["kmeans", "kmeans:k=8:s=0", "k-means", "centroid", "Cells are the Voronoi cells of k centres: compact, roughly round and of similar size. Also gives the triangle codes.", "k = 8, 32, 128, 512"],
   ["bisecting", "bisecting:k=16", "Bisecting k-means", "divisive", "Split the biggest cell in two with 2-means, and repeat. Cells nest like the leaves of a tree and vary in size.", "k = 16, 64, 256"],
   ["gmm", "gmm:k=8", "Gaussian mixture", "soft", "Each cluster is a Gaussian bump with its own spread along each axis. A point gets a probability for every cluster (a soft code).", "k = 8, 32"],
   ["ward", "ward:k=16", "Ward (agglomerative)", "bottom-up", "Start with every point alone. Repeatedly merge the two clusters whose merge adds the least within-cluster variance. Cut the tree at k.", "k = 16, 64, 256"],
@@ -423,7 +423,7 @@ export async function families(R) {
     (bad.length ? `With so few cells, ${list(bad.map(name))} reach only ${lo === hi ? pct(lo) : `${pct(lo)}–${pct(hi)}`} purity: their cells cut across both coils. ` : "") +
     (good.length ? `${(([h, ...t]) => h.toUpperCase() + t.join(""))(list(good.map(name)))} follow${good.length > 1 ? "" : "s"} the coils (purity above 99%): ${list(good.map((t) => HOW[fam(t)]).filter(Boolean))}, so their cells run along each coil. The stacked read-out finds and uses them. ` : "") +
     (fine ? `A centroid method can catch up only by using many more cells (${esc(nice(fine))}: ${pct(pur[fine])}). ` : "") +
-    (drops.length ? `<br><b>The honest caveat.</b> On the real benchmark datasets, dropping any one algorithm other than soft k-means changes the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points (ablation in the paper). The bank's algorithms all cluster the same rotated space, so on real tables they largely agree. To add <i>different</i> information, change what is clustered, not just the algorithm. The two axis-aware families below do that, and section 11 tests them.` : "");
+    (drops.length ? `<br><b>The honest caveat.</b> On the real benchmark datasets, dropping any one algorithm other than triangle k-means changes the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points (ablation in the paper). The bank's algorithms all cluster the same rotated space, so on real tables they largely agree. To add <i>different</i> information, change what is clustered, not just the algorithm. The two axis-aware families below do that, and section 11 tests them.` : "");
   paint(0);
   visibleLoop(el, () => {
     if (anim < 1) { anim = Math.min(1, anim + 0.025); const e = 1 - (1 - anim) ** 3; for (let i = 0; i < pos.length; i++) pos[i] += (target[i] - pos[i]) * e; g.attributes.position.needsUpdate = true; }

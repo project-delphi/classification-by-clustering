@@ -388,8 +388,8 @@ def _nearest(X, C, chunk=8192):
 class RandomVoronoiEncoder(Encoder):
     """Voronoi cells around k training points drawn at random: k-means with zero Lloyd iterations.
 
-    ``encoding="triangle"`` also emits the soft triangle code around the random centres, which tests
-    whether the strength of soft k-means codes comes from learned centres or from softness alone.
+    ``encoding="triangle"`` also emits the triangle code around the random centres, which tests
+    whether the strength of triangle k-means codes comes from learned centres or from the graded code alone.
     """
 
     family = "random-voronoi"

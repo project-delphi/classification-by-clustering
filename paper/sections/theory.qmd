@@ -66,17 +66,17 @@ fitted ones; @sec-random tests this.
 
 ![The partition kernel $k_\Pi(\boldsymbol x_0,\boldsymbol x)/M$ around the starred point on two moons. From left: one random Voronoi partition ($k=16$); averages over 4, 16 and 256; 64 re-seeded $k$-means runs; the heterogeneous bank (hard partitions); and an RBF kernel for reference.](figures/fig_random_kernel){#fig-random-kernel fig-env="figure*" width="96%"}
 
-**Soft codes around random centres are random features.** The soft $k$-means block uses the
+**Triangle codes around random centres are random features.** The triangle $k$-means block uses the
 "triangle" code [@coates2011analysis] of a centre set $C=(\boldsymbol c_1,\dots,\boldsymbol c_k)$,
 $$
 t_j(\boldsymbol x;C)=\big(\mu_C(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c_j\rVert\big)_+,\qquad
 \mu_C(\boldsymbol x)=\tfrac1k\textstyle\sum_{l}\lVert\boldsymbol x-\boldsymbol c_l\rVert ,
 $$
-which is non-zero for the centres closer than average. A *random soft code* (RSC) stacks this code for
+which is non-zero for the centres closer than average. A *random triangle code* (RTC) stacks this code for
 $M$ independent centre sets, each of $k$ training points drawn at random; no clustering is fitted.
 
 ::: {#prp-random}
-## Random soft codes estimate one kernel, whatever their $k$
+## Random triangle codes estimate one kernel, whatever their $k$
 
 Let $C_1,\dots,C_M$ be independent sets of $k$ points drawn i.i.d. from a distribution $q$ on a set of
 diameter $D$, and $\boldsymbol\Phi(\boldsymbol x)=(Mk)^{-1/2}\,[\boldsymbol t(\boldsymbol x;C_1),\dots,\boldsymbol t(\boldsymbol x;C_M)]$.
@@ -96,13 +96,13 @@ each term $t_j$ converges to $(m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol 
 $k$ i.i.d. centres converges to $\kappa$ (dominated convergence, as all terms are bounded by $D^2$).
 :::
 
-Two consequences follow. First, with a ridge read-out an RSC is a random-feature approximation of kernel
+Two consequences follow. First, with a ridge read-out an RTC is a random-feature approximation of kernel
 ridge regression with $\kappa_k$ [@rahimi2008weighted]; its error shrinks with the *total* number of
 centres, at the rates known for random features [@rudi2017generalization]. It is a Nyström-type
 "subset of regressors" whose landmarks are uniformly sampled training points [@williams2001using;
 @kumar2012sampling], with the triangle function in place of a Gaussian. Second, the granularity $k$ is not
 a scale: once $\mu_C$ has settled, every $k$ estimates the same kernel $\kappa$, whose width is set by
-the mean distance $m(\boldsymbol x)$ to the data. A bank of soft codes at $k\in\{8,\dots,512\}$ is therefore
+the mean distance $m(\boldsymbol x)$ to the data. A bank of triangle codes at $k\in\{8,\dots,512\}$ is therefore
 one kernel estimated with $\sum k$ centres, not a multi-scale family, and its accuracy should depend on
 the total number of centres, not on how they are split across $k$. @sec-mechanism tests this.
 

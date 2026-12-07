@@ -2,7 +2,7 @@
 
 Colour is assigned by *role*, not by rank: SCF variants are always blue,
 RFF orange, gradient boosting aqua, the linear baseline neutral gray,
-the MLP violet and the RBF SVM yellow; random soft codes (v4) are magenta, TabPFN green. Anything
+the MLP violet and the RBF SVM yellow; random triangle codes (v4) are magenta, TabPFN green. Anything
 else is gray with a distinct marker/linestyle and a direct label.
 """
 
@@ -22,7 +22,7 @@ METHOD_COLOR = {
     "rff_l2": ORANGE, "hgb": AQUA, "linear_l2": GRAY, "linear_l1": GRAY,
     "kmeans_l2": GRAY, "knn": GRAY, "rf": GRAY,
     "scf_svm": BLUE, "svm_rbf": YELLOW, "mlp": VIOLET,
-    # v4: random soft codes get their own role colour; the Nystrom control is a kernel method like RFF
+    # v4: random triangle codes get their own role colour; the Nystrom control is a kernel method like RFF
     "rsc_l2": MAGENTA, "rsc_local_l2": MAGENTA, "nystrom_l2": ORANGE,
     "catboost": AQUA, "realmlp": VIOLET, "tabm": VIOLET, "tabpfn": GREEN,
 }
@@ -37,14 +37,14 @@ METHOD_MARKER = {
 
 FAMILY_GROUP = {
     "kmeans": "centroid", "bisecting": "centroid", "rp-kmeans": "centroid",
-    "kmeans-tri": "soft", "gmm": "soft",
+    "kmeans-tri": "graded", "gmm": "graded",
     "ward": "hierarchical", "birch": "hierarchical",
     "spectral": "graph/density", "hdbscan": "graph/density",
     "raw": "raw / gated", "gated": "raw / gated",
     "random-voronoi": "random", "random-voronoi-tri": "random", "random-trees": "random",
     "consensus": "combined", "crossed": "combined",
 }
-GROUP_COLOR = {"centroid": BLUE, "soft": ORANGE, "hierarchical": AQUA, "graph/density": VIOLET,
+GROUP_COLOR = {"centroid": BLUE, "graded": ORANGE, "hierarchical": AQUA, "graph/density": VIOLET,
                "raw / gated": GRAY, "random": YELLOW, "combined": MAGENTA}
 DOMAIN_ORDER = [("science", "classification"), ("science", "regression"), ("business", None)]
 

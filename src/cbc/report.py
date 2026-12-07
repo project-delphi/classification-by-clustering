@@ -48,7 +48,7 @@ KIND = {"scf_local_l2": "stacked clusters", "scf_raw_l2": "stacked clusters", "s
         "scf_l1": "stacked clusters", "scf_svm": "stacked clusters", "linear_l2": "linear", "linear_l1": "linear",
         "kmeans_l2": "single clustering", "rff_l2": "kernel", "svm_rbf": "kernel", "knn": "neighbours",
         "mlp": "neural network", "rf": "trees", "hgb": "trees",
-        "rsc_l2": "random soft codes", "rsc_local_l2": "random soft codes", "nystrom_l2": "kernel",
+        "rsc_l2": "random triangle codes", "rsc_local_l2": "random triangle codes", "nystrom_l2": "kernel",
         "realmlp": "neural network", "tabm": "neural network", "tabpfn": "foundation model", "catboost": "trees"}
 DS_PRETTY = {
     "iris": "Iris", "wine": "Wine", "breast_cancer": "Breast cancer", "digits": "Digits",
@@ -325,7 +325,8 @@ def fig_ablation(rows, out):
     fig, ax = plt.subplots(figsize=(6.8, 2.3))
     lim = max(0.02, np.nanpercentile(np.abs(D.to_numpy()), 95))
     im = ax.imshow(D.to_numpy(), cmap=style.diverging_cmap(), vmin=-lim, vmax=lim, aspect="auto")
-    ax.set_xticks(range(len(cols)), [c.replace("only:", "only ").replace("drop:", "drop ") for c in cols],
+    ax.set_xticks(range(len(cols)), [c.replace("soft-only", "graded-only").replace("kmeans-tri", "triangle k-means").replace("only:", "only ")
+                                       .replace("drop:", "drop ") for c in cols],
                   rotation=55, ha="right")
     ax.set_yticks(range(len(D)), [DS_PRETTY[d] for d in D.index])
     ax.grid(False)
@@ -378,7 +379,7 @@ def fig_scaling(rows, out, ablation_rows=None):
         if "last_family" in het:
             step = het[het["last_family"] == "kmeans-tri"].groupby("M")["score"].mean()
             if len(step):
-                ax.text(step.index[0] * 0.9, step.iloc[0], "+ soft k-means ", ha="right", va="bottom",
+                ax.text(step.index[0] * 0.9, step.iloc[0], "+ triangle k-means ", ha="right", va="bottom",
                         fontsize=6, color=style.BLUE)
         if hard_only is not None and d in hard_only:
             ax.scatter([_n_hard_blocks()], [hard_only[d]], s=26, marker="D", facecolor="white",
@@ -848,7 +849,7 @@ def v3_site(out: dict, payload: dict, results_dir: Path):
                                    "n_test": int(z["n_test"]), "acc": float(z["acc"])}
 
 
-# ------------------------------------------------------------------------- v4: random soft codes
+# ------------------------------------------------------------------------- v4: random triangle codes
 MECH_MS = [1, 2, 4, 8]
 
 
@@ -937,7 +938,7 @@ def fig_mechanism(out: dict):
             ax.scatter([Ad[v].mean()], [yi], color=ACT_COLOR[v], s=40, marker="D", edgecolor="white", lw=0.8, zorder=3)
         ax.set_yticks(y, [ACT_LABEL[v] for v in order])
         ax.set_xlabel("vs triangle (×100)")
-        ax.set_title("d · which soft code", loc="left")
+        ax.set_title("d · which graded code", loc="left")
         ax.grid(axis="y", visible=False)
     h, lab = axes[0].get_legend_handles_labels()
     fig.legend(h, lab, loc="lower center", ncol=5, fontsize=6, frameon=False, bbox_to_anchor=(0.5, -0.02))
@@ -950,8 +951,8 @@ ACT_LABEL = {"triangle": "triangle", "triangle-norm": "triangle, sum 1", "gaussi
 ACT_COLOR = {"triangle": style.MAGENTA, "triangle-norm": "#f5a3c7", "gaussian": style.ORANGE, "softmax": "#ffc48a"}
 
 
-MT_METHODS = [("rsc_shared", "RSC, shared ridge", style.MAGENTA, "o"), ("scf_shared", "SCF, shared ridge", style.BLUE, "o"),
-              ("rsc_logistic", "RSC, logistic per task", style.MAGENTA, "s"),
+MT_METHODS = [("rsc_shared", "RTC, shared ridge", style.MAGENTA, "o"), ("scf_shared", "SCF, shared ridge", style.BLUE, "o"),
+              ("rsc_logistic", "RTC, logistic per task", style.MAGENTA, "s"),
               ("linear_shared", "Linear, shared ridge", style.GRAY, "x"), ("hgb", "Grad. boosting per task", style.AQUA, "^"),
               ("catboost", "CatBoost per task", style.AQUA, "v")]
 
@@ -1139,8 +1140,8 @@ def _r(a, nd=3):
 
 def site_data(out: dict, results_dir: Path):
     SITE_DATA.mkdir(parents=True, exist_ok=True)
-    from .stack import AXIS_FAMILIES, RANDOM_SOFT_BANK
-    rv = RANDOM_SOFT_BANK["random-voronoi"]
+    from .stack import AXIS_FAMILIES, RANDOM_TRIANGLE_BANK
+    rv = RANDOM_TRIANGLE_BANK["random-voronoi"]
     rsc = {"n_draws": rv["n_draws"], "ks": ", ".join(map(str, rv["ks"])), "cols": f"{rv['n_draws'] * sum(rv['ks']):,}"}
     payload = {"bank": {**_BANK, **AXIS_FAMILIES, "rsc": rsc}}  # the cards and texts on the site read the bank settings from here
     if "mean" in out:
@@ -1369,7 +1370,7 @@ def numbers_yml(out: dict, results_dir: Path):
             for d, v in vals.items():
                 cmd(f"AblRaw{mk(c)}{mk(d)}", pct(v) if REGISTRY[d].task == "classification" else f"{v:.3f}")
         cmd("NAblDatasets", len(D))
-        if "mean" in out:  # a stack of hard partitions only vs one 512-cell k-means: separates stacking from soft codes
+        if "mean" in out:  # a stack of hard partitions only vs one 512-cell k-means: separates stacking from graded codes
             hard = (D["hard-only"] + full).dropna()
             km = out["mean"]["kmeans_l2"].reindex(hard.index).dropna()
             cmd("NHardBeatsKmeans", int((hard.loc[km.index] > km + 0.001).sum()))

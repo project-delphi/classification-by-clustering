@@ -420,14 +420,14 @@ def test_class_weight_dict_uses_original_labels():
 
 
 def test_random_soft_bank_estimator():
-    """bank="random-soft" fits no clustering, gives dense soft codes and works with the gated local term."""
+    """bank="random-triangle" fits no clustering, gives dense soft codes and works with the gated local term."""
     from sklearn.datasets import make_moons
 
     from cbc import StackedClusterClassifier
-    from cbc.stack import RANDOM_SOFT_BANK, resolve_bank
+    from cbc.stack import RANDOM_TRIANGLE_BANK, resolve_bank
 
-    assert resolve_bank("random-soft") is RANDOM_SOFT_BANK
+    assert resolve_bank("random-triangle") is RANDOM_TRIANGLE_BANK
     X, y = make_moons(400, noise=0.2, random_state=0)
     for features in ("code", "local"):
-        clf = StackedClusterClassifier(bank="random-soft", features=features, random_state=0).fit(X, y)
+        clf = StackedClusterClassifier(bank="random-triangle", features=features, random_state=0).fit(X, y)
         assert clf.score(X, y) > 0.9

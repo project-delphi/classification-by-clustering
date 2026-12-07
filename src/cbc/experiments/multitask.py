@@ -5,10 +5,10 @@ saving is larger still: one eigendecomposition of the code's Gram matrix serves 
 regularisation strength. We test this on the one-vs-rest tasks of multi-class datasets (one binary detector
 per class, scored by AUC), comparing total wall time and mean AUC.
 
-  rsc_shared     random soft code + ridge, all tasks and all alphas from one eigendecomposition
+  rsc_shared     random triangle code + ridge, all tasks and all alphas from one eigendecomposition
   scf_shared     default stacked code + ridge, shared the same way
   linear_shared  ridge on the raw inputs, shared (the floor)
-  rsc_logistic   random soft code + L2 logistic regression, one model per task (no sharing)
+  rsc_logistic   random triangle code + L2 logistic regression, one model per task (no sharing)
   hgb            gradient boosting, one model per task with its benchmark grid
   catboost       pre-tuned CatBoost, one model per task (if the "modern" group is installed)
 
@@ -91,7 +91,7 @@ def run(task, cfg):
         rows.append({"method": method, "seconds": time.perf_counter() - t0, "feat_seconds": feat_s,
                      "mean_auc": float(np.mean(aucs)), "aucs": aucs, "n_tasks": T, **extra})
 
-    for name, bank in (("rsc_shared", "random-soft"), ("scf_shared", None)):
+    for name, bank in (("rsc_shared", "random-triangle"), ("scf_shared", None)):
         t0 = time.perf_counter()
         f = ClusterStackFeaturizer(resolve_bank(bank), pca_dim=cfg.get("pca_dim", 64), random_state=seed)
         Ftr = _dense(f.fit_transform(split.X_train))

@@ -82,7 +82,7 @@ control at equal width;
 *gradient boosting* (learning rate $\in\{0.05,0.2\}$, early stopping) [@friedman2001greedy; @ke2017lightgbm]
 as the tabular reference. These come from scikit-learn [@pedregosa2011scikit] 1.9, with
 L1 logistic models fit by LIBLINEAR [@fan2008liblinear]. *Nyström+L2* is the random-landmark control
-for RSC (@sec-method): bandwidth $\in\{\tfrac14,1,4\}/d$, $C/\alpha$ over the middle three grid values.
+for RTC (@sec-method): bandwidth $\in\{\tfrac14,1,4\}/d$, $C/\alpha$ over the middle three grid values.
 We add four current tabular learners with their authors' *pre-tuned defaults* and no search, as
 @holzmuller2024better recommend: *CatBoost* [@prokhorenkova2018catboost], *RealMLP*
 [@holzmuller2024better] and *TabM* [@gorishniy2025tabm] (from `pytabkit`; each holds out a fifth of the

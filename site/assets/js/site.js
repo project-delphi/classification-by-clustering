@@ -369,7 +369,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
 
     // ---- combining clusterings: mean change vs stacked hard partitions
     if (R.combine) {
-      const names = { stack: "Stack (all, incl. soft)", consensus: "Consensus (1 clustering)", "consensus-ladder": "Consensus at 3 sizes", crossed: "Crossed pairs only", "stack+crossed": "Stack + crossed", "stack+consensus": "Stack + consensus" };
+      const names = { stack: "Stack (all, incl. graded codes)", consensus: "Consensus (1 clustering)", "consensus-ladder": "Consensus at 3 sizes", crossed: "Crossed pairs only", "stack+crossed": "Stack + crossed", "stack+consensus": "Stack + consensus" };
       const cols = R.combine.cols.filter((c) => c !== "stack-hard"), rows = Object.values(R.combine.rows);
       const means = cols.map((c) => { const v = rows.map((r) => r[c]).filter((x) => x != null); return [c, v.reduce((a, b) => a + b, 0) / (v.length || 1), v.filter((x) => x > 0.001).length]; }); // skip datasets where a variant could not be built
       const drawCB = () => {
@@ -431,13 +431,13 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     ];
     if (R.ablation && R.ablation["only:kmeans-tri"] !== undefined) {
       const x = R.ablation["only:kmeans-tri"], drops = Object.entries(R.ablation).filter(([c]) => c.startsWith("drop:") && c !== "drop:kmeans-tri").map(([, v]) => Math.abs(v));
-      F.push(["Soft codes and many sizes, not many algorithms", `Soft k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. Soft membership and many cell sizes matter more than the variety of algorithms.`]);
+      F.push(["Triangle codes and many sizes, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. Graded codes and many cell sizes matter more than the variety of algorithms.`]);
     }
     if (R.random) {
       const rv = Object.values(R.random.rows).map((r) => r["random-voronoi"]).filter((v) => v !== null && v !== undefined);
       const rows = Object.values(R.random.rows).filter((r) => r["random-tri"] != null && r.scf != null), dt = rows.map((r) => r["random-tri"] - r.scf);
       const beat = dt.filter((v) => v > 0.001).length, mt = dt.reduce((a, b) => a + b, 0) / (dt.length || 1);
-      F.push(["Random cells are a strong baseline", `Partitions around randomly chosen centres beat learned k-means partitions of the same size on ${rv.filter((v) => v > 0.001).length} of ${rv.length} datasets${rv.some((v) => Math.abs(v) <= 0.001) ? ` and tied on ${rv.filter((v) => Math.abs(v) <= 0.001).length}` : ""}.${rows.length ? ` Soft codes around random centres even beat the whole fitted bank on ${beat} of ${rows.length}, by ${(100 * mt).toFixed(1)} points on average.` : ""} Many smooth, disagreeing partitions matter more than fitting each one carefully.`]);
+      F.push(["Random cells are a strong baseline", `Partitions around randomly chosen centres beat learned k-means partitions of the same size on ${rv.filter((v) => v > 0.001).length} of ${rv.length} datasets${rv.some((v) => Math.abs(v) <= 0.001) ? ` and tied on ${rv.filter((v) => Math.abs(v) <= 0.001).length}` : ""}.${rows.length ? ` Triangle codes around random centres even beat the whole fitted bank on ${beat} of ${rows.length}, by ${(100 * mt).toFixed(1)} points on average.` : ""} Many smooth, disagreeing partitions matter more than fitting each one carefully.`]);
     }
     F.push(["Unlabelled inputs gave no clear head start", "With the clusterings fitted on all training inputs, the stacked read-out did not overtake the baselines at small label budgets."]);
     $("find").innerHTML = F.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join("");

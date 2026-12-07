@@ -9,7 +9,7 @@ Research code, paper and microsite for **"Partitions All the Way Down:
 Classification and Regression by Stacked Clustering"**. A bank of heterogeneous
 clusterings (k-means, bisecting k-means, random-projection k-means, GMM, Ward,
 BIRCH, spectral, HDBSCAN; optionally per-feature bins and feature-triple k-means) is fit **without labels**. Every point is encoded as the
-cells it falls in (sparse one-hot plus soft codes), and an L1 or L2 linear model
+cells it falls in (sparse one-hot plus graded triangle and mixture codes), and an L1 or L2 linear model
 maps the codes to the target. We benchmark this on 30 datasets (20 scientific, 10
 business and finance; five are large real-world sets of up to 100,000 rows) against linear, RFF, RBF-SVM, kNN, MLP, random forest and
 gradient boosting baselines, and ship the method as scikit-learn estimators.
@@ -24,8 +24,8 @@ src/cbc/
   encoders.py      one class per clustering family -> list[Block] of codes; random-voronoi
                    and random-trees are controls, registered but not in DEFAULT_BANK
   stack.py         ClusterStackFeaturizer + DEFAULT_BANK (the method), EXTENDED_BANK (+ axis-aware
-                   "marginal" and "subspace" families, which see raw standardised X), RANDOM_SOFT_BANK
-                   (RSC: triangle codes around random training points, no clustering), scale_bank
+                   "marginal" and "subspace" families, which see raw standardised X), RANDOM_TRIANGLE_BANK
+                   (RTC: triangle codes around random training points, no clustering), scale_bank
   combine.py       Consensus (k-means on the hard code), Crossed (pairwise cell intersections)
   heads.py         L1/L2/EN linear read-outs, shared model-selection protocol
   methods.py       every method in the paper behind run_method(name, split, seed, cache)
@@ -93,7 +93,7 @@ Run a single experiment or dataset with
    `cbc verify` uses tolerance 0.015 for that reason.
 5. **Resumability.** The runner skips tasks whose JSON exists. Benchmark tasks come in parts:
    `main` (keys `{dataset, seed}`), `extra` (RBF SVM, SCF + linear SVM, MLP), and the v4 parts `rsc`
-   (RSC, RSC-local, Nyström), `modern` (CatBoost, RealMLP, TabM) and `tabpfn`, so adding methods did not
+   (RTC, RTC-local, Nyström), `modern` (CatBoost, RealMLP, TabM) and `tabpfn`, so adding methods did not
    invalidate earlier results. A config chooses parts with `benchmark.parts` (default `[main, extra]`). If you change a
    method's code, delete the affected `results/raw/<experiment>/` files (or run with
    `--force`), or the change will silently not take effect.

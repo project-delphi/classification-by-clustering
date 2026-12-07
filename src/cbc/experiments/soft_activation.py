@@ -1,10 +1,10 @@
-"""E14 (v4) - which soft code? Triangle, Gaussian and softmax codes around the same random centres.
+"""E14 (v4) - which graded code? Triangle, Gaussian and softmax codes around the same random centres.
 
-A 2 x 2 design on one set of random centres (4 draws at each k in 8, 32, 128, 512, as in the RSC bank), read out
+A 2 x 2 design on one set of random centres (4 draws at each k in 8, 32, 128, 512, as in the RTC bank), read out
 by the same L2 model with the shared selection protocol:
 
                         not normalised            normalised to sum to one within each centre set
-  triangle shape        triangle (the RSC code)   triangle-norm
+  triangle shape        triangle (the RTC code)   triangle-norm
   Gaussian shape        gaussian                  softmax   (= Gaussian-mixture-style responsibilities)
 
 Normalising tells how close a point is to each centre *relative to the others* and discards how far it is from all

@@ -28,7 +28,7 @@ them. It assumes you know how `fit`, `predict` and `score` work in scikit-learn.
 
 Terms used below. A *clustering* splits the input space into groups called *cells*; one fitted
 clustering is a *partition*. A *hard* partition puts each point in exactly one cell and is encoded as
-one-hot columns; a *soft* one gives each point a weight for every cell. A point's *code* is the columns
+one-hot columns; a *graded* one gives each point a score for every cell. A point's *code* is the columns
 of all partitions side by side. The *bank* is the set of clusterings that get fit, written as a dict
 `{family: settings}`, and the *read-out* is the penalised linear model fit on the code: the only part of
 the model that sees the labels.
@@ -79,12 +79,12 @@ The features are learned without labels; the only supervised part is the linear 
 
 ### Parameters
 
-**bank** : `None`, `"default"`, `"extended"`, `"random-soft"` or dict, default=`None`
+**bank** : `None`, `"default"`, `"extended"`, `"random-triangle"` or dict, default=`None`
 :   The clusterings to fit. `None` or `"default"` uses [`DEFAULT_BANK`](#banks), the eight-family bank used
     in the paper. `"extended"` uses [`EXTENDED_BANK`](#banks), which adds per-feature bins (`"marginal"`) and
-    k-means on random triples of original features (`"subspace"`). `"random-soft"` uses
-    [`RANDOM_SOFT_BANK`](#banks): no clustering is fitted; every point is coded by its soft distances to
-    training points drawn at random (the paper's RSC), so it is the cheapest bank to fit. A dict `{family: kwargs}` is used as given; see [Custom banks](#custom-banks).
+    k-means on random triples of original features (`"subspace"`). `"random-triangle"` uses
+    [`RANDOM_TRIANGLE_BANK`](#banks): no clustering is fitted; every point is coded by triangle codes around
+    training points drawn at random (the paper's RTC), so it is the cheapest bank to fit. A dict `{family: kwargs}` is used as given; see [Custom banks](#custom-banks).
 
 **features** : `{"local", "raw", "code"}`, default=`"local"`
 :   What the read-out sees.
@@ -123,7 +123,7 @@ The features are learned without labels; the only supervised part is the linear 
 :   Add the pairwise intersections of coarse partitions from different families. A cell of the
     intersection of partitions A and B holds the points that share both their A cell and their B cell, so
     the read-out can express interactions between partitions that a sum over partitions cannot. Only hard
-    partitions with at most 32 cells take part (not the soft `kmeans-tri` and `gmm` codes, nor the
+    partitions with at most 32 cells take part (not the graded `kmeans-tri` and `gmm` codes, nor the
     per-feature `marginal` and `subspace` families), and only cell pairs seen in training get a column.
 
 **pca_dim** : int or None, default=`64`
@@ -217,8 +217,8 @@ What `fit(X, y)` does:
       k larger than `n_samples // 4` (fewer than 4 training points per cell on average) is removed (see
       [Banks](#banks)). The labels play no part in this step.
    b. **Build the stacked sparse code.** Each clustering contributes one block of columns: one-hot cell
-      indicators for a hard partition, or membership weights for a soft one. The soft codes are
-      Gaussian-mixture posteriors and soft k-means "triangle" codes, which for each centroid j are
+      indicators for a hard partition, or graded scores. The graded codes are
+      Gaussian-mixture posteriors (probabilities) and k-means triangle codes (not probabilities), which for each centroid j are
       `max(0, mean distance to all centroids - distance to centroid j)`: near centroids get a positive
       weight and far ones get 0 (Coates, Lee and Ng, 2011). Depending on `features` and `crossed`, the
       raw inputs, the gated term and the crossed cells are appended as further blocks.
@@ -370,7 +370,7 @@ predictions are mapped back to the original scale. There is no `class_weight`.
 
 ### Parameters
 
-**bank** : `None`, `"default"`, `"extended"`, `"random-soft"` or dict, default=`None`
+**bank** : `None`, `"default"`, `"extended"`, `"random-triangle"` or dict, default=`None`
 :   The clusterings to fit: [`DEFAULT_BANK`](#banks) for `None` or `"default"`, [`EXTENDED_BANK`](#banks)
     for `"extended"`, or a dict `{family: kwargs}` (see [Custom banks](#custom-banks)).
 
@@ -477,7 +477,7 @@ of it, as in the example below.
 
 ### Parameters
 
-**bank** : `None`, `"default"`, `"extended"`, `"random-soft"` or dict, default=`None`
+**bank** : `None`, `"default"`, `"extended"`, `"random-triangle"` or dict, default=`None`
 :   As for the estimators.
 
 **pca_dim** : int or None, default=`64`
@@ -586,12 +586,12 @@ EXTENDED_BANK = {**DEFAULT_BANK,
                  "subspace": {"k": 32, "n_members": 8, "dim": 3}}
 ```
 
-**`cbc.stack.RANDOM_SOFT_BANK`** (`bank="random-soft"`) fits no clustering. Each "draw" picks k training
-points at random as centres and codes every point by the soft triangle code around them; four draws at
+**`cbc.stack.RANDOM_TRIANGLE_BANK`** (`bank="random-triangle"`) fits no clustering. Each "draw" picks k training
+points at random as centres and codes every point by the triangle code around them; four draws at
 each of four values of k give 4 × (8 + 32 + 128 + 512) = 2,720 columns:
 
 ```{.python .signature}
-RANDOM_SOFT_BANK = {"random-voronoi": {"ks": [8, 32, 128, 512], "n_draws": 4, "encoding": "triangle"}}
+RANDOM_TRIANGLE_BANK = {"random-voronoi": {"ks": [8, 32, 128, 512], "n_draws": 4, "encoding": "triangle"}}
 ```
 
 **`cbc.stack.scale_bank(bank, s)`** returns a copy of `bank` with every number of cells multiplied by
@@ -624,7 +624,7 @@ in different ways, and the point of the bank is that the read-out can draw on al
 
 | Key | Algorithm | What its cells capture | Granularity in `DEFAULT_BANK` | New points are assigned by | In bank |
 |---|---|---|---|---|---|
-| `kmeans` | k-means (k-means++ start; mini-batch above 20,000 rows) | Convex Voronoi cells around centroids. With `encoding="both"` it also emits a soft code, family `kmeans-tri` | k = 8, 32, 128, 512 | Nearest centroid; soft code from distances to all centroids | default, extended |
+| `kmeans` | k-means (k-means++ start; mini-batch above 20,000 rows) | Convex Voronoi cells around centroids. With `encoding="both"` it also emits a triangle code, family `kmeans-tri` | k = 8, 32, 128, 512 | Nearest centroid; triangle code from distances to all centroids | default, extended |
 | `bisecting` | Bisecting k-means (split the largest cluster) | Convex cells from a divisive hierarchy | k = 16, 64, 256 | Descending the tree of bisections | default, extended |
 | `gmm` | Gaussian mixture, diagonal covariances | Soft membership: posterior probability of each component | k = 8, 32 | Posterior probabilities | default, extended |
 | `ward` | Agglomerative Ward linkage (on up to 4,000 rows) | Hierarchical, nested clusters | k = 16, 64, 256 | Vote of 5 nearest fitted points | default, extended |
@@ -665,8 +665,8 @@ keyword arguments for that family's encoder:
 | `random-trees` | `ks`, `n_draws=1` |
 
 `max_fit` is the size of the random subsample the algorithm is fit on. Note that the `kmeans` encoder's
-own default is `encoding="onehot"`; `DEFAULT_BANK` sets `"both"` to get the soft code as well, so set it
-yourself in a custom bank if you want the soft code. Several entries in `seeds` give several k-means
+own default is `encoding="onehot"`; `DEFAULT_BANK` sets `"both"` to get the triangle code as well, so set it
+yourself in a custom bank if you want the triangle code. Several entries in `seeds` give several k-means
 restarts, each its own partition.
 
 ```python
@@ -676,7 +676,7 @@ from cbc import StackedClusterClassifier
 
 X, y = make_moons(1000, noise=0.25, random_state=0)
 bank = {
-    "kmeans": {"ks": [8, 32], "encoding": "both"},  # one-hot and soft (triangle) codes
+    "kmeans": {"ks": [8, 32], "encoding": "both"},  # one-hot and triangle codes
     "ward": {"ks": [16]},
     "hdbscan": {"min_cluster_sizes": [20]},
 }
@@ -700,7 +700,7 @@ for row in clf.attribution():
 
 | Key | Meaning |
 |---|---|
-| `family` | Clustering family (`kmeans-tri` is the soft k-means code), or `raw`, `gated`, `crossed` |
+| `family` | Clustering family (`kmeans-tri` is the triangle k-means code), or `raw`, `gated`, `crossed` |
 | `k` | Number of cells: the nominal k; for `hdbscan` the number of clusters found plus the noise cell; for `marginal` the number of bins; 0 for `raw` |
 | `tag` | Unique name of the block, for example `kmeans:k=8:s=0` (seed 0) or `rp-kmeans:k=64:m=2` (member 2) |
 | `mass` | This block's share of the sum of absolute coefficients (summed over classes). The shares add up to 1. |
@@ -709,5 +709,5 @@ for row in clf.attribution():
 
 In the example above the L1 read-out put no weight on either 32-cell block: on two moons, a few coarse
 cells are enough. Compare `mass` only between blocks with the same kind of column (one-hot with
-one-hot): soft codes and raw inputs are on different scales, so their shares are not directly
+one-hot): triangle and mixture codes and raw inputs are on different scales, so their shares are not directly
 comparable. `nnz` does not depend on the scale of the columns.

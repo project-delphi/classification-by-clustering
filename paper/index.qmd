@@ -17,7 +17,7 @@ abstract: |
   a median {{< var GapScfLocalLTwo >}}% of the gap to tree ensembles, and adding per-feature and feature-triple
   cells raises this to {{< var GapExtendedRaw >}}%. Random Fourier features of the same width
   ({{< var GapRffLTwo >}}%) and MLPs are stronger than the default variant, an RBF SVM is on par, and tree
-  ensembles win {{< var WinsKindTrees >}} datasets. Soft $k$-means codes carry most of the signal, and soft codes around random
+  ensembles win {{< var WinsKindTrees >}} datasets. Triangle $k$-means codes carry most of the signal, and triangle codes around random
   centres even beat the learned bank; merging partitions into a consensus loses accuracy; and clusterings fit on
   unlabelled inputs gave no clear label-efficiency gain. A scikit-learn estimator and one-command
   reproduction are released.

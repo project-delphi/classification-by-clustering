@@ -33,7 +33,7 @@ BASELINES = ["linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "knn", "rf", "hgb"
 # an RBF-kernel SVM, a linear SVM on the stacked code (= an SVM with the co-association kernel), and an MLP.
 EXTRA_METHODS = ["svm_rbf", "scf_svm", "mlp"]
 # Added in v4, each as its own benchmark part so earlier results stay valid:
-#   rsc     random soft codes (soft triangle codes around random training points; no clustering is fitted) and a
+#   rsc     random triangle codes (triangle codes around random training points; no clustering is fitted) and a
 #           Nystrom-RBF control on the same space with the same width
 #   modern  pre-tuned modern tabular learners (pytabkit): CatBoost, RealMLP and TabM, at their published defaults
 #   tabpfn  TabPFN, a pre-trained tabular foundation model (needs licensed weights; see scripts/fetch_tabpfn_weights.py)
@@ -58,8 +58,8 @@ PRETTY = {
     "svm_rbf": "RBF SVM",
     "scf_svm": "SCF + lin. SVM",
     "mlp": "MLP",
-    "rsc_l2": "RSC + L2",
-    "rsc_local_l2": "RSC-local + L2",
+    "rsc_l2": "RTC + L2",
+    "rsc_local_l2": "RTC-local + L2",
     "nystrom_l2": "Nyström + L2",
     "catboost": "CatBoost",
     "realmlp": "RealMLP",
@@ -79,7 +79,7 @@ class FeatureCache:
     def scf(self, split: Split, seed: int, include_raw=False, bank=None):
         """include_raw: False | True (append x) | "local" (append x and cluster-gated x).
 
-        ``bank`` overrides the cache's bank (e.g. "random-soft" for RSC); each bank is cached separately.
+        ``bank`` overrides the cache's bank (e.g. "random-triangle" for RTC); each bank is cached separately.
         """
         bank = self.bank if bank is None else bank
         name = bank if isinstance(bank, str) or bank is None else "custom"
@@ -107,7 +107,7 @@ class FeatureCache:
 def _add_gated(f, Ftr, Fte, split, Atr, Ate, groups, gate_k=32):
     """SCF-local: gate the clustering-space coordinates by a coarse cell.
 
-    The gate is the k-means partition nearest ``gate_k`` cells; for a random soft code (no k-means), the Voronoi
+    The gate is the k-means partition nearest ``gate_k`` cells; for a random triangle code (no k-means), the Voronoi
     cells of its random centres at that size (the argmax of a triangle code is the nearest centre).
     """
     km = [g for g in groups if g["family"] == "kmeans"] or [g for g in groups if g["family"] == "random-voronoi-tri"]
@@ -236,16 +236,16 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
 
     if name in ("rsc_l2", "rsc_local_l2"):
         mode = "local" if name == "rsc_local_l2" else False
-        f, Ftr, Fte, fit_s, groups = cache.scf(split, seed, include_raw=mode, bank="random-soft")
+        f, Ftr, Fte, fit_s, groups = cache.scf(split, seed, include_raw=mode, bank="random-triangle")
         sel = select_and_fit(lambda p: linear_head(task, "l2", p, seed), default_grid(task, "l2"),
                              Ftr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Fte, "attribution": coef_attribution(sel.model, groups),
                                  "n_blocks": len(groups)}, fit_s, Ftr.shape[1])
 
     if name == "nystrom_l2":
-        # the classical counterpart of RSC: random landmarks from the training points in the same space, with the
+        # the classical counterpart of RTC: random landmarks from the training points in the same space, with the
         # Gaussian kernel instead of the triangle code, at the same width; bandwidth tuned jointly with C/alpha
-        f, Ftr, _, _, _ = cache.scf(split, seed, bank="random-soft")
+        f, Ftr, _, _, _ = cache.scf(split, seed, bank="random-triangle")
         Z = f._space
         Ztr, Zte = Z(Xtr), Z(Xte)
         D, d = min(Ftr.shape[1], len(ytr)), Ztr.shape[1]

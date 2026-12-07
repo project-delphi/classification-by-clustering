@@ -234,7 +234,7 @@ cells already follow the arms. On this toy problem one
 shape-aware clustering does most of the work, and none of them ever sees the labels. On real data the
 story is different: there, many clusterings beat one (@sec-results).
 
-## Soft codes
+## Triangle codes
 
 Some clusterings say *how strongly* a point belongs to each cell instead of picking one. A Gaussian
 mixture model gives probabilities ("this point is 70% cell 3, 30% cell 5"). For $k$-means, @coates2011analysis
@@ -243,6 +243,8 @@ these distances,
 $$
 t_j(\boldsymbol x)=\max\{0,\ \bar z-z_j\}.
 $$
+Unlike the mixture's probabilities, these scores do not add up to 1: the triangle code is graded, but it is
+not a soft clustering in the usual sense.
 A centre gets a positive value only if it is closer than average, so roughly half the entries are zero,
 and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in @sec-results, this small change matters a lot.
 
@@ -255,7 +257,7 @@ standardised and, if there are more than 64 of them, compressed to 64 by princip
 
 | Family | Cell shape, in one sentence | Sizes used |
 |:--|:--|:--|
-| $k$-means [@lloyd1982least] | convex polygons around $k$ centres | $k$ = 8, 32, 128, 512, hard and soft (triangle) code |
+| $k$-means [@lloyd1982least] | convex polygons around $k$ centres | $k$ = 8, 32, 128, 512, hard and triangle codes |
 | Bisecting $k$-means | split the biggest cluster in two, repeatedly | 16, 64, 256 |
 | Random-projection $k$-means | $k$-means after projecting the data onto 6 random directions, repeated 4 times | 4 × 64 |
 | Gaussian mixture [@dempster1977em] | soft, elliptical cells | 8, 32 |
@@ -339,10 +341,10 @@ the read-out predicts a new point from the training points it most often shares 
 side of the boundary with a margin, and you get a *support vector machine* (SVM) [@cortes1995support]
 with this kernel. We test that variant (SCF + linear SVM) in the experiments.
 
-The count is exact for hard codes. A soft block contributes $\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')$
+The count is exact for hard codes. A triangle block contributes $\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')$
 instead of 0 or 1: a similarity that fades *gradually* as two points move apart, rather than dropping from
 1 to 0 at a cell wall. That smoothness is exactly what the counting kernel lacks, and it is one reason the
-soft $k$-means code turns out to matter so much in @sec-results.
+triangle $k$-means code turns out to matter so much in @sec-results.
 
 ## Random partitions give smooth kernels
 
@@ -497,7 +499,7 @@ On the toy problems a single fine clustering is often enough: on the two spirals
 with a linear read-out scores {{< var SSpiralsKmeansLTwo >}}%. Real data are different. With the same L2 read-out, the stacked code beats one large 512-cell
 $k$-means on {{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}} datasets, by
 {{< var StackOverKmeans >}} points on average, and the code alone (without the raw inputs) beats a
-linear model on {{< var NCodeBeatsLinear >}}. Part of that gain comes from the soft codes in the stack, but not all:
+linear model on {{< var NCodeBeatsLinear >}}. Part of that gain comes from the triangle and mixture codes in the stack, but not all:
 a stack of *hard* clusterings alone still beats the single 512-cell $k$-means on
 {{< var NHardBeatsKmeans >}} of the {{< var NHardKmeansDatasets >}} datasets where we measured it, by
 {{< var HardOverKmeans >}} points. A plausible explanation (we did not test it directly) is that one
@@ -537,12 +539,12 @@ prices: if it were easy, markets would already have priced it in.
 
 ## Which clusterings matter
 
-When we remove clusterings one family at a time, a surprise appears. **The soft $k$-means code does most
-of the work.** Used *alone*, the soft $k$-means code (at four sizes) differs from the whole eight-family bank
-by {{< var AblOnlyKmeansTri >}} points on average over {{< var NAblDatasets >}} datasets (positive means the soft
+When we remove clusterings one family at a time, a surprise appears. **The triangle $k$-means code does most
+of the work.** Used *alone*, the triangle $k$-means code (at four sizes) differs from the whole eight-family bank
+by {{< var AblOnlyKmeansTri >}} points on average over {{< var NAblDatasets >}} datasets (positive means the triangle
 code alone is *better*). In a separate test, removing any one of the other families from the bank changes
 the score by no more than a few tenths of a point. An L1 read-out tells the same story: it
-puts most of its weight on the soft $k$-means code and on the finest cells. The variety of cell
+puts most of its weight on the triangle $k$-means code and on the finest cells. The variety of cell
 *shapes* matters less than having many small, smoothly varying cells.
 
 ## Random versus learned partitions {#sec-random}
@@ -550,12 +552,12 @@ puts most of its weight on the soft $k$-means code and on the finest cells. The 
 If the kernel view is right, carefully fitted clusterings might not be needed at all. We compared
 learned $k$-means partitions with random Voronoi partitions and random trees of the same sizes on
 {{< var NRandDatasets >}} datasets. On average, random Voronoi partitions changed the score by
-{{< var RandRandomVoronoi >}} points relative to learned $k$-means, and soft codes around random centres
-beat soft codes around learned centres by {{< var RandTriVsLearned >}} points. Random trees, which cut
+{{< var RandRandomVoronoi >}} points relative to learned $k$-means, and triangle codes around random centres
+beat triangle codes around learned centres by {{< var RandTriVsLearned >}} points. Random trees, which cut
 along the coordinate axes and ignore where the data are, changed it by {{< var RandRandomTrees >}} points.
 The full bank was {{< var RandScf >}} points ahead of learned $k$-means.
 
-The surprise: a bank of soft codes around *random* centres beat the full, carefully fitted bank by
+The surprise: a bank of triangle codes around *random* centres beat the full, carefully fitted bank by
 {{< var RandTriOverScf >}} points on average, on {{< var RandWinsTriOverScf >}} of the {{< var NRandDatasets >}} datasets. Read this
 with @sec-kernels in mind. Random partitions disagree with each other more than fitted ones, so their
 average is a smoother kernel, and on these datasets a smooth, multi-scale code matters more than
@@ -584,8 +586,8 @@ single $k$ fell short of the stacked bank on {{< var NGranStackBeatsBestK >}} of
 {{< var GranScfKinEightNm >}}); on Letter one 2,048-cell $k$-means does as well as the bank. Is the bank just wider? No:
 it has about {{< var GranBankCols >}} columns, and a half-size bank (about {{< var GranHalfBankCols >}} columns, fewer than
 one 2,048-cell $k$-means) still wins on {{< var NGranHalfBeatsBestK >}} datasets. The bank also differs in having many
-clusterings and soft codes, and this test cannot say which of the two matters more; the ablation above
-points to the soft codes. Doubling every clustering's number of cells helped on {{< var NGranBestScaleFiner >}} of
+clusterings and triangle codes, and this test cannot say which of the two matters more; the ablation above
+points to the triangle codes. Doubling every clustering's number of cells helped on {{< var NGranBestScaleFiner >}} of
 the {{< var NGranDatasets >}} datasets, but coarser cells were better on {{< var NGranBestScaleCoarser >}}, so the
 estimator can choose the scale on a validation split: `granularity=[0.5, 1, 2]`.
 
@@ -685,8 +687,8 @@ is a linear probe on an unsupervised representation, and with a ridge penalty it
 kernel counts shared cells. Averaging random partitions turns that kernel into a smooth similarity
 related to the Gaussian kernel of an SVM. In fair comparisons on {{< var NDatasets >}} datasets, stacked
 clustering with the raw inputs added beats a linear model on {{< var NScfBeatsLinear >}} of them, and many
-clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Soft,
-fine, numerous cells matter more than clever cell shapes, so much so that soft codes around random
+clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Graded
+codes and fine, numerous cells matter more than clever cell shapes, so much so that triangle codes around random
 centres did better than the fitted bank.
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
@@ -722,7 +724,7 @@ lets you play with the build-up, the linear probe and the random-partition kerne
     amount to every point's log-odds (mainly through the intercept). That lowers the bar for saying
     "rare", so recall jumps, but leaves the order almost unchanged. Not exactly unchanged, because the
     slopes shift a little too.
-14. Many different clusterings, whose borders fall in different places, and soft codes, which record how
+14. Many different clusterings, whose borders fall in different places, and triangle codes, which record how
     close a point is to each centre. (Not simply more columns: a half-size bank still wins.)
 15. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
     depends on $x_1$ and $x_2$ *together*, an interaction that no such sum can express.

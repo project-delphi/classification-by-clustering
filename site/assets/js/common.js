@@ -15,7 +15,7 @@ export const TEAL = new THREE.Color("#138fb5"), PINK = new THREE.Color("#ff2e7e"
 export const ramp = (p, out = new THREE.Color()) => p < 0.5 ? out.copy(TEAL).lerp(MID, p * 2) : out.copy(MID).lerp(PINK, (p - 0.5) * 2);
 export const GLASS = ["#7fd1e8", "#ffd36e", "#a6e3a1", "#f5a3c7", "#b7a6f5", "#8fe3d0", "#ffb38a", "#9ec5ff", "#e9e38b", "#f7b2b2", "#c3e88d", "#d0b3ff"];
 export const cellColor = (lab) => GLASS[((lab * 2654435761) >>> 0) % GLASS.length];
-export const FAM = { kmeans: "k-means", "kmeans-tri": "soft k-means", gmm: "Gaussian mixture", bisecting: "bisecting k-means", ward: "Ward (hierarchical)", spectral: "spectral", hdbscan: "HDBSCAN (density)", birch: "BIRCH", "rp-kmeans": "random-projection k-means", marginal: "per-feature bins", subspace: "feature-triple k-means" };
+export const FAM = { kmeans: "k-means", "kmeans-tri": "triangle k-means", gmm: "Gaussian mixture", bisecting: "bisecting k-means", ward: "Ward (hierarchical)", spectral: "spectral", hdbscan: "HDBSCAN (density)", birch: "BIRCH", "rp-kmeans": "random-projection k-means", marginal: "per-feature bins", subspace: "feature-triple k-means" };
 export const nice = (t) => { // "kmeans:k=32:s=0" -> "k-means, 32 cells"
   const [f, ...r] = t.split(":"), get = (p) => (r.find((x) => x.startsWith(p)) || "").slice(p.length);
   return (FAM[f] || f) + (get("k=") ? `, ${get("k=")} cells` : get("mcs=") ? `, min. cluster size ${get("mcs=")}` : "") + (get("m=") ? ` #${+get("m=") + 1}` : "");

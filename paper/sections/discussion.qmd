@@ -3,7 +3,7 @@
 **What we learned.** Partitions fit without labels make a linear read-out a real nonlinear learner, but
 four findings temper this. The code needs raw and cluster-gated linear terms, or per-feature cells
 (@sec-knobs), when targets are near-linear or high-dimensional. Random Fourier features and MLPs are
-stronger, an RBF SVM is on par, and trees win most business tables. A soft $k$-means code, even around
+stronger, an RBF SVM is on par, and trees win most business tables. A triangle $k$-means code, even around
 random centres, matters more than the bank's heterogeneity. And partitions should be stacked, not merged:
 a consensus throws away the disagreement the read-out uses. The cluster kernel of @prp-kernel is best
 seen as a cheap, data-adaptive multi-scale smoother.
@@ -36,7 +36,7 @@ not edit the method or the paper.
 Classification and regression by stacked clustering works: many label-free partitions read out by one
 penalised linear model turn a linear learner into a useful nonlinear one, and the cluster-kernel
 view explains both its successes and its failure modes. The honest lesson of our experiments is about
-which partitions matter. Many weakly correlated partitions with soft, fine codes do most of the work,
+which partitions matter. Many weakly correlated partitions with triangle codes at fine do most of the work,
 whether they are fitted or random, and kernel approximations, neural networks and tree ensembles remain
 stronger on accuracy alone. Clusterings are best seen as a convenient, inspectable, reusable basis for
 linear models, not as a substitute for supervised partitioning.

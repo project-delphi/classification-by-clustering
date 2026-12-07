@@ -16,7 +16,7 @@ the share of the linear-to-tree gap each method closes. Five findings stand out.
 
 *1. Stacked clustering lifts a linear model, and stacking matters.* With the same ridge read-out, the stacked
 code beats a single 512-cell $k$-means on {{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}} datasets
-(mean {{< var StackOverKmeans >}} points) and linear L2 on {{< var NCodeBeatsLinear >}}. The stack includes soft
+(mean {{< var StackOverKmeans >}} points) and linear L2 on {{< var NCodeBeatsLinear >}}. The stack includes triangle
 codes, but stacking alone also helps: the hard-only bank of @sec-ablation beats $k$-means(512) on
 {{< var NHardBeatsKmeans >}} of {{< var NHardKmeansDatasets >}} datasets (mean {{< var HardOverKmeans >}} points). SCF-local beats linear L2 on
 {{< var NScfBeatsLinear >}} of {{< var NDatasets >}} datasets (wins/ties/losses {{< var WLLinearLTwo >}}, Holm-corrected Wilcoxon
@@ -91,14 +91,14 @@ stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% 
 
 ## Which partitions matter? {#sec-ablation}
 
-![Ablations: change in test score ($\times100$) relative to the full bank when only one family is kept, when one family is dropped, and for hard-only, soft-only, coarse ($k\le32$) and fine ($k\ge128$) sub-banks. All variants share one fitted featuriser per seed, so differences isolate the read-out's input.](figures/fig_ablation){#fig-ablation fig-env="figure*" width="92%"}
+![Ablations: change in test score ($\times100$) relative to the full bank when only one family is kept, when one family is dropped, and for hard-only, graded-only (triangle and mixture codes), coarse ($k\le32$) and fine ($k\ge128$) sub-banks. All variants share one fitted featuriser per seed, so differences isolate the read-out's input.](figures/fig_ablation){#fig-ablation fig-env="figure*" width="92%"}
 
 @fig-ablation removes and isolates families on six standard datasets, and its clearest message is
-uncomfortable for the premise of this paper. **The soft $k$-means code
+uncomfortable for the premise of this paper. **The triangle $k$-means code
 ("triangle" activation [@coates2011analysis]) carries most of the signal.** Alone it matches the
 full bank (on average {{< var AblOnlyKmeansTri >}} points). Removing it costs {{< var AblDropKmeansTri >}} points, while
 dropping any other single family changes the score by between {{< var AblDropGmm >}} and {{< var AblDropRpKmeans >}}
-points: the families are largely redundant given the others. On Letter the soft code alone reaches
+points: the families are largely redundant given the others. On Letter the triangle code alone reaches
 {{< var AblRawOnlyKmeansTriLetter >}}% against {{< var AblRawFullLetter >}}% for the full bank, which suggests that the extra
 columns slightly hurt the read-out's model selection. Every single hard family alone is far worse,
 especially HDBSCAN, whose cells are few and include a large noise cell. Granularity matters too: a
@@ -108,9 +108,9 @@ coarse bank ($k\le32$) loses {{< var AblCoarse >}} points, while a fine-only ban
 $k$-means partitions at $k=64$ (figure in the repository). The $\approx 20$ hard partitions of the bank reach
 {{< var AblRawHardOnlyLetter >}}% on Letter, against {{< var ScaleHomogeneousLetterMSixFour >}}% for 64 re-seeded partitions
 [the ensemble-diversity effect, @kuncheva2003measures], but on kin8nm re-seeding is slightly better ($R^2$
-{{< var ScaleHomogeneousKinEightNmMSixFour >}} against {{< var AblRawHardOnlyKinEightNm >}}). The family curve jumps when the soft
+{{< var ScaleHomogeneousKinEightNmMSixFour >}} against {{< var AblRawHardOnlyKinEightNm >}}). The family curve jumps when the triangle
 $k$-means block enters (Letter {{< var ScaleHeterogeneousLetterMFour >}}%$\to${{< var ScaleHeterogeneousLetterMEight >}}%) and is flat
-afterwards: a soft code approximates a smooth multi-scale kernel better than more hard partitions do.
+afterwards: a triangle code approximates a smooth multi-scale kernel better than more hard partitions do.
 
 
 ## Random partitions and other ways to combine them {#sec-random}
@@ -123,7 +123,7 @@ partitions of the same sizes and number, and are better on {{< var RandWinsRando
 codes around random centres beat triangle codes around learned ones by {{< var RandTriVsLearned >}} points
 ({{< var RandWinsTriVsLearned >}} of {{< var NRandDatasets >}}). Axis-aligned random trees, which ignore the data density, change the
 score by {{< var RandRandomTrees >}}, and the full heterogeneous bank is {{< var RandScf >}} points ahead of hard
-$k$-means. The surprise is that a bank of soft codes around *random* centres beats the full learned
+$k$-means. The surprise is that a bank of triangle codes around *random* centres beats the full learned
 bank by {{< var RandTriOverScf >}} points on {{< var RandWinsTriOverScf >}} of {{< var NRandDatasets >}} datasets. Together with the ablation
 this says that, on these datasets, a smooth multi-scale code matters more than fitting the partitions
 carefully. Growing the number of partitions at $k=64$, random Voronoi banks reach
@@ -135,7 +135,7 @@ left) changes the score by {{< var CombConsensus >}} points and loses on all {{<
 {{< var CombConsensusLadder >}}), as the identity of @sec-theory predicts: a consensus is one look-up table and
 discards the disagreement the read-out exploits. Crossed pairs alone change it by {{< var CombCrossed >}}
 points; added to the stack, crossed cells change it by {{< var CombStackCrossed >}} and consensus cells by
-{{< var CombStackConsensus >}}, so neither helps. The soft codes in the full stack add {{< var CombStack >}} points over hard
+{{< var CombStackConsensus >}}, so neither helps. The triangle and mixture codes in the full stack add {{< var CombStack >}} points over hard
 partitions alone, in line with the ablation.
 
 ## Granularity, per-feature cells and class weights {#sec-knobs}
@@ -151,7 +151,7 @@ on {{< var NGranStackBeatsBestK >}} of {{< var NGranDatasets >}} datasets, by a 
 {{< var GranScfKinEightNm >}}). On Letter one 2,048-cell partition matches it ({{< var GranBestKScoreLetter >}} against
 {{< var GranScfLetter >}}%). Width alone does not explain the gap: the bank has about {{< var GranBankCols >}} columns, and at half
 scale (about {{< var GranHalfBankCols >}}) it still wins on {{< var NGranHalfBeatsBestK >}} datasets. This experiment does not separate
-many partitions from soft codes (the ablation suggests the soft code).
+many partitions from triangle codes (the ablation suggests the triangle code).
 Scaling every family's $k$ together, doubling is best on {{< var NGranBestScaleFiner >}} datasets, the default on
 {{< var NGranBestScaleOne >}} and a coarser bank on {{< var NGranBestScaleCoarser >}}. Choosing the scale on the inner split adds
 {{< var GranScaleSelDelta >}} points (better on {{< var NGranScaleSelBetter >}}, worse on {{< var NGranScaleSelWorse >}}). The default bank is
@@ -192,7 +192,7 @@ recall; it is a choice of error costs, not a better ranking.
 
 ## What an $\ell_1$ read-out selects {#sec-sparsity}
 
-Where does the selected $\ell_1$ read-out put its coefficient mass? The soft
+Where does the selected $\ell_1$ read-out put its coefficient mass? The triangle
 $k$-means block takes the largest share on {{< var NAttrTriTop >}} of {{< var NAttrDatasets >}} standard datasets (median
 {{< var AttrTriMedian >}}%), and the finest granularities ($k>160$) take between {{< var AttrFineMin >}}% and {{< var AttrFineMax >}}%, so some
 targets do need small cells, consistent with the ablation. Graph- and density-based families never get more than
@@ -201,7 +201,7 @@ targets do need small cells, consistent with the ablation. Graph- and density-ba
 The regularisation path adds a twist (figures in the repository). On Letter and Covertype, when only a
 handful of cells may be active, the read-out picks spectral and HDBSCAN cells first. These are large,
 non-convex regions that capture the coarse class structure with few coefficients. As the budget grows,
-centroid cells, hierarchical cells and finally soft codes take over. Accuracy rises roughly linearly in
+centroid cells, hierarchical cells and finally triangle codes take over. Accuracy rises roughly linearly in
 the logarithm of the number of active cells and saturates only at a few thousand. These problems reward
 resolution, not clever cell shapes.
 

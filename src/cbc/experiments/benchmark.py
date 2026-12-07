@@ -4,7 +4,7 @@ Each (dataset, seed) has two parts, run as separate tasks:
   main   the v1 methods (SCF variants and the linear, k-means, RFF, kNN, RF and GBDT baselines);
          its task key is unchanged from v1, so existing results are reused
   extra  methods added in v2 (RBF SVM, SCF + linear SVM, MLP)
-  rsc    v4: random soft codes (RSC, RSC-local) and a Nystrom-RBF control
+  rsc    v4: random triangle codes (RTC, RTC-local) and a Nystrom-RBF control
   modern v4: pre-tuned CatBoost, RealMLP and TabM (needs the "modern" dependency group)
   tabpfn v4: TabPFN (needs licensed weights, fetched once with scripts/fetch_tabpfn_weights.py)
 """

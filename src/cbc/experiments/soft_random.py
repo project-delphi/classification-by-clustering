@@ -1,4 +1,4 @@
-"""E12 (v4) - why do soft codes around *random* centres match or beat soft codes around learned ones?
+"""E12 (v4) - why do triangle codes around *random* centres match or beat soft codes around learned ones?
 
 All variants are soft "triangle" codes in the SCF clustering space (PCA to 64 dims when wider), read out by the
 same L2 model with the shared selection protocol. A "draw" is one set of centres at each k in KS.
