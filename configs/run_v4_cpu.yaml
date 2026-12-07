@@ -1,0 +1,24 @@
+# v4: random soft codes and the Nystrom control on every dataset, plus the soft_random and multitask analyses.
+# Merged into configs/full.yaml for the report. Needs: uv sync --group modern (multitask also runs CatBoost).
+name: full
+results_dir: results
+n_workers: 2
+threads_per_worker: 2
+pca_dim: 64
+max_n: default
+experiments: [benchmark, soft_random, multitask]
+benchmark:
+  datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
+             covertype, fashion_mnist, diabetes, friedman1, kin8nm, california,
+             superconduct, year, bank_marketing, fremtpl, cas_reserving, polish_bankruptcy, taiwan_bankruptcy,
+             credit_default, audit_risk, dow_jones, miniboone, diabetes130, airlines, black_friday, sgemm]
+  parts: [rsc]
+  seeds: [0, 1, 2]
+  seeds_small: [0, 1, 2, 3, 4]
+  small: [audit_risk, dow_jones, taiwan_bankruptcy, cas_reserving]
+soft_random:
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+multitask:
+  datasets: [letter, covertype, fashion_mnist]
+  seeds: [0, 1, 2]

@@ -17,8 +17,10 @@ from . import (
     granularity,
     illustrations,
     label_efficiency,
+    multitask,
     random_partitions,
     scaling,
+    soft_random,
     sparsity,
     toy,
 )
@@ -36,4 +38,6 @@ EXPERIMENTS = {
     "granularity": granularity,
     "extensions": extensions,
     "balance": balance,
+    "soft_random": soft_random,
+    "multitask": multitask,
 }

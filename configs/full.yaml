@@ -6,7 +6,7 @@ threads_per_worker: 2   # BLAS/OpenMP threads per process
 pca_dim: 64             # clustering space: PCA to 64 dims when d > 64
 max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the largest)
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
-              granularity, extensions, balance]
+              granularity, extensions, balance, soft_random, multitask]
 
 benchmark:
   datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
@@ -20,6 +20,7 @@ benchmark:
   seeds: [0, 1, 2]              # hard datasets
   seeds_small: [0, 1, 2, 3, 4]  # easy and small datasets
   small: [audit_risk, dow_jones, taiwan_bankruptcy, cas_reserving]
+  parts: [main, extra, rsc, modern, tabpfn]  # rsc/modern/tabpfn (v4) need: uv sync --group modern
 
 ablation:
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california]
@@ -66,4 +67,13 @@ extensions:    # axis-aware families (per-feature bins, feature-triple k-means) 
 balance:       # binary sets whose rarer class is under 30% of rows
   datasets: [adult, bank_marketing, fremtpl, polish_bankruptcy, taiwan_bankruptcy, credit_default, diabetes130,
              miniboone]
+  seeds: [0, 1, 2]
+
+# v4 ------------------------------------------------------------------------------------------
+soft_random:   # why soft codes around random centres match learned ones: draws, k-split, activation, diagnostics
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+
+multitask:     # one code, many targets: the one-vs-rest tasks of multi-class sets
+  datasets: [letter, covertype, fashion_mnist]
   seeds: [0, 1, 2]
