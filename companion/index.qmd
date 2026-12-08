@@ -571,7 +571,11 @@ cut along the coordinate axes and ignore where the data are, changed it by {{< v
 
 The real surprise came from the triangle code. Random triangle codes, with no clustering at all, beat
 the full fitted bank with the same ridge read-out on {{< var PairRscLTwoVsScfLTwoWins >}} of
-{{< var NDatasets >}} datasets, by {{< var PairRscLTwoVsScfLTwoDiff >}} points on average. A separate study on
+{{< var NDatasets >}} datasets, by {{< var PairRscLTwoVsScfLTwoDiff >}} points on average. That comparison is not quite
+fair, because the bank mixes in many one-hot columns. So we also built *learned triangle codes*: the same
+2,720 triangle columns, but around $k$-means centres instead of random training points. Random still won, on
+{{< var PairRscLTwoVsKmtriLTwoWins >}} of {{< var NDatasets >}} datasets, by {{< var PairRscLTwoVsKmtriLTwoDiff >}} points
+on average. The only difference was where the centres sat, and fitting them made things worse. A separate study on
 {{< var NMechDatasets >}} datasets checked the two predictions of @sec-kernels:
 
 - **Random draws beat $k$-means restarts.** With eight sets of centres at each size (eight random picks
@@ -590,8 +594,9 @@ $k$-means spreads its centres more evenly (a known result about optimal quantise
 between draws is what makes extra draws pay.
 
 Finally, the triangle shape itself is not the best choice. The Nyström method, Gaussian bumps around
-random training points, beat random triangle codes on the benchmark
-({{< var PairRscLTwoVsNystromLTwoWL >}} wins/ties/losses for RTC). So the honest conclusion is that the clustering
+random training points, beat random triangle codes on most benchmark datasets
+({{< var PairRscLTwoVsNystromLTwoWL >}} wins/ties/losses for RTC), though by a small margin that is not quite
+statistically significant. So the honest conclusion is that the clustering
 mostly supplies *landmarks that follow the data*, and a classical kernel method uses them a little better.
 
 ## Ways of combining clusterings

@@ -434,7 +434,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     }
     if (both("rsc_l2", "scf_l2").length) {
       const rs = versus("rsc_l2", "scf_l2");
-      F.push([`${rs.win} of ${rs.n}: random beats fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average. Fitting the clusterings is not what makes the method work.`]);
+      F.push([`${rs.win} of ${rs.n}: random beats fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average.${both("rsc_l2", "kmtri_l2").length ? (() => { const lt = versus("rsc_l2", "kmtri_l2"); return ` In a fairer test, with the same number of triangle columns placed around k-means centres instead, random still won on ${lt.win} of ${lt.n}, by ${(100 * lt.mean).toFixed(1)} points.`; })() : ""} Fitting the clusterings is not what makes the method work.`]);
     }
     if (R.mechanism) {
       const M = R.mechanism.mean_delta, sp = Object.keys(M).filter((c) => c.startsWith("random-k=")).map((c) => M[c]);

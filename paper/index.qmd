@@ -14,11 +14,12 @@ abstract: |
   {{< var GapScfLocalLTwo >}}% of the gap from a linear model to tree ensembles. Ablations show that one ingredient,
   the triangle code of $k$-means, carries most of the signal, and that it works better around *random*
   training points than around learned centres: random triangle codes beat the learned bank on
-  {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets. We prove that triangle codes around random centres are random
+  {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets, and $k$-means triangle codes of the same width on
+  {{< var PairRscLTwoVsKmtriLTwoWins >}}. We prove that triangle codes around random centres are random
   features of a single kernel whatever their number of cells, and confirm experimentally that the number
   of cells barely matters and that random centres lead $k$-means at every number of draws, while
   $k$-means restarts span few new directions; several predictions about learned centres fail. A Gaussian Nyström map on random
-  landmarks is better still, and random Fourier features, MLPs and tree ensembles remain stronger on
+  landmarks is ahead on most datasets, and random Fourier features, MLPs and tree ensembles remain stronger on
   accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a
   consensus loses accuracy, and clusterings fit on unlabelled inputs gave no clear label-efficiency
   gain. A scikit-learn estimator and a one-command reproduction are released.
