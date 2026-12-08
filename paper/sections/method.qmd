@@ -10,8 +10,8 @@ $c$-th standard basis (one-hot) vector. The training set is $\{(\boldsymbol x^{(
 its *code* is $\boldsymbol\phi_\pi(\boldsymbol x)=\boldsymbol e_{\pi(\boldsymbol x)}\in\{0,1\}^k$. A soft
 clustering returns responsibilities $\boldsymbol r(\boldsymbol x)\in\Delta^{k-1}$, here GMM posteriors
 [@dempster1977em]. The *triangle code* of a centroid set is graded but not a probability vector:
-$t_j(\boldsymbol x)=\max\{0,\bar z(\boldsymbol x)-z_j(\boldsymbol x)\}$, where
-$z_j(\boldsymbol x)=\lVert\boldsymbol x-\boldsymbol\mu_j\rVert$ and $\bar z$ is the mean distance to the
+$t_j(\boldsymbol x)=\max\{0,\bar d(\boldsymbol x)-d_j(\boldsymbol x)\}$, where
+$d_j(\boldsymbol x)=\lVert\boldsymbol x-\boldsymbol c_j\rVert$ is the distance to centroid $\boldsymbol c_j$ and $\bar d$ the mean distance to the
 $k$ centroids [@coates2011analysis]. Given a bank $\Pi=\{\pi_1,\dots,\pi_M\}$, the stacked cluster feature
 (SCF) map is the concatenation
 $$

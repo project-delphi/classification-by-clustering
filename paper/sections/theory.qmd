@@ -69,8 +69,8 @@ fitted ones; @sec-random tests this.
 **Triangle codes around random centres are random features.** The triangle $k$-means block uses the
 "triangle" code [@coates2011analysis] of a centre set $C=(\boldsymbol c_1,\dots,\boldsymbol c_k)$,
 $$
-t_j(\boldsymbol x;C)=\big(\mu_C(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c_j\rVert\big)_+,\qquad
-\mu_C(\boldsymbol x)=\tfrac1k\textstyle\sum_{l}\lVert\boldsymbol x-\boldsymbol c_l\rVert ,
+t_j(\boldsymbol x;C)=\big(\bar d_C(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c_j\rVert\big)_+,\qquad
+\bar d_C(\boldsymbol x)=\tfrac1k\textstyle\sum_{l}\lVert\boldsymbol x-\boldsymbol c_l\rVert ,
 $$
 which is non-zero for the centres closer than average. A *random triangle code* (RTC) stacks this code for
 $M$ independent centre sets, each of $k$ training points drawn at random; no clustering is fitted.
@@ -94,21 +94,21 @@ $\big\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\k
 so $0\le t_j(\boldsymbol x;C)\le D$ and likewise $0\le s(\boldsymbol x,\boldsymbol c)\le D$, for every $\boldsymbol x$. Both kernels are
 expectations of Gram kernels, hence PSD. (i) $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a function of
 $Mk$ independent centres with mean $\kappa_k$. Replacing one centre of draw $r$ changes its own product
-$t_jt_j'$ by at most $D^2$ and moves $\mu_{C_r}$ by at most $D/k$; since $a\mapsto(a-b)_+$ is 1-Lipschitz, each
+$t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$; since $a\mapsto(a-b)_+$ is 1-Lipschitz, each
 of the other $k$ products changes by at most $2D^2/k$. The function therefore changes by at most
 $3D^2/(Mk)$, and McDiarmid's inequality gives (i). (ii) Each $\boldsymbol c_j$ has law $q$, so
 $\kappa=k^{-1}\mathbb E\sum_j s(\boldsymbol x,\boldsymbol c_j)s(\boldsymbol x',\boldsymbol c_j)$. By the Lipschitz property
-$\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\mu_C(\boldsymbol x)-m(\boldsymbol x)\rvert$, and with all factors in $[0,D]$,
-$\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\mu_C(\boldsymbol x)-m(\boldsymbol x)\rvert+\lvert\mu_C(\boldsymbol x')-m(\boldsymbol x')\rvert\big)$. The distances
+$\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert$, and with all factors in $[0,D]$,
+$\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert+\lvert\bar d_C(\boldsymbol x')-m(\boldsymbol x')\rvert\big)$. The distances
 $\lVert\boldsymbol x-\boldsymbol c\rVert$ range over an interval of length at most $D$, so their variance is at most $D^2/4$
-and $\mathbb E\lvert\mu_C(\boldsymbol x)-m(\boldsymbol x)\rvert\le D/(2\sqrt k)$, which gives (ii).
+and $\mathbb E\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert\le D/(2\sqrt k)$, which gives (ii).
 :::
 
 Three consequences follow. First, the stacked code is a random-feature map for $\kappa_k$
 [@rahimi2008weighted]: the deviation in (i) shrinks with the *total* number of centres $Mk$, so a ridge
 read-out approximates kernel ridge regression with $\kappa_k$ at the rates known for random features
 [@rudi2017generalization]. It is not a Nyström map: there is no whitening by the landmarks' Gram matrix,
-and each $t_j$ depends on all centres through $\mu_C$. It is closest to features that measure similarity to
+and each $t_j$ depends on all centres through $\bar d_C$. It is closest to features that measure similarity to
 random landmarks [@balcan2008theory] and to RBF networks whose centres are drawn from the data
 [@broomhead1988radial]; since $m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert$ is a centred distance, $\kappa$ is a
 rectified relative of the distance-induced kernels of @sejdinovic2013equivalence. Second, by (ii) every $k$ estimates the same kernel $\kappa$, whose width is set by
