@@ -68,4 +68,7 @@ format:
 
 {{< include sections/statement.qmd >}}
 
-{{< include sections/checklist.qmd >}}
+```{=latex}
+\clearpage
+\input{checklist.tex}
+```

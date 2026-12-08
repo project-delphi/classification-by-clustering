@@ -30,8 +30,7 @@ format:
     pdf-engine: pdflatex
     default-image-extension: pdf
     cite-method: natbib
-    biblio-style: plainnat
-    natbiboptions: "numbers,sort,compress"
+    biblio-style: tmlr
     include-in-header: tmlr_layout.tex
     template-partials: [../paper/biblio.tex]
     colorlinks: true
