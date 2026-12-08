@@ -147,7 +147,9 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     document.querySelectorAll("[data-needs]").forEach((e) => { if (!have[e.dataset.needs]) e.hidden = true; });
     if (R.activation && $("scres")) {
       const A = R.activation, sg = (v) => (v > 0 ? "+" : "") + v.toFixed(1);
-      $("scres").textContent = `Result, averaged over the datasets of the paper's test, in points (score × 100) relative to the triangle code on the same random codewords: Gaussian bump ${sg(A.gaussian)}, softmax ${sg(A.softmax)}, triangle scaled to sum to 1 ${sg(A["triangle-norm"])}.`;
+      const normHurts = A["triangle-norm"] < 0 && A.softmax < A.gaussian;
+      $("scres").textContent = `Result, averaged over the datasets of the paper's test, in percentage points relative to the triangle code on the same random codewords: Gaussian bump ${sg(A.gaussian)}, softmax ${sg(A.softmax)}, triangle scaled to sum to 1 ${sg(A["triangle-norm"])}.` +
+        (normHurts ? ` Making the scores add up to 1, like probabilities, hurt both codes: it keeps which codewords are relatively close and throws away how far the point is from all of them.` : "");
     }
     document.querySelectorAll("[data-n]").forEach((e) => { const v = nums[e.dataset.n]; if (v !== undefined) e.textContent = e.textContent.match(/^[A-Z]/) && e.dataset.n === "business" ? ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][v] || v : v; });
     countUp(document.querySelector('[data-count="datasets"]'), ds.length);

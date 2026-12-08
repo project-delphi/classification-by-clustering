@@ -138,10 +138,13 @@ behind 5 at $k=512$: restarts at small $k$ find nearly the same centres.
 **The activation** (panels a, d). On the same random centres a Gaussian code with a tuned bandwidth beats
 the triangle code on {{< var NMechRbfBeatsTri >}} of {{< var NMechDatasets >}} datasets (median {{< var MechRbfOverTriMedian >}}
 points; the mean, {{< var MechRbfOverTri >}}, is pulled down by one collapse on the small loss-reserving set).
-In the full comparison of panel d, over {{< var NActDatasets >}} datasets, the Gaussian code changes the score by
-{{< var ActGaussian >}} points relative to the triangle code, its normalised form, the softmax, by
-{{< var ActSoftmax >}}, and the normalised triangle code by {{< var ActTriangleNorm >}}.
-<!-- v4: one interpretive sentence on normalisation goes here once the soft_activation part has run. -->
+In the full comparison of panel d, over {{< var NActDatasets >}} datasets and with each bandwidth chosen on the inner
+split, the Gaussian code changes the score by {{< var ActGaussian >}} points relative to the triangle code (better on
+{{< var NActWinsGaussian >}}), its normalised form, the softmax, by {{< var ActSoftmax >}}, and the normalised triangle code by
+{{< var ActTriangleNorm >}} (better on {{< var NActWinsTriangleNorm >}}). Normalising to sum to one, as a mixture's
+responsibilities do, keeps how close a point is to each centre *relative to the others* and discards how
+far it is from all of them: it costs the triangle code {{< var ActNormCostTri >}} and the Gaussian
+{{< var ActNormCostGauss >}} points. Graded codes for a linear read-out should not be probabilities.
 On the same centres the evidence for the Gaussian is mixed; with its own landmarks, whitening and a
 tuned bandwidth, the benchmark's Nyström map is better than RTC. The clustering's main contribution is
 landmarks, and random training points serve as well.
