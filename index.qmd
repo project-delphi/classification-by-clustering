@@ -105,7 +105,6 @@ format:
     <li><b>Gaussian bump</b>: exp(−distance² / 2w²). Smooth, but you must choose the width w. Far from every codeword all scores fall to 0.</li>
     <li><b>Softmax</b>: the Gaussian bumps divided by their total, so the scores add up to 1, like a Gaussian mixture's cluster probabilities. Dividing keeps only <i>relative</i> closeness. With a small width it is almost one-hot inside each cell and changes only near borders, so it says little about where inside a cell the point is. With a large width every score is near 1/k and varies almost linearly with position, so it adds little beyond the raw inputs.</li>
   </ul>
-  <p>The Nyström method of section 7 uses Gaussian-bump scores, after a fixed linear map.</p>
   <div class="panel">
     <canvas id="sc" style="width:100%;display:block;touch-action:none" aria-label="Five codewords on a line, a draggable point, and the one-hot, triangle, Gaussian and softmax scores"></canvas>
     <div class="controls tight">
@@ -116,6 +115,7 @@ format:
   </div>
   <p class="try"><b>Try this:</b> 1) Each row plots codeword 3's score along the whole line; the dashed line marks the pink point, and the bars on the right show all five scores there. Grab the pink dot (a click on a numbered circle selects that codeword instead) and drag it slowly from codeword 2 to codeword 4. One-hot is a box, triangle a tent with straight sides (on the left it flattens beyond codeword 1 rather than dropping to 0), Gaussian a bell, and softmax a flat-topped plateau. 2) Shrink the width: the softmax plateau turns into the one-hot box. Widen it: every softmax score flattens towards 1/5. The triangle row never changes, because it has no width. 3) With a small width, click <b>Move far away</b>: the Gaussian scores vanish, softmax becomes one-hot on the outermost codeword, and the triangle code stops changing. Softmax only compares distances, and their differences grow as the point moves away, so the farther it goes, the more confident softmax gets.</p>
   <p class="aside"><b>Which is best for prediction?</b> It is not obvious: a tuned Gaussian bump is smooth and knows when a point is far away, but needs its width chosen, while the triangle code needs nothing. The paper compares the triangle, Gaussian and softmax codes, and a triangle code scaled to add up to 1, on the same random codewords. <span id="scres"></span></p>
+  <p>The Nyström method (<a href="#nystrom">section 6</a>) uses Gaussian-bump scores, plus a correction for codewords whose bumps overlap.</p>
   <h3 class="sub" id="twocodes">Two ways to build the code: a learned bank, or random triangle codes</h3>
   <div class="scroll"><table class="params">
     <thead><tr><th></th><th>Learned clustering bank (SCF)</th><th>Random triangle codes (RTC)</th></tr></thead>
@@ -226,6 +226,39 @@ format:
     <p><b>Q1.</b> Two points share a cell in 16 of 64 clusterings. What is k(x, x′), and what is the normalised similarity k(x, x′)/M (the height in the scene)? <b>Q2.</b> Why does a ridge read-out never need the n × n matrix K, even though it is a kernel method? <b>Q3.</b> Which kernel do random grids approximate, and which do random waves approximate?</p>
     <p class="ans"><b>A1.</b> 16, and 16/64 = 0.25. <b>A2.</b> Because the code φ is explicit and sparse, we can solve for w directly, with cost that grows with the number of columns rather than n². <b>A3.</b> Grids give the Laplacian, exp(−‖Δ‖₁/σ); waves give the Gaussian, exp(−γ‖Δ‖²).</p>
   </details>
+  <h3 class="sub" id="nystrom">Nyström: the classical way to use random landmarks</h3>
+  <div class="split">
+    <div>
+      <p><b>The problem it solves.</b> The cluster code is an explicit feature vector, so its kernel never needs the n × n matrix. The Gaussian kernel has no finite feature vector, so an exact Gaussian-kernel method must compare every training point with every other: 10<sup>10</sup> similarities for 100,000 points. Random waves (RFF, above) are one way to get a finite feature vector whose dot product approximates the Gaussian kernel. <b>Nyström</b> (Williams and Seeger, 2001) is the other, and it uses similarities to random training points, just as RTC does. Pick m training points at random, called <b>landmarks</b> (m is a new letter, not the M partitions above; we use m = <span data-bank="rsc.cols">2,720</span>, as many as RTC's codewords, or every training point on the smaller datasets). Describe each point x by its Gaussian similarity to each landmark, s(x) = (k(x, l<sub>1</sub>), …, k(x, l<sub>m</sub>)), where k(x, l) = exp(−‖x − l‖² / 2w²) is the Gaussian bump of section 2.</p>
+      <p><b>The idea, and why it needs a correction.</b> Two points are similar if they are similar to the same landmarks, so a first guess multiplies their scores landmark by landmark and adds: s(x)·s(x′). That over-counts, because landmarks whose bumps overlap report the same evidence more than once. Nyström corrects this with the m × m matrix K<sub>L</sub> of similarities <i>between</i> landmarks (L for landmarks; not the n × n matrix K of the claim above), and estimates k(x, x′) ≈ s(x)ᵀ K<sub>L</sub><sup>−1</sup> s(x′). The estimate is exact whenever x or x′ is a landmark, and close when both are near landmarks. Because K<sub>L</sub><sup>−1</sup> = K<sub>L</sub><sup>−1/2</sup> K<sub>L</sub><sup>−1/2</sup>, the estimate is the ordinary dot product of new codes z(x) = K<sub>L</sub><sup>−1/2</sup> s(x), the same pattern as RFF's z(x)·z(x′). Multiplying by K<sub>L</sub><sup>−1/2</sup> is called <span class="term" data-def="Multiplying codes by the inverse square root of the landmarks' similarity matrix. The name comes from signal processing: it makes the columns uncorrelated, like white noise. Duplicate landmarks are merged and distinct ones kept apart.">whitening</span>, and the z(x) go to a linear model as every other code on this page does.</p>
+      <div class="theorem">
+        <p><b>Worked example: a duplicate landmark.</b> A copy of a landmark adds no new information, so it should not change the estimate. Take one landmark l with k(x, l) = 0.8 and k(x′, l) = 0.5. A point's similarity to itself is exp(0) = 1, so with this one landmark the Nyström estimate is 0.8 × 0.5 / 1 = 0.4. (That is an estimate, not the true k(x, x′).) Now add an exact copy of l.</p>
+        <ul>
+          <li><b>Without the correction:</b> s(x) = (0.8, 0.8) and s(x′) = (0.5, 0.5), so s(x)·s(x′) = 0.4 + 0.4 = 0.8. The copy doubled the evidence.</li>
+          <li><b>With it:</b> every similarity between the two copies is 1, so K<sub>L</sub> is the 2 × 2 matrix of 1s, J. It has no inverse, so Nyström uses the <span class="term" data-def="The closest thing to an inverse for a matrix that has none: the inverse applied only along the directions the matrix actually has. For J, the 2 × 2 matrix of 1s, it is J/4.">pseudo-inverse</span>, J/4, the matrix of 0.25s. (Check: J·J = 2J, so J·(J/4)·J = J, the defining property of a pseudo-inverse.) Then s(x)ᵀ (J/4) s(x′) = 0.25 × (0.8 + 0.8) × (0.5 + 0.5) = 0.4. The copy is merged and the estimate is back to 0.4.</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <p><b>Does whitening change what a linear model can do?</b> No, as long as K<sub>L</sub> can be inverted: whitening is an invertible linear map, so any weights on one code can be rewritten as weights on the other. What changes is the ridge penalty. Spreading weight over several overlapping columns costs less than putting it on one, so without whitening, regions where landmarks crowd together are penalised less and the model bends more easily there. With whitening, the penalty matches the exact Gaussian-kernel method's.</p>
+      <p><b>How it differs from random triangle codes.</b> Both use random training points as landmarks and a linear model on top. They differ in three ways:</p>
+      <ol>
+        <li>Nyström scores each landmark with a Gaussian bump, RTC with the triangle code.</li>
+        <li>Nyström whitens; RTC does not. This changes only what the ridge penalty prefers, as explained above.</li>
+        <li>Nyström needs a bump width w, chosen on the <i>validation split</i> (part of the training data held back to choose settings), so it tries 9 settings to RTC's 5; the triangle code has no width.</li>
+      </ol>
+      <p><span id="nysres">On the benchmark Nyström scores a little higher than RTC on most datasets.</span></p>
+      <details class="explain"><summary>Is there theory for random landmarks?</summary>
+        <p>Yes, for kernel methods. With about √n landmarks (times a log factor), Nyström ridge regression with a tuned penalty has the same accuracy guarantee as kernel ridge regression on all n points, under standard assumptions (Rudi, Camoriano and Rosasco, 2015). For 100,000 points that is a few thousand landmarks, the scale used here, and the landmarks can be picked uniformly at random.</p>
+        <p><b>Copying the similarity matrix well and predicting well are different goals.</b> Smarter landmarks, such as k-means centres or sampling that favours points poorly described by the others (<i>leverage scores</i>), copy the full similarity matrix more closely, and mostly reduce how many landmarks are needed.</p>
+        <p>RTC is a random-feature method for its own similarity (see "Random triangle codes are random features" above), so the same kind of random-feature guarantee applies to it. What no theorem says is that random codewords should <i>beat</i> k-means ones. The paper's experiments find that they do, by a small margin (see "Random draws beat k-means restarts" in the take-aways).</p>
+      </details>
+    </div>
+  </div>
+  <details class="check"><summary>Check yourself: Nyström</summary>
+    <p><b>Q1.</b> A Nyström model uses <span data-bank="rsc.cols">2,720</span> landmarks on 100,000 training points. How many columns does its feature matrix have, and how big is the landmark matrix K<sub>L</sub>? <b>Q2.</b> In the worked example, what would the uncorrected estimate be with <i>three</i> copies of the landmark, and what does the correction give? <b>Q3.</b> You fit ridge on the raw bump code s(x) and again on the whitened code z(x), and K<sub>L</sub> can be inverted. Can the two models represent the same predictions? What differs?</p>
+    <p class="ans"><b>A1.</b> <span data-bank="rsc.cols">2,720</span> columns, one per landmark, and K<sub>L</sub> is <span data-bank="rsc.cols">2,720</span> × <span data-bank="rsc.cols">2,720</span>: about 7.4 million entries instead of 10<sup>10</sup>. <b>A2.</b> Uncorrected 3 × 0.4 = 1.2. Corrected: the pseudo-inverse of the 3 × 3 matrix of 1s is the matrix of 1/9s, so the estimate is (1/9) × (3 × 0.8) × (3 × 0.5) = 0.4 again. <b>A3.</b> Yes: whitening is an invertible linear map, so weights on one code can be rewritten as weights on the other. What differs is the L2 penalty: without whitening, directions where landmarks crowd together are penalised less.</p>
+  </details>
 </div></section>
 
 <section class="band" id="results"><div class="wrap">
@@ -239,7 +272,7 @@ format:
       <dt>SCF+raw</dt><dd>The cluster code plus the original inputs.</dd>
       <dt>SCF-local</dt><dd>SCF plus the raw inputs plus an extra set of slopes for each coarse k-means cell, all fitted together in one linear model. It can tilt the prediction inside a cell.</dd>
       <dt>RTC + L2 / RTC-local</dt><dd>Random triangle codes: the triangle code around randomly chosen training points, no clustering fitted (section 2). RTC-local adds the raw inputs and separate slopes within the Voronoi cells of 32 of those random codewords, like SCF-local.</dd>
-      <dt>Nyström</dt><dd>A standard way to approximate a Gaussian-kernel machine. Like RTC it picks random training points ("landmarks"), but it describes each point by a Gaussian bump around each landmark, corrected for overlap between landmarks.</dd>
+      <dt>Nyström</dt><dd>A standard way to approximate a Gaussian-kernel machine (explained in <a href="#nystrom">section 6</a>). Like RTC it picks random training points ("landmarks"), but it describes each point by a Gaussian bump around each landmark, corrected for overlap between the landmarks' bumps.</dd>
       <dt>SCF + lin. SVM</dt><dd>The cluster code read out by a linear support vector machine instead of logistic or ridge regression.</dd>
       <dt>Linear L2 / L1</dt><dd>Logistic or ridge (L2) / lasso (L1) regression on the raw inputs: the floor.</dd>
       <dt>k-means(512)</dt><dd>A single k-means with 512 cells and a linear read-out. It tests whether stacking many clusterings matters.</dd>

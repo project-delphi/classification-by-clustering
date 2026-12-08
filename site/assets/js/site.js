@@ -442,7 +442,9 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     }
     if (both("nystrom_l2", "rsc_l2").length) {
       const ny = versus("nystrom_l2", "rsc_l2"), rf = versus("rff_l2", "rsc_l2");
-      F.push(["A Gaussian kernel on random points does better still", `Nyström also picks random training points, but scores each point with Gaussian bumps around them instead of the triangle code. It beats RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)}, though by only ${(100 * ny.mean).toFixed(1)} points on average. Random Fourier features (random waves) beat RTC on ${rf.win}. What matters is random codewords that follow the data; the triangle code is not the best way to score them.`]);
+      const nr = document.getElementById("nysres");
+      if (nr) nr.textContent = `On the benchmark Nyström scores higher than RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)} (gaps under 0.1 points count as ties), by ${(100 * ny.mean).toFixed(1)} percentage points on average. After correcting for the many comparisons the paper makes, that gap could still be chance.`;
+      F.push(["A Gaussian kernel on random points does better still", `Nyström also picks random training points, but scores each point with Gaussian bumps around them instead of the triangle code. It beats RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)}, though by only ${(100 * ny.mean).toFixed(1)} points on average. Random Fourier features (random waves) beat RTC on ${rf.win}. What matters is random codewords; the triangle code may not be the best way to score them, though Nyström also differs in its whitening and its tuning (section 6).`]);
     }
     F.push([`${treeWins} of ${winners.length} won by trees`, `Random forests and gradient boosting are still the best single choice for tables of data. On the ${hard.length} larger, harder datasets, SCF-local closes a median ${(100 * med(hard.map((d) => R.gap[d]?.scf_local_l2 ?? null))).toFixed(0)}% of the gap between a linear model and the best tree ensemble.`]);
     if (R.multitask && R.multitask.length) {

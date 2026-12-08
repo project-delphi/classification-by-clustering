@@ -6,3 +6,5 @@ tmlr.tex
 
 /.quarto/
 **/*.quarto_ipynb
+supplement/
+supplement.zip
