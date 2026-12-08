@@ -1,13 +1,13 @@
 # Proofs {#sec-app-proofs}
 
 **Proof of @prp-kernel.** Each hard block of $\boldsymbol\Phi(\boldsymbol x)$ is one-hot, so the inner product of
-two codes counts the blocks whose ones coincide, which is $k_\Pi$. Write
+two codes counts the blocks whose ones coincide, which is $\kappa_\Pi$. Write
 $\boldsymbol w=\boldsymbol\Phi_n^\top\boldsymbol\alpha+\boldsymbol w_\perp$ with $\boldsymbol w_\perp$ orthogonal to every
 training code; $\boldsymbol w_\perp$ leaves every fitted value unchanged and only adds
 $\lambda\lVert\boldsymbol w_\perp\rVert^2$, so the minimiser has $\boldsymbol w_\perp=0$. Then
-$\hat f(\boldsymbol x)=\sum_i\alpha_i k_\Pi(\boldsymbol x_i,\boldsymbol x)$ with
+$\hat f(\boldsymbol x)=\sum_i\alpha_i \kappa_\Pi(\boldsymbol x_i,\boldsymbol x)$ with
 $\boldsymbol\alpha=(\boldsymbol K+\lambda\boldsymbol I)^{-1}\boldsymbol y$ [@scholkopf2002learning]. $\boldsymbol K$ is a sum of
-$M$ block-diagonal 0/1 Gram matrices, each PSD. Numerically, on two rings with {{< var KCheckParts >}} hard
+$P$ block-diagonal 0/1 Gram matrices, each PSD. Numerically, on two rings with {{< var KCheckParts >}} hard
 partitions, the two predictors agree to {{< var KCheckDiff >}}. $\square$
 
 **Proof of @prp-random.** *Bounds.* By the triangle inequality
@@ -19,11 +19,11 @@ $t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$; since $a\m
 of the other $k$ products in that draw changes by at most $2D^2/k$. After the $(Mk)^{-1}$ scaling the function
 changes by at most $3D^2/(Mk)$, and McDiarmid's inequality gives (i). (ii) Each $\boldsymbol c_j$ has law $q$, so
 $\kappa=k^{-1}\mathbb E\sum_j s(\boldsymbol x,\boldsymbol c_j)s(\boldsymbol x',\boldsymbol c_j)$. By the Lipschitz property
-$\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert$, and with all factors in
+$\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\bar d_C(\boldsymbol x)-\mu(\boldsymbol x)\rvert$, and with all factors in
 $[0,D]$,
-$\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert+\lvert\bar d_C(\boldsymbol x')-m(\boldsymbol x')\rvert\big)$.
+$\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\bar d_C(\boldsymbol x)-\mu(\boldsymbol x)\rvert+\lvert\bar d_C(\boldsymbol x')-\mu(\boldsymbol x')\rvert\big)$.
 The distances $\lVert\boldsymbol x-\boldsymbol c\rVert$ range over an interval of length at most $D$, so their variance is at
-most $D^2/4$ and $\mathbb E\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert\le D/(2\sqrt k)$, which gives (ii). $\square$
+most $D^2/4$ and $\mathbb E\lvert\bar d_C(\boldsymbol x)-\mu(\boldsymbol x)\rvert\le D/(2\sqrt k)$, which gives (ii). $\square$
 
 **Random partitions give smooth kernels.** For random Voronoi partitions with centres drawn from the data, the
 probability that two points share a cell decays with distance at a rate set by the local density of centres,
@@ -31,7 +31,7 @@ so the random-partition kernel is multi-scale and data-adaptive. Like random bin
 a cusp at $\boldsymbol x=\boldsymbol x'$; in one dimension a grid of spacing $\delta\sim\Gamma(2,\sigma)$ with a uniform
 offset averages to $e^{-\lvert x-x'\rvert/\sigma}$. @fig-random-kernel shows the estimate around one point.
 
-![The partition kernel $k_\Pi(\boldsymbol x_0,\boldsymbol x)/M$ around the starred point on two moons. From left: one random Voronoi partition ($k=16$); averages over 4, 16 and 256; 64 re-seeded $k$-means runs; the heterogeneous bank (hard partitions); and an RBF kernel for reference.](figures/fig_random_kernel){#fig-random-kernel width="100%"}
+![The partition kernel $\kappa_\Pi(\boldsymbol x_0,\boldsymbol x)/P$ around the starred point on two moons. From left: one random Voronoi partition ($k=16$); averages over 4, 16 and 256; 64 re-seeded $k$-means runs; the heterogeneous bank (hard partitions); and an RBF kernel for reference.](figures/fig_random_kernel){#fig-random-kernel width="100%"}
 
 # Method details {#sec-app-method}
 
@@ -105,8 +105,8 @@ MiniBooNE [@roe2005boosted], 30-day hospital readmission [@strack2014impact], fl
 one-hot encoded and missing values median-imputed.
 
 **Grids.** Read-outs: $C\in\{10^{-2},\dots,10^{2}\}$ (logistic), $\alpha\in\{10^{-1},\dots,10^{3}\}$ (ridge) or
-$\{10^{-4},\dots,3\cdot10^{-2}\}$ (lasso). RFF and Nyström: bandwidth $\in\{\tfrac14,1,4\}/d$, jointly with the
-penalty. RBF SVM: $\gamma\in\{\tfrac14,1,4\}/d$, $C\in\{1,10,100\}$. kNN: $k\in\{1,5,15,45\}$, distance weighted.
+$\{10^{-4},\dots,3\cdot10^{-2}\}$ (lasso). RFF and Nyström: bandwidth $\gamma\in\{\tfrac14,1,4\}/d$ crossed with the middle three penalty values, where
+$d$ is the input dimension for RFF and the dimension of the 64-d code space for Nyström. RBF SVM: $\gamma\in\{\tfrac14,1,4\}/d$, $C\in\{1,10,100\}$. kNN: $k\in\{1,5,15,45\}$, distance weighted.
 MLP: one or two ReLU layers of 256 units, weight decay $\in\{10^{-4},10^{-2}\}$, Adam [@kingma2015adam] with early
 stopping. Random forest: 300 trees, min-leaf $\in\{1,5\}$. Gradient boosting: learning rate $\in\{0.05,0.2\}$, early
 stopping. CatBoost, RealMLP and TabM use the pre-tuned defaults of `pytabkit`, each holding out a fifth of the
@@ -122,7 +122,7 @@ training split for early stopping. L1 logistic models are fit by LIBLINEAR [@fan
 }
 ```
 
-Primary test score, averaged over seeds: accuracy, $R^2$, or ROC-AUC (business sets marked AUC). **Bold**: best; underlined: best linear read-out when it is not the overall best; $\dagger$: easy dataset.
+Primary test score, averaged over seeds: accuracy, $R^2$, or ROC-AUC (sets scored by AUC are marked). **Bold**: best; underlined: best linear read-out when it is not the overall best; $\dagger$: easy dataset.
 :::
 
 ![Share of the linear-to-tree gap closed per dataset ($0$ = linear L2, $1$ = the better of RF and gradient boosting). Datasets where neither tree ensemble beats linear by more than half a point ({{< var GapOmitted >}}) are omitted; values are clipped to $[-0.6,1.25]$.](figures/fig_benchmark){#fig-benchmark width="75%"}

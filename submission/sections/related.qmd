@@ -1,14 +1,19 @@
 # Related work {#sec-related}
 
-**Clusters as features.** Every ingredient of SCF exists. RBF networks place units at $k$-means centroids
-[@broomhead1988radial; @moody1989fast], bag-of-visual-words pipelines quantise descriptors with $k$-means
+**Clusters as features.** Every ingredient of SCF exists. RBF networks place their units either at
+training points chosen at random [@broomhead1988radial] or at $k$-means centroids [@moody1989fast], and the
+choice has long been debated [@bishop1995neural; @schwenker2001three]; bag-of-visual-words pipelines quantise descriptors with $k$-means
 [@csurka2004visual], and @coates2011analysis and @coates2012learning showed that one layer of $k$-means
 features with the triangle activation rivalled deeper unsupervised models on images. That random centres
 serve nearly as well as learned ones was observed for image features by @coates2011importance and
-@saxe2011random; we test the claim on tabular data with a matched control, explain it, and find that random
-centres are *better*. @trivedi2015utility found cluster-then-predict gains on tabular data to come mostly from
+@saxe2011random; we test the claim on tabular data with a matched control and find random centres
+modestly *better* (median {{< var PairRscLTwoVsKmtriLTwoMedian >}} points). How graded codes are normalised was
+studied for visual words, where soft assignment helped over hard [@vangemert2010visual; @liu2011defense;
+@wang2010locality]; we find that normalising to sum to one hurts a linear read-out. @trivedi2015utility found cluster-then-predict gains on tabular data to come mostly from
 ensembling over clusterings. Features that measure similarity to random landmarks [@balcan2008theory] and
-random hidden layers with a fitted linear output [@huang2006extreme] are close relatives of our random codes.
+random hidden layers with a fitted linear output [@huang2006extreme] are close relatives of our random codes;
+the triangle code is a rectified centred distance, akin to the ReLU features of arc-cosine kernels
+[@cho2009kernel].
 
 **Partition kernels and cluster ensembles.** Cluster kernels turn membership into a kernel for semi-supervised
 learning [@chapelle2003cluster; @weston2005semi]. Random binning averages randomly shifted grids into a
@@ -26,11 +31,15 @@ weight them, which is stacked generalisation [@wolpert1992stacked] with clusteri
 Nyström maps [@williams2001using; @zhang2008improved; @kumar2012sampling; @yang2012nystrom] approximate
 kernel machines with known rates [@rudi2017generalization; @bach2017equivalence]. How to choose Nyström
 landmarks has its own literature, where $k$-means centres and leverage-score sampling beat uniform sampling
-in kernel-approximation error [@zhang2008improved; @oglic2017nystrom; @alaoui2015fast; @musco2017recursive].
-Our results point the other way for triangle codes read out by a linear model, and we discuss why.
+in kernel-approximation error [@zhang2008improved; @oglic2017nystrom; @alaoui2015fast; @musco2017recursive],
+and data-dependent sampling helps random Fourier features [@avron2017random]. We test landmark choice for
+triangle, Gaussian and whitened Gaussian codes separately (@sec-landmarks).
 
 **Tabular learning.** Gradient-boosted trees remain the reference on tabular data [@friedman2001greedy;
 @ke2017lightgbm; @prokhorenkova2018catboost; @grinsztajn2022why]; tuned deep models [@gorishniy2021revisiting;
 @holzmuller2024better; @gorishniy2025tabm] and the in-context model TabPFN [@hollmann2025accurate] now match
-or beat them on many benchmarks [@erickson2025tabarena]. We follow @demsar2006statistical for multi-dataset
+or beat them on many benchmarks [@shwartzziv2022tabular; @mcelfresh2023neural; @erickson2025tabarena].
+Piecewise-linear and periodic embeddings of single features [@gorishniy2022embeddings] are relatives of
+the per-feature bins of @sec-knobs. Sharing one eigendecomposition across many ridge targets is standard in
+multi-output settings such as neuroimaging encoding models [@dupre2022feature]. We follow @demsar2006statistical for multi-dataset
 comparisons.

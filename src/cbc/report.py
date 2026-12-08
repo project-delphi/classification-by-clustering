@@ -39,7 +39,8 @@ MAIN_METHODS = ["rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2"
                 "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "tabpfn",
                 "rf", "hgb", "catboost", "kmtri_l2", "linear_pca_l2"]
 # the paper's table shows these (every method is in the released CSVs and the HTML table)
-PAPER_TABLE_METHODS = ["rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_l2", "linear_l2", "rff_l2", "nystrom_l2", "svm_rbf",
+PAPER_TABLE_METHODS = ["rsc_local_l2", "rsc_l2", "kmtri_l2", "scf_local_l2", "scf_l2", "linear_l2", "linear_pca_l2", "rff_l2",
+                       "nystrom_l2", "svm_rbf",
                        "mlp", "realmlp", "tabm", "tabpfn", "rf", "hgb", "catboost"]
 LINEAR_HEAD = {"rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2",
                "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "kmtri_l2", "linear_pca_l2"}
@@ -153,7 +154,7 @@ def benchmark_tables(df: pd.DataFrame, out: dict):
                 tex.append(r"\cmidrule(l){1-%d}" % (len(tcols) + 1))
             prev = diff
             easy = diff == "easy"
-            tag = f" ({METRIC_TAG[metric_of(d)]})" if is_business(d) else ""
+            tag = f" ({METRIC_TAG[metric_of(d)]})" if is_business(d) or metric_of(d) == "auc" else ""
             tc = cells(d, tcols, lambda v: r"\textbf{" + v + "}", lambda v: r"\underline{" + v + "}", "--")
             mc = cells(d, methods, lambda v: f"**{v}**", lambda v: f"[{v}]{{.underline}}", "–")
             tex.append(DS_SHORT[d] + tag + (r"$^\dagger$" if easy else "") + " & " + " & ".join(tc) + r" \\")
@@ -203,6 +204,30 @@ def fig_benchmark(mean: pd.DataFrame, std: pd.DataFrame, out: dict):
 
 PLANNED_PAIRS = (("rsc_l2", "kmtri_l2"), ("rsc_l2", "scf_l2"), ("rsc_local_l2", "scf_local_l2"), ("rsc_l2", "nystrom_l2"),
                  ("linear_pca_l2", "linear_l2"))
+
+
+PLANNED_WHAT = {("rsc_l2", "kmtri_l2"): "centre placement only", ("rsc_l2", "scf_l2"): "centres and bank make-up",
+                ("rsc_local_l2", "scf_local_l2"): "as above, with raw and gated terms",
+                ("rsc_l2", "nystrom_l2"): "activation, whitening, landmarks, grid",
+                ("linear_pca_l2", "linear_l2"): "the 64-d projection"}
+
+
+def planned_table(rows, hp: dict, hs: dict):
+    """The planned comparisons as a table (tex for the PDF float, md for HTML); numbers from `values`."""
+    short = {"rsc_l2": "RTC", "kmtri_l2": "LTC", "scf_l2": "SCF", "rsc_local_l2": "RTC-local",
+             "scf_local_l2": "SCF-local", "nystrom_l2": "Nyström", "linear_pca_l2": "Linear (PCA)", "linear_l2": "Linear"}
+    tex = [r"\begin{tabular}{@{}llcccc@{}}", r"\toprule",
+           r"Comparison & What differs & W/T/L & Diff. & Wilcoxon $p$ & Sign $p$ \\", r"\midrule"]
+    md = ["| Comparison | What differs | W/T/L | Diff. | Wilcoxon $p$ | Sign $p$ |", "|:--|:--|:-:|:-:|:-:|:-:|"]
+    for a, b, key, wl, diff in rows:
+        name = f"{short[a]} vs {short[b]}"
+        cells = [wl, diff, f"{hp[key]:.2g}", f"{hs[key]:.2g}"]
+        tex.append(" & ".join([name, PLANNED_WHAT[(a, b)]] + cells) + r" \\")
+        md.append("| " + " | ".join([name, PLANNED_WHAT[(a, b)]] + cells) + " |")
+    tex += [r"\bottomrule", r"\end{tabular}"]
+    TAB.mkdir(parents=True, exist_ok=True)
+    (TAB / "planned.tex").write_text("\n".join(tex) + "\n")
+    (TAB / "planned.md").write_text("\n".join(md) + "\n")
 
 
 def fig_planned(mean: pd.DataFrame, out: dict):
@@ -902,6 +927,11 @@ def v4_results(results_dir: Path, out: dict):
                                  "target_alignment": dd["target_alignment"][str(m)], "rho": dd["rho"],
                                  "novelty": dd.get("novelty")})
         out["mech_diag"] = pd.DataFrame(rows)
+    lm = load_rows(results_dir, "landmarks")
+    if lm:
+        L = pd.DataFrame(lm)
+        out["lm"] = L.groupby(["dataset", "variant"])["score"].mean().unstack()
+        landmarks_table(out["lm"])
     a = load_rows(results_dir, "soft_activation")
     if a:
         A = pd.DataFrame(a)
@@ -1012,7 +1042,51 @@ def fig_multitask(out: dict):
     save(fig, "fig_multitask")
 
 
+LM_CENTRES = (("random", "random training points"), ("learned", "$k$-means centres"),
+              ("box", "uniform in the bounding box"), ("moments", "Gaussian, matched moments"))
+LM_CODES = (("tri", "triangle"), ("rbf", "Gaussian"), ("nys", "Gaussian, whitened (Nystr\\\"om)"))
+
+
+def landmarks_table(L: pd.DataFrame):
+    """Mean change (x100) and wins against triangle codes on random training points, one row per centre source."""
+    ref = L["tri-random"]
+    tex = [r"\begin{tabular}{@{}l" + "c" * len(LM_CODES) + "@{}}", r"\toprule",
+           "Centres & " + " & ".join(c for _, c in LM_CODES) + r" \\", r"\midrule"]
+    md = ["| Centres | " + " | ".join(c.replace('Nystr\\"om', "Nyström") for _, c in LM_CODES) + " |",
+          "|:--" + "|:-:" * len(LM_CODES) + "|"]
+    for src, label in LM_CENTRES:
+        cells = []
+        for code, _ in LM_CODES:
+            v = f"{code}-{src}"
+            if v == "tri-random":
+                cells.append("reference")
+            elif v in L:
+                d = (L[v] - ref) * 100
+                cells.append(f"{d.mean():+.1f} ({int((d > 1e-9).sum())}/{len(d)})")
+            else:
+                cells.append("--")
+        tex.append(" & ".join([label] + cells) + r" \\")
+        md.append("| " + " | ".join([label.replace("$", "")] + cells) + " |")
+    tex += [r"\bottomrule", r"\end{tabular}"]
+    TAB.mkdir(parents=True, exist_ok=True)
+    (TAB / "landmarks.tex").write_text("\n".join(tex) + "\n")
+    (TAB / "landmarks.md").write_text("\n".join(md) + "\n")
+
+
 def v4_numbers(out: dict, cmd, pct):
+    if "lm" in out:
+        L = out["lm"]
+        cmd("NLmDatasets", len(L))
+        for v in L.columns:
+            d = (L[v] - L["tri-random"]) * 100
+            cmd(f"Lm{mk(v)}", f"{d.mean():+.1f}")
+            cmd(f"NLmWins{mk(v)}", int((d > 1e-9).sum()))
+        for a, b in (("nys-learned", "nys-random"), ("rbf-random", "tri-random"), ("nys-random", "rbf-random"),
+                     ("tri-random", "tri-learned")):
+            if a in L and b in L:
+                d = (L[a] - L[b]) * 100
+                cmd(f"Lm{mk(a)}Vs{mk(b)}", f"{d.mean():+.1f}")
+                cmd(f"NLm{mk(a)}Vs{mk(b)}Wins", int((d > 1e-9).sum()))
     if "mech" in out:
         D, raw = _mech_delta(out), out["mech"]
         cmd("NMechDatasets", len(D))
@@ -1382,12 +1456,12 @@ def numbers_yml(out: dict, results_dir: Path):
             cmd(f"WP{mkey}", f"{r['p_holm']:.2g}")
             cmd(f"WL{mkey}", f"{int(r['wins'])}/{int(r['ties'])}/{int(r['losses'])}")
     if "mean" in out:  # like-for-like pairs: random centres vs learned bank, and vs the Gaussian kernel
-        from scipy.stats import wilcoxon
+        from scipy.stats import binomtest, wilcoxon
 
         mt = out["mean"]
         # the planned comparisons for RTC form one family, Holm-corrected together (setup.qmd, Statistics)
         planned = PLANNED_PAIRS
-        raw_p = {}
+        raw_p, raw_sign, rows = {}, {}, []
         for a, b in planned:
             if a in mt and b in mt and mt[[a, b]].notna().all(axis=1).sum() >= 5:
                 pr = mt[[a, b]].dropna()
@@ -1397,10 +1471,22 @@ def numbers_yml(out: dict, results_dir: Path):
                 cmd(f"{key}Wins", int((d > 1e-12).sum()))
                 cmd(f"{key}WL", f"{int((d > 1e-12).sum())}/{int((d.abs() <= 1e-12).sum())}/{int((d < -1e-12).sum())}")
                 cmd(f"{key}Diff", f"{100 * d.mean():+.1f}")
+                cmd(f"{key}Median", f"{100 * d.median():+.1f}")
+                cmd(f"{key}Losses", int((d < -1e-12).sum()))
                 raw_p[key] = float(wilcoxon(pr[a], pr[b], zero_method="zsplit").pvalue)
-        for key, p in stats.holm(raw_p).items():
+                w, lo = int((d > 1e-12).sum()), int((d < -1e-12).sum())
+                raw_sign[key] = float(binomtest(w, w + lo).pvalue) if w + lo else 1.0
+                ch = d[d.abs() > 1e-12]  # the projection leaves sets with d <= 64 unchanged: report the rest too
+                cmd(f"{key}NChanged", len(ch))
+                cmd(f"{key}DiffChanged", f"{100 * ch.mean():+.1f}" if len(ch) else "+0.0")
+                rows.append((a, b, key, f"{int((d > 1e-12).sum())}/{int((d.abs() <= 1e-12).sum())}/{int((d < -1e-12).sum())}",
+                             f"{100 * d.mean():+.1f}"))
+        hp, hs = stats.holm(raw_p), stats.holm(raw_sign)
+        for key, p in hp.items():
             cmd(f"{key}P", f"{p:.2g}")
+            cmd(f"{key}SignP", f"{hs[key]:.2g}")
         cmd("NPlanned", len(raw_p))
+        planned_table(rows, hp, hs)
     if out.get("gap_omitted"):
         cmd("GapOmitted", ", ".join(DS_PRETTY.get(d, d) for d in out["gap_omitted"]))
     if "wilcoxon_rsc" in out:  # the same tests from the side of RTC-local (prefix WRtc)

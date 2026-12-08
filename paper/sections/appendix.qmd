@@ -1,13 +1,13 @@
 # Supplementary results {#sec-appendix}
 
-Figures and details behind the summaries in @sec-ablation. The paper's main text ends before the references.
+Figures and details behind the summaries in @sec-ablation.
 
 ## Ablations and re-seeding {#sec-app-ablation}
 
 ![Ablations: change in test score ($\times100$) relative to the full bank when only one family is kept, when one family is dropped, and for hard-only, graded-only (triangle and mixture codes), coarse ($k\le32$) and fine ($k\ge128$) sub-banks. All variants share one fitted featuriser per seed, so differences isolate the read-out's input.](figures/fig_ablation){#fig-ablation fig-env="figure*" width="92%"}
 
-@fig-ablation removes and isolates families on six standard datasets, and its clearest message is
-uncomfortable for the premise of this paper. **The triangle $k$-means code
+@fig-ablation removes and isolates families on six standard datasets, and its clearest message is that
+the clustering families matter little. **The triangle $k$-means code
 ("triangle" activation [@coates2011analysis]) carries most of the signal.** Alone it matches the
 full bank (on average {{< var AblOnlyKmeansTri >}} points). Removing it costs {{< var AblDropKmeansTri >}} points, while
 dropping any other single family changes the score by between {{< var AblDropGmm >}} and {{< var AblDropRpKmeans >}}
@@ -18,7 +18,7 @@ especially HDBSCAN, whose cells are few and include a large noise cell. Granular
 coarse bank ($k\le32$) loses {{< var AblCoarse >}} points, while a fine-only bank loses nothing ({{< var AblFine >}}).
 
 **Diversity versus re-seeding.** We also grow the bank by whole families, against $M$ re-seeded
-$k$-means partitions at $k=64$ (figure in the repository). The $\approx 20$ hard partitions of the bank reach
+$k$-means partitions at $k=64$ (figure in the released code). The $\approx 20$ hard partitions of the bank reach
 {{< var AblRawHardOnlyLetter >}}% on Letter, against {{< var ScaleHomogeneousLetterMSixFour >}}% for 64 re-seeded partitions
 [the ensemble-diversity effect, @kuncheva2003measures], but on kin8nm re-seeding is slightly better ($R^2$
 {{< var ScaleHomogeneousKinEightNmMSixFour >}} against {{< var AblRawHardOnlyKinEightNm >}}). The family curve jumps when the triangle
@@ -110,7 +110,7 @@ $k$-means block takes the largest share on {{< var NAttrTriTop >}} of {{< var NA
 targets do need small cells, consistent with the ablation. Graph- and density-based families never get more than
 {{< var AttrGraphDensityMax >}}% of the mass.
 
-The regularisation path adds a twist (figures in the repository). On Letter and Covertype, when only a
+The regularisation path adds a twist (figures in the released code). On Letter and Covertype, when only a
 handful of cells may be active, the read-out picks spectral and HDBSCAN cells first. These are large,
 non-convex regions that capture the coarse class structure with few coefficients. As the budget grows,
 centroid cells, hierarchical cells and finally triangle codes take over. Accuracy rises roughly linearly in
@@ -122,7 +122,7 @@ resolution, not clever cell shapes.
 ![Test score against the number of labelled training examples. The SCF clusterings are fit on all training inputs (labels hidden) and only the read-out sees the labelled subset. Every other method sees only the labelled subset. Bands: $\pm1$ s.d. over three seeds.](figures/fig_label_eff){#fig-label fig-env="figure*" width="90%"}
 
 The cluster assumption predicts that partitions fit on all inputs should let a read-out learn from very
-few labels (@sec-theory). We give SCF that advantage: its clusterings see every training
+few labels [@seeger2000learning; @chapelle2006semi]. We give SCF that advantage: its clusterings see every training
 input, and only the read-out is restricted to a labelled subset of 0.5%--100%. @fig-label
 shows **no clear head start** on our classification datasets. With 0.5% of the labels, SCF+L2
 is *below* the linear model on Letter ({{< var LELetterScfLTwoHalf >}} vs {{< var LELetterLinearLTwoHalf >}}%),

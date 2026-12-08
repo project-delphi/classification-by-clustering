@@ -5,7 +5,7 @@ results_dir: results_smoke
 max_n: 1500
 n_workers: 4
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
-              granularity, extensions, balance, soft_random, multitask, soft_activation]
+              granularity, extensions, balance, soft_random, multitask, soft_activation, landmarks]
 
 benchmark:
   datasets: [iris, spirals, letter, covertype, california, fashion_mnist, credit_default, cas_reserving]
@@ -64,5 +64,9 @@ multitask:
   seeds: [0]
 
 soft_activation:
+  datasets: [kin8nm]
+  seeds: [0]
+
+landmarks:     # where the centres come from x how they are coded (triangle, Gaussian, Nystrom)
   datasets: [kin8nm]
   seeds: [0]

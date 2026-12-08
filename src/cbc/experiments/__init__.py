@@ -17,6 +17,7 @@ from . import (
     granularity,
     illustrations,
     label_efficiency,
+    landmarks,
     multitask,
     random_partitions,
     scaling,
@@ -42,4 +43,5 @@ EXPERIMENTS = {
     "soft_random": soft_random,
     "multitask": multitask,
     "soft_activation": soft_activation,
+    "landmarks": landmarks,
 }

@@ -41,8 +41,9 @@ $$
 \lVert\boldsymbol\Phi(\boldsymbol x)-\boldsymbol\Phi(\boldsymbol x')\rVert_2^2=2\big(M-k_\Pi(\boldsymbol x,\boldsymbol x')\big),
 $$
 so $k$-means on the stacked code clusters points that are often co-assigned: it is a consensus clustering.
-A consensus is a single partition, so a read-out over it is one look-up table and can only lose resolution
-relative to the stack it summarises; crossing two partitions does the opposite, adding the product cells
+A consensus is a single partition, so a read-out over it is one look-up table; its cells need not lie in the
+span of the stacked codes, but with about as many cells as the finest partition it summarises the stack's
+evidence into one coarse table, and we expect it to lose resolution. Crossing two partitions does the opposite, adding the product cells
 of $\pi_a\wedge\pi_b$ and with them the pairwise interactions that $\mathcal F_\Pi$ lacks. @sec-random
 measures both.
 

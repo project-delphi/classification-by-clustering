@@ -18,7 +18,7 @@ sets. Read-out grids have five penalty values; methods with a bandwidth search i
 
 **Baselines.** Linear L2/L1 on the inputs; $k$-means(512)+L2, the naive single-partition pipeline; RFF+L2
 [@rahimi2007random] with as many columns as SCF and bandwidth $\in\{\tfrac14,1,4\}/d$; Nyström+L2 as in
-@sec-method, with a nine-point grid against RTC's five; an RBF SVM [@cortes1995support] on at most
+@sec-method, with a nine-point grid (three bandwidths, three penalties) against RTC's five; an RBF SVM [@cortes1995support] on at most
 {{< var SvmMaxN >}} training points; kNN; an MLP with one or two ReLU layers of 256 units; random forest
 [@breiman2001random]; and histogram gradient boosting [@ke2017lightgbm], all from scikit-learn
 [@pedregosa2011scikit]. *Linear (PCA)* is linear L2 on the 64-d space every code is built in. We add current
@@ -28,8 +28,12 @@ are a different protocol from our grid search, and tuning and ensembling would i
 [@erickson2025tabarena], so their scores are conservative. Grids are in @sec-app-data.
 
 **Statistics.** Across datasets we report average ranks with the Friedman test and the Nemenyi critical
-difference [@demsar2006statistical]. Five comparisons were planned in advance (@tbl-planned) and are tested as
-one family of Wilcoxon signed-rank tests on per-dataset means, Holm-corrected together. To put classification
+difference [@demsar2006statistical]. Our confirmatory family has five comparisons (@tbl-planned): the
+RTC comparisons we started with (against the bank, its -local variant and Nyström) and two controls added
+later to isolate one factor each (LTC and the PCA projection). They are tested together on per-dataset means with
+Wilcoxon signed-rank tests (zero differences split between the signs) and, as a check that needs no common
+scale across metrics, sign tests, each Holm-corrected over the five. Comparisons of SCF-local with every other
+method form a separate Holm family. To put classification
 and regression on one scale we also report the *gap closed*,
 $(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is the better
 of random forest and boosting.
