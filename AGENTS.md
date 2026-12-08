@@ -46,6 +46,11 @@ _quarto.yml        Quarto website: index.qmd (microsite), paper/index.qmd and co
 _variables.yml     GENERATED: every number in the paper, used as {{< var Name >}}
 paper/             index.qmd, sections/*.qmd, refs.bib, _preamble.tex; figures/ tables/ are GENERATED
 companion/         index.qmd: the student guide (HTML + PDF); reuses paper/figures and _variables.yml
+submission/        anonymous venue versions: neurips.qmd (9-page limit, + checklist) and tmlr.qmd share
+                   sections/*.qmd (a condensed rewrite of the paper) and reuse paper/sections/appendix.qmd;
+                   its own Quarto project (links to ../_variables.yml, figures, tables, refs.bib). Render with
+                   `cd submission && quarto render`. Official neurips_2026.sty / tmlr.sty are used when placed
+                   in submission/, else *_layout.tex emulates the page geometry. Not part of the website.
 site/              microsite assets: assets/js/site.js (results), explainers.js (interactive scenes),
                    common.js (shared helpers), three.js r170 vendored, CSS; data/ and assets/img/ are GENERATED
 prompts/           reproduce.md: the headless reproduction prompt
@@ -150,6 +155,9 @@ aqua, linear = grey). The site follows the palette defined at the top of
   the default `dev` group.
 - The research paper must stay within 12 two-column pages excluding references; check with
   `pdfinfo` after `make paper`.
+- The NeurIPS submission (`submission/neurips.qmd`) must keep its main text within 9 pages (references,
+  appendix and checklist excluded). It is a separate condensed text: when a claim changes in `paper/sections`,
+  update `submission/sections` too.
 - `make paper` needs Quarto with TinyTeX (`quarto install tinytex`) and network access on its
   first run.
 - The microsite uses ES modules. Open it through `make serve`, not `file://`.

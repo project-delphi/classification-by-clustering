@@ -1,0 +1,39 @@
+# Codes from partitions {#sec-method}
+
+**Partition codes.** A hard clustering of $\mathbb R^d$ is a map $\pi:\mathbb R^d\to\{1,\dots,k\}$ with
+one-hot code $\boldsymbol\phi_\pi(\boldsymbol x)=\boldsymbol e_{\pi(\boldsymbol x)}\in\{0,1\}^k$; a soft clustering
+returns responsibilities $\boldsymbol r(\boldsymbol x)\in\Delta^{k-1}$, here GMM posteriors. For a centre set
+$C=(\boldsymbol c_1,\dots,\boldsymbol c_k)$ the *triangle code* [@coates2011analysis] is graded but is not a
+probability vector:
+$$
+t_j(\boldsymbol x;C)=\big(\bar d_C(\boldsymbol x)-d_j(\boldsymbol x)\big)_+,\qquad d_j(\boldsymbol x)=\lVert\boldsymbol x-\boldsymbol c_j\rVert,\qquad
+\bar d_C(\boldsymbol x)=\tfrac1k\textstyle\sum_{l} d_l(\boldsymbol x),
+$$
+non-zero for the centres closer than average. Given a bank $\Pi=\{\pi_1,\dots,\pi_M\}$, the stacked cluster
+feature map concatenates the codes, $\boldsymbol\Phi(\boldsymbol x)=[\boldsymbol\phi_{\pi_1}(\boldsymbol x);\dots;\boldsymbol\phi_{\pi_M}(\boldsymbol x)]\in\mathbb R^K$
+with $K=\sum_m k_m$; with hard codes each row has exactly $M$ non-zeros.
+
+**The bank (SCF).** The default bank (@tbl-bank, @sec-app-method) mixes five inductive biases: Voronoi cells
+($k$-means at $k\in\{8,32,128,512\}$ with one-hot and triangle codes, bisecting $k$-means, $k$-means in random
+6-d projections), soft quadratic cells (diagonal GMM), agglomerative trees (Ward, BIRCH), graph cuts (spectral
+clustering on a 15-NN graph) and density level sets (HDBSCAN). It has about 2,600 columns, of which 680 are
+triangle columns. Transductive families are fit on a subsample and extend to new points by a 5-NN vote, which
+keeps non-convex cells. Every code is built on standardised inputs, PCA-reduced to 64 dimensions when $d>64$.
+
+**Read-outs.** On top of $\boldsymbol\Phi$ we fit a penalised generalised linear model,
+$\min_{\boldsymbol W,\boldsymbol b}\frac1n\sum_i L\big(y^{(i)},\boldsymbol W^\top\boldsymbol\Phi(\boldsymbol x^{(i)})+\boldsymbol b\big)+\lambda\,\Omega(\boldsymbol W)$,
+with logistic, squared or hinge loss and $\Omega\in\{\lVert\cdot\rVert_2^2,\lVert\cdot\rVert_1\}$ (SCF+L2, SCF+L1,
+SCF+lin. SVM). The pure code is constant or nearly so inside a cell, so **SCF-local** appends the standardised
+inputs and a cluster-gated linear block $\boldsymbol\phi_g(\boldsymbol x)\otimes\boldsymbol z(\boldsymbol x)$, where $g$ is the
+32-cell $k$-means partition and $\boldsymbol z$ the 64-d coordinates: a mixture of linear experts
+[@jacobs1991adaptive] with a fixed, unsupervised gate.
+
+**Random and learned triangle codes.** *RTC* drops the clustering: it draws $k$ centres uniformly without
+replacement from the training inputs (in the same 64-d space), encodes every point by the triangle code
+around them, and repeats this for 4 independent draws at each $k\in\{8,32,128,512\}$, giving 2,720 columns and
+no fitting beyond the read-out. *RTC-local* adds the inputs and the gated block of SCF-local. The matched
+control *LTC* (learned triangle codes) has the same 2,720 columns around $k$-means centres instead: four
+full-Lloyd restarts with $k$-means++ seeding [@lloyd1982least; @arthur2007kmeanspp] at each $k$. RTC against
+LTC therefore changes only where the centres sit. The classical counterpart of RTC is a Nyström map
+[@williams2001using]: a Gaussian kernel on its own 2,720 uniformly sampled landmarks, whitened by their Gram
+matrix, with a tuned bandwidth.

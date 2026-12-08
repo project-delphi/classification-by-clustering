@@ -1,0 +1,36 @@
+# Discussion {#sec-discussion}
+
+**What we learned.** Partitions fit without labels make a linear read-out a real nonlinear learner, but not for
+the reason the method was built on. The heterogeneous bank matters less than one code, and that code works
+better around random training points than around $k$-means centres, with everything else held fixed. Random
+triangle codes are random features of one kernel whose width follows the data, so the number of cells is not a
+scale; $k$-means restarts add few new directions; and neither the "one learned set is the better estimate"
+nor the "bagging restores independence" prediction survives. Seen this way, clustering-based features are a
+random-feature kernel approximation with data landmarks and an unusual activation, and a Gaussian Nyström map
+on the same kind of landmarks does slightly better. The parts that remain useful are generic: stack rather than
+merge, keep codes unnormalised, and add raw and gated linear terms when the target is nearly linear or the
+inputs are wide.
+
+**When to use it.** We would reach for random triangle codes with a linear read-out, rather than a fitted bank,
+when a linear or GLM read-out is required (for calibration, monotone auditing, or deployment in a system that
+only scores linear models) and some nonlinearity is wanted without trees, or when one table feeds many targets
+and cost matters more than the last point of accuracy. We would not use it to chase accuracy on a single
+tabular task, where gradient boosting remains the better tool, nor, on our evidence, as a semi-supervised method.
+
+**Limitations.** {{< var NDatasets >}} datasets and 3--5 seeds suffice to separate the code-based methods from
+linear and from naive cluster-then-predict, and the planned comparisons resolve random against learned centres,
+but they do not order the kernel-type methods among themselves. The mechanism study uses
+{{< var NMechDatasets >}} datasets with training sets capped at 20,000 rows. All codes use Euclidean geometry on
+standardised inputs, PCA-reduced to 64 dimensions; a learned or task-specific metric could change the picture,
+as it did for $k$-means features on images [@coates2011analysis]. The modern baselines run at their published
+defaults, not tuned or ensembled. We did not try group-lasso read-outs, deeper stacks or supervised refinement
+of cells.
+
+# Conclusion {#sec-conclusion}
+
+Clustering-based features work, in that label-free partitions read out by one penalised linear model turn a
+linear learner into a useful nonlinear one. But the clustering is the least important part. A triangle code
+around random training points does better than the same code around learned centres, because it estimates one
+smooth kernel around landmarks that follow the data, and classical kernel approximations, neural networks and
+tree ensembles remain stronger on accuracy. The centres of clustering-based features are landmarks, and they
+need not be learned.

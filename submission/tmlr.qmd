@@ -1,0 +1,69 @@
+---
+title: "Random Centres Beat Learned Clusters: Triangle Codes as Random Features for Tabular Learning"
+author: "Anonymous Author(s)"
+date: ""
+abstract: |
+  Clusterings are an old source of features: $k$-means codes, cluster kernels, random-binning kernels and
+  cluster ensembles all turn partitions of unlabelled inputs into inputs for a linear model. We ask which
+  part of such a pipeline does the work. We fit a bank of eight clustering families at many granularities,
+  encode each input by the cells it falls into, read the codes out with a penalised linear model, and then
+  take the pipeline apart on {{< var NDatasets >}} tabular datasets under one selection protocol, with a
+  matched control for each claim. The clustering turns out to be the least important part. One ingredient,
+  the triangle code of $k$-means, carries most of the signal, and it works better around centres drawn at
+  random from the training set than around learned ones: random triangle codes beat $k$-means triangle codes of
+  the same width on {{< var PairRscLTwoVsKmtriLTwoWins >}} of {{< var NDatasets >}} datasets (Holm-corrected
+  $p={{< var PairRscLTwoVsKmtriLTwoP >}}$). We prove that random triangle codes are random features of one
+  kernel, up to a bias of order $k^{-1/2}$ in the number of cells, and test three predictions about learned
+  centres: restarts add few new directions, but two of the predictions fail. A Gaussian Nyström map on random
+  landmarks is ahead of the triangle code on most datasets, and tree ensembles and MLPs remain more accurate.
+  A shared ridge read-out makes a fixed code {{< var MtSpeedupSharedCovertype >}}--{{< var MtSpeedupSharedFashionMnist >}}$\times$
+  cheaper than per-task models when one table feeds many targets, without matching trees on accuracy.
+number-sections: true
+fig-pos: t
+bibliography: refs.bib
+format:
+  pdf:
+    output-file: tmlr-submission.pdf
+    documentclass: article
+    fontsize: 10pt
+    papersize: letter
+    pdf-engine: pdflatex
+    default-image-extension: pdf
+    cite-method: natbib
+    biblio-style: plainnat
+    natbiboptions: "numbers,sort,compress"
+    include-in-header: tmlr_layout.tex
+    template-partials: [../paper/biblio.tex]
+    colorlinks: true
+    linkcolor: "blue!55!black"
+    citecolor: "blue!55!black"
+    urlcolor: "blue!55!black"
+---
+
+{{< include sections/introduction.qmd >}}
+
+{{< include sections/related.qmd >}}
+
+{{< include sections/method.qmd >}}
+
+{{< include sections/theory.qmd >}}
+
+{{< include sections/setup.qmd >}}
+
+{{< include sections/results.qmd >}}
+
+{{< include sections/discussion.qmd >}}
+
+```{=latex}
+\FloatBarrier
+\bibliography{refs}
+\clearpage
+\appendix
+```
+
+{{< include sections/appendix.qmd >}}
+
+{{< include ../paper/sections/appendix.qmd >}}
+
+{{< include sections/statement.qmd >}}
+

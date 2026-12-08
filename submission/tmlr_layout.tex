@@ -1,0 +1,21 @@
+% TMLR layout for the anonymous submission build (pdflatex).
+% If the official style file (tmlr.sty, anonymous by default) is present in this folder it is used;
+% otherwise a plain single-column layout of the same text width stands in. TMLR has no page limit.
+\makeatletter
+\IfFileExists{tmlr.sty}{%
+  \usepackage{tmlr}%
+}{%
+  \usepackage[letterpaper,textwidth=6.5in,textheight=9in,top=1in,centering]{geometry}%
+  \setlength{\parindent}{0pt}%
+  \setlength{\parskip}{6pt}%
+}
+\makeatother
+\let\openbox\relax
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}

@@ -201,6 +201,35 @@ def fig_benchmark(mean: pd.DataFrame, std: pd.DataFrame, out: dict):
     out["gap_omitted"] = [d for d in dsorder(mean.index) if d not in gc.index]
 
 
+PLANNED_PAIRS = (("rsc_l2", "kmtri_l2"), ("rsc_l2", "scf_l2"), ("rsc_local_l2", "scf_local_l2"), ("rsc_l2", "nystrom_l2"),
+                 ("linear_pca_l2", "linear_l2"))
+
+
+def fig_planned(mean: pd.DataFrame, out: dict):
+    """Per-dataset differences for the planned comparisons: the paired evidence behind tbl-planned."""
+    pairs = [(a, b) for a, b in PLANNED_PAIRS if a in mean and b in mean]
+    if not pairs:
+        return
+    fig, ax = plt.subplots(figsize=(6.4, 0.42 * len(pairs) + 0.75))
+    rng = np.random.default_rng(0)
+    for i, (a, b) in enumerate(pairs):
+        d = 100 * (mean[a] - mean[b]).dropna()
+        y = len(pairs) - 1 - i
+        for dom, c in (("science", style.VIOLET), ("business", style.AQUA)):
+            dd = d[[REGISTRY[n].domain == dom for n in d.index]]
+            ax.scatter(dd, y + rng.uniform(-0.17, 0.17, len(dd)), s=14, color=c, alpha=0.85, lw=0,
+                       label={"science": "scientific", "business": "business"}[dom] if i == 0 else None, zorder=3)
+        ax.plot([d.median()] * 2, [y - 0.3, y + 0.3], color=style.INK, lw=1.6, zorder=4,
+                label="median" if i == 0 else None)
+    ax.axvline(0, color=style.INK2, lw=0.8, zorder=1)
+    ax.set_yticks(range(len(pairs)))
+    ax.set_yticklabels([f"{PRETTY[a]} vs {PRETTY[b]}" for a, b in pairs][::-1])
+    ax.set_xlabel("per-dataset difference in test score (×100); right of zero favours the first method")
+    ax.legend(loc="lower right", fontsize=7, frameon=False, ncol=3, bbox_to_anchor=(1, 1.0))
+    fig.tight_layout()
+    save(fig, "fig_planned")
+
+
 def fig_cd(mean: pd.DataFrame, out: dict):
     # a method missing on some dataset (TabPFN beyond 10 classes) is left out of the ranking rather than imputed
     methods = [m for m in MAIN_METHODS if m in mean.columns and mean[m].notna().all()]
@@ -1357,8 +1386,7 @@ def numbers_yml(out: dict, results_dir: Path):
 
         mt = out["mean"]
         # the planned comparisons for RTC form one family, Holm-corrected together (setup.qmd, Statistics)
-        planned = (("rsc_l2", "kmtri_l2"), ("rsc_l2", "scf_l2"), ("rsc_local_l2", "scf_local_l2"), ("rsc_l2", "nystrom_l2"),
-                   ("linear_pca_l2", "linear_l2"))
+        planned = PLANNED_PAIRS
         raw_p = {}
         for a, b in planned:
             if a in mt and b in mt and mt[[a, b]].notna().all(axis=1).sum() >= 5:
@@ -1584,6 +1612,7 @@ def build_report(cfg: dict):
         benchmark_tables(df, out)
         fig_benchmark(out["mean"], out["std"], out)
         fig_cd(out["mean"], out)
+        fig_planned(out["mean"], out)
         fig_pareto(df, out["mean"], out)
         fig_attribution(df, out)
         fig_winners(out["mean"], out)

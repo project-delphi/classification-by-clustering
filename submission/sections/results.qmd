@@ -1,0 +1,122 @@
+# Results {#sec-results}
+
+## Benchmark {#sec-benchmark}
+
+![Critical-difference diagram over {{< var NDatasets >}} datasets (average rank, lower is better). Bars join methods whose ranks differ by less than the Nemenyi CD at $\alpha=0.05$.](figures/fig_cd){#fig-cd width="88%"}
+
+Per-dataset scores are in @tbl-benchmark and @fig-benchmark (@sec-app-bench); @fig-cd summarises them.
+
+**Codes lift a linear model, and stacking matters.** With the same ridge read-out, the stacked code beats a
+single 512-cell $k$-means partition on {{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}} datasets (mean
+{{< var StackOverKmeans >}} points). SCF-local beats linear L2 on {{< var NScfBeatsLinear >}} of {{< var NDatasets >}}
+(W/T/L {{< var WLLinearLTwo >}}, Holm $p={{< var WPLinearLTwo >}}$), with large gains where the target is far from
+linear (Letter {{< var SLetterLinearLTwo >}}$\to${{< var SLetterScfLocalLTwo >}}% accuracy, kin8nm $R^2$
+{{< var SKinEightNmLinearLTwo >}}$\to${{< var SKinEightNmScfLocalLTwo >}}), and closes a median
+{{< var GapScfLocalLTwo >}}% of the linear-to-tree gap. The pure code needs that help: SCF+L2 beats linear on only
+{{< var NCodeBeatsLinear >}} datasets and is worse on high-dimensional or nearly linear ones (Fashion-MNIST
+{{< var SFashionMnistScfLTwo >}} against {{< var SFashionMnistLinearLTwo >}}%). Part of this is the projection: linear
+L2 on the 64-d space reaches {{< var SFashionMnistLinearPcaLTwo >}}% there, below the code built in it, although over
+all datasets the projection costs only {{< var PairLinearPcaLTwoVsLinearLTwoDiff >}} points (@tbl-planned; the ties are
+sets with at most 64 inputs).
+
+**Kernel methods, MLPs and trees.** Nyström, RFF and the MLP close a median {{< var GapNystromLTwo >}}%,
+{{< var GapRffLTwo >}}% and {{< var GapMlp >}}% of the gap, RTC-local {{< var GapRscLocalLTwo >}}%. Random forest and
+gradient boosting have the best average ranks ({{< var RankRf >}} and {{< var RankHgb >}}) and win
+{{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets. The Friedman test rejects equal ranks
+($p={{< var FriedmanP >}}$), but the Nemenyi critical difference of {{< var CD >}} ranks does not order the kernel-type
+methods among themselves; the naive $k$-means(512) pipeline is last. The planned comparisons below are
+designed to resolve what the rank diagram cannot.
+
+<!-- v4: a paragraph on the pre-tuned modern baselines (CatBoost, RealMLP, TabM) goes here once that part has run. -->
+
+## Random versus learned centres {#sec-random-learned}
+
+| Comparison (L2 read-outs) | What differs | W/T/L | Diff. | Holm $p$ |
+|:--|:--|:-:|:-:|:-:|
+| RTC vs LTC | centre placement only | {{< var PairRscLTwoVsKmtriLTwoWL >}} | {{< var PairRscLTwoVsKmtriLTwoDiff >}} | {{< var PairRscLTwoVsKmtriLTwoP >}} |
+| RTC vs SCF | centres and bank make-up | {{< var PairRscLTwoVsScfLTwoWL >}} | {{< var PairRscLTwoVsScfLTwoDiff >}} | {{< var PairRscLTwoVsScfLTwoP >}} |
+| RTC-local vs SCF-local | as above, with raw and gated terms | {{< var PairRscLocalLTwoVsScfLocalLTwoWL >}} | {{< var PairRscLocalLTwoVsScfLocalLTwoDiff >}} | {{< var PairRscLocalLTwoVsScfLocalLTwoP >}} |
+| RTC vs Nyström | activation, whitening, landmarks, grid | {{< var PairRscLTwoVsNystromLTwoWL >}} | {{< var PairRscLTwoVsNystromLTwoDiff >}} | {{< var PairRscLTwoVsNystromLTwoP >}} |
+| Linear (PCA) vs Linear | the 64-d projection | {{< var PairLinearPcaLTwoVsLinearLTwoWL >}} | {{< var PairLinearPcaLTwoVsLinearLTwoDiff >}} | {{< var PairLinearPcaLTwoVsLinearLTwoP >}} |
+
+: The planned comparisons, one Holm-corrected family of Wilcoxon signed-rank tests over {{< var NDatasets >}} datasets. W/T/L counts datasets where the first method is better, tied or worse; Diff. is the mean difference in points of the primary score ($\times100$). {#tbl-planned tbl-colwidths="[25,37,13,10,15]"}
+
+![Per-dataset differences behind @tbl-planned, coloured by domain; the bar marks the median.](figures/fig_planned){#fig-planned width="88%"}
+
+@tbl-planned and @fig-planned hold the central result. RTC and LTC share the number of columns, the code, the read-out and
+its grid; they differ only in where the centres sit. Random centres win on
+{{< var PairRscLTwoVsKmtriLTwoWins >}} of {{< var NDatasets >}} datasets: fitting the centres with $k$-means makes the
+code *worse*. The lead over the full bank is larger ({{< var PairRscLTwoVsScfLTwoDiff >}} points), so part of it comes
+from the bank's make-up (most of its columns are one-hot, and its $k$-means switches to mini-batch updates above
+20,000 rows). With the raw and gated terms added, the edge is smaller and not significant after correction.
+Nyström is ahead of RTC on most datasets, but the difference falls just short of significance, and Nyström
+differs from RTC in four ways at once; @sec-mechanism isolates the activation.
+
+## Why do random centres work? {#sec-mechanism}
+
+![Mechanism experiments on {{< var NMechDatasets >}} datasets (training sets capped at 20,000 rows); triangle codes in the 64-d space and the same ridge read-out unless stated, as the change in test score ($\times100$) against one $k$-means centre set at each $k\in\{8,32,128,512\}$. (a) $M$ centre sets per $k$: $k$-means restarts against independent random draws, with bagged $k$-means, $k$-means++ seeds without Lloyd steps and a Gaussian code on random centres at $M=4$. (b) About 2,720 centres in total, all at one $k$. (c) Principal directions holding 99% of the stacked code's variance. (d) Four codes on the same random centres: triangle and Gaussian, each raw or normalised to sum to one.](figures/fig_mechanism){#fig-mechanism width="100%"}
+
+@fig-mechanism tests the predictions of @sec-theory, with full-Lloyd $k$-means throughout.
+
+**Random centres lead at every $M$, and restarts add few new directions** (panels a, c). At $M=8$ random draws
+lead $k$-means restarts by {{< var MechRandomOverLearnedMEight >}} points, on {{< var NMechRandomWinsMEight >}} of
+{{< var NMechDatasets >}} datasets. Restarts help (one to eight gains {{< var MechLearnedGainMOneToEight >}} points,
+against {{< var MechRandomGainMOneToEight >}} for random draws), but they never catch up. The spectra show why extra
+restarts help little: eight random draws span {{< var MechRankRandomMEight >}} principal directions, up from
+{{< var MechRankRandomMOne >}} for one, while eight restarts span {{< var MechRankLearnedMEight >}}, up from
+{{< var MechRankLearnedMOne >}}. So random sets do not *overtake* learned ones as $M$ grows (P2): they lead from the
+start.
+
+**Two predictions fail.** One learned set is not the better single estimate (P1): a single random draw is
+already {{< var MechRandomAtOne >}} points ahead on average, and $k$-means wins at $M=1$ on
+{{< var NMechLearnedWinsMOne >}} of {{< var NMechDatasets >}} datasets. Bagging does not make restarts behave like
+random draws (P3): $k$-means on random halves of the data is {{< var MechBaggedOverLearned >}} points from plain
+restarts and {{< var MechBaggedVsRandom >}} from random draws, so restarts are alike because the objective has
+similar optima on any large sample. $k$-means++ seeds without Lloyd steps, random but spread out, fall
+{{< var MechKppVsRandom >}} points behind uniform draws. Uniform samples of the training points make better
+centres here than optimised or spread-out ones, for reasons the asymptotic argument does not settle. This is
+the reverse of the Nyström literature, where spread-out landmarks reduce kernel-approximation error
+[@oglic2017nystrom]; for a linear read-out, centres that follow the density seem to put resolution where the
+labels are.
+
+**The number of cells is not a scale** (panel b). With about 2,720 random centres in total, putting all of them
+at $k=8$ (340 draws) or at $k=512$ (5 draws) changes the mean score by at most {{< var MechRandomSplitRange >}}
+points, as @prp-random suggests. Learned centres behave differently: 85 restarts at $k=32$ are
+{{< var MechLearnedSplitGap >}} points behind 5 at $k=512$, because restarts at small $k$ find nearly the same
+centres.
+
+**The activation** (panels a, d). On the same random centres a Gaussian code with a bandwidth chosen on the inner
+split beats the triangle code on {{< var NActWinsGaussian >}} of {{< var NActDatasets >}} datasets, though its mean
+change is only {{< var ActGaussian >}} points because it collapses on the small loss-reserving set. Normalising either code to sum to one, as a mixture's responsibilities
+or a softmax do, keeps how close a point is to each centre *relative to the others* and discards how far it is
+from all of them: it costs the triangle code {{< var ActNormCostTri >}} points (better on
+{{< var NActWinsTriangleNorm >}} datasets) and the Gaussian {{< var ActNormCostGauss >}}. Graded codes for a linear
+read-out should not be probabilities.
+
+## Many targets, one fit {#sec-multitask}
+
+![Many targets on one table: the one-vs-rest detectors of three multi-class datasets, as mean test AUC against total wall time for all tasks (two cores). Shared ridge read-outs fit every task and penalty from one eigendecomposition; the other methods fit one model per task.](figures/fig_multitask){#fig-multitask width="96%"}
+
+A fixed code should pay off when one table feeds many targets: with a ridge read-out, one eigendecomposition of
+the code's Gram matrix gives the fit for every target and every penalty. The saving comes from the shared ridge,
+not from clustering, so we give RFF and Nyström maps of the same width the same read-out. On the one-vs-rest
+detectors of Letter ({{< var MtTasksLetter >}} tasks), Covertype ({{< var MtTasksCovertype >}}) and Fashion-MNIST
+({{< var MtTasksFashionMnist >}}), sharing makes RTC {{< var MtSpeedupSharedCovertype >}}--{{< var MtSpeedupSharedFashionMnist >}}$\times$
+faster than one logistic model per task at about the same AUC (@fig-multitask), and RTC beats the learned bank in
+accuracy and time on all three. Nyström is more accurate than RTC on all three (Covertype AUC
+{{< var MtAucCovertypeNystromShared >}} against {{< var MtAucCovertypeRscShared >}}) but slower, as its bandwidth search
+needs one decomposition per bandwidth. Per-task trees are more accurate still (Covertype
+{{< var MtAucCovertypeHgb >}}), and on Letter and Covertype only {{< var MtSpeedupHgbLetter >}}--{{< var MtSpeedupHgbCovertype >}}$\times$
+slower than the shared code; on Fashion-MNIST all ten detectors cost {{< var MtSecFashionMnistRscShared >}} s with RTC
+against {{< var MtSecFashionMnistHgb >}} s with boosting. The shared code wins on cost when tasks are many and inputs
+wide; it does not win on accuracy.
+
+## Which partitions matter? {#sec-ablation}
+
+Ablations on six datasets (@sec-app-ablation) agree with the mechanism study. The triangle $k$-means block
+alone matches the full bank ({{< var AblOnlyKmeansTri >}} points on average); removing it costs
+{{< var AblDropKmeansTri >}}, while dropping any other single family changes the score by between
+{{< var AblDropGmm >}} and {{< var AblDropRpKmeans >}} points. Merging the stack into one consensus partition loses on
+all {{< var NCombDatasets >}} datasets ({{< var CombConsensus >}} points), as @prp-kernel predicts. Granularity,
+per-feature families, the $\ell_1$ read-out's attribution and a label-efficiency study, in which clusterings fit on
+all unlabelled inputs gave no clear gain, are in @sec-knobs, @sec-sparsity and @sec-label.

@@ -1,0 +1,61 @@
+# What a linear model on codes computes {#sec-theory}
+
+**Hard codes give a co-association kernel.** With hard codes,
+$\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x)=\sum_m w_{m,\pi_m(\boldsymbol x)}$ is an additive model whose
+coordinates are cell identities: it contains every function that is piecewise constant on *one* partition,
+but not in general one that is piecewise constant on their common refinement.
+
+::: {#prp-kernel}
+## Stacked clusters are a co-association kernel machine
+Ridge regression on hard codes is kernel ridge regression with the positive semi-definite kernel
+$k_\Pi(\boldsymbol x,\boldsymbol x')=\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')=\sum_{m}\mathbb 1[\pi_m(\boldsymbol x)=\pi_m(\boldsymbol x')]$,
+the number of partitions in which $\boldsymbol x$ and $\boldsymbol x'$ share a cell (proof in @sec-app-proofs).
+:::
+
+Up to a factor $M$, $k_\Pi$ is the co-association matrix of cluster ensembles [@fred2005combining], and since
+every hard code has squared norm $M$, $\lVert\boldsymbol\Phi(\boldsymbol x)-\boldsymbol\Phi(\boldsymbol x')\rVert^2=2(M-k_\Pi(\boldsymbol x,\boldsymbol x'))$:
+$k$-means on the stacked code is a consensus clustering, as known for cluster ensembles
+[@topchy2005clustering; @wu2015kmeans]. A consensus is one partition, so a read-out over it is a single
+look-up table and can only lose resolution relative to the stack. When the partitions are random,
+$k_\Pi/M$ is a Monte Carlo estimate of a random-partition kernel [@davies2014random]; the triangle code
+admits a sharper statement.
+
+::: {#prp-random}
+## Random triangle codes estimate one kernel, up to a bias of order $k^{-1/2}$
+Let $C_1,\dots,C_M$ be independent sets of $k$ points drawn i.i.d. from a distribution $q$ supported on a
+set of diameter $D$, and $\boldsymbol\Phi(\boldsymbol x)=(Mk)^{-1/2}[\boldsymbol t(\boldsymbol x;C_1),\dots,\boldsymbol t(\boldsymbol x;C_M)]$.
+Let $\kappa_k(\boldsymbol x,\boldsymbol x')=k^{-1}\mathbb E_C[\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)]$ and
+$\kappa(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim q}[s(\boldsymbol x,\boldsymbol c)s(\boldsymbol x',\boldsymbol c)]$, where
+$s(\boldsymbol x,\boldsymbol c)=(m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+$ and $m(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim q}\lVert\boldsymbol x-\boldsymbol c\rVert$.
+Both kernels are positive semi-definite, and for any $\boldsymbol x,\boldsymbol x'$:
+(i) with probability at least $1-\delta$,
+$\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\rvert\le3D^2\sqrt{\log(2/\delta)/(2Mk)}$;
+(ii) $\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa(\boldsymbol x,\boldsymbol x')\rvert\le D^2/\sqrt k$.
+:::
+
+*Proof sketch* (full proof in @sec-app-proofs). By the triangle inequality every $t_j$ and $s$ lies in $[0,D]$.
+Replacing one centre moves its own product by at most $D^2$ and, through $\bar d_C$, each other product in its
+draw by at most $2D^2/k$, so McDiarmid's inequality gives (i). For (ii), $\lvert t_j-s(\cdot,\boldsymbol c_j)\rvert\le\lvert\bar d_C-m\rvert$,
+whose mean is at most $D/(2\sqrt k)$. $\square$
+
+Three consequences follow. First, the stacked code is a random-feature map for $\kappa_k$ whose error shrinks
+with the *total* number of centres $Mk$, so a ridge read-out inherits random-feature rates
+[@rahimi2008weighted; @rudi2017generalization]. It is not a Nyström map (no whitening, and each $t_j$ depends
+on all centres of its draw through $\bar d_C$); it is closest to similarity features to random landmarks
+[@balcan2008theory] and, since $m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert$ is a centred distance, to the
+distance-induced kernels of @sejdinovic2013equivalence. Second, by (ii) every $k$ estimates the same kernel
+$\kappa$, whose width is set by the mean distance to the data rather than by $k$: *the number of cells is not
+a scale*, up to a bias that the bound does not make small at $k=8$, so we test it. Third, the implemented code
+differs in details the statement ignores (sampling without replacement, per-block scaling, stacking four
+values of $k$), so the read-out sees a weighted sum of $\kappa_8,\dots,\kappa_{512}$.
+
+**Learned versus random centres.** A $k$-means centre set is not a sample from $q$, so learned triangle codes
+estimate a different kernel. Optimal quantiser points have asymptotic density proportional to $q^{d/(d+2)}$
+[@gersho1979asymptotically], flatter than $q$, though in 64 dimensions the exponent is close to one. Restarts
+reach similar optima, so their codes are dependent: averaging $M$ estimates with pairwise correlation $\rho$
+cuts the variance only by a factor $(1+(M-1)\rho)/M$. On the other hand one learned set may be the better
+single estimate, as $k$-means landmarks are for Nyström [@zhang2008improved; @oglic2017nystrom]. This gives
+three predictions: **(P1)** one learned set beats one random set; **(P2)** random sets overtake learned ones as
+$M$ grows; and **(P3)** $k$-means on random halves of the data (bagging) behaves like random draws if the
+dependence between restarts comes from the shared sample rather than from the objective. @sec-mechanism
+tests all three.

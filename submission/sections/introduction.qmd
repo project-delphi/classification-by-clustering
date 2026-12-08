@@ -1,0 +1,50 @@
+# Introduction {#sec-intro}
+
+Turning clusterings of unlabelled inputs into features for a linear model is one of the oldest recipes
+in machine learning. Radial-basis-function networks put Gaussian units at $k$-means centroids and fit a
+linear output layer [@broomhead1988radial; @moody1989fast]; one layer of $k$-means "triangle" features
+rivalled deep unsupervised models on images [@coates2011analysis]; cluster kernels encode the cluster
+assumption for semi-supervised learning [@chapelle2003cluster]; random-binning and random-partition
+kernels average many randomised partitions into a smooth kernel [@rahimi2007random; @davies2014random];
+and cluster ensembles combine partitions through their co-association matrix [@strehl2002cluster;
+@fred2005combining]. The appeal is practical: the features need no labels and can be reused across tasks,
+and the read-out is convex and auditable. What these lines of work leave open is *which part of the
+pipeline does the work*: the clustering algorithm, the number of cells, the code that turns distances into
+features, or simply having landmarks that sit where the data are.
+
+We answer this for tabular data by building an elaborate version of the recipe and then taking it apart.
+Stacked cluster features (SCF) fit eight clustering families (centroid, probabilistic, hierarchical, graph-
+and density-based) at a ladder of granularities, encode each input by the cells it falls into, and read the
+codes out with an $\ell_1$- or $\ell_2$-penalised linear model. We evaluate it on {{< var NDatasets >}}
+datasets, {{< var NBusiness >}} of them from insurance, credit, bankruptcy, audit, marketing, equities,
+airlines and retail, against linear, random-feature, Nyström, kernel-SVM, kNN, MLP, random-forest and
+boosting baselines under one selection protocol, and against current tabular learners at their published
+defaults. Each claim about a component is tested against a control that changes only that component.
+
+The answer is mostly negative, and we think more useful for it. The clustering is the least important part.
+One ingredient, the triangle code of $k$-means, carries most of the signal, and it works *better* around
+centres drawn uniformly from the training set than around $k$-means centres, even when the number of
+columns, the code and the read-out are held fixed. A Gaussian Nyström map on random landmarks is ahead again
+on most datasets, and tree ensembles remain the most accurate. The method is best understood as a
+random-feature kernel approximation whose landmarks follow the data, and we show why.
+
+**Contributions.**
+
+- **A controlled decomposition** (@sec-results). On {{< var NDatasets >}} datasets, random triangle codes
+(RTC) beat the learned bank on {{< var PairRscLTwoVsScfLTwoWins >}} and $k$-means triangle codes of the same
+width on {{< var PairRscLTwoVsKmtriLTwoWins >}}; the 64-d projection every code is built in, the code's
+activation and the read-out are each isolated by their own control.
+- **Theory** (@sec-theory). A ridge read-out on hard codes is a kernel machine whose kernel counts shared
+cells, so consensus clustering is $k$-means on the codes [cf. @topchy2005clustering]. Triangle codes around
+random centres concentrate, at rate $(Mk)^{-1/2}$ in the total number of centres, on a kernel that depends
+on the number of cells $k$ only through a bias of order $k^{-1/2}$. The analysis yields three predictions
+about learned centres.
+- **Mechanism** (@sec-mechanism). Random centres lead $k$-means at every number of draws; restarts add few
+new directions to the code; but one learned set is not the better single estimate, and bagging does not make
+restarts behave like random draws. For random centres the split of a fixed budget across $k$ barely matters,
+and normalising the code to sum to one, as a mixture's responsibilities do, always hurts.
+- **Where a fixed code pays** (@sec-multitask). When one table feeds many targets, a shared ridge read-out
+fits every target and penalty from one eigendecomposition, which is cheaper than per-task models but not
+more accurate than per-task trees.
+- **Software.** scikit-learn estimators for SCF and RTC, and a pipeline that regenerates every number in this
+paper from fingerprinted data (supplementary material).
