@@ -112,12 +112,13 @@ just as $k$-means landmarks give a better Nyström approximation than uniform on
 But restarts of $k$-means reach similar optima: their codes are strongly dependent, and averaging $M$ dependent
 estimates with pairwise correlation $\rho$ reduces the variance only by $(1+(M-1)\rho)/M$, an
 effective $M/(1+(M-1)\rho)$ draws, which tends to $1/\rho$, not $M$. Independent random draws keep adding
-information and converge to $\kappa_k$. We therefore expect learned centres to win at $M=1$ and random ones
-to overtake as $M$ grows, and k-means fitted on random halves of the data (bagging), which restores
-independence, to behave like random draws. Nor do learned centres cover sparse regions better:
-asymptotically, optimal quantiser points have density proportional to $q^{d/(d+2)}$
-[@gersho1979asymptotically], *flatter* than the density $q$ of random training points, so coverage
-cannot explain a random advantage.
+information and converge to $\kappa_k$. This predicts that random centres overtake learned ones as $M$
+grows, and that $k$-means fitted on random halves of the data (bagging) behaves like random draws *if* the
+dependence comes from the shared sample rather than from the objective. A second difference is where the
+centres sit: optimal quantiser points have density proportional to $q^{d/(d+2)}$ asymptotically
+[@gersho1979asymptotically], *flatter* than the density $q$ of random training points, so learned
+centres over-cover sparse regions and $\kappa$ is the kernel of the data's own density. @sec-mechanism
+tests these predictions, and two of them fail.
 
 ::: {#rem-nested}
 ## Nested cuts are hierarchical shrinkage

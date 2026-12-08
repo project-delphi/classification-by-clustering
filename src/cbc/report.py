@@ -992,6 +992,7 @@ def v4_numbers(out: dict, cmd, pct):
         if "rbf@4" in D:
             cmd("MechRbfOverTri", f"{(D['rbf@4'] - D['random@4']).mean():+.1f}")
             cmd("NMechRbfBeatsTri", int((raw["rbf@4"] > raw["random@4"] + 1e-3).sum()))
+            cmd("MechRbfOverTriMedian", f"{(D['rbf@4'] - D['random@4']).median():+.1f}")
         if "bagged@4" in D:
             cmd("MechBaggedOverLearned", f"{(D['bagged@4'] - D['learned@4']).mean():+.1f}")
             cmd("MechBaggedVsRandom", f"{(D['bagged@4'] - D['random@4']).mean():+.1f}")
@@ -1345,6 +1346,25 @@ def numbers_yml(out: dict, results_dir: Path):
             mkey = mk(r["method"])
             cmd(f"WP{mkey}", f"{r['p_holm']:.2g}")
             cmd(f"WL{mkey}", f"{int(r['wins'])}/{int(r['ties'])}/{int(r['losses'])}")
+    if "mean" in out:  # like-for-like pairs: random centres vs learned bank, and vs the Gaussian kernel
+        from scipy.stats import wilcoxon
+
+        mt = out["mean"]
+        for a, b in (("rsc_l2", "scf_l2"), ("rsc_l2", "nystrom_l2"), ("rsc_local_l2", "scf_local_l2")):
+            if a in mt and b in mt:
+                pr = mt[[a, b]].dropna()
+                d = pr[a] - pr[b]
+                key = f"Pair{mk(a)}Vs{mk(b)}"
+                cmd(f"{key}Wins", int((d > 1e-12).sum()))
+                cmd(f"{key}WL", f"{int((d > 1e-12).sum())}/{int((d.abs() <= 1e-12).sum())}/{int((d < -1e-12).sum())}")
+                cmd(f"{key}Diff", f"{100 * d.mean():+.1f}")
+                cmd(f"{key}P", f"{wilcoxon(pr[a], pr[b], zero_method='zsplit').pvalue:.2g}")
+    if "wilcoxon_rsc" in out:  # the same tests from the side of RTC-local (prefix WRtc)
+        for _, r in out["wilcoxon_rsc"].iterrows():
+            mkey = mk(r["method"])
+            cmd(f"WRtcP{mkey}", f"{r['p_holm']:.2g}")
+            cmd(f"WRtcL{mkey}", f"{int(r['wins'])}/{int(r['ties'])}/{int(r['losses'])}")
+            cmd(f"WRtcDiff{mkey}", f"{100 * r['mean_diff']:+.1f}")
     if "label_eff" in out:
         le = out["label_eff"]
         for d in le.index.get_level_values(0).unique():

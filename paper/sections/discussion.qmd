@@ -1,24 +1,31 @@
 # Discussion {#sec-discussion}
 
 **What we learned.** Partitions fit without labels make a linear read-out a real nonlinear learner, but
-four findings temper this. The code needs raw and cluster-gated linear terms, or per-feature cells
-(@sec-knobs), when targets are near-linear or high-dimensional. Random Fourier features and MLPs are
-stronger, an RBF SVM is on par, and trees win most business tables. A triangle $k$-means code, even around
-random centres, matters more than the bank's heterogeneity. And partitions should be stacked, not merged:
-a consensus throws away the disagreement the read-out uses. The cluster kernel of @prp-kernel is best
-seen as a cheap, data-adaptive multi-scale smoother.
+the reason is not the one the method was built on. Heterogeneous clusterings matter less than the triangle
+code, and the triangle code works better around random training points than around $k$-means centres.
+@prp-random and @sec-mechanism explain this: random triangle codes are random features of one kernel, the
+number of cells is not a scale, and restarts of $k$-means are nearly copies, so independent draws are worth
+more than optimised ones. Seen this way, stacked clustering is a Nyström-type kernel approximation with an
+unusual activation, and a Gaussian on the same landmarks is better. Partitions should still be stacked, not
+merged, and the code needs raw and cluster-gated linear terms when targets are near-linear or
+high-dimensional. Random Fourier features, MLPs and tree ensembles remain stronger on accuracy alone.
 
-**When to use stacked clustering.** We would reach for it when (i) a linear or GLM read-out is required, for calibration, monotone
+**When to use it.** We would reach for a fixed code with a linear read-out, and then for random
+centres rather than a fitted bank, when (i) a linear or GLM read-out is required, for calibration, monotone
 auditing or deployment in a system that only scores linear models, and some nonlinearity is wanted
-without trees; (ii) the same unlabelled pool feeds many prediction tasks, because the bank is fit once
-and each task costs one convex fit; or (iii) one wants a geometric diagnostic. The $\ell_1$ attribution
+without trees; (ii) one table feeds many targets, where a shared ridge fit makes every extra target almost
+free (@sec-multitask), at some cost in accuracy against per-task trees; or (iii) one wants a geometric
+diagnostic of a fitted bank. The $\ell_1$ attribution
 says whether a problem rewards coarse non-convex regions or fine resolution, and at which scale. We
 would not use it to chase the last point of accuracy on a single tabular task, where gradient boosting
 remains the better tool, nor, on our evidence, as a semi-supervised method on data without clear gaps.
 
 **Limitations.** Our benchmark has {{< var NDatasets >}} datasets and 3--5 seeds, and the RBF SVM sees at most
-{{< var SvmMaxN >}} training points. That is enough to separate SCF-local from linear
-and from naive cluster-then-predict, but not to order the top six methods. All clusterings use Euclidean geometry on standardised inputs (PCA-reduced to 64 dimensions when wider), and
+{{< var SvmMaxN >}} training points. That is enough to separate the code-based methods from linear
+and from naive cluster-then-predict, but not to order the kernel-type methods among themselves. The
+mechanism experiments use {{< var NMechDatasets >}} datasets with training sets capped at 20,000 rows. The
+modern tabular baselines run with their published defaults, not tuned or ensembled, so their scores are
+conservative. All clusterings use Euclidean geometry on standardised inputs (PCA-reduced to 64 dimensions when wider), and
 a learned or task-appropriate metric (cosine for text, a CNN embedding for images) could change the
 picture, as it did for $k$-means features on images [@coates2011analysis]. The bank's granularities
 were set once; @sec-knobs shows that a finer bank is often slightly better, and that scale can be chosen on the inner split. Spectral clustering, Ward and HDBSCAN are fit on subsamples and
@@ -33,13 +40,14 @@ the benchmark to within $0.015$ per entry, which covers BLAS thread nondetermini
 not edit the method or the paper.
 
 # Conclusion {#sec-conclusion}
-Classification and regression by stacked clustering works: many label-free partitions read out by one
-penalised linear model turn a linear learner into a useful nonlinear one, and the cluster-kernel
-view explains both its successes and its failure modes. The honest lesson of our experiments is about
-which partitions matter. Many weakly correlated partitions with triangle codes at fine do most of the work,
-whether they are fitted or random, and kernel approximations, neural networks and tree ensembles remain
-stronger on accuracy alone. Clusterings are best seen as a convenient, inspectable, reusable basis for
-linear models, not as a substitute for supervised partitioning.
+Classification and regression by stacked clustering works: label-free partitions read out by one
+penalised linear model turn a linear learner into a useful nonlinear one, and the kernel view explains both
+its successes and its failure modes. The honest lesson of our experiments is that the clustering is the
+least important part. A triangle code around random training points does as well or better, because it
+estimates one smooth kernel and independent draws keep improving the estimate, and classical kernel
+approximations, neural networks and tree ensembles remain stronger on accuracy alone. Clusterings are best
+seen as a convenient, inspectable and reusable basis for linear models, and their centres as landmarks
+that need not be learned.
 
 # AI usage statement {#sec-ai-usage .unnumbered}
 This project was carried out with Claude Code, using Anthropic's Claude Opus 5.5, as a coding and

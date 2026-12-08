@@ -25,7 +25,7 @@ trees [@geurts2006extremely] give an unsupervised version. Random forests are ad
 estimators [@breiman2001random; @lin2006random; @scornet2016random], and @davies2014random define *random
 partition kernels* from repeated randomised clusterings, used inside GPs and SVMs; the Mondrian kernel
 [@balog2016mondrian] is another. @prp-kernel shows that our read-out is such a kernel machine, and
-@sec-random compares learned and random partitions directly.
+@sec-mechanism compares learned and random centres directly.
 
 **Ensembles, kernels and semi-supervised learning.** Cluster ensembles merge partitions into a consensus
 through a co-association matrix [@strehl2002cluster; @fred2005combining]; we keep them separate and let a

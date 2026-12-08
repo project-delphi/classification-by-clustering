@@ -7,20 +7,21 @@ date-format: "MMMM YYYY"
 abstract: |
   We study a simple recipe for supervised learning: fit many clusterings without labels, encode every
   input by the cells it falls into, and fit an $\ell_1$- or $\ell_2$-penalised linear model on the
-  stacked codes. The model is a linear probe on an unsupervised representation, and with a ridge read-out
-  it is a kernel machine whose kernel counts the partitions two points share. This view links the method
-  to cluster ensembles, whose consensus is $k$-means on the codes, and to random-partition kernels, which
-  averaging random Voronoi partitions approximates. On {{< var NDatasets >}} datasets, {{< var NBusiness >}}
-  of them from marketing, insurance pricing and reserving, bankruptcy, credit, audit, equities, airline delays and retail, the
-  stack beats a single 512-cell $k$-means on {{< var NStackBeatsKmeans >}} of {{< var NStackKmeansDatasets >}}
-  and a linear model on only {{< var NCodeBeatsLinear >}}. A variant with raw and cluster-gated linear terms closes
-  a median {{< var GapScfLocalLTwo >}}% of the gap to tree ensembles, and adding per-feature and feature-triple
-  cells raises this to {{< var GapExtendedRaw >}}%. Random Fourier features of the same width
-  ({{< var GapRffLTwo >}}%) and MLPs are stronger than the default variant, an RBF SVM is on par, and tree
-  ensembles win {{< var WinsKindTrees >}} datasets. Triangle $k$-means codes carry most of the signal, and triangle codes around random
-  centres even beat the learned bank; merging partitions into a consensus loses accuracy; and clusterings fit on
-  unlabelled inputs gave no clear label-efficiency gain. A scikit-learn estimator and one-command
-  reproduction are released.
+  stacked codes. With a ridge read-out this is a kernel machine whose kernel counts the partitions two
+  points share, which links it to cluster ensembles, random-partition kernels and Nyström approximations.
+  On {{< var NDatasets >}} datasets, {{< var NBusiness >}} of them from insurance, credit, bankruptcy, audit, marketing,
+  equities, airlines and retail, a variant with raw and cluster-gated linear terms closes a median
+  {{< var GapScfLocalLTwo >}}% of the gap from a linear model to tree ensembles. Ablations show that one ingredient,
+  the triangle code of $k$-means, carries most of the signal, and that it works better around *random*
+  training points than around learned centres: random triangle codes beat the learned bank on
+  {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets. We prove that triangle codes around random centres are random
+  features of a single kernel whatever their number of cells, and show experimentally that $k$-means
+  restarts are nearly copies, so independent random draws keep adding information while restarts do not;
+  two predictions of the quadrature view of learned centres fail. A Gaussian Nyström map on the same
+  landmarks is better still, and random Fourier features, MLPs and tree ensembles remain stronger on
+  accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a
+  consensus loses accuracy, and clusterings fit on unlabelled inputs gave no clear label-efficiency
+  gain. A scikit-learn estimator and a one-command reproduction are released.
 thanks: |
   Code, data manifests, figures and a one-command reproduction prompt:
   \url{https://github.com/project-delphi/classification-by-clustering}. All numbers in this paper are
@@ -58,6 +59,7 @@ format:
     biblio-style: plainnat
     natbiboptions: "numbers,sort,compress"
     include-in-header: _preamble.tex
+    template-partials: [biblio.tex]
     colorlinks: true
     linkcolor: "blue!55!black"
     citecolor: "blue!55!black"
@@ -77,3 +79,21 @@ format:
 {{< include sections/results.qmd >}}
 
 {{< include sections/discussion.qmd >}}
+
+::: {.content-visible when-format="pdf"}
+```{=latex}
+\FloatBarrier
+\bibliography{refs}
+\clearpage
+\appendix
+```
+:::
+
+::: {.content-visible when-format="html"}
+# References {.unnumbered}
+
+::: {#refs}
+:::
+:::
+
+{{< include sections/appendix.qmd >}}

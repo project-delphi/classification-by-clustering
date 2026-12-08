@@ -435,9 +435,19 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     }
     if (R.random) {
       const rv = Object.values(R.random.rows).map((r) => r["random-voronoi"]).filter((v) => v !== null && v !== undefined);
-      const rows = Object.values(R.random.rows).filter((r) => r["random-tri"] != null && r.scf != null), dt = rows.map((r) => r["random-tri"] - r.scf);
-      const beat = dt.filter((v) => v > 0.001).length, mt = dt.reduce((a, b) => a + b, 0) / (dt.length || 1);
-      F.push(["Random cells are a strong baseline", `Partitions around randomly chosen centres beat learned k-means partitions of the same size on ${rv.filter((v) => v > 0.001).length} of ${rv.length} datasets${rv.some((v) => Math.abs(v) <= 0.001) ? ` and tied on ${rv.filter((v) => Math.abs(v) <= 0.001).length}` : ""}.${rows.length ? ` Triangle codes around random centres even beat the whole fitted bank on ${beat} of ${rows.length}, by ${(100 * mt).toFixed(1)} points on average.` : ""} Many smooth, disagreeing partitions matter more than fitting each one carefully.`]);
+      F.push(["Random cells are a strong baseline", `Partitions around randomly chosen centres beat learned k-means partitions of the same size on ${rv.filter((v) => v > 0.001).length} of ${rv.length} datasets${rv.some((v) => Math.abs(v) <= 0.001) ? ` and tied on ${rv.filter((v) => Math.abs(v) <= 0.001).length}` : ""}. Many smooth, disagreeing partitions matter more than fitting each one carefully.`]);
+    }
+    if (both("rsc_l2", "scf_l2").length) {
+      const rs = versus("rsc_l2", "scf_l2"), ny = versus("nystrom_l2", "rsc_l2");
+      F.push([`${rs.win} of ${rs.n}: random beats learned`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the learned clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} points on average. A Gaussian-kernel method on the same kind of random points (Nyström) beats RTC on ${ny.win} of ${ny.n}${tieTxt(ny)}.`]);
+    }
+    if (R.mechanism) {
+      const M = R.mechanism.mean_delta, sp = Object.keys(M).filter((c) => c.startsWith("random-k=")).map((c) => M[c]);
+      F.push(["Restarts are copies; random draws are not", `With 8 sets of codewords at each size, random draws beat k-means restarts by ${(M["random@8"] - M["learned@8"]).toFixed(1)} points on average: re-running k-means finds nearly the same codewords again, while each random draw adds something new. And with the total number of random codewords fixed, splitting them into small or large groups changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points, as the theory in section 6 predicts.`]);
+    }
+    if (R.multitask && R.multitask.length) {
+      const fm = R.multitask.filter((r) => r.dataset === "fashion_mnist"), g = (m) => fm.find((r) => r.method === m);
+      if (g("rsc_shared") && g("hgb")) F.push(["Many targets: cheaper, not better", `A fixed code fitted once serves every prediction target on the same table. All ten Fashion-MNIST "is it this garment?" detectors took ${g("rsc_shared").seconds.toFixed(0)} s with RTC and one shared ridge fit, against ${g("hgb").seconds.toFixed(0)} s for gradient boosting, one model per detector. But boosting was more accurate (mean AUC ${g("hgb").mean_auc.toFixed(3)} against ${g("rsc_shared").mean_auc.toFixed(3)}).`]);
     }
     F.push(["Unlabelled inputs gave no clear head start", "With the clusterings fitted on all training inputs, the stacked read-out did not overtake the baselines at small label budgets."]);
     $("find").innerHTML = F.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join("");
