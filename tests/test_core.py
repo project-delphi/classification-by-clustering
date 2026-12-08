@@ -431,3 +431,15 @@ def test_random_soft_bank_estimator():
     for features in ("code", "local"):
         clf = StackedClusterClassifier(bank="random-triangle", features=features, random_state=0).fit(X, y)
         assert clf.score(X, y) > 0.9
+
+
+def test_learned_triangle_bank_and_multitask_parts():
+    from cbc.experiments import multitask
+    from cbc.stack import BANKS, LEARNED_TRIANGLE_BANK, RANDOM_TRIANGLE_BANK
+
+    km, rv = LEARNED_TRIANGLE_BANK["kmeans"], RANDOM_TRIANGLE_BANK["random-voronoi"]
+    # the control must match RTC column for column: same ks, same number of centre sets, triangle codes only
+    assert BANKS["learned-triangle"] is LEARNED_TRIANGLE_BANK
+    assert km["ks"] == rv["ks"] and len(km["seeds"]) == rv["n_draws"] and km["encoding"] == "triangle"
+    cfg = {"multitask": {"datasets": ["letter"], "seeds": [0], "parts": ["main", "kernels"]}}
+    assert multitask.tasks(cfg) == [{"dataset": "letter", "seed": 0}, {"dataset": "letter", "seed": 0, "part": "kernels"}]

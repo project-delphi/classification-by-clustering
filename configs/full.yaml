@@ -20,7 +20,7 @@ benchmark:
   seeds: [0, 1, 2]              # hard datasets
   seeds_small: [0, 1, 2, 3, 4]  # easy and small datasets
   small: [audit_risk, dow_jones, taiwan_bankruptcy, cas_reserving]
-  parts: [main, extra, rsc, modern, tabpfn]  # rsc/modern/tabpfn (v4) need: uv sync --group modern
+  parts: [main, extra, rsc, controls, modern, tabpfn]  # rsc/controls/modern/tabpfn (v4) need: uv sync --group modern
 
 ablation:
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california]
@@ -77,6 +77,7 @@ soft_random:   # why triangle codes around random centres beat learned ones: dra
 multitask:     # one code, many targets: the one-vs-rest tasks of multi-class sets
   datasets: [letter, covertype, fashion_mnist]
   seeds: [0, 1, 2]
+  parts: [main, kernels]
 
 soft_activation:
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]

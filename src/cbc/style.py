@@ -24,6 +24,7 @@ METHOD_COLOR = {
     "scf_svm": BLUE, "svm_rbf": YELLOW, "mlp": VIOLET,
     # v4: random triangle codes get their own role colour; the Nystrom control is a kernel method like RFF
     "rsc_l2": MAGENTA, "rsc_local_l2": MAGENTA, "nystrom_l2": ORANGE,
+    "kmtri_l2": BLUE, "linear_pca_l2": GRAY,
     "catboost": AQUA, "realmlp": VIOLET, "tabm": VIOLET, "tabpfn": GREEN,
 }
 METHOD_MARKER = {
@@ -32,6 +33,7 @@ METHOD_MARKER = {
     "kmeans_l2": "v", "knn": "P", "rf": "*",
     "scf_svm": "p", "svm_rbf": "h", "mlp": "X",
     "rsc_l2": "o", "rsc_local_l2": "D", "nystrom_l2": "d",
+    "kmtri_l2": "s", "linear_pca_l2": "1",
     "catboost": "v", "realmlp": "P", "tabm": "<", "tabpfn": "*",
 }
 

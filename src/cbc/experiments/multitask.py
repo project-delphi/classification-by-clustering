@@ -12,6 +12,11 @@ per class, scored by AUC), comparing total wall time and mean AUC.
   hgb            gradient boosting, one model per task with its benchmark grid
   catboost       pre-tuned CatBoost, one model per task (if the "modern" group is installed)
 
+A second part ("kernels") adds the same shared ridge on two classical random-feature maps of the same width as
+RTC, so the saving can be credited to the shared fit rather than to clustering:
+  rff_shared      random Fourier features of the standardised inputs, bandwidth chosen per task
+  nystrom_shared  Nystrom (Gaussian kernel, uniform landmarks) in the 64-d PCA space, bandwidth chosen per task
+
 Every method uses the benchmark's inner 80/20 split of the training data for selection.
 """
 
@@ -25,12 +30,14 @@ from sklearn.model_selection import train_test_split
 
 from .. import data
 from ..heads import RIDGE_GRID, default_grid, linear_head, select_and_fit
-from ..stack import ClusterStackFeaturizer, resolve_bank
+from ..stack import RANDOM_TRIANGLE_BANK, ClusterStackFeaturizer, resolve_bank
 
 
 def tasks(cfg):
     c = cfg["multitask"]
-    return [{"dataset": d, "seed": s} for d in c["datasets"] for s in c["seeds"]]
+    parts = c.get("parts", ["main"])
+    return [({"dataset": d, "seed": s} if p == "main" else {"dataset": d, "seed": s, "part": p})
+            for d in c["datasets"] for s in c["seeds"] for p in parts]
 
 
 class SharedRidge:
@@ -55,7 +62,7 @@ def _dense(F):
     return np.asarray(F.todense(), dtype=np.float64) if hasattr(F, "todense") else np.asarray(F, dtype=np.float64)
 
 
-def _shared(Ftr, Fte, Y, Yte, seed):
+def _shared(Ftr, Fte, Y, Yte, seed, return_val=False):
     """Select alpha per task on the inner split, refit on all training rows, AUC per task on the test split."""
     idx = np.arange(len(Y))
     fit_i, val_i = train_test_split(idx, test_size=0.2, random_state=seed + 991, stratify=Y.argmax(1))
@@ -64,7 +71,40 @@ def _shared(Ftr, Fte, Y, Yte, seed):
                     for a in RIDGE_GRID])  # (alphas, tasks)
     best = np.asarray(RIDGE_GRID)[val.argmax(0)]
     full = SharedRidge().fit(Ftr, Y)
-    return [float(roc_auc_score(Yte[:, t], full.decision(Fte, best[t])[:, t])) for t in range(Y.shape[1])]
+    test = [float(roc_auc_score(Yte[:, t], full.decision(Fte, best[t])[:, t])) for t in range(Y.shape[1])]
+    return (test, val.max(0).tolist()) if return_val else test
+
+
+def _shared_bandwidths(feats, gammas, Y, Yte, seed):
+    """Shared ridge for each bandwidth; per task, keep the bandwidth with the best inner-validation AUC."""
+    runs = [_shared(*feats(g), Y, Yte, seed, return_val=True) for g in gammas]
+    best = np.argmax(np.array([r[1] for r in runs]), axis=0)
+    return [runs[b][0][t] for t, b in enumerate(best)]
+
+
+def _kernels(split, Y, Yte, seed, cfg, record):
+    from sklearn.kernel_approximation import Nystroem, RBFSampler
+
+    D = sum(RANDOM_TRIANGLE_BANK["random-voronoi"]["ks"]) * RANDOM_TRIANGLE_BANK["random-voronoi"]["n_draws"]
+    Xtr, Xte = split.X_train.astype(np.float64), split.X_test.astype(np.float64)
+    t0 = time.perf_counter()
+    d = Xtr.shape[1]
+
+    def rff(g):
+        m = RBFSampler(gamma=g, n_components=D, random_state=seed).fit(Xtr)
+        return m.transform(Xtr), m.transform(Xte)
+
+    record("rff_shared", t0, _shared_bandwidths(rff, [0.25 / d, 1.0 / d, 4.0 / d], Y, Yte, seed), n_features=D)
+    t0 = time.perf_counter()
+    f = ClusterStackFeaturizer({}, pca_dim=cfg.get("pca_dim", 64), random_state=seed).fit(split.X_train)
+    Ztr, Zte = f._space(split.X_train).astype(np.float64), f._space(split.X_test).astype(np.float64)
+    dz = Ztr.shape[1]
+
+    def nys(g):
+        m = Nystroem(kernel="rbf", gamma=g, n_components=min(D, len(Ztr)), random_state=seed).fit(Ztr)
+        return m.transform(Ztr), m.transform(Zte)
+
+    record("nystrom_shared", t0, _shared_bandwidths(nys, [0.25 / dz, 1.0 / dz, 4.0 / dz], Y, Yte, seed), n_features=D)
 
 
 def _per_task(make, grid, X, Xte, Y, Yte, seed):
@@ -90,6 +130,12 @@ def run(task, cfg):
     def record(method, t0, aucs, feat_s=0.0, **extra):
         rows.append({"method": method, "seconds": time.perf_counter() - t0, "feat_seconds": feat_s,
                      "mean_auc": float(np.mean(aucs)), "aucs": aucs, "n_tasks": T, **extra})
+
+    if task.get("part") == "kernels":
+        _kernels(split, Y, Yte, seed, cfg, record)
+        for r in rows:
+            r.update(dataset=ds.name, seed=seed, n_train=len(split.y_train), threads=cfg.get("threads_per_worker", 2))
+        return rows
 
     for name, bank in (("rsc_shared", "random-triangle"), ("scf_shared", None)):
         t0 = time.perf_counter()

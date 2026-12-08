@@ -38,9 +38,12 @@ EXTRA_METHODS = ["svm_rbf", "scf_svm", "mlp"]
 #   modern  pre-tuned modern tabular learners (pytabkit): CatBoost, RealMLP and TabM, at their published defaults
 #   tabpfn  TabPFN, a pre-trained tabular foundation model (needs licensed weights; see scripts/fetch_tabpfn_weights.py)
 RSC_METHODS = ["rsc_l2", "rsc_local_l2", "nystrom_l2"]
+#   controls  learned triangle codes (LTC: the same 2,720 triangle columns around full-Lloyd k-means centres, four
+#             restarts per k) and linear L2 on the 64-d PCA space the codes are built in
+CONTROL_METHODS = ["kmtri_l2", "linear_pca_l2"]
 MODERN_METHODS = ["catboost", "realmlp", "tabm"]
 TABPFN_METHODS = ["tabpfn"]
-ALL_METHODS = SCF_METHODS + BASELINES + EXTRA_METHODS + RSC_METHODS + MODERN_METHODS + TABPFN_METHODS
+ALL_METHODS = SCF_METHODS + BASELINES + EXTRA_METHODS + RSC_METHODS + CONTROL_METHODS + MODERN_METHODS + TABPFN_METHODS
 SVM_MAX_N = 10_000  # kernel SVMs are O(n^2) memory, O(n^2..n^3) time: larger training sets are subsampled
 
 PRETTY = {
@@ -52,6 +55,8 @@ PRETTY = {
     "linear_l1": "Linear L1",
     "kmeans_l2": "k-means(512) + L2",
     "rff_l2": "RFF + L2",
+    "kmtri_l2": "LTC + L2",
+    "linear_pca_l2": "Linear (PCA) L2",
     "knn": "kNN",
     "rf": "Random forest",
     "hgb": "Grad. boosting",
@@ -233,6 +238,20 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
                                          random_state=seed),
                              grid, Xtr, ytr, task, seed, metric=split.metric)
         return _row(split, sel, {"_Xte": Xte}, 0.0, Xtr.shape[1])
+
+    if name == "kmtri_l2":
+        f, Ftr, Fte, fit_s, groups = cache.scf(split, seed, bank="learned-triangle")
+        sel = select_and_fit(lambda p: linear_head(task, "l2", p, seed), default_grid(task, "l2"),
+                             Ftr, ytr, task, seed, metric=split.metric)
+        return _row(split, sel, {"_Xte": Fte}, fit_s, Ftr.shape[1])
+
+    if name == "linear_pca_l2":
+        # the space every code is built in (standardised, PCA to 64 dims when wider): does the PCA alone lose signal?
+        f = ClusterStackFeaturizer({}, pca_dim=cache.pca_dim, random_state=seed).fit(Xtr)
+        Ztr, Zte = f._space(Xtr), f._space(Xte)
+        sel = select_and_fit(lambda p: linear_head(task, "l2", p, seed), default_grid(task, "l2"), Ztr, ytr, task, seed,
+                             metric=split.metric)
+        return _row(split, sel, {"_Xte": Zte}, 0.0, Ztr.shape[1])
 
     if name in ("rsc_l2", "rsc_local_l2"):
         mode = "local" if name == "rsc_local_l2" else False

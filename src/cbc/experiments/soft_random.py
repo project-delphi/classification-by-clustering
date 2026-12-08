@@ -32,6 +32,7 @@ MS = [1, 2, 4, 8]
 TOTAL = 2720  # centres in the default random triangle bank: 4 draws x (8 + 32 + 128 + 512)
 SPLIT_KS = [8, 32, 128, 512]
 MAX_TRAIN = 20_000  # training rows used by this analysis (stratified subsample on larger sets)
+FULL_LLOYD = 10**12  # learned arms always use full Lloyd k-means (never mini-batch), so they are not handicapped
 N_DIAG = 2000
 
 
@@ -137,12 +138,12 @@ def run(task, cfg):
 
     # centre sets, one entry per draw
     random_sets = [[rand_set(k) for k in ks] for _ in range(M)]
-    km = KMeansEncoder(ks, seeds=list(range(M)), encoding="triangle", minibatch_above=10_000).fit(Ztr, rng)
+    km = KMeansEncoder(ks, seeds=list(range(M)), encoding="triangle", minibatch_above=FULL_LLOYD).fit(Ztr, rng)
     learned_sets = [[mdl.cluster_centers_.astype(np.float32) for k, s, mdl, _ in km.models if s == r] for r in range(M)]
     bagged_sets = []
     for _ in range(4):
         half = rng.choice(n, n // 2, replace=False)
-        e = KMeansEncoder(ks, seeds=[0], encoding="triangle", minibatch_above=10_000).fit(Ztr[half], rng)
+        e = KMeansEncoder(ks, seeds=[0], encoding="triangle", minibatch_above=FULL_LLOYD).fit(Ztr[half], rng)
         bagged_sets.append([mdl.cluster_centers_.astype(np.float32) for _, _, mdl, _ in e.models])
     kpp_sets = [[kmeans_plusplus(Ztr, k, random_state=int(rng.integers(2**31 - 1)))[0].astype(np.float32)
                  for k in ks] for _ in range(4)]
@@ -179,7 +180,7 @@ def run(task, cfg):
            draws=r_draws)
     for k in (32, max(ks)):
         r_draws = max(1, round(TOTAL / k))
-        e = KMeansEncoder([k], seeds=list(range(r_draws)), encoding="triangle", minibatch_above=10_000).fit(Ztr, rng)
+        e = KMeansEncoder([k], seeds=list(range(r_draws)), encoding="triangle", minibatch_above=FULL_LLOYD).fit(Ztr, rng)
         sets = [[mdl.cluster_centers_.astype(np.float32)] for _, _, mdl, _ in e.models]
         ev(f"learned-k={k}", *_stack(_draws(sets, _tri_code, Ztr, Zte), r_draws), family="learned-split", k=k,
            draws=r_draws)

@@ -37,18 +37,19 @@ SITE_DATA = ROOT / "site" / "data"
 
 MAIN_METHODS = ["rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2",
                 "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "tabpfn",
-                "rf", "hgb", "catboost"]
+                "rf", "hgb", "catboost", "kmtri_l2", "linear_pca_l2"]
 # the paper's table shows these (every method is in the released CSVs and the HTML table)
 PAPER_TABLE_METHODS = ["rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_l2", "linear_l2", "rff_l2", "nystrom_l2", "svm_rbf",
                        "mlp", "realmlp", "tabm", "tabpfn", "rf", "hgb", "catboost"]
 LINEAR_HEAD = {"rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2",
-               "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2"}
+               "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "kmtri_l2", "linear_pca_l2"}
 # method families for "which method wins where"
 KIND = {"scf_local_l2": "stacked clusters", "scf_raw_l2": "stacked clusters", "scf_l2": "stacked clusters",
         "scf_l1": "stacked clusters", "scf_svm": "stacked clusters", "linear_l2": "linear", "linear_l1": "linear",
         "kmeans_l2": "single clustering", "rff_l2": "kernel", "svm_rbf": "kernel", "knn": "neighbours",
         "mlp": "neural network", "rf": "trees", "hgb": "trees",
         "rsc_l2": "random triangle codes", "rsc_local_l2": "random triangle codes", "nystrom_l2": "kernel",
+        "kmtri_l2": "single clustering", "linear_pca_l2": "linear",
         "realmlp": "neural network", "tabm": "neural network", "tabpfn": "foundation model", "catboost": "trees"}
 DS_PRETTY = {
     "iris": "Iris", "wine": "Wine", "breast_cancer": "Breast cancer", "digits": "Digits",
@@ -954,7 +955,8 @@ ACT_COLOR = {"triangle": style.MAGENTA, "triangle-norm": "#f5a3c7", "gaussian": 
 MT_METHODS = [("rsc_shared", "RTC, shared ridge", style.MAGENTA, "o"), ("scf_shared", "SCF, shared ridge", style.BLUE, "o"),
               ("rsc_logistic", "RTC, logistic per task", style.MAGENTA, "s"),
               ("linear_shared", "Linear, shared ridge", style.GRAY, "x"), ("hgb", "Grad. boosting per task", style.AQUA, "^"),
-              ("catboost", "CatBoost per task", style.AQUA, "v")]
+              ("catboost", "CatBoost per task", style.AQUA, "v"),
+              ("rff_shared", "RFF, shared ridge", style.ORANGE, "s"), ("nystrom_shared", "Nyström, shared ridge", style.ORANGE, "d")]
 
 
 def fig_multitask(out: dict):
@@ -1351,15 +1353,23 @@ def numbers_yml(out: dict, results_dir: Path):
         from scipy.stats import wilcoxon
 
         mt = out["mean"]
-        for a, b in (("rsc_l2", "scf_l2"), ("rsc_l2", "nystrom_l2"), ("rsc_local_l2", "scf_local_l2")):
-            if a in mt and b in mt:
+        # the planned comparisons for RTC form one family, Holm-corrected together (setup.qmd, Statistics)
+        planned = (("rsc_l2", "kmtri_l2"), ("rsc_l2", "scf_l2"), ("rsc_local_l2", "scf_local_l2"), ("rsc_l2", "nystrom_l2"),
+                   ("linear_pca_l2", "linear_l2"))
+        raw_p = {}
+        for a, b in planned:
+            if a in mt and b in mt and mt[[a, b]].notna().all(axis=1).sum() >= 5:
                 pr = mt[[a, b]].dropna()
                 d = pr[a] - pr[b]
                 key = f"Pair{mk(a)}Vs{mk(b)}"
+                cmd(f"{key}N", len(pr))
                 cmd(f"{key}Wins", int((d > 1e-12).sum()))
                 cmd(f"{key}WL", f"{int((d > 1e-12).sum())}/{int((d.abs() <= 1e-12).sum())}/{int((d < -1e-12).sum())}")
                 cmd(f"{key}Diff", f"{100 * d.mean():+.1f}")
-                cmd(f"{key}P", f"{wilcoxon(pr[a], pr[b], zero_method='zsplit').pvalue:.2g}")
+                raw_p[key] = float(wilcoxon(pr[a], pr[b], zero_method="zsplit").pvalue)
+        for key, p in stats.holm(raw_p).items():
+            cmd(f"{key}P", f"{p:.2g}")
+        cmd("NPlanned", len(raw_p))
     if "wilcoxon_rsc" in out:  # the same tests from the side of RTC-local (prefix WRtc)
         for _, r in out["wilcoxon_rsc"].iterrows():
             mkey = mk(r["method"])

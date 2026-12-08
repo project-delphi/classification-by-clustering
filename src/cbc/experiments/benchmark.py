@@ -7,6 +7,7 @@ Each (dataset, seed) has two parts, run as separate tasks:
   rsc    v4: random triangle codes (RTC, RTC-local) and a Nystrom-RBF control
   modern v4: pre-tuned CatBoost, RealMLP and TabM (needs the "modern" dependency group)
   tabpfn v4: TabPFN (needs licensed weights, fetched once with scripts/fetch_tabpfn_weights.py)
+  controls v4: learned triangle codes (LTC, the like-for-like control for RTC) and linear L2 on the PCA space
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import time
 from .. import data
 from ..methods import (
     BASELINES,
+    CONTROL_METHODS,
     EXTRA_METHODS,
     MODERN_METHODS,
     RSC_METHODS,
@@ -26,7 +28,7 @@ from ..methods import (
 )
 
 PARTS = {"main": SCF_METHODS + BASELINES, "extra": EXTRA_METHODS, "rsc": RSC_METHODS, "modern": MODERN_METHODS,
-         "tabpfn": TABPFN_METHODS}
+         "tabpfn": TABPFN_METHODS, "controls": CONTROL_METHODS}
 DEFAULT_PARTS = ["main", "extra"]  # the v4 parts are opt-in per config ("parts"), as they need extra dependencies
 
 

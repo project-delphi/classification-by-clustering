@@ -51,8 +51,13 @@ RANDOM_TRIANGLE_BANK: dict[str, dict] = {
     "random-voronoi": {"ks": [8, 32, 128, 512], "n_draws": 4, "encoding": "triangle"},
 }
 RANDOM_SOFT_BANK = RANDOM_TRIANGLE_BANK  # old name, kept so v4 run scripts and pickles keep working
+# v4 control for RTC: the same 2,720 triangle columns around *learned* centres, four k-means restarts at each k,
+# always full Lloyd (never mini-batch), so "random beats learned" is tested like for like.
+LEARNED_TRIANGLE_BANK: dict[str, dict] = {
+    "kmeans": {"ks": [8, 32, 128, 512], "seeds": [0, 1, 2, 3], "encoding": "triangle", "minibatch_above": 10**12},
+}
 BANKS = {"default": DEFAULT_BANK, "extended": EXTENDED_BANK, "random-triangle": RANDOM_TRIANGLE_BANK,
-         "random-soft": RANDOM_TRIANGLE_BANK}  # "random-soft": old alias
+         "learned-triangle": LEARNED_TRIANGLE_BANK, "random-soft": RANDOM_TRIANGLE_BANK}  # "random-soft": old alias
 
 
 def resolve_bank(bank) -> dict:
