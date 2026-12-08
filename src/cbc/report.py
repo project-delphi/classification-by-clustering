@@ -174,15 +174,17 @@ def gap_closure(mean: pd.DataFrame) -> pd.DataFrame:
 def fig_benchmark(mean: pd.DataFrame, std: pd.DataFrame, out: dict):
     gc = gap_closure(mean).dropna(how="all")
     order = [d for d in dsorder(gc.index)]
-    show = [("linear_l2", "Linear L2"), ("rff_l2", "RFF + L2 (same width)"), ("svm_rbf", "RBF SVM"), ("mlp", "MLP"),
-            ("scf_l2", "SCF + L2"), ("scf_local_l2", "SCF-local + L2"), ("hgb", "Gradient boosting")]
+    show = [("linear_l2", "Linear L2"), ("rff_l2", "RFF + L2 (same width)"), ("nystrom_l2", "Nyström + L2"),
+            ("svm_rbf", "RBF SVM"), ("mlp", "MLP"), ("scf_l2", "SCF + L2"), ("scf_local_l2", "SCF-local + L2"),
+            ("rsc_local_l2", "RTC-local + L2"), ("hgb", "Gradient boosting")]
     show = [(m, lab) for m, lab in show if m in gc.columns]
     fig, ax = plt.subplots(figsize=(6.6, 0.26 * len(order) + 1.1))
     y = np.arange(len(order))[::-1]
     ax.axvline(0, color=style.AXIS, lw=1)
     ax.axvline(1, color=style.AXIS, lw=1, ls=(0, (2, 2)))
     colors = {"linear_l2": style.GRAY, "rff_l2": style.ORANGE, "scf_l2": "#84b9f3", "scf_local_l2": style.BLUE,
-              "hgb": style.AQUA, "svm_rbf": style.YELLOW, "mlp": style.VIOLET}
+              "hgb": style.AQUA, "svm_rbf": style.YELLOW, "mlp": style.VIOLET, "nystrom_l2": style.ORANGE,
+              "rsc_local_l2": style.MAGENTA}
     for m, lab in show:
         v = gc.loc[order, m].clip(-0.6, 1.25)
         ax.scatter(v, y, s=34 if m.startswith("scf") else 26, color=colors[m], marker=style.METHOD_MARKER[m],
@@ -193,9 +195,10 @@ def fig_benchmark(mean: pd.DataFrame, std: pd.DataFrame, out: dict):
     ax.set_xlabel("share of the linear-to-tree gap closed   (0 = linear L2,  1 = best of RF / GBDT)")
     ax.set_xlim(-0.65, 1.3)
     ax.grid(axis="y", visible=False)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=4, handletextpad=0.2, columnspacing=1.0)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=5, handletextpad=0.2, columnspacing=1.0)
     save(fig, "fig_benchmark")
     out["gap"] = gc
+    out["gap_omitted"] = [d for d in dsorder(mean.index) if d not in gc.index]
 
 
 def fig_cd(mean: pd.DataFrame, out: dict):
@@ -1370,6 +1373,8 @@ def numbers_yml(out: dict, results_dir: Path):
         for key, p in stats.holm(raw_p).items():
             cmd(f"{key}P", f"{p:.2g}")
         cmd("NPlanned", len(raw_p))
+    if out.get("gap_omitted"):
+        cmd("GapOmitted", ", ".join(DS_PRETTY.get(d, d) for d in out["gap_omitted"]))
     if "wilcoxon_rsc" in out:  # the same tests from the side of RTC-local (prefix WRtc)
         for _, r in out["wilcoxon_rsc"].iterrows():
             mkey = mk(r["method"])

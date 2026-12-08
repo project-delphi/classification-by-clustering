@@ -44,7 +44,7 @@ for re-seeded $k$-means: random partitions disagree more, so their average is sm
 
 **Stacking beats merging.** Collapsing the stack into one consensus partition (@fig-combine-random,
 left) changes the score by {{< var CombConsensus >}} points and loses on all {{< var NCombDatasets >}} datasets (a ladder of three consensus sizes:
-{{< var CombConsensusLadder >}}), as the identity of @sec-theory predicts: a consensus is one look-up table and
+{{< var CombConsensusLadder >}}), as expected: by the identity of @sec-theory a consensus is one look-up table, which
 discards the disagreement the read-out exploits. Crossed pairs alone change it by {{< var CombCrossed >}}
 points; added to the stack, crossed cells change it by {{< var CombStackCrossed >}} and consensus cells by
 {{< var CombStackConsensus >}}, so neither helps. The triangle and mixture codes in the full stack add {{< var CombStack >}} points over hard

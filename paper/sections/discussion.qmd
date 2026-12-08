@@ -5,8 +5,8 @@ the reason is not the one the method was built on. Heterogeneous clusterings mat
 code, and the triangle code works better around random training points than around $k$-means centres.
 @prp-random and @sec-mechanism explain this: random triangle codes are random features of one kernel, the
 number of cells is not a scale, and random training points, which follow the data density, make better
-centres than $k$-means, whose restarts also add few new directions. Seen this way, stacked clustering is a Nyström-type kernel approximation with an
-unusual activation, and a Gaussian on the same landmarks is better. Partitions should still be stacked, not
+centres than $k$-means, whose restarts also add few new directions. Seen this way, stacked clustering is a random-feature kernel approximation with landmarks and an
+unusual activation, and a Gaussian Nyström map on random landmarks is better. Partitions should still be stacked, not
 merged, and the code needs raw and cluster-gated linear terms when targets are near-linear or
 high-dimensional. Random Fourier features, MLPs and tree ensembles remain stronger on accuracy alone.
 

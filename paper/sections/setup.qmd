@@ -81,8 +81,11 @@ control at equal width;
 *random forest* (300 trees, min-leaf $\in\{1,5\}$) [@breiman2001random]; and histogram
 *gradient boosting* (learning rate $\in\{0.05,0.2\}$, early stopping) [@friedman2001greedy; @ke2017lightgbm]
 as the tabular reference. These come from scikit-learn [@pedregosa2011scikit] 1.9, with
-L1 logistic models fit by LIBLINEAR [@fan2008liblinear]. *Nyström+L2* is the random-landmark control
-for RTC (@sec-method): bandwidth $\in\{\tfrac14,1,4\}/d$, $C/\alpha$ over the middle three grid values.
+L1 logistic models fit by LIBLINEAR [@fan2008liblinear]. *Nyström+L2* is the classical random-landmark method (@sec-method):
+its own uniform sample of 2,720 landmarks, whitened by their Gram matrix, with bandwidth $\in\{\tfrac14,1,4\}/d$ and
+$C/\alpha$ over the middle three grid values, a nine-point grid against RTC's five. *LTC+L2*, the control for
+RTC, uses the same 2,720 triangle columns around learned centres: four full-Lloyd $k$-means restarts at each
+$k\in\{8,32,128,512\}$. *Linear (PCA)* is linear L2 on the 64-dimensional space every code is built in.
 We add four current tabular learners with their authors' *pre-tuned defaults* and no search, as
 @holzmuller2024better recommend: *CatBoost* [@prokhorenkova2018catboost], *RealMLP*
 [@holzmuller2024better] and *TabM* [@gorishniy2025tabm] (from `pytabkit`; each holds out a fifth of the
@@ -93,7 +96,9 @@ models further [@erickson2025tabarena]; their numbers are therefore conservative
 
 **Statistics.** Across datasets we compare average ranks with the Friedman test and the Nemenyi critical difference,
 and run Holm-corrected Wilcoxon signed-rank tests of SCF-local against every other
-method [@demsar2006statistical]. To put classification and regression on one scale we also report
+method [@demsar2006statistical]. The comparisons that the RTC analysis plans in advance (RTC against learned
+triangle codes, against the bank and against Nyström; RTC-local against SCF-local; and linear on the PCA space
+against linear on the inputs) form a second family of {{< var NPlanned >}} Wilcoxon tests, Holm-corrected together. To put classification and regression on one scale we also report
 the *gap closed*:
 $(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is
 the better of random forest and gradient boosting. It is $0$ for the linear model and $1$ for the best

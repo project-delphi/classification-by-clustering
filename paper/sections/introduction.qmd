@@ -25,7 +25,7 @@ around centres drawn at random from the data than around learned ones. We explai
 random centres are random features of one kernel, whatever the number of cells; random training points
 follow the data density more closely than $k$-means centres; and $k$-means restarts span few new
 directions, so they do not catch up.
-The same reasoning places the method next to Nyström approximations, and a Gaussian Nyström map on the same
+The same reasoning places the method next to Nyström approximations, and a Gaussian Nyström map on its own
 random landmarks is more accurate still.
 
 **Contributions.**
@@ -35,12 +35,13 @@ out-of-sample extensions, read out by L1/L2 linear models or a linear SVM, with 
 cluster-gated linear terms, and random triangle codes (RTC), which fit no clustering (@sec-method). Both
 are released as scikit-learn estimators.
 - **Analysis.** The ridge read-out is a kernel machine whose kernel is the bank's co-association count;
-consensus clustering is $k$-means on the codes; and triangle codes around random centres estimate a single
+consensus clustering is $k$-means on the codes, as known for cluster ensembles [@topchy2005clustering]; and triangle codes around random centres estimate a single
 kernel whatever their number of cells, so learned and random centres differ as quadrature and Monte Carlo,
 with correlated restarts worth far fewer independent draws (@sec-theory).
 - **Evidence.** {{< var NDatasets >}} datasets, including {{< var NBusiness >}} business and finance problems scored by
 ROC-AUC where classes are imbalanced, against linear, random-feature, Nyström, RBF-SVM, kNN, MLP, random-forest,
-boosting and pre-tuned modern tabular baselines under one selection protocol (@sec-benchmark); experiments
+boosting baselines under one selection protocol, plus modern tabular learners at their published defaults
+(@sec-benchmark); experiments
 that test each prediction of the analysis, two of which fail (@sec-mechanism); a test of the setting where a
 fixed code should pay off, many targets on one table (@sec-multitask); and ablations, granularity,
 sparsity and label-efficiency studies.
