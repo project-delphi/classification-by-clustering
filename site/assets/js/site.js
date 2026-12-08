@@ -424,30 +424,31 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     const tieTxt = (v) => (v.tie ? `, tied on ${v.tie}` : "");
     const F = [
       [`${codeLin.win} of ${codeLin.n} datasets`, `where SCF + L2, which sees only the cluster code, beats a tuned linear model on the raw inputs${tieTxt(codeLin)}. SCF-local, which also sees the raw inputs, beats it on ${locLin.win}. The clusterings never see the labels; only the read-out does.`],
-      [`${stackKm.win} of ${stackKm.n} vs one big clustering`, `datasets where stacking many clusterings beats a single 512-cell k-means with the same read-out, by ${(100 * stackKm.mean).toFixed(1)} points on average. On real data the stack matters, even though one fine clustering is enough on the easy toy shapes above.`],
-      [`${(100 * med(hard.map((d) => R.gap[d]?.scf_local_l2 ?? null))).toFixed(0)}% of the gap`, `between a linear model and the best tree ensemble is closed by SCF-local (median over the ${hard.length} larger, harder datasets).`],
-      [`${rff.win} of ${rff.n} vs random cosine features`, `datasets where SCF-local beats random Fourier features with the same number of columns${tieTxt(rff)}. RFF wins the other ${rff.n - rff.win - rff.tie}.`],
-      [`${treeWins} of ${winners.length} won by trees`, "Random forests and gradient boosting are still the best single choice for tables of data."],
+      [`${stackKm.win} of ${stackKm.n} vs one big clustering`, `datasets where stacking many clusterings beats a single 512-cell k-means with the same read-out, by ${(100 * stackKm.mean).toFixed(1)} percentage points on average. On real data the stack matters, even though one fine clustering is enough on the easy toy shapes above.`],
     ];
     if (R.ablation && R.ablation["only:kmeans-tri"] !== undefined) {
       const x = R.ablation["only:kmeans-tri"], drops = Object.entries(R.ablation).filter(([c]) => c.startsWith("drop:") && c !== "drop:kmeans-tri").map(([, v]) => Math.abs(v));
       F.push(["Triangle codes and many sizes, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. Graded codes and many cell sizes matter more than the variety of algorithms.`]);
     }
-    if (R.random) {
-      const rv = Object.values(R.random.rows).map((r) => r["random-voronoi"]).filter((v) => v !== null && v !== undefined);
-      F.push(["Random cells are a strong baseline", `Partitions around randomly chosen centres beat learned k-means partitions of the same size on ${rv.filter((v) => v > 0.001).length} of ${rv.length} datasets${rv.some((v) => Math.abs(v) <= 0.001) ? ` and tied on ${rv.filter((v) => Math.abs(v) <= 0.001).length}` : ""}. Many smooth, disagreeing partitions matter more than fitting each one carefully.`]);
-    }
     if (both("rsc_l2", "scf_l2").length) {
-      const rs = versus("rsc_l2", "scf_l2"), ny = versus("nystrom_l2", "rsc_l2");
-      F.push([`${rs.win} of ${rs.n}: random beats learned`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the learned clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} points on average. A Gaussian-kernel method on the same kind of random points (Nyström) beats RTC on ${ny.win} of ${ny.n}${tieTxt(ny)}.`]);
+      const rs = versus("rsc_l2", "scf_l2");
+      F.push([`${rs.win} of ${rs.n}: random beats fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average. Fitting the clusterings is not what makes the method work.`]);
     }
     if (R.mechanism) {
       const M = R.mechanism.mean_delta, sp = Object.keys(M).filter((c) => c.startsWith("random-k=")).map((c) => M[c]);
-      F.push(["Restarts are copies; random draws are not", `With 8 sets of codewords at each size, random draws beat k-means restarts by ${(M["random@8"] - M["learned@8"]).toFixed(1)} points on average: re-running k-means finds nearly the same codewords again, while each random draw adds something new. And with the total number of random codewords fixed, splitting them into small or large groups changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points, as the theory in section 6 predicts.`]);
+      F.push(["Random draws beat k-means restarts", `Compare 8 codebooks at each size: 8 random picks of training points, or 8 k-means runs from different random starts. Measured against one k-means run, the random picks gained ${M["random@8"].toFixed(1)} points and the restarts ${M["learned@8"].toFixed(1)}. Most of the random advantage is there from the first pick (${M["random@1"].toFixed(1)} points), so codewords that sit where the data are dense seem to matter most. And with the total number of random codewords fixed, using many draws of 8 or a few draws of 512 changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points, as section 6 predicted.`]);
     }
+    if (both("nystrom_l2", "rsc_l2").length) {
+      const ny = versus("nystrom_l2", "rsc_l2"), rf = versus("rff_l2", "rsc_l2");
+      F.push(["A Gaussian kernel on random points does better still", `Nyström also picks random training points, but scores each point with Gaussian bumps around them instead of the triangle code. It beats RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)}, though by only ${(100 * ny.mean).toFixed(1)} points on average. Random Fourier features (random waves) beat RTC on ${rf.win}. What matters is random codewords that follow the data; the triangle code is not the best way to score them.`]);
+    }
+    F.push([`${treeWins} of ${winners.length} won by trees`, `Random forests and gradient boosting are still the best single choice for tables of data. On the ${hard.length} larger, harder datasets, SCF-local closes a median ${(100 * med(hard.map((d) => R.gap[d]?.scf_local_l2 ?? null))).toFixed(0)}% of the gap between a linear model and the best tree ensemble.`]);
     if (R.multitask && R.multitask.length) {
       const fm = R.multitask.filter((r) => r.dataset === "fashion_mnist"), g = (m) => fm.find((r) => r.method === m);
-      if (g("rsc_shared") && g("hgb")) F.push(["Many targets: cheaper, not better", `A fixed code fitted once serves every prediction target on the same table. All ten Fashion-MNIST "is it this garment?" detectors took ${g("rsc_shared").seconds.toFixed(0)} s with RTC and one shared ridge fit, against ${g("hgb").seconds.toFixed(0)} s for gradient boosting, one model per detector. But boosting was more accurate (mean AUC ${g("hgb").mean_auc.toFixed(3)} against ${g("rsc_shared").mean_auc.toFixed(3)}).`]);
+      if (g("rsc_shared") && g("hgb")) {
+        const a = g("rsc_shared"), h = g("hgb");
+        F.push(["Many targets: cheaper, not better", `A random code is computed once and can serve every question asked of the same inputs. For Fashion-MNIST (small greyscale images of clothes) we asked ten yes/no questions such as "is it a shoe?". With RTC and ridge regression on the 0/1 answers, the costly step of ridge depends only on the inputs, so all ten took ${a.seconds.toFixed(0)} s, against ${h.seconds.toFixed(0)} s for gradient boosting with one model per question (about ${Math.round(h.seconds / a.seconds)}× slower). But boosting ranked better: it put ${(100 * (1 - h.mean_auc)).toFixed(1)}% of yes/no pairs in the wrong order, against ${(100 * (1 - a.mean_auc)).toFixed(1)}% (1 − AUC, section 9).`]);
+      }
     }
     F.push(["Unlabelled inputs gave no clear head start", "With the clusterings fitted on all training inputs, the stacked read-out did not overtake the baselines at small label budgets."]);
     $("find").innerHTML = F.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join("");

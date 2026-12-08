@@ -99,15 +99,17 @@ stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% 
 
 @fig-mechanism tests the predictions of @sec-theory on {{< var NMechDatasets >}} datasets.
 
-**Restarts are near copies; random draws are not** (panels a, c). Going from one to eight $k$-means restarts
-gains {{< var MechLearnedGainMOneToEight >}} points, and from one to eight random draws {{< var MechRandomGainMOneToEight >}}; at
-$M=8$ random centres lead by {{< var MechRandomOverLearnedMEight >}} points, on {{< var NMechRandomWinsMEight >}} of
-{{< var NMechDatasets >}} datasets. The spectra show why. Eight random draws span {{< var MechRankRandomMEight >}} principal
-directions (99% of the variance), up from {{< var MechRankRandomMOne >}} for one; eight restarts span
+**Random centres lead at every $M$; restarts add few new directions** (panels a, c). A single random draw
+is already {{< var MechRandomAtOne >}} points ahead of a single $k$-means fit, and at $M=8$ random centres lead by
+{{< var MechRandomOverLearnedMEight >}} points, on {{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}} datasets. Restarts
+do help (one to eight gains {{< var MechLearnedGainMOneToEight >}} points, against {{< var MechRandomGainMOneToEight >}} for
+random draws, which saturate by $M=4$), but they stay behind. The spectra are consistent with the
+effective-sample-size argument of @sec-theory: eight random draws span {{< var MechRankRandomMEight >}} principal
+directions (99% of the variance), up from {{< var MechRankRandomMOne >}} for one, while eight restarts span
 {{< var MechRankLearnedMEight >}}, up from {{< var MechRankLearnedMOne >}}. The kernels of two draws are close in either case
 (one minus their centred alignment is {{< var MechDissimRandom >}} for random draws and {{< var MechDissimLearned >}} for
-restarts), but the small part in which restarts disagree is the only new information they add, which is
-the effective-sample-size argument of @sec-theory.
+restarts). Since most of the random advantage is present at $M=1$, where the centres sit matters at least
+as much as their independence.
 
 **Two predictions fail.** One learned centre set is *not* the better quadrature: a single random draw is
 ahead by {{< var MechRandomAtOne >}} points, and $k$-means wins at $M=1$ on only {{< var NMechLearnedWinsMOne >}} of
@@ -123,7 +125,7 @@ centres that follow the data density do better than centres spread more evenly, 
 $k=8$ (340 draws) or at $k=512$ (5 draws) changes the mean score by at most {{< var MechRandomSplitRange >}} points
 (median range per dataset {{< var MechRandomSplitRangeMedian >}}), as @prp-random predicts: every $k$ estimates the
 same kernel. Learned centres behave differently: 85 restarts at $k=32$ are {{< var MechLearnedSplitGap >}} points
-behind 5 at $k=512$, because restarts at small $k$ are copies of each other.
+behind 5 at $k=512$: restarts at small $k$ find nearly the same centres.
 
 **The activation** (panels a, d). On the same random centres a Gaussian code with a tuned bandwidth beats
 the triangle code on {{< var NMechRbfBeatsTri >}} of {{< var NMechDatasets >}} datasets (median {{< var MechRbfOverTriMedian >}}

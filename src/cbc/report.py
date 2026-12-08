@@ -1144,7 +1144,8 @@ def site_data(out: dict, results_dir: Path):
     from .stack import AXIS_FAMILIES, RANDOM_TRIANGLE_BANK
     rv = RANDOM_TRIANGLE_BANK["random-voronoi"]
     rsc = {"n_draws": rv["n_draws"], "ks": ", ".join(map(str, rv["ks"])), "cols": f"{rv['n_draws'] * sum(rv['ks']):,}"}
-    payload = {"bank": {**_BANK, **AXIS_FAMILIES, "rsc": rsc}}  # the cards and texts on the site read the bank settings from here
+    scf = {"cols": f"{int(round(out['gran_cols'].get(1.0, 0), -2)):,}"} if out.get("gran_cols") is not None else {}
+    payload = {"bank": {**_BANK, **AXIS_FAMILIES, "rsc": rsc, "scf": scf}}  # the cards and texts on the site read the bank settings from here
     if "mean" in out:
         mean, std = out["mean"], out["std"]
         man = json.loads((results_dir / "data_manifest.json").read_text()) if (results_dir / "data_manifest.json").exists() else {}

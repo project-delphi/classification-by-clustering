@@ -70,7 +70,7 @@ balance:       # binary sets whose rarer class is under 30% of rows
   seeds: [0, 1, 2]
 
 # v4 ------------------------------------------------------------------------------------------
-soft_random:   # why soft codes around random centres match learned ones: draws, k-split, activation, diagnostics
+soft_random:   # why triangle codes around random centres beat learned ones: draws, k-split, activation, diagnostics
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]
 

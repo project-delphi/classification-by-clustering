@@ -1,4 +1,4 @@
-# v4: random soft codes and the Nystrom control on every dataset, plus the soft_random and multitask analyses.
+# v4: random triangle codes and the Nystrom control on every dataset, plus the soft_random and multitask analyses.
 # Merged into configs/full.yaml for the report. Needs: uv sync --group modern (multitask also runs CatBoost).
 name: full
 results_dir: results

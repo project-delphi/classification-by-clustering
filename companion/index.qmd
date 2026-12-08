@@ -387,6 +387,18 @@ tends to the Gaussian kernel when $\boldsymbol\omega$ is drawn from a Gaussian. 
 SVM itself both appear as baselines in our experiments. If learned clusterings were no better than random ones, we would expect
 stacked clustering to behave much like these kernel methods. @sec-random tests this directly.
 
+**Random triangle codes.** The same idea works for the triangle code of @sec-features. Pick $k$ random
+training points as centres, compute every point's triangle code around them, and repeat for $M$
+independent draws. The dot product of two points' stacked codes is an average over the draws, so as $M$ grows it
+settles to one fixed similarity, just as RFF settles to the Gaussian kernel. We call this *random triangle
+codes* (RTC). Unlike hard random cells, the number of centres $k$ barely changes this similarity: a triangle
+code reaches out to every centre closer than the *mean* distance, and the mean distance from a point to
+random data points hardly depends on how many of them there are. So $k$ is not a width here; what should
+matter is the total number of centres. Re-running $k$-means from new random starts should help less, for
+the reason in the previous paragraph: the restarts find nearly the same centres. The *Nyström* method is the classical
+cousin of RTC: it also uses random training points ("landmarks"), but describes each point by Gaussian
+bumps around them, corrected for overlap between landmarks.
+
 ## What a sum over partitions cannot do
 
 The model has two built-in limitations.
@@ -469,6 +481,8 @@ except the final score.
 | SCF + raw | the code plus the original inputs as extra columns (ours) |
 | SCF-local | the code plus raw inputs plus extra slopes per coarse cell (ours) |
 | SCF + linear SVM | the code with a (squared) hinge-loss read-out: an SVM with the shared-cells kernel (ours) |
+| RTC + L2, RTC-local | random triangle codes (no clustering fitted), alone or with SCF-local's extras (ours) |
+| Nyström | Gaussian bumps around the same number of random training points, then a linear read-out |
 | Linear | logistic or ridge regression on the raw inputs |
 | $k$-means(512) | one big clustering with a linear read-out |
 | RFF | random Fourier features with the same number of columns as SCF, then a linear read-out |
@@ -488,7 +502,8 @@ dataset, 0 means "as good as a linear model" and 1 means "as good as the better 
 gradient boosting", the usual champions on tabular data. Over all datasets, SCF-local beats the linear
 model on {{< var NScfBeatsLinear >}} of {{< var NDatasets >}} datasets and closes a median
 {{< var GapScfLocalLTwo >}}% of the gap. Random Fourier features of the same width close a median
-{{< var GapRffLTwo >}}%, the MLP {{< var GapMlp >}}% and the RBF SVM {{< var GapSvmRbf >}}%. So stacked clustering
+{{< var GapRffLTwo >}}%, Nyström {{< var GapNystromLTwo >}}%, random triangle codes with SCF-local's extras
+{{< var GapRscLocalLTwo >}}%, the MLP {{< var GapMlp >}}% and the RBF SVM {{< var GapSvmRbf >}}%. So stacked clustering
 does what it promises, turning a linear model into a useful nonlinear one, but it is not the strongest
 method overall. The read-out matters too: the hinge-loss read-out (SCF + linear SVM) closes a median
 {{< var GapScfSvm >}}% of the gap, against {{< var GapScfLTwo >}}% for the ridge read-out on the same code.
@@ -549,20 +564,35 @@ puts most of its weight on the triangle $k$-means code and on the finest cells. 
 
 ## Random versus learned partitions {#sec-random}
 
-If the kernel view is right, carefully fitted clusterings might not be needed at all. We compared
-learned $k$-means partitions with random Voronoi partitions and random trees of the same sizes on
-{{< var NRandDatasets >}} datasets. On average, random Voronoi partitions changed the score by
-{{< var RandRandomVoronoi >}} points relative to learned $k$-means, and triangle codes around random centres
-beat triangle codes around learned centres by {{< var RandTriVsLearned >}} points. Random trees, which cut
-along the coordinate axes and ignore where the data are, changed it by {{< var RandRandomTrees >}} points.
-The full bank was {{< var RandScf >}} points ahead of learned $k$-means.
+If the kernel view is right, carefully fitted clusterings might not be needed at all. A first test on
+{{< var NRandDatasets >}} datasets compared learned $k$-means partitions with random Voronoi partitions of the same
+sizes: random ones changed the score by {{< var RandRandomVoronoi >}} points on average. Random trees, which
+cut along the coordinate axes and ignore where the data are, changed it by {{< var RandRandomTrees >}} points.
 
-The surprise: a bank of triangle codes around *random* centres beat the full, carefully fitted bank by
-{{< var RandTriOverScf >}} points on average, on {{< var RandWinsTriOverScf >}} of the {{< var NRandDatasets >}} datasets. Read this
-with @sec-kernels in mind. Random partitions disagree with each other more than fitted ones, so their
-average is a smoother kernel, and on these datasets a smooth, multi-scale code matters more than
-fitting each clustering carefully. Our experiments do not tell us whether this holds on data with real
-cluster structure.
+The real surprise came from the triangle code. Random triangle codes, with no clustering at all, beat
+the full fitted bank with the same ridge read-out on {{< var PairRscLTwoVsScfLTwoWins >}} of
+{{< var NDatasets >}} datasets, by {{< var PairRscLTwoVsScfLTwoDiff >}} points on average. A separate study on
+{{< var NMechDatasets >}} datasets checked the two predictions of @sec-kernels:
+
+- **Random draws beat $k$-means restarts.** With eight sets of centres at each size (eight random picks
+  of training points, or eight $k$-means runs from different random starts), random draws were ahead by
+  {{< var MechRandomOverLearnedMEight >}} points. Restarts did help, but they spread the code's variance over only
+  {{< var MechRankLearnedMEight >}} directions, against {{< var MechRankRandomMEight >}} for random draws.
+- **The number of centres per draw hardly matters, as predicted.** With about 2,720 random centres in total, splitting
+  them into 340 draws of 8 or 5 draws of 512 changed the score by at most
+  {{< var MechRandomSplitRange >}} points on average.
+
+Two other guesses failed. We expected one fitted set of centres to beat one random set, because $k$-means
+places its centres to fit the data; it did so on only {{< var NMechLearnedWinsMOne >}} of
+{{< var NMechDatasets >}} datasets. And fitting $k$-means on random halves of the data did not make the restarts
+behave like random draws. Our reading: random training points follow the density of the data, while
+$k$-means spreads its centres more evenly (a known result about optimal quantisers), and independence
+between draws is what makes extra draws pay.
+
+Finally, the triangle shape itself is not the best choice. The Nyström method, Gaussian bumps around
+random training points, beat random triangle codes on the benchmark
+({{< var PairRscLTwoVsNystromLTwoWL >}} wins/ties/losses for RTC). So the honest conclusion is that the clustering
+mostly supplies *landmarks that follow the data*, and a classical kernel method uses them a little better.
 
 ## Ways of combining clusterings
 
@@ -622,6 +652,17 @@ firm is an error. The predicted probabilities also became less trustworthy. Re-w
 threshold, not the ranking; you could get much the same effect by lowering the threshold of the
 unweighted model.
 
+## Many prediction targets, one table
+
+A code fitted without labels can be reused for every target on the same inputs. With a ridge read-out
+the reuse goes further: one matrix factorisation serves every target and every penalty strength. We
+built one detector per class ("is this a coat?") for Letter, Covertype and Fashion-MNIST. All
+{{< var MtTasksFashionMnist >}} Fashion-MNIST detectors took {{< var MtSecFashionMnistRscShared >}} s with random triangle codes and
+one shared ridge fit, against {{< var MtSecFashionMnistHgb >}} s for gradient boosting with one model per detector. But
+boosting was more accurate (mean AUC {{< var MtAucFashionMnistHgb >}} against {{< var MtAucFashionMnistRscShared >}}), and on the
+smaller Letter and Covertype tables it was only a few times slower. A shared code saves time when the
+targets are many; it does not buy accuracy.
+
 ## Do unlabelled data help?
 
 Clustering needs no labels, so we can fit the clusterings on *all* the training inputs and give the
@@ -647,6 +688,8 @@ weight per input feature; and these classes are not separated by empty gaps in t
 14. One 2,048-cell $k$-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things
     the bank has that one hard $k$-means does not.
 15. Why can per-feature bins alone not separate the two spirals?
+16. You have 2,720 random centres to spend on triangle codes. Should you use them as 5 draws of 512 or
+    340 draws of 8? What does the experiment say, and why?
 :::
 
 # Using it yourself {#sec-use}
@@ -689,7 +732,9 @@ related to the Gaussian kernel of an SVM. In fair comparisons on {{< var NDatase
 clustering with the raw inputs added beats a linear model on {{< var NScfBeatsLinear >}} of them, and many
 clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Graded
 codes and fine, numerous cells matter more than clever cell shapes, so much so that triangle codes around random
-centres did better than the fitted bank.
+centres beat the fitted bank on {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets: random training
+points follow the data more closely than $k$-means centres, and restarts of $k$-means add little that is
+new. A Gaussian kernel on random points does slightly better still.
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
 representation learning; @hastie2009elements for regularisation and kernels; @scholkopf2002learning for
@@ -728,6 +773,10 @@ lets you play with the build-up, the linear probe and the random-partition kerne
     close a point is to each centre. (Not simply more columns: a half-size bank still wins.)
 15. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
     depends on $x_1$ and $x_2$ *together*, an interaction that no such sum can express.
+16. It hardly matters: the split changed the score by at most {{< var MechRandomSplitRange >}} points. A triangle code
+    reaches every centre closer than the point's *mean* distance to the centres, and that mean is about
+    the same for 8 or 512 random data points, so every split estimates the same similarity. What counts is
+    the total number of independent centres.
 
 # AI usage statement {.unnumbered}
 

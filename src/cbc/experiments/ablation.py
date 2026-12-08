@@ -9,8 +9,8 @@ Variants
   only:<family>   a single family (all of its granularities)
   drop:<family>   leave-one-family-out
   coarse / fine   only blocks with k <= 32 / k >= 128 (k-indexed families)
-  hard-only       only hard one-hot partitions (no triangle / GMM soft codes)
-  soft-only       only soft codes (k-means triangle activations + GMM posteriors)
+  hard-only       only hard one-hot partitions (no triangle codes or GMM probabilities)
+  soft-only       only graded codes (k-means triangle codes + GMM posteriors)
 """
 
 from __future__ import annotations

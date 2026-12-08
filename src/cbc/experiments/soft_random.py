@@ -1,6 +1,6 @@
-"""E12 (v4) - why do triangle codes around *random* centres match or beat soft codes around learned ones?
+"""E12 (v4) - why do triangle codes around *random* centres match or beat triangle codes around learned ones?
 
-All variants are soft "triangle" codes in the SCF clustering space (PCA to 64 dims when wider), read out by the
+All variants are triangle codes in the SCF clustering space (PCA to 64 dims when wider), read out by the
 same L2 model with the shared selection protocol. A "draw" is one set of centres at each k in KS.
 
   learned@M      k-means centres, M restarts per k                      (learned, nearly deterministic)
@@ -29,7 +29,7 @@ from .common import fit_eval_l2
 
 KS = [8, 32, 128, 512]
 MS = [1, 2, 4, 8]
-TOTAL = 2720  # centres in the default random soft bank: 4 draws x (8 + 32 + 128 + 512)
+TOTAL = 2720  # centres in the default random triangle bank: 4 draws x (8 + 32 + 128 + 512)
 SPLIT_KS = [8, 32, 128, 512]
 MAX_TRAIN = 20_000  # training rows used by this analysis (stratified subsample on larger sets)
 N_DIAG = 2000
