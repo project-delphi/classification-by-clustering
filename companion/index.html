@@ -191,7 +191,11 @@ window.Quarto = {
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../paper/stacked-clustering.pdf"> 
-<span class="menu-text">PDF</span></a>
+<span class="menu-text">PDF (full)</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../paper/stacked-clustering-journal.pdf"> 
+<span class="menu-text">Journal PDF</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link active" href="../companion/index.html" aria-current="page"> 
@@ -251,15 +255,24 @@ window.Quarto = {
   <li><a href="#the-big-picture" id="toc-the-big-picture" class="nav-link" data-scroll-target="#the-big-picture"><span class="header-section-number">7.1</span> The big picture</a></li>
   <li><a href="#does-stacking-many-clusterings-matter" id="toc-does-stacking-many-clusterings-matter" class="nav-link" data-scroll-target="#does-stacking-many-clusterings-matter"><span class="header-section-number">7.2</span> Does stacking many clusterings matter?</a></li>
   <li><a href="#which-method-wins-where" id="toc-which-method-wins-where" class="nav-link" data-scroll-target="#which-method-wins-where"><span class="header-section-number">7.3</span> Which method wins where</a></li>
-  <li><a href="#which-clusterings-matter" id="toc-which-clusterings-matter" class="nav-link" data-scroll-target="#which-clusterings-matter"><span class="header-section-number">7.4</span> Which clusterings matter</a></li>
-  <li><a href="#sec-random" id="toc-sec-random" class="nav-link" data-scroll-target="#sec-random"><span class="header-section-number">7.5</span> Random versus learned partitions</a></li>
-  <li><a href="#ways-of-combining-clusterings" id="toc-ways-of-combining-clusterings" class="nav-link" data-scroll-target="#ways-of-combining-clusterings"><span class="header-section-number">7.6</span> Ways of combining clusterings</a></li>
-  <li><a href="#three-knobs-cell-count-extra-clusterings-class-weights" id="toc-three-knobs-cell-count-extra-clusterings-class-weights" class="nav-link" data-scroll-target="#three-knobs-cell-count-extra-clusterings-class-weights"><span class="header-section-number">7.7</span> Three knobs: cell count, extra clusterings, class weights</a></li>
-  <li><a href="#many-prediction-targets-one-table" id="toc-many-prediction-targets-one-table" class="nav-link" data-scroll-target="#many-prediction-targets-one-table"><span class="header-section-number">7.8</span> Many prediction targets, one table</a></li>
-  <li><a href="#do-unlabelled-data-help" id="toc-do-unlabelled-data-help" class="nav-link" data-scroll-target="#do-unlabelled-data-help"><span class="header-section-number">7.9</span> Do unlabelled data help?</a></li>
   </ul></li>
-  <li><a href="#sec-use" id="toc-sec-use" class="nav-link" data-scroll-target="#sec-use"><span class="header-section-number">8</span> Using it yourself</a></li>
-  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">9</span> Summary</a></li>
+  <li><a href="#sec-works" id="toc-sec-works" class="nav-link" data-scroll-target="#sec-works"><span class="header-section-number">8</span> What does the work?</a>
+  <ul class="collapse">
+  <li><a href="#which-clusterings-matter" id="toc-which-clusterings-matter" class="nav-link" data-scroll-target="#which-clusterings-matter"><span class="header-section-number">8.1</span> Which clusterings matter</a></li>
+  <li><a href="#sec-random" id="toc-sec-random" class="nav-link" data-scroll-target="#sec-random"><span class="header-section-number">8.2</span> Random versus learned partitions</a></li>
+  </ul></li>
+  <li><a href="#sec-knobs" id="toc-sec-knobs" class="nav-link" data-scroll-target="#sec-knobs"><span class="header-section-number">9</span> Variations, extensions and two ideas that did not help</a>
+  <ul class="collapse">
+  <li><a href="#ways-of-combining-clusterings" id="toc-ways-of-combining-clusterings" class="nav-link" data-scroll-target="#ways-of-combining-clusterings"><span class="header-section-number">9.1</span> Ways of combining clusterings</a></li>
+  <li><a href="#how-many-cells" id="toc-how-many-cells" class="nav-link" data-scroll-target="#how-many-cells"><span class="header-section-number">9.2</span> How many cells?</a></li>
+  <li><a href="#clusterings-of-the-original-features" id="toc-clusterings-of-the-original-features" class="nav-link" data-scroll-target="#clusterings-of-the-original-features"><span class="header-section-number">9.3</span> Clusterings of the original features</a></li>
+  <li><a href="#re-weighting-rare-classes" id="toc-re-weighting-rare-classes" class="nav-link" data-scroll-target="#re-weighting-rare-classes"><span class="header-section-number">9.4</span> Re-weighting rare classes</a></li>
+  <li><a href="#many-prediction-targets-one-table" id="toc-many-prediction-targets-one-table" class="nav-link" data-scroll-target="#many-prediction-targets-one-table"><span class="header-section-number">9.5</span> Many prediction targets, one table</a></li>
+  <li><a href="#do-unlabelled-data-help" id="toc-do-unlabelled-data-help" class="nav-link" data-scroll-target="#do-unlabelled-data-help"><span class="header-section-number">9.6</span> Do unlabelled data help?</a></li>
+  </ul></li>
+  <li><a href="#sec-use" id="toc-sec-use" class="nav-link" data-scroll-target="#sec-use"><span class="header-section-number">10</span> Using it yourself</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">11</span> Summary</a></li>
+  <li><a href="#sec-nystrom" id="toc-sec-nystrom" class="nav-link" data-scroll-target="#sec-nystrom">Going further: Nyström’s correction</a></li>
   <li><a href="#sec-answers" id="toc-sec-answers" class="nav-link" data-scroll-target="#sec-answers">Answers to the questions</a></li>
   <li><a href="#ai-usage-statement" id="toc-ai-usage-statement" class="nav-link" data-scroll-target="#ai-usage-statement">AI usage statement</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
@@ -331,7 +344,8 @@ Figure&nbsp;1: Decision boundaries on four small two-dimensional problems. Each 
 <li>explain how a clustering turns into features (a <em>one-hot cluster code</em>), and why stacking many clusterings lets a linear model draw curved boundaries;</li>
 <li>explain what a <em>linear probe</em> and a <em>linear read-out</em> are, and why “the right representation makes the problem linear” is the central idea of representation learning;</li>
 <li>show that a ridge-regularised linear model on cluster codes is a <em>kernel method</em>, and explain how averaging <em>random</em> partitions produces a smooth kernel related to the Gaussian kernel of an SVM;</li>
-<li>read the experimental results and say which kind of method to use on which kind of data, including business and financial data.</li>
+<li>read the experimental results and say which kind of method to use on which kind of data, including business and financial data;</li>
+<li>say which ingredient of the method does the work, and why codewords picked at random do as well as learned ones.</li>
 </ol>
 <p><strong>What you need.</strong> Linear algebra (vectors, dot products), basic probability, and one introductory course in machine learning: linear and logistic regression, train and test sets, overfitting and <span class="math inline">\(k\)</span>-means. Everything else is explained when it is first used. Sections end with short questions to check your understanding, with <a href="#sec-answers">answers at the end</a>.</p>
 </section>
@@ -418,7 +432,7 @@ Figure&nbsp;2: The method built step by step on the spirals. Top: six of the clu
 <h2 data-number="3.3" class="anchored" data-anchor-id="triangle-codes"><span class="header-section-number">3.3</span> Triangle codes</h2>
 <p>Some clusterings say <em>how strongly</em> a point belongs to each cell instead of picking one. A Gaussian mixture model gives probabilities (“this point is 70% cell 3, 30% cell 5”). For <span class="math inline">\(k\)</span>-means, <span class="citation" data-cites="coates2011analysis">Coates et al. (<a href="#ref-coates2011analysis" role="doc-biblioref">2011</a>)</span> proposed the <em>triangle</em> code: with <span class="math inline">\(z_j\)</span> the distance from <span class="math inline">\(\boldsymbol x\)</span> to centre <span class="math inline">\(j\)</span> and <span class="math inline">\(\bar z\)</span> the mean of these distances, <span class="math display">\[
 t_j(\boldsymbol x)=\max\{0,\ \bar z-z_j\}.
-\]</span> Unlike the mixture’s probabilities, these scores do not add up to 1: the triangle code is graded, but it is not a soft clustering in the usual sense. A centre gets a positive value only if it is closer than average, so roughly half the entries are zero, and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in <a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>, this small change matters a lot.</p>
+\]</span> Unlike the mixture’s probabilities, these scores do not add up to 1: the triangle code is graded, but it is not a soft clustering in the usual sense. A centre gets a positive value only if it is closer than average, so roughly half the entries are zero, and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in <a href="#sec-works" class="quarto-xref">Section&nbsp;8</a>, this small change matters a lot.</p>
 </section>
 <section id="the-bank-of-clusterings" class="level2" data-number="3.4">
 <h2 data-number="3.4" class="anchored" data-anchor-id="the-bank-of-clusterings"><span class="header-section-number">3.4</span> The bank of clusterings</h2>
@@ -501,6 +515,7 @@ Table&nbsp;1: The default bank of clusterings. Ward, spectral and HDBSCAN cannot
 <ol start="3" type="1">
 <li>A point’s stacked hard code has exactly <span class="math inline">\(M\)</span> ones. Why exactly <span class="math inline">\(M\)</span>?</li>
 <li>With one clustering of <span class="math inline">\(k\)</span> cells and no penalty, what does a squared-loss linear model predict in each cell?</li>
+<li>In the one-dimensional example above, how many distinct values can the sum of the three clusterings take, and how many weights does it use?</li>
 </ol>
 </div>
 </div>
@@ -531,7 +546,7 @@ Figure&nbsp;3: A linear probe on two representations of two concentric rings. Co
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="5" type="1">
+<ol start="6" type="1">
 <li>In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?</li>
 </ol>
 </div>
@@ -549,13 +564,13 @@ k(\boldsymbol x,\boldsymbol x')=\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\P
 <p>A <em>kernel</em> is a similarity function that can be written as a dot product of feature vectors, like this one. You know <span class="math inline">\(k\)</span>-nearest neighbours: predict from the labels of the training points closest to <span class="math inline">\(\boldsymbol x\)</span>. Kernel methods are a smooth version of the same idea, in which every training point votes, weighted by its similarity to <span class="math inline">\(\boldsymbol x\)</span>. A classic result makes this precise: a ridge-regularised linear model on features <span class="math inline">\(\boldsymbol\Phi\)</span> makes predictions that can be written as a weighted sum of similarities to the training points, <span class="math display">\[
 f(\boldsymbol x)=\sum_{i=1}^n \alpha_i\, k(\boldsymbol x,\boldsymbol x^{(i)}) ,
 \]</span> for some weights <span class="math inline">\(\alpha_i\)</span> <span class="citation" data-cites="scholkopf2002learning">(<a href="#ref-scholkopf2002learning" role="doc-biblioref">Schölkopf and Smola 2002</a>)</span>. With squared loss this is <em>kernel ridge regression</em>; with the logistic loss we use for classification it is kernel logistic regression. Either way, the read-out predicts a new point from the training points it most often shares cells with. Swap in the <em>hinge loss</em>, <span class="math inline">\(\max(0,\,1-yf(\boldsymbol x))\)</span> for labels <span class="math inline">\(y=\pm1\)</span>, which is zero once a point is on the right side of the boundary with a margin, and you get a <em>support vector machine</em> (SVM) <span class="citation" data-cites="cortes1995support">(<a href="#ref-cortes1995support" role="doc-biblioref">Cortes and Vapnik 1995</a>)</span> with this kernel. We test that variant (SCF + linear SVM) in the experiments.</p>
-<p>The count is exact for hard codes. A triangle block contributes <span class="math inline">\(\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')\)</span> instead of 0 or 1: a similarity that fades <em>gradually</em> as two points move apart, rather than dropping from 1 to 0 at a cell wall. That smoothness is exactly what the counting kernel lacks, and it is one reason the triangle <span class="math inline">\(k\)</span>-means code turns out to matter so much in <a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>.</p>
+<p>The count is exact for hard codes. A triangle block contributes <span class="math inline">\(\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')\)</span> instead of 0 or 1: a similarity that fades <em>gradually</em> as two points move apart, rather than dropping from 1 to 0 at a cell wall. That smoothness is exactly what the counting kernel lacks, and it is one reason the triangle <span class="math inline">\(k\)</span>-means code turns out to matter so much in <a href="#sec-works" class="quarto-xref">Section&nbsp;8</a>.</p>
 </section>
 <section id="random-partitions-give-smooth-kernels" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="random-partitions-give-smooth-kernels"><span class="header-section-number">5.2</span> Random partitions give smooth kernels</h2>
 <p>The most common kernel in practice is the Gaussian or <em>RBF</em> kernel, <span class="math inline">\(k(\boldsymbol x,\boldsymbol x')=\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert^2/2s^2)\)</span>: similarity decays smoothly with distance. How does our counting kernel compare?</p>
-<p>Here is a thought experiment. Instead of carefully fitted clusterings, use <em>random</em> ones. Pick <span class="math inline">\(k\)</span> training points at random as centres and assign every point to its nearest centre. This is <span class="math inline">\(k\)</span>-means with no iterations; we call it a <em>random Voronoi</em> partition. One random partition gives a crude similarity: 1 inside the reference point’s cell and 0 outside. Now average over <span class="math inline">\(M\)</span> independent random partitions. Two points that are very close almost always share a cell. Two points that are far apart almost never do. In between, the fraction of shared cells falls off gradually. As <span class="math inline">\(M\)</span> grows, this average converges to a <em>random-partition kernel</em> <span class="citation" data-cites="davies2014random">(<a href="#ref-davies2014random" role="doc-biblioref">Davies and Ghahramani 2014</a>)</span>. It falls off smoothly with distance, like the RBF kernel, though it peaks more sharply at zero distance, like the Laplacian kernel <span class="math inline">\(\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/s)\)</span> <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>.</p>
-<p>For the simplest random partition, a grid, this can be worked out exactly. In one dimension, lay a grid of spacing <span class="math inline">\(\delta\)</span> at a random offset. Two points a distance <span class="math inline">\(\Delta\)</span> apart land in the same cell with probability <span class="math inline">\(\max(0,\,1-\Delta/\delta)\)</span>: always when <span class="math inline">\(\Delta=0\)</span>, never when <span class="math inline">\(\Delta\ge\delta\)</span>. If the spacing <span class="math inline">\(\delta\)</span> is itself random, drawn from a Gamma distribution with shape 2 and scale <span class="math inline">\(s\)</span>, averaging over <span class="math inline">\(\delta\)</span> gives exactly <span class="math inline">\(e^{-\Delta/s}\)</span>. With an independent grid on every axis the probabilities multiply, giving the Laplacian kernel. This is the <em>random binning</em> construction of Rahimi and Recht. The number of cells <span class="math inline">\(k\)</span> sets its width: more cells, smaller cells, narrower bump. Because the centres are data points, it is also <em>adaptive</em>: the bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel <span class="citation" data-cites="balog2016mondrian">(<a href="#ref-balog2016mondrian" role="doc-biblioref">Balog et al. 2016</a>)</span>.</p>
+<p>Here is a thought experiment. Instead of carefully fitted clusterings, use <em>random</em> ones. Pick <span class="math inline">\(k\)</span> training points at random as centres and assign every point to its nearest centre. This is <span class="math inline">\(k\)</span>-means with no iterations; we call it a <em>random Voronoi</em> partition. One random partition gives a crude similarity: 1 inside the reference point’s cell and 0 outside. Now average over <span class="math inline">\(M\)</span> independent random partitions. Two points that are very close almost always share a cell. Two points that are far apart almost never do. In between, the fraction of shared cells falls off gradually. As <span class="math inline">\(M\)</span> grows, this average converges to a <em>random-partition kernel</em> <span class="citation" data-cites="davies2014random">(<a href="#ref-davies2014random" role="doc-biblioref">Davies and Ghahramani 2014</a>)</span>. It falls off smoothly with distance, like the RBF kernel, though it peaks more sharply at zero distance, like the Laplacian kernel <span class="math inline">\(\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/s)\)</span> <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>. The number of cells <span class="math inline">\(k\)</span> sets its width: more cells, smaller cells, narrower bump. Because the centres are data points, it is also <em>adaptive</em>: the bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel <span class="citation" data-cites="balog2016mondrian">(<a href="#ref-balog2016mondrian" role="doc-biblioref">Balog et al. 2016</a>)</span>.</p>
+<p>For the simplest random partition, a grid, this can be worked out exactly. In one dimension, lay a grid of spacing <span class="math inline">\(\delta\)</span> at a random offset. Two points a distance <span class="math inline">\(\Delta\)</span> apart land in the same cell with probability <span class="math inline">\(\max(0,\,1-\Delta/\delta)\)</span>: always when <span class="math inline">\(\Delta=0\)</span>, never when <span class="math inline">\(\Delta\ge\delta\)</span>. If the spacing <span class="math inline">\(\delta\)</span> is itself random, drawn from a Gamma distribution with shape 2 and scale <span class="math inline">\(s\)</span>, averaging over <span class="math inline">\(\delta\)</span> gives exactly <span class="math inline">\(e^{-\Delta/s}\)</span>. With an independent grid on every axis the probabilities multiply, giving the Laplacian kernel. This is the <em>random binning</em> construction of Rahimi and Recht, and here the grid spacing plays the role that the number of cells plays for random Voronoi partitions.</p>
 <p><a href="#fig-kernel" class="quarto-xref">Figure&nbsp;4</a> shows this. With one partition the similarity is a block. With 256 it is a smooth bump, comparable to the RBF kernel on the right. Re-running <span class="math inline">\(k\)</span>-means 64 times from different random starts does <em>not</em> smooth things out, because <span class="math inline">\(k\)</span>-means keeps finding nearly the same cells: the 64 partitions agree with each other too much. The heterogeneous bank (its hard clusterings only) gives a lumpier kernel whose shape depends on where the cells of its different algorithms fall.</p>
 <div id="fig-kernel" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -567,8 +582,8 @@ Figure&nbsp;4: The similarity <span class="math inline">\(k(\boldsymbol x_0,\bol
 </figcaption>
 </figure>
 </div>
-<p>This connects our method to <em>random Fourier features</em> (RFF) <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>. RFF draws random directions <span class="math inline">\(\boldsymbol\omega\)</span> and offsets <span class="math inline">\(b\)</span> and uses the features <span class="math inline">\(\cos(\boldsymbol\omega^\top\boldsymbol x+b)\)</span>: random <em>waves</em> rather than random <em>cells</em>. A linear model on enough of them approximates an RBF-kernel method: averaged over many random waves, <span class="math inline">\(2\cos(\boldsymbol\omega^\top\boldsymbol x+b)\cos(\boldsymbol\omega^\top\boldsymbol x'+b)\)</span> tends to the Gaussian kernel when <span class="math inline">\(\boldsymbol\omega\)</span> is drawn from a Gaussian. RFF and the RBF-kernel SVM itself both appear as baselines in our experiments. If learned clusterings were no better than random ones, we would expect stacked clustering to behave much like these kernel methods. <a href="#sec-random" class="quarto-xref">Section&nbsp;7.5</a> tests this directly.</p>
-<p><strong>Random triangle codes.</strong> The same idea works for the triangle code of <a href="#sec-features" class="quarto-xref">Section&nbsp;3</a>. Pick <span class="math inline">\(k\)</span> random training points as centres, compute every point’s triangle code around them, and repeat for <span class="math inline">\(M\)</span> independent draws. The dot product of two points’ stacked codes is an average over the draws, so as <span class="math inline">\(M\)</span> grows it settles to one fixed similarity, just as RFF settles to the Gaussian kernel. We call this <em>random triangle codes</em> (RTC). Unlike hard random cells, the number of centres <span class="math inline">\(k\)</span> barely changes this similarity: a triangle code reaches out to every centre closer than the <em>mean</em> distance, and the mean distance from a point to random data points hardly depends on how many of them there are. So <span class="math inline">\(k\)</span> is not a width here; what should matter is the total number of centres. Re-running <span class="math inline">\(k\)</span>-means from new random starts should help less, for the reason in the previous paragraph: the restarts find nearly the same centres. The <em>Nyström</em> method is the classical cousin of RTC: it also uses random training points (“landmarks”), but describes each point by Gaussian bumps around them, corrected for overlap between landmarks.</p>
+<p>This connects our method to <em>random Fourier features</em> (RFF) <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>. RFF draws random directions <span class="math inline">\(\boldsymbol\omega\)</span> and offsets <span class="math inline">\(b\)</span> and uses the features <span class="math inline">\(\cos(\boldsymbol\omega^\top\boldsymbol x+b)\)</span>: random <em>waves</em> rather than random <em>cells</em>. A linear model on enough of them approximates an RBF-kernel method: averaged over many random waves, <span class="math inline">\(2\cos(\boldsymbol\omega^\top\boldsymbol x+b)\cos(\boldsymbol\omega^\top\boldsymbol x'+b)\)</span> tends to the Gaussian kernel when <span class="math inline">\(\boldsymbol\omega\)</span> is drawn from a Gaussian. RFF and the RBF-kernel SVM itself both appear as baselines in our experiments. If learned clusterings were no better than random ones, we would expect stacked clustering to behave much like these kernel methods. <a href="#sec-random" class="quarto-xref">Section&nbsp;8.2</a> tests this directly.</p>
+<p><strong>Random triangle codes.</strong> The same idea works for the triangle code of <a href="#sec-features" class="quarto-xref">Section&nbsp;3</a>. Pick <span class="math inline">\(k\)</span> random training points as centres, compute every point’s triangle code around them, and repeat for <span class="math inline">\(M\)</span> independent draws. The dot product of two points’ stacked codes is an average over the draws, so as <span class="math inline">\(M\)</span> grows it settles to one fixed similarity, just as RFF settles to the Gaussian kernel. We call this <em>random triangle codes</em> (RTC). Unlike hard random cells, the number of centres <span class="math inline">\(k\)</span> barely changes this similarity: a triangle code reaches out to every centre closer than the <em>mean</em> distance, and the mean distance from a point to random data points hardly depends on how many of them there are. So <span class="math inline">\(k\)</span> is not a width here; what should matter is the total number of centres. Re-running <span class="math inline">\(k\)</span>-means from new random starts should help less, for the reason in the previous paragraph: the restarts find nearly the same centres.</p>
 </section>
 <section id="what-a-sum-over-partitions-cannot-do" class="level2" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="what-a-sum-over-partitions-cannot-do"><span class="header-section-number">5.3</span> What a sum over partitions cannot do</h2>
@@ -577,7 +592,7 @@ Figure&nbsp;4: The similarity <span class="math inline">\(k(\boldsymbol x_0,\bol
 <li><em>It is additive.</em> The score is a <em>sum</em> of one term per clustering, so it has no weight for an <em>interaction</em> such as “high risk only if in cell A of one clustering <strong>and</strong> cell B of another”. The fix is to add <em>crossed</em> cells, the intersections of pairs of clusterings, as extra features.</li>
 <li><em>It is piecewise constant.</em> Inside a cell the score cannot change, so even a straight-line trend <span class="math inline">\(y=x\)</span> must be imitated by a staircase of many small cells. The fix, which we call <em>SCF-local</em>, adds the raw inputs and an extra set of slopes for each coarse <span class="math inline">\(k\)</span>-means cell, all fitted together in one linear model, so the prediction can tilt inside a cell.</li>
 </ol>
-<p>We test both fixes in <a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>.</p>
+<p>We test both fixes, SCF-local in <a href="#sec-results" class="quarto-xref">Section&nbsp;7</a> and crossed cells in <a href="#sec-knobs" class="quarto-xref">Section&nbsp;9</a>.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -588,9 +603,11 @@ Figure&nbsp;4: The similarity <span class="math inline">\(k(\boldsymbol x_0,\bol
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="6" type="1">
+<ol start="7" type="1">
 <li>Two points share a cell in 30 of 40 (hard) clusterings. What is <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')\)</span>?</li>
 <li>Why do 64 re-seeded <span class="math inline">\(k\)</span>-means runs give a less smooth kernel than 64 random Voronoi partitions?</li>
+<li>What happens to the width of the random-partition kernel as the number of cells <span class="math inline">\(k\)</span> grows from 16 to 256?</li>
+<li>The target is <span class="math inline">\(y=x\)</span> on <span class="math inline">\([0,1]\)</span>. Roughly how many cells does a single clustering need to get within 0.01 of it everywhere, and what does SCF-local add?</li>
 </ol>
 </div>
 </div>
@@ -682,7 +699,7 @@ Table&nbsp;2: The business and finance datasets. Columns that are only known aft
 <div id="tbl-methods" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;3: The methods compared.
+Table&nbsp;3: The methods compared. The first five rows are ours; the rest are baselines run under the same protocol.
 </figcaption>
 <div aria-describedby="tbl-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -749,10 +766,37 @@ Table&nbsp;3: The methods compared.
 <td style="text-align: left;">Random forest, gradient boosting</td>
 <td style="text-align: left;">ensembles of decision trees <span class="citation" data-cites="breiman2001random friedman2001greedy">(<a href="#ref-breiman2001random" role="doc-biblioref">Breiman 2001</a>; <a href="#ref-friedman2001greedy" role="doc-biblioref">Friedman 2001</a>)</span></td>
 </tr>
+<tr class="even">
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: left;">a gradient-boosted tree library <span class="citation" data-cites="prokhorenkova2018catboost">(<a href="#ref-prokhorenkova2018catboost" role="doc-biblioref">Prokhorenkova et al. 2018</a>)</span>, at its default settings</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RealMLP, TabM</td>
+<td style="text-align: left;">neural networks designed for tables <span class="citation" data-cites="holzmuller2024better gorishniy2025tabm">(<a href="#ref-holzmuller2024better" role="doc-biblioref">Holzmüller et al. 2024</a>; <a href="#ref-gorishniy2025tabm" role="doc-biblioref">Gorishniy et al. 2025</a>)</span>, at their authors’ recommended settings</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">TabPFN</td>
+<td style="text-align: left;">a network pre-trained on synthetic tables that predicts a new table’s labels in one pass <span class="citation" data-cites="hollmann2025accurate">(<a href="#ref-hollmann2025accurate" role="doc-biblioref">Hollmann et al. 2025</a>)</span>; large training sets are subsampled</td>
+</tr>
 </tbody>
 </table>
 </div>
 </figure>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol start="11" type="1">
+<li>Why do we score the bankruptcy datasets with AUC rather than accuracy?</li>
+</ol>
+</div>
 </div>
 </section>
 <section id="sec-results" class="level1" data-number="7">
@@ -771,8 +815,9 @@ Table&nbsp;3: The methods compared.
 <ul>
 <li><strong>Neural networks:</strong> 14 of 30 datasets, almost all through two networks designed for tables, RealMLP and TabM, run at their authors’ recommended settings. They win the image-like and physics data, most large sets, and smooth targets such as the synthetic Friedman function, the robot-arm data kin8nm, and GPU run times (SGEMM).</li>
 <li><strong>Tree ensembles</strong> (random forest, gradient boosting, CatBoost): 11, including 6 of the 10 business sets. If you have one tabular problem and want the best score, try gradient boosting (CatBoost) and a tabular network such as RealMLP.</li>
-<li><strong>Kernel methods</strong> (Nyström): 1.</li>
-<li><strong>Stacked clusters:</strong> 1, both small, low-dimensional sets (Iris and the two spirals). <strong>Linear models:</strong> 3, all small, where a flexible model has too little data to pay off.</li>
+<li><strong>Kernel methods:</strong> 1 (Diabetes).</li>
+<li><strong>Stacked clusters:</strong> 1 (Two spirals).</li>
+<li><strong>Linear models:</strong> 3, all small, where a flexible model has too little data to pay off.</li>
 </ul>
 <p>Loss reserving is a near tie. The MLP wins with <span class="math inline">\(R^2\)</span> 0.659, but a plain linear model reaches 0.642. An actuary would expect that: the standard chain-ladder method is itself close to a linear model.</p>
 <p>Several methods are close on many datasets, and on the smallest ones a single test example can decide the winner, so treat these counts as a rough guide rather than a ranking.</p>
@@ -788,42 +833,71 @@ Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better
 </div>
 <p>On the business datasets, bankruptcy and credit data are typical “tables of ratios” with skewed distributions and outliers, and bank marketing and motor claims mix categorical and numeric features: the kind of data on which tree ensembles are usually strong. The audit label is a set of thresholds on the inputs, exactly the shape a decision tree draws, so trees win it easily. The Dow Jones task is close to a coin toss for every method, which is what you should expect from predicting next week’s stock price from this week’s prices: if it were easy, markets would already have priced it in.</p>
 </section>
-<section id="which-clusterings-matter" class="level2" data-number="7.4">
-<h2 data-number="7.4" class="anchored" data-anchor-id="which-clusterings-matter"><span class="header-section-number">7.4</span> Which clusterings matter</h2>
+</section>
+<section id="sec-works" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> What does the work?</h1>
+<p>The bank has eight algorithms at several sizes, and a few of its codes are graded. This chapter takes the method apart, one ingredient at a time, with the splits and the read-out held fixed.</p>
+<section id="which-clusterings-matter" class="level2" data-number="8.1">
+<h2 data-number="8.1" class="anchored" data-anchor-id="which-clusterings-matter"><span class="header-section-number">8.1</span> Which clusterings matter</h2>
 <p>When we remove clusterings one family at a time, a surprise appears. <strong>The triangle <span class="math inline">\(k\)</span>-means code does most of the work.</strong> Used <em>alone</em>, the triangle <span class="math inline">\(k\)</span>-means code (at four sizes) differs from the whole eight-family bank by +0.8 points on average over 6 datasets (positive means the triangle code alone is <em>better</em>). In a separate test, removing any one of the other families from the bank changes the score by no more than a few tenths of a point. An L1 read-out tells the same story: it puts most of its weight on the triangle <span class="math inline">\(k\)</span>-means code and on the finest cells. The variety of cell <em>shapes</em> matters less than having many small, smoothly varying cells.</p>
 </section>
-<section id="sec-random" class="level2" data-number="7.5">
-<h2 data-number="7.5" class="anchored" data-anchor-id="sec-random"><span class="header-section-number">7.5</span> Random versus learned partitions</h2>
+<section id="sec-random" class="level2" data-number="8.2">
+<h2 data-number="8.2" class="anchored" data-anchor-id="sec-random"><span class="header-section-number">8.2</span> Random versus learned partitions</h2>
 <p>If the kernel view is right, carefully fitted clusterings might not be needed at all. A first test on 8 datasets compared learned <span class="math inline">\(k\)</span>-means partitions with random Voronoi partitions of the same sizes: random ones changed the score by +1.0 points on average. Random trees, which cut along the coordinate axes and ignore where the data are, changed it by -7.8 points.</p>
 <p>The real surprise came from the triangle code. Random triangle codes, with no clustering at all, beat the full fitted bank with the same ridge read-out on 26 of 30 datasets, by +2.5 points on average. That comparison is not quite fair, because the bank mixes in many one-hot columns. So we also built <em>learned triangle codes</em>: the same 2,720 triangle columns, but around <span class="math inline">\(k\)</span>-means centres instead of random training points. Random still won, on 25 of 30 datasets, by +1.0 points on average. The only difference was where the centres sat, and fitting them made things worse. A separate study on 8 datasets checked the two predictions of <a href="#sec-kernels" class="quarto-xref">Section&nbsp;5</a>:</p>
 <ul>
-<li><strong>Random draws beat <span class="math inline">\(k\)</span>-means restarts.</strong> With eight sets of centres at each size (eight random picks of training points, or eight <span class="math inline">\(k\)</span>-means runs from different random starts), random draws were ahead by +1.5 points. Restarts did help, but they spread the code’s variance over only 53 directions, against 110 for random draws.</li>
-<li><strong>The number of centres per draw hardly matters, as predicted.</strong> With about 2,720 random centres in total, splitting them into 340 draws of 8 or 5 draws of 512 changed the score by at most 0.3 points on average.</li>
+<li><strong>Random draws beat <span class="math inline">\(k\)</span>-means restarts.</strong> With eight sets of centres at each size (eight random picks of training points, or eight <span class="math inline">\(k\)</span>-means runs from different random starts), random draws were ahead by +1.5 points. Restarts did help, but they spread the code’s variance over only 53 directions, against 110 for random draws (the number of directions is how many genuinely different columns the code has: columns that copy each other add none).</li>
+<li><strong>The number of centres per draw hardly matters, as predicted.</strong> With about 2,720 random centres in total, splitting them into 340 draws of 8 or about 5 draws of 512 changed the score by at most 0.3 points on average.</li>
 </ul>
-<p>Two other guesses failed. We expected one fitted set of centres to beat one random set, because <span class="math inline">\(k\)</span>-means places its centres to fit the data; it did so on only 4 of 8 datasets. And fitting <span class="math inline">\(k\)</span>-means on random halves of the data did not make the restarts behave like random draws. Our reading: random training points follow the density of the data, while <span class="math inline">\(k\)</span>-means spreads its centres more evenly (a known result about optimal quantisers), and independence between draws is what makes extra draws pay.</p>
-<p>Finally, the triangle shape itself is not the best choice. The Nyström method, Gaussian bumps around random training points, beat random triangle codes on most benchmark datasets (9/0/21 wins/ties/losses for RTC), though by a small margin that is not quite statistically significant. A follow-up on eight datasets, changing one thing at a time, found two more things. The landmarks do not have to be data points: random draws from a bell curve with the data’s mean and spread work about as well (a median change of +0.8 points). And random landmarks beat <span class="math inline">\(k\)</span>-means ones only when the code is not whitened: with Nyström’s correction for overlapping bumps, <span class="math inline">\(k\)</span>-means landmarks are level or slightly ahead (+0.2). So the honest conclusion is that the clustering mostly supplies <em>landmarks in the right region</em>, and a classical kernel method uses them a little better.</p>
+<p>Two other guesses failed. We expected one fitted set of centres to beat one random set, because <span class="math inline">\(k\)</span>-means places its centres to fit the data; it did so on only 4 of 8 datasets. And fitting <span class="math inline">\(k\)</span>-means on random halves of the data did not make the restarts behave like random draws. Our reading: random training points follow the density of the data, while <span class="math inline">\(k\)</span>-means spreads its centres more evenly than the data: it puts fewer centres in dense regions than the density alone would suggest, because a centre there already serves many points. Independence between draws is what makes extra draws pay.</p>
+<p>Finally, a classical cousin. The <em>Nyström</em> method <span class="citation" data-cites="williams2001using">(<a href="#ref-williams2001using" role="doc-biblioref">Williams and Seeger 2001</a>)</span> also picks random training points (called <em>landmarks</em>: the same thing as centres here), but describes each point by Gaussian bumps around them and then <em>whitens</em> the code: a correction that stops overlapping landmarks counting the same evidence twice. On the same random centres, swapping the triangle code for a Gaussian bump changed the score by +0.0 points on average: that is how much the shape matters by itself. Nyström, with its correction and a tuned width, beat random triangle codes on most benchmark datasets (9/0/21 wins/ties/losses for RTC), though by a small margin that is not quite statistically significant. A follow-up on eight datasets, changing one thing at a time, found two more things. The landmarks do not have to be data points: random draws from a bell curve with the data’s mean and spread work about as well (a median change of +0.8 points). And random landmarks beat <span class="math inline">\(k\)</span>-means ones only when the code is not whitened: with Nyström’s correction for overlapping bumps, <span class="math inline">\(k\)</span>-means landmarks are level or slightly ahead (+0.2). So the honest conclusion is that the clustering mostly supplies <em>landmarks in the right region</em>, and a classical kernel method uses them a little better. <a href="#sec-nystrom">The optional appendix on Nyström</a> (a short read) explains its correction with a small example.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol start="12" type="1">
+<li>You have 2,720 random centres to spend on triangle codes. Should you use them as about 5 draws of 512 or 340 draws of 8? What does the experiment say, and why?</li>
+</ol>
+</div>
+</div>
 </section>
-<section id="ways-of-combining-clusterings" class="level2" data-number="7.6">
-<h2 data-number="7.6" class="anchored" data-anchor-id="ways-of-combining-clusterings"><span class="header-section-number">7.6</span> Ways of combining clusterings</h2>
+</section>
+<section id="sec-knobs" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Variations, extensions and two ideas that did not help</h1>
+<p>The method has a few switches, and there are other ways to combine clusterings. This chapter tests them, under the same protocol.</p>
+<section id="ways-of-combining-clusterings" class="level2" data-number="9.1">
+<h2 data-number="9.1" class="anchored" data-anchor-id="ways-of-combining-clusterings"><span class="header-section-number">9.1</span> Ways of combining clusterings</h2>
 <p>Stacking is not the only way to combine clusterings. We also tried merging them into one <em>consensus</em> clustering (a classic cluster-ensemble method <span class="citation" data-cites="strehl2002cluster">(<a href="#ref-strehl2002cluster" role="doc-biblioref">Strehl and Ghosh 2002</a>)</span>) and adding <em>crossed</em> cells (intersections of pairs of coarse clusterings). Relative to stacking the hard clusterings, a single consensus clustering changed the score by -10.3 points and crossed cells alone by -9.7. Adding the crossed cells to the stack changed it by -0.4 points, and adding consensus cells by -0.0: neither helped, and the consensus alone was worse on every dataset. The theory predicts the consensus result: a consensus is a single clustering, so a read-out on it is one lookup table and cannot represent what many disagreeing clusterings can. That disagreement is what gives the read-out its flexibility.</p>
 </section>
-<section id="three-knobs-cell-count-extra-clusterings-class-weights" class="level2" data-number="7.7">
-<h2 data-number="7.7" class="anchored" data-anchor-id="three-knobs-cell-count-extra-clusterings-class-weights"><span class="header-section-number">7.7</span> Three knobs: cell count, extra clusterings, class weights</h2>
-<p><strong>How many cells?</strong> One hard <span class="math inline">\(k\)</span>-means clustering keeps getting better as <span class="math inline">\(k\)</span> grows: over <span class="math inline">\(k\)</span> = 2, 8, 32, 128, 512, 2048, the largest <span class="math inline">\(k\)</span> we tried was best on 6 of 8 datasets. Even so, the best single <span class="math inline">\(k\)</span> fell short of the stacked bank on 7 of them, by a median of 3.7 points. On kin8nm the gap is huge (<span class="math inline">\(R^2\)</span> 0.524 against 0.798); on Letter one 2,048-cell <span class="math inline">\(k\)</span>-means does as well as the bank. Is the bank just wider? No: it has about 2,600 columns, and a half-size bank (about 1,300 columns, fewer than one 2,048-cell <span class="math inline">\(k\)</span>-means) still wins on 6 datasets. The bank also differs in having many clusterings and triangle codes, and this test cannot say which of the two matters more; the ablation above points to the triangle codes. Doubling every clustering’s number of cells helped on 5 of the 8 datasets, but coarser cells were better on 2, so the estimator can choose the scale on a validation split: <code>granularity=[0.5, 1, 2]</code>.</p>
-<p><strong>Clusterings of the original features.</strong> Imagine 32 features, of which only <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span> affect the label. <span class="math inline">\(k\)</span>-means measures distance with all 32, so two points with the same <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span> can land in different cells because of the 30 noise features. A tree avoids this by splitting on one feature at a time. We added two clusterings that look at original features:</p>
+<section id="how-many-cells" class="level2" data-number="9.2">
+<h2 data-number="9.2" class="anchored" data-anchor-id="how-many-cells"><span class="header-section-number">9.2</span> How many cells?</h2>
+<p>One hard <span class="math inline">\(k\)</span>-means clustering keeps getting better as <span class="math inline">\(k\)</span> grows: over <span class="math inline">\(k\)</span> = 2, 8, 32, 128, 512, 2048, the largest <span class="math inline">\(k\)</span> we tried was best on 6 of 8 datasets. Even so, the best single <span class="math inline">\(k\)</span> fell short of the stacked bank on 7 of them, by a median of 3.7 points. On kin8nm the gap is huge (<span class="math inline">\(R^2\)</span> 0.524 against 0.798); on Letter one 2,048-cell <span class="math inline">\(k\)</span>-means does as well as the bank. Is the bank just wider? No: it has about 2,600 columns, and a half-size bank (about 1,300 columns, fewer than one 2,048-cell <span class="math inline">\(k\)</span>-means) still wins on 6 datasets. The bank also differs in having many clusterings and triangle codes, and this test cannot say which of the two matters more; the ablation above points to the triangle codes. Doubling every clustering’s number of cells helped on 5 of the 8 datasets, but coarser cells were better on 2, so the estimator can choose the scale on a validation split: <code>granularity=[0.5, 1, 2]</code>.</p>
+</section>
+<section id="clusterings-of-the-original-features" class="level2" data-number="9.3">
+<h2 data-number="9.3" class="anchored" data-anchor-id="clusterings-of-the-original-features"><span class="header-section-number">9.3</span> Clusterings of the original features</h2>
+<p>Imagine 32 features, of which only <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span> affect the label. <span class="math inline">\(k\)</span>-means measures distance with all 32, so two points with the same <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span> can land in different cells because of the 30 noise features. A tree avoids this by splitting on one feature at a time. We added two clusterings that look at original features:</p>
 <ul>
 <li><strong>Per-feature bins:</strong> cut each feature into intervals with 1-D <span class="math inline">\(k\)</span>-means. A linear read-out then learns a step function of each feature and adds them up.</li>
 <li><strong>Feature triples:</strong> <span class="math inline">\(k\)</span>-means on a few random groups of three features. Its cells can capture <em>interactions</em> (the effect of one feature depending on another), but only among features that happen to share a group.</li>
 </ul>
 <p>Compared with the code alone, adding both plus the raw inputs raised the score by +3.0 points on average and helped on 26 of 30 datasets, most on business tables such as Audit risk (80.3% <span class="math inline">\(\to\)</span> 92.6%). Compared with SCF-local, the estimator’s default, it was better on 18 of 30. It closes a median 68.5% of the gap between a linear model and the best tree ensemble, a little more than random Fourier features (61.3%), though per dataset the two are roughly level. Bins <em>alone</em> fail on the two spirals (66.5% against 99.7% for the code): a sum of one function per feature cannot draw a spiral. Ask for this version with <code>bank="extended", features="raw"</code>.</p>
-<p><strong>Re-weighting rare classes.</strong> Suppose 5% of firms go bankrupt. <code>class_weight="balanced"</code> makes each bankrupt firm count 19 times as much as a healthy one in the loss. In a logistic model this mostly raises every point’s log-odds of “bankrupt” by about the same amount, so the model flags more firms. <em>Recall on the rare class</em>, the share of truly bankrupt firms that the model flags, rose by +42.2 points on average over 8 datasets with a rare class. AUC, which only asks whether rare cases are ranked above common ones, hardly moved (+0.3 points), while accuracy fell (-2.6 points on the 2 datasets scored by it), because each extra alarm on a healthy firm is an error. The predicted probabilities also became less trustworthy. Re-weighting moves the threshold, not the ranking; you could get much the same effect by lowering the threshold of the unweighted model.</p>
 </section>
-<section id="many-prediction-targets-one-table" class="level2" data-number="7.8">
-<h2 data-number="7.8" class="anchored" data-anchor-id="many-prediction-targets-one-table"><span class="header-section-number">7.8</span> Many prediction targets, one table</h2>
+<section id="re-weighting-rare-classes" class="level2" data-number="9.4">
+<h2 data-number="9.4" class="anchored" data-anchor-id="re-weighting-rare-classes"><span class="header-section-number">9.4</span> Re-weighting rare classes</h2>
+<p>Suppose 5% of firms go bankrupt. <code>class_weight="balanced"</code> makes each bankrupt firm count 19 times as much as a healthy one in the loss. In a logistic model this mostly raises every point’s log-odds of “bankrupt” by about the same amount, so the model flags more firms. <em>Recall on the rare class</em>, the share of truly bankrupt firms that the model flags, rose by +42.2 points on average over 8 datasets with a rare class. AUC, which only asks whether rare cases are ranked above common ones, hardly moved (+0.3 points), while accuracy fell (-2.6 points on the 2 datasets scored by it), because each extra alarm on a healthy firm is an error. The predicted probabilities also became less trustworthy. Re-weighting moves the threshold, not the ranking; you could get much the same effect by lowering the threshold of the unweighted model.</p>
+</section>
+<section id="many-prediction-targets-one-table" class="level2" data-number="9.5">
+<h2 data-number="9.5" class="anchored" data-anchor-id="many-prediction-targets-one-table"><span class="header-section-number">9.5</span> Many prediction targets, one table</h2>
 <p>A code fitted without labels can be reused for every target on the same inputs. With a ridge read-out the reuse goes further: one matrix factorisation serves every target and every penalty strength. We built one detector per class (“is this a coat?”) for Letter, Covertype and Fashion-MNIST. All 10 Fashion-MNIST detectors took 13 s with random triangle codes and one shared ridge fit, against 438 s for gradient boosting with one model per detector. But boosting was more accurate (mean AUC 0.9920 against 0.9842), and on the smaller Letter and Covertype tables it was only a few times slower. A shared code saves time when the targets are many; it does not buy accuracy.</p>
 </section>
-<section id="do-unlabelled-data-help" class="level2" data-number="7.9">
-<h2 data-number="7.9" class="anchored" data-anchor-id="do-unlabelled-data-help"><span class="header-section-number">7.9</span> Do unlabelled data help?</h2>
+<section id="do-unlabelled-data-help" class="level2" data-number="9.6">
+<h2 data-number="9.6" class="anchored" data-anchor-id="do-unlabelled-data-help"><span class="header-section-number">9.6</span> Do unlabelled data help?</h2>
 <p>Clustering needs no labels, so we can fit the clusterings on <em>all</em> the training inputs and give the linear model only a small labelled fraction. If points in the same cell tended to share a label (the <em>cluster assumption</em> <span class="citation" data-cites="chapelle2006semi">(<a href="#ref-chapelle2006semi" role="doc-biblioref">Chapelle et al. 2006</a>)</span>: classes are separated by regions where there is little data), a few labels per cell would be enough, and this head start would help a lot. On our classification datasets it did not: with 0.5% of the labels, stacked clusters scored below a plain linear model on Letter (39.5% against 46.5%) and Covertype (58.7% against 62.3%). Our explanation: the read-out has thousands of weights and most cells contain no labelled point, while a linear model has only one weight per input feature; and these classes are not separated by empty gaps in the data.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -835,23 +909,18 @@ Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="8" type="1">
-<li>In the one-dimensional example of <a href="#sec-features" class="quarto-xref">Section&nbsp;3</a>, how many distinct values can the sum of the three clusterings take, and how many weights does it use?</li>
-<li>What happens to the width of the random-partition kernel as the number of cells <span class="math inline">\(k\)</span> grows from 16 to 256?</li>
-<li>Why do we score the bankruptcy datasets with AUC rather than accuracy?</li>
-<li>With 0.5% of the labels, why can a plain linear model beat stacked clusters?</li>
-<li>The target is <span class="math inline">\(y=x\)</span> on <span class="math inline">\([0,1]\)</span>. Roughly how many cells does a single clustering need to get within 0.01 of it everywhere, and what does SCF-local add?</li>
-<li>Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?</li>
+<ol start="13" type="1">
 <li>One 2,048-cell <span class="math inline">\(k\)</span>-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things the bank has that one hard <span class="math inline">\(k\)</span>-means does not.</li>
 <li>Why can per-feature bins alone not separate the two spirals?</li>
-<li>You have 2,720 random centres to spend on triangle codes. Should you use them as 5 draws of 512 or 340 draws of 8? What does the experiment say, and why?</li>
+<li>Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?</li>
+<li>With 0.5% of the labels, why can a plain linear model beat stacked clusters?</li>
 </ol>
 </div>
 </div>
 </section>
 </section>
-<section id="sec-use" class="level1" data-number="8">
-<h1 data-number="8"><span class="header-section-number">8</span> Using it yourself</h1>
+<section id="sec-use" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> Using it yourself</h1>
 <p>The method is available as a scikit-learn estimator. Install it from GitHub and use it like any other classifier or regressor:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pip install "git+https://github.com/project-delphi/classification-by-clustering"</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
@@ -871,10 +940,40 @@ Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(a[<span class="st">"tag"</span>], <span class="bu">round</span>(a[<span class="st">"mass"</span>], <span class="dv">2</span>))    <span class="co"># mass = share of total |weight|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>When should you use it?</strong> Reach for stacked clustering when you need a <em>linear</em> model (for example because a regulator, an auditor or a scoring system requires one) but the relationship is nonlinear; when the same unlabelled data feed many prediction tasks, because the clusterings are fitted once and each task only needs a cheap linear fit; or when you want to see at which scale the structure in your data lives. For the best possible score on one tabular task, use gradient boosting.</p>
 </section>
-<section id="sec-summary" class="level1" data-number="9">
-<h1 data-number="9"><span class="header-section-number">9</span> Summary</h1>
-<p>A clustering turns each input into a one-hot code. Gluing together the codes of many different clusterings gives a sparse representation on which a linear model can draw curved boundaries. The model is a linear probe on an unsupervised representation, and with a ridge penalty it is a kernel method whose kernel counts shared cells. Averaging random partitions turns that kernel into a smooth similarity related to the Gaussian kernel of an SVM. In fair comparisons on 30 datasets, stacked clustering with the raw inputs added beats a linear model on 21 of them, and many clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Graded codes and fine, numerous cells matter more than clever cell shapes, so much so that triangle codes around random centres beat the fitted bank on 26 of 30 datasets, and restarts of <span class="math inline">\(k\)</span>-means add little that is new. That advantage belongs to the unwhitened code: with Nyström’s whitening, <span class="math inline">\(k\)</span>-means landmarks do as well. A Gaussian kernel on random points does slightly better still.</p>
+<section id="sec-summary" class="level1" data-number="11">
+<h1 data-number="11"><span class="header-section-number">11</span> Summary</h1>
+<p>A clustering turns each input into a one-hot code. Gluing together the codes of many different clusterings gives a sparse representation on which a linear model can draw curved boundaries. The model is a linear probe on an unsupervised representation, and with a ridge penalty it is a kernel method whose kernel counts shared cells. Averaging random partitions turns that kernel into a smooth similarity related to the Gaussian kernel of an SVM. In fair comparisons on 30 datasets, stacked clustering with the raw inputs added beats a linear model on 21 of them, and many clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Graded codes and fine, numerous cells matter more than clever cell shapes, so much so that triangle codes around random centres beat the fitted bank on 26 of 30 datasets, and restarts of <span class="math inline">\(k\)</span>-means add little that is new. That advantage belongs to the unwhitened code: with Nyström’s whitening (its correction for overlapping landmarks), <span class="math inline">\(k\)</span>-means landmarks do as well. A Gaussian kernel on random points does slightly better still.</p>
 <p><strong>Further reading.</strong> Chapter 5 of <span class="citation" data-cites="goodfellow2016deep">Goodfellow et al. (<a href="#ref-goodfellow2016deep" role="doc-biblioref">2016</a>)</span> for the basics of machine learning and representation learning; <span class="citation" data-cites="hastie2009elements">Hastie et al. (<a href="#ref-hastie2009elements" role="doc-biblioref">2009</a>)</span> for regularisation and kernels; <span class="citation" data-cites="scholkopf2002learning">Schölkopf and Smola (<a href="#ref-scholkopf2002learning" role="doc-biblioref">2002</a>)</span> for kernel methods and SVMs; <span class="citation" data-cites="davies2014random">Davies and Ghahramani (<a href="#ref-davies2014random" role="doc-biblioref">2014</a>)</span> for random-partition kernels; and the research paper accompanying this guide for the full experiments and statistics. The <a href="../index.html">interactive site</a> lets you play with the build-up, the linear probe and the random-partition kernel in 3-D.</p>
+</section>
+<section id="sec-nystrom" class="level1 unnumbered">
+<h1 class="unnumbered">Going further: Nyström’s correction</h1>
+<p>This appendix is optional. It explains the one baseline in <a href="#sec-works" class="quarto-xref">Section&nbsp;8</a> that uses random landmarks the way random triangle codes do, and why it corrects for overlap between them.</p>
+<p><strong>The problem it solves.</strong> The Gaussian kernel has no finite feature vector, so an exact Gaussian-kernel method compares every training point with every other: <span class="math inline">\(10^{10}\)</span> similarities for 100,000 points. Random Fourier features (<a href="#sec-kernels" class="quarto-xref">Section&nbsp;5</a>) avoid this with random waves. <em>Nyström</em> <span class="citation" data-cites="williams2001using">(<a href="#ref-williams2001using" role="doc-biblioref">Williams and Seeger 2001</a>)</span> is the other classical route. Pick <span class="math inline">\(m\)</span> training points at random, the <em>landmarks</em> <span class="math inline">\(\boldsymbol l_1,\dots,\boldsymbol l_m\)</span>, and describe each point by its Gaussian similarity to each one, <span class="math inline">\(\boldsymbol s(\boldsymbol x)=\big(k(\boldsymbol x,\boldsymbol l_1),\dots,k(\boldsymbol x,\boldsymbol l_m)\big)\)</span>. Random triangle codes use the same kind of random landmarks but score them with the triangle code.</p>
+<p><strong>Why it needs a correction.</strong> Two points are similar if they are similar to the same landmarks, so a first guess multiplies their scores landmark by landmark and adds: <span class="math inline">\(\boldsymbol s(\boldsymbol x)^\top\boldsymbol s(\boldsymbol x')\)</span>. That over-counts, because landmarks whose bumps overlap report the same evidence more than once. Nyström corrects this with the <span class="math inline">\(m\times m\)</span> matrix <span class="math inline">\(\boldsymbol K_L\)</span> of similarities <em>between</em> landmarks: <span class="math display">\[
+k(\boldsymbol x,\boldsymbol x')\approx\boldsymbol s(\boldsymbol x)^\top\boldsymbol K_L^{-1}\,\boldsymbol s(\boldsymbol x') .
+\]</span> The estimate is exact whenever <span class="math inline">\(\boldsymbol x\)</span> or <span class="math inline">\(\boldsymbol x'\)</span> is a landmark. Because <span class="math inline">\(\boldsymbol K_L^{-1}=\boldsymbol K_L^{-1/2}\boldsymbol K_L^{-1/2}\)</span>, it is the ordinary dot product of new codes <span class="math inline">\(\boldsymbol z(\boldsymbol x)=\boldsymbol K_L^{-1/2}\boldsymbol s(\boldsymbol x)\)</span>. Multiplying by <span class="math inline">\(\boldsymbol K_L^{-1/2}\)</span> (a matrix whose square is <span class="math inline">\(\boldsymbol K_L^{-1}\)</span>) is called <em>whitening</em>, and the codes <span class="math inline">\(\boldsymbol z\)</span> go to a linear model like every other code in this guide.</p>
+<p><strong>Worked example: a duplicate landmark.</strong> A copy of a landmark adds no information, so it should not change the estimate. Take one landmark <span class="math inline">\(\boldsymbol l\)</span> with <span class="math inline">\(k(\boldsymbol x,\boldsymbol l)=0.8\)</span> and <span class="math inline">\(k(\boldsymbol x',\boldsymbol l)=0.5\)</span>. A point’s similarity to itself is <span class="math inline">\(e^0=1\)</span>, so with this one landmark the estimate is <span class="math inline">\(0.8\times0.5/1=0.4\)</span>. Now add an exact copy of <span class="math inline">\(\boldsymbol l\)</span>.</p>
+<ul>
+<li><em>Without the correction</em>, <span class="math inline">\(\boldsymbol s(\boldsymbol x)=(0.8,0.8)\)</span> and <span class="math inline">\(\boldsymbol s(\boldsymbol x')=(0.5,0.5)\)</span>, so <span class="math inline">\(\boldsymbol s(\boldsymbol x)^\top\boldsymbol s(\boldsymbol x')=0.8\)</span>: the copy doubled the evidence.</li>
+<li><em>With it</em>, every similarity between the two copies is 1, so <span class="math inline">\(\boldsymbol K_L=\boldsymbol J\)</span>, the <span class="math inline">\(2\times2\)</span> matrix of ones. It has no inverse, so Nyström uses the <em>pseudo-inverse</em>, the inverse taken only along the directions the matrix actually has. Here it is <span class="math inline">\(\boldsymbol J/4\)</span> (check: <span class="math inline">\(\boldsymbol J\boldsymbol J=2\boldsymbol J\)</span>, so <span class="math inline">\(\boldsymbol J(\boldsymbol J/4)\boldsymbol J=\boldsymbol J\)</span>). Then <span class="math inline">\(\boldsymbol s(\boldsymbol x)^\top(\boldsymbol J/4)\,\boldsymbol s(\boldsymbol x')=0.25\times(0.8+0.8)\times(0.5+0.5)=0.4\)</span>. The copy is merged and the estimate is back to 0.4.</li>
+</ul>
+<p><strong>Does whitening change what a linear model can do?</strong> No, as long as <span class="math inline">\(\boldsymbol K_L\)</span> can be inverted: whitening is an invertible linear map, so any weights on one code can be rewritten as weights on the other. What changes is the ridge penalty. Spreading weight over several overlapping columns costs less than putting it on one, so without whitening, regions where landmarks crowd together are penalised less and the model bends more easily there. With whitening, the penalty matches the exact Gaussian-kernel method’s. This is why the comparison of random and <span class="math inline">\(k\)</span>-means landmarks in <a href="#sec-works" class="quarto-xref">Section&nbsp;8</a> depends on whether the code is whitened.</p>
+<p><strong>Is there theory?</strong> For kernel methods, yes. With about <span class="math inline">\(\sqrt n\)</span> landmarks (times a log factor), Nyström ridge regression with a tuned penalty has the same accuracy guarantee as kernel ridge regression on all <span class="math inline">\(n\)</span> points, under standard assumptions <span class="citation" data-cites="rudi2015less">(<a href="#ref-rudi2015less" role="doc-biblioref">Rudi et al. 2015</a>)</span>, and the landmarks can be picked uniformly at random. Random triangle codes are random features of their own kernel, so the same kind of random-feature guarantee applies to them <span class="citation" data-cites="rudi2017generalization">(<a href="#ref-rudi2017generalization" role="doc-biblioref">Rudi and Rosasco 2017</a>)</span>. No theorem says that random landmarks should <em>beat</em> <span class="math inline">\(k\)</span>-means ones.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check your understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol start="17" type="1">
+<li>In the worked example, what would the uncorrected estimate be with <em>three</em> copies of the landmark, and what does the correction give?</li>
+</ol>
+</div>
+</div>
 </section>
 <section id="sec-answers" class="level1 unnumbered">
 <h1 class="unnumbered">Answers to the questions</h1>
@@ -883,18 +982,19 @@ Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better
 <li>L1, because it sets the weights of unhelpful features to exactly zero, so the remaining non-zero weights show which features the model uses.</li>
 <li>Each of the <span class="math inline">\(M\)</span> clusterings puts the point in exactly one cell, so each block contributes exactly one 1.</li>
 <li>The average label of the training points in that cell.</li>
+<li>Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.</li>
 <li>In a linear probe the representation is frozen and only the linear model is trained. In stacked clustering only the linear read-out uses the labels; the clusterings never see them.</li>
 <li>30, the number of clusterings in which the two points share a cell.</li>
 <li>Re-seeded <span class="math inline">\(k\)</span>-means runs converge to nearly the same cells, so the partitions are highly correlated and averaging them changes little. Random Voronoi partitions are independent, so their cell boundaries fall in different places and average out into a smooth similarity.</li>
-<li>Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.</li>
 <li>It narrows: more cells means smaller cells, so only very close points share them. The number of cells plays the role of an inverse bandwidth.</li>
-<li>Only a few percent of firms go bankrupt, so “always no” is about 95% accurate (Polish data) but has AUC 0.5: it ranks no bankrupt firm above any healthy one.</li>
-<li>Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model has one weight per input feature, which a few labels can pin down.</li>
 <li>About 50: a staircase with <span class="math inline">\(k\)</span> equal steps is off by up to <span class="math inline">\(1/(2k)\)</span>. SCF-local adds the raw input as a feature, so a single weight represents <span class="math inline">\(y=x\)</span> exactly.</li>
-<li>AUC asks only whether rare cases are ranked above common ones. Re-weighting adds roughly the same amount to every point’s log-odds (mainly through the intercept). That lowers the bar for saying “rare”, so recall jumps, but leaves the order almost unchanged. Not exactly unchanged, because the slopes shift a little too.</li>
+<li>Only a few percent of firms go bankrupt, so “always no” is about 95% accurate (Polish data) but has AUC 0.5: it ranks no bankrupt firm above any healthy one.</li>
+<li>It hardly matters: the split changed the score by at most 0.3 points. A triangle code reaches every centre closer than the point’s <em>mean</em> distance to the centres, and that mean is about the same for 8 or 512 random data points, so every split estimates the same similarity. What counts is the total number of independent centres.</li>
 <li>Many different clusterings, whose borders fall in different places, and triangle codes, which record how close a point is to each centre. (Not simply more columns: a half-size bank still wins.)</li>
 <li>Bins give a sum of one step function per feature, <span class="math inline">\(f_1(x_1)+f_2(x_2)\)</span>. Which spiral a point is on depends on <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span> <em>together</em>, an interaction that no such sum can express.</li>
-<li>It hardly matters: the split changed the score by at most 0.3 points. A triangle code reaches every centre closer than the point’s <em>mean</em> distance to the centres, and that mean is about the same for 8 or 512 random data points, so every split estimates the same similarity. What counts is the total number of independent centres.</li>
+<li>AUC asks only whether rare cases are ranked above common ones. Re-weighting adds roughly the same amount to every point’s log-odds (mainly through the intercept). That lowers the bar for saying “rare”, so recall jumps, but leaves the order almost unchanged. Not exactly unchanged, because the slopes shift a little too.</li>
+<li>Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model has one weight per input feature, which a few labels can pin down.</li>
+<li>Uncorrected, <span class="math inline">\(3\times0.4=1.2\)</span>. The pseudo-inverse of the <span class="math inline">\(3\times3\)</span> matrix of ones is the matrix of <span class="math inline">\(1/9\)</span>s, so the corrected estimate is <span class="math inline">\(\tfrac19\times(3\times0.8)\times(3\times0.5)=0.4\)</span> again: the copies are merged.</li>
 </ol>
 </section>
 <section id="ai-usage-statement" class="level1 unnumbered">
@@ -949,11 +1049,20 @@ Friedman, Jerome H. 2001. <span>“Greedy Function Approximation: A Gradient Boo
 <div id="ref-goodfellow2016deep" class="csl-entry" role="listitem">
 Goodfellow, Ian, Yoshua Bengio, and Aaron Courville. 2016. <em>Deep Learning</em>. MIT Press.
 </div>
+<div id="ref-gorishniy2025tabm" class="csl-entry" role="listitem">
+Gorishniy, Yury, Akim Kotelnikov, and Artem Babenko. 2025. <span>“<span>TabM</span>: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling.”</span> <em>International Conference on Learning Representations (<span>ICLR</span>)</em>.
+</div>
 <div id="ref-hastie2009elements" class="csl-entry" role="listitem">
 Hastie, Trevor, Robert Tibshirani, and Jerome Friedman. 2009. <em>The Elements of Statistical Learning</em>. 2nd ed. Springer.
 </div>
 <div id="ref-hoerl1970ridge" class="csl-entry" role="listitem">
 Hoerl, Arthur E., and Robert W. Kennard. 1970. <span>“Ridge Regression: Biased Estimation for Nonorthogonal Problems.”</span> <em>Technometrics</em> 12 (1): 55–67.
+</div>
+<div id="ref-hollmann2025accurate" class="csl-entry" role="listitem">
+Hollmann, Noah, Samuel Müller, Lennart Purucker, et al. 2025. <span>“Accurate Predictions on Small Data with a Tabular Foundation Model.”</span> <em>Nature</em> 637 (8045): 319–26.
+</div>
+<div id="ref-holzmuller2024better" class="csl-entry" role="listitem">
+Holzmüller, David, Léo Grinsztajn, and Ingo Steinwart. 2024. <span>“Better by Default: Strong Pre-Tuned <span>MLPs</span> and Boosted Trees on Tabular Data.”</span> <em>Advances in Neural Information Processing Systems</em> 37: 26577–658.
 </div>
 <div id="ref-hooda2018fraudulent" class="csl-entry" role="listitem">
 Hooda, Nishtha, Seema Bawa, and Prashant Singh Rana. 2018. <span>“Fraudulent Firm Classification: A Case Study of an External Audit.”</span> <em>Applied Artificial Intelligence</em> 32 (1): 48–64.
@@ -991,11 +1100,20 @@ Noll, Alexander, Robert Salzmann, and Mario V. Wüthrich. 2018. <em>Case Study: 
 <div id="ref-nugteren2015cltune" class="csl-entry" role="listitem">
 Nugteren, Cedric, and Valeriu Codreanu. 2015. <span>“<span>CLTune</span>: A Generic Auto-Tuner for <span>OpenCL</span> Kernels.”</span> <em>IEEE International Symposium on Embedded Multicore/Many-Core Systems-on-Chip (MCSoC)</em>, 195–202.
 </div>
+<div id="ref-prokhorenkova2018catboost" class="csl-entry" role="listitem">
+Prokhorenkova, Liudmila, Gleb Gusev, Aleksandr Vorobev, Anna Veronika Dorogush, and Andrey Gulin. 2018. <span>“<span>CatBoost</span>: Unbiased Boosting with Categorical Features.”</span> <em>Advances in Neural Information Processing Systems</em> 31.
+</div>
 <div id="ref-rahimi2007random" class="csl-entry" role="listitem">
 Rahimi, Ali, and Benjamin Recht. 2008. <span>“Random Features for Large-Scale Kernel Machines.”</span> <em>Advances in Neural Information Processing Systems 20</em>, 1177–84.
 </div>
 <div id="ref-roe2005boosted" class="csl-entry" role="listitem">
 Roe, Byron P., Hai-Jun Yang, Ji Zhu, Yong Liu, Ion Stancu, and Gordon McGregor. 2005. <span>“Boosted Decision Trees as an Alternative to Artificial Neural Networks for Particle Identification.”</span> <em>Nuclear Instruments and Methods in Physics Research Section A</em> 543 (2–3): 577–84.
+</div>
+<div id="ref-rudi2015less" class="csl-entry" role="listitem">
+Rudi, Alessandro, Raffaello Camoriano, and Lorenzo Rosasco. 2015. <span>“Less Is More: <span>N</span>ystr<span>ö</span>m Computational Regularization.”</span> <em>Advances in Neural Information Processing Systems</em> 28.
+</div>
+<div id="ref-rudi2017generalization" class="csl-entry" role="listitem">
+Rudi, Alessandro, and Lorenzo Rosasco. 2017. <span>“Generalization Properties of Learning with Random Features.”</span> <em>Advances in Neural Information Processing Systems</em> 30.
 </div>
 <div id="ref-rumelhart1986learning" class="csl-entry" role="listitem">
 Rumelhart, David E., Geoffrey E. Hinton, and Ronald J. Williams. 1986. <span>“Learning Representations by Back-Propagating Errors.”</span> <em>Nature</em> 323: 533–36.
@@ -1014,6 +1132,9 @@ Tibshirani, Robert. 1996. <span>“Regression Shrinkage and Selection via the La
 </div>
 <div id="ref-ward1963hierarchical" class="csl-entry" role="listitem">
 Ward, Joe H. 1963. <span>“Hierarchical Grouping to Optimize an Objective Function.”</span> <em>Journal of the American Statistical Association</em> 58 (301): 236–44.
+</div>
+<div id="ref-williams2001using" class="csl-entry" role="listitem">
+Williams, Christopher K. I., and Matthias Seeger. 2001. <span>“Using the <span>N</span>ystr<span>ö</span>m Method to Speed up Kernel Machines.”</span> <em>Advances in Neural Information Processing Systems 13</em>, 682–88.
 </div>
 <div id="ref-yeh2009comparisons" class="csl-entry" role="listitem">
 Yeh, I-Cheng, and Che-hui Lien. 2009. <span>“The Comparisons of Data Mining Techniques for the Predictive Accuracy of Probability of Default of Credit Card Clients.”</span> <em>Expert Systems with Applications</em> 36 (2): 2473–80.

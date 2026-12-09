@@ -18,14 +18,55 @@ p{margin:.6em 0;max-width:68ch}
 a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
-nav .wrap{display:flex;gap:18px;align-items:center;padding:12px max(5vw,16px);overflow-x:auto;white-space:nowrap;font-size:14px}
-nav b{font-family:"Space Grotesk",sans-serif;margin-right:auto}
-nav a{text-decoration:none;color:var(--ink2)}
-nav a:hover{color:var(--ink)}
+/* site nav: brand | section links | docs. Below 1360px the sections fold into a "Contents" dropdown; below 760px the
+   docs join them. Items are flex:none: the global min-width:0 would let no-wrap labels shrink and overprint each other. */
+.sitenav{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.sitenav>.wrap{box-sizing:content-box;display:flex;align-items:center;gap:24px;height:56px;padding:0 max(5vw,16px);font-size:14px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+/* last resort if fonts fall back wider or a minimum font size is set: the row scrolls rather than being clipped */
+.sitenav>.wrap::-webkit-scrollbar{display:none}
+.sitenav a{text-decoration:none;color:var(--ink2);flex:none}
+.sitenav a:hover{color:var(--ink)}
+.sitenav a:focus-visible,.navbtn:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:4px}
+.sitenav .brand{font:700 16px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;color:var(--ink);display:flex;align-items:center;gap:9px;flex:0 1 auto;min-width:0}
+/* the brand is the one item allowed to shrink (with an ellipsis), so the row can never run past the screen edge */
+.brand span{overflow:hidden;text-overflow:ellipsis;padding:2px 0}
+.brand::before{content:"";width:14px;height:14px;flex:none;border-radius:3px;background:linear-gradient(135deg,var(--pink) 0 50%,var(--teal) 50% 100%)}
+.navpanel{display:flex;align-items:center;gap:22px;margin-left:auto}
+.navsec,.navdoc{display:flex;align-items:center;gap:18px}
+.navsec a{position:relative;padding:6px 0}
+.navsec a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:var(--pink);transform:scaleX(0);transition:transform .2s}
+.navsec a.on{color:var(--ink)}
+.navsec a.on::after{transform:scaleX(1)}
+.navdoc{padding-left:22px;border-left:1px solid var(--rule);gap:16px}
+.navdoc a{color:var(--ink);font-weight:600}
+.navdoc a.ext::after{content:" \2197";font-weight:400;color:var(--ink2)}
+.navbtn{display:none;flex:none;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600}
+.navbtn::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.navbtn[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+@media(max-width:1359px){
+  .navpanel{display:contents}
+  .navbtn{display:inline-flex;margin-left:auto}
+  .navsec{display:none;position:absolute;top:100%;left:0;right:0;padding:12px max(5vw,16px,(100% - 1240px)/2) 18px;background:var(--bg);border-bottom:1px solid var(--rule);box-shadow:0 18px 30px -18px #0007;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 28px;white-space:normal}
+  .sitenav.open .navsec{display:grid}
+  .navsec a{display:block;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
+  .navsec a::after{display:none}
+  .navsec a.on{font-weight:600}
+}
+@media(max-width:759px){
+  .sitenav>.wrap{gap:12px}
+  .sitenav .brand{font-size:15px}
+  .navpanel{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;padding:4px 16px 18px;background:var(--bg);border-bottom:1px solid var(--rule);box-shadow:0 18px 30px -18px #0007;max-height:calc(100dvh - 56px);overflow-y:auto}
+  .sitenav.open .navpanel{display:flex}
+  .navsec,.sitenav.open .navsec{display:grid;position:static;padding:0;border:0;box-shadow:none;background:none;grid-template-columns:1fr 1fr;gap:0 16px}
+  .navdoc{border-left:0;padding:16px 0 0;gap:24px;flex-wrap:wrap}
+}
+@media(max-width:400px){
+  .sitenav .brand{font-size:14px;gap:7px}
+  .navbtn{padding:0 12px}
+}
 .top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:end}
 .lede{font-size:17px;color:var(--ink2)}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border-top:2px solid var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:0;border-top:2px solid var(--ink)}
 .figs div{padding:10px 12px 4px 0}
 .figs strong{display:block;font:700 clamp(28px,3.4vw,40px)/1 "Space Grotesk",sans-serif;white-space:nowrap}
 .figs span{font-size:13px;color:var(--ink2)}
@@ -81,6 +122,8 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--ink2)}
 .ink button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 45%,transparent)}
 .ink button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
 .ink .panel{background:color-mix(in srgb,var(--bg) 8%,var(--ink))}
+/* the hero stacks before its three stats would wrap 2 + 1 */
+@media(max-width:1099px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.top,.split{grid-template-columns:minmax(0,1fr)}.gallery{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.steps,.find{grid-template-columns:minmax(0,1fr)}.hud{max-width:70%}.legend{left:14px;justify-content:flex-start}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -88,7 +131,6 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--ink2)}
 .cta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--rule);background:var(--panel);text-decoration:none;font-weight:600;font-size:14px}
 .cta a.primary{background:var(--pink);border-color:var(--pink);color:#fff}
 .cta a:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-nav a.paper{color:var(--ink);font-weight:600}
 
 /* ---- v2: explainer components ---- */
 .progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--pink);z-index:10;transition:width .08s linear}
@@ -228,3 +270,19 @@ table.params th{text-align:left}
 table.params.compare td:nth-child(2){white-space:normal}
 table.params.compare td:not(:first-child),table.params.compare th:not(:first-child){width:42%}
 @media(max-width:900px){.knob,.usegrid{grid-template-columns:minmax(0,1fr)}.term-row{grid-template-columns:minmax(0,10em) 1fr 4em}}
+
+/* landing-page v5: grouped glossary, section 10 sub-heads, read-more cards */
+h4.glh{font:600 15px/1.3 Inter,sans-serif;margin:18px 0 4px;color:var(--ink)}
+details h4.glh:first-of-type{margin-top:10px}
+.readgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin:20px 0 8px}
+.readcard{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:8px;background:var(--bg);border:1px solid var(--rule);text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.readcard:hover{border-color:var(--pink);transform:translateY(-2px)}
+.readcard:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.readcard b{font:700 18px/1.2 "Space Grotesk",Inter,sans-serif}
+.readcard>span:last-child{font-size:14px;color:var(--ink2)}
+.readcard.primary{border-top:3px solid var(--pink)}
+.nowrap{white-space:nowrap}
+.split.repro{margin-top:28px;align-items:start}
+/* readable line length for lists that sit straight in a section */
+.wrap>ul,.wrap>ol{max-width:72ch}
+

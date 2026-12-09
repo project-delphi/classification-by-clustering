@@ -47,15 +47,22 @@ ul.task-list li input[type="checkbox"] {
 
 <!-- The microsite: hand-written HTML + three.js. Every number shown is read from site/data/*.json, written by `cbc report`. -->
 <div class="progress" id="progress" aria-hidden="true"></div>
-<nav><div class="wrap"><b>Partitions all the way down</b><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels &amp; SVMs</a><a href="#results">Results</a><a href="#knobs" data-needs="knobs">Knobs</a><a href="#use">Use it</a><a class="paper" href="api/">API</a><a class="paper" href="paper/">Paper</a><a class="paper" href="companion/">Student guide</a><a class="paper" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div></nav>
+<nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
+  <a class="brand" href="#"><span>Partitions all the way down</span></a>
+  <button class="navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="navsec">Contents</button>
+  <div class="navpanel" id="navpanel">
+    <div class="navsec" id="navsec"><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels</a><a href="#results">Results</a><a href="#works">What works</a><a href="#use">Use it</a></div>
+    <div class="navdoc"><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
+  </div>
+</div></nav>
 
 <header class="band hero"><div class="wrap">
   <div class="top">
     <div>
       <p class="kicker">An interactive explainer</p>
       <h1>Many clusterings, one linear model</h1>
-      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. If we group the same data in many different ways, then describe each point by which groups it belongs to, a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> on that description can learn curved, complicated patterns. This page shows how, and how well it works on <span data-n="datasets">25</span> real datasets.</p>
-      <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/">Research paper</a></div>
+      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. If we group the same data in many different ways, then describe each point by which groups it belongs to, a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> on that description can learn curved, complicated patterns. This page shows how, and how well it works on <span data-n="datasets">30</span> datasets.</p>
+      <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a></div>
     </div>
     <div class="figs" id="figs">
       <div><strong data-count="datasets">–</strong><span>datasets<span data-needs="business">, including <span data-n="business">8</span> from business and finance</span></span></div>
@@ -66,10 +73,10 @@ ul.task-list li input[type="checkbox"] {
   <div class="goals reveal"><b>By the end of this page you will be able to</b>
     <ol>
       <li>say where the labels enter, and why everything before that is unsupervised;</li>
-      <li>explain codebook, code and Voronoi cell, and how a clustering turns a point into a code;</li>
+      <li>explain codebook, code and cell, and how a clustering turns a point into features;</li>
       <li>explain how one weight per cell lets a linear model draw a curved boundary;</li>
-      <li>prove that a linear model on cluster codes is a kernel method, and relate it to the RBF SVM and random Fourier features;</li>
-      <li>read the benchmark and say when tree ensembles still win.</li>
+      <li>explain why a linear model on cluster codes is a kernel method, a cousin of the RBF SVM;</li>
+      <li>read the benchmark: say when trees and neural networks still win, and which part of the method does the work.</li>
     </ol>
     <p class="tag">You need: linear and logistic regression, train/test splits, over-fitting, and k-means. Everything else is explained on the way (hover or tap <span class="term" data-def="Like this: a short definition.">dotted words</span>).</p>
   </div>
@@ -87,7 +94,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
       <svg viewbox="0 0 120 80" class="ico" aria-hidden="true"><g font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor"><text x="4" y="20">x → [0 1 0 0 | 1 0 | 0 0 1 …]</text><text x="4" y="44">cell of clustering 1</text><text x="4" y="62">cell of clustering 2 …</text></g></svg>
       <h3>2 · Describe each point by its cells</h3>
-      <p>For every clustering, write a 1 under the cell the point falls in and 0 elsewhere (<span class="term" data-def="A vector with a single 1 marking which category applies, and 0s everywhere else.">one-hot</span>). Glue these together. The result is a long, mostly-zero vector: the point's <b>cluster code</b> (<a href="#codes">section 2</a> explains the words code, codebook and cell). (Some codes are graded scores instead of a single 1; section 2 shows the <b>triangle code</b>.)</p>
+      <p>For every clustering, write a 1 under the cell the point falls in and 0 elsewhere (<span class="term" data-def="A vector with a single 1 marking which category applies, and 0s everywhere else.">one-hot</span>). Glue these together. The result is a long, mostly-zero vector: the point's <b>cluster code</b> (<a href="#codes">section 2</a> explains the words code, codebook and cell).</p>
     </div>
     <div>
       <svg viewbox="0 0 120 80" class="ico" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 70 L110 10"></path></g><g fill="var(--teal)"><circle cx="25" cy="30" r="3"></circle><circle cx="40" cy="20" r="3"></circle><circle cx="20" cy="45" r="3"></circle></g><g fill="var(--pink)"><circle cx="80" cy="60" r="3"></circle><circle cx="95" cy="45" r="3"></circle><circle cx="70" cy="70" r="3"></circle></g></svg>
@@ -96,7 +103,6 @@ ul.task-list li input[type="checkbox"] {
     </div>
   </div>
   <p class="aside reveal"><b>Why does this work?</b> With one clustering, the model gives every point in a cell the same score, like a lookup table, so its boundary can only run along cell edges. Add a second clustering whose cells sit at different places, and each point's score becomes the sum of two weights. Overlapping cells cut the plane into many smaller pieces, so the boundary can bend between any one clustering's edges. If you know decision trees: one clustering is a bit like one tree whose splits ignore the labels, and stacking is like a forest, except all the weights are fitted together in one linear model.</p>
-  <p class="aside reveal"><b>A variant with no clustering.</b> Section 2 ends with <b>random triangle codes</b>, which skip step 1 entirely, and compares them with the clustering bank.</p>
   <details class="check"><summary>Check yourself</summary>
     <p><b>Q1.</b> You use one k-means with 8 cells, one-hot codes and logistic regression. How many different predicted probabilities can the model output, and where can its boundary lie?<br><b>Q2.</b> At which step do labels enter? Could you fit the clusterings on the test inputs?</p>
     <p class="ans"><b>A1.</b> At most 8, one per cell; the boundary can only follow cell edges. <b>A2.</b> Only at step 3. No: the test set must not be used to fit anything, unsupervised steps included. Fitting the clusterings on all <i>training</i> inputs is fine.</p>
@@ -111,8 +117,7 @@ ul.task-list li input[type="checkbox"] {
       <p>These words come from <b>vector quantization</b>, an old trick for compressing signals. Choose k representative points, called <b>codewords</b>. Together they form the <b>codebook</b>. To store a data point cheaply, store only the number of its nearest codeword. That number is the point's <b>code</b>. Rebuilding the point from its code (by reading its codeword back) loses a little, the <b>quantization error</b>.</p>
       <p><b>k-means learns a codebook.</b> Its centres are the codewords. It places them so the total squared quantization error is small (Lloyd devised the algorithm at Bell Labs to quantize signals). A <b><span class="term" data-def="All the places whose nearest codeword is codeword j. Cells meet along straight edges halfway between neighbouring codewords, so they tile the plane like a mosaic.">Voronoi cell</span></b> is the set of all places whose nearest codeword is the same one. Every point in a cell gets the same code.</p>
       <p><b>For prediction we keep the code, not the rebuilt point.</b> Writing the code one-hot gives one column per cell. SCF uses many codebooks at once and glues their codes together. Ward, spectral clustering and HDBSCAN don't keep codewords, but they still put every point in a cell, so they still give a code. Their cells just don't have to be Voronoi cells.</p>
-      <p><b>Triangle codes.</b> A one-hot code says only "nearest codeword: 3". A <b>triangle code</b> (<span class="term" data-def="Named after the triangle shape of the score as a function of distance; introduced by Coates and Ng (2011) for image features.">named after its shape</span>) gives every codeword a score: the point's <i>average</i> distance to all codewords minus its distance to that codeword, or 0 if that is negative. Only codewords nearer than average get a positive score, and the nearest gets the largest. <b>Example.</b> Distances to 4 codewords are 1, 2, 4, 5 (average 3): triangle code (2, 1, 0, 0), one-hot (1, 0, 0, 0). Move the point slightly, to distances 2, 1.5, 4, 4.5 (average 3): triangle code (1, 1.5, 0, 0). The nearest codeword changed, so the one-hot code jumped, but the triangle code shifted only a little. It is graded, but it is <i>not</i> a set of probabilities: the scores do not add up to 1 (the next figure compares it with probabilities). <b>A codebook need not be learned:</b> codewords picked at random from the data also give a code.</p>
-      <p class="try"><b>Try this:</b> 1) Move the pointer over the plane, or tap it. The highlighted cell, its codeword and the code update as you move. 2) Drag <b>k</b> from 4 to 16: cells shrink, the one-hot row grows and the quantization error in the readout falls. The <b>triangle code</b> row gives the nearer codewords graded values instead of a single 1. 3) Turn on <b>a second clustering</b>: its code is appended, and the point now sits in the overlap of two cells. 4) Turn on <b>Quantize</b>: every point jumps to its codeword. That is what compression keeps, and what one clustering alone can "see".</p>
+      <p class="try"><b>Try this:</b> 1) Move the pointer over the plane, or tap it. The highlighted cell, its codeword and the code update as you move. 2) Drag <b>k</b> from 4 to 16: cells shrink, the one-hot row grows and the quantization error in the readout falls. 3) Turn on <b>a second clustering</b>: its code is appended, and the point now sits in the overlap of two cells. 4) Turn on <b>Quantize</b>: every point jumps to its codeword. That is what compression keeps, and what one clustering alone can "see".</p>
     </div>
     <div>
       <div class="vq panel">
@@ -127,39 +132,9 @@ ul.task-list li input[type="checkbox"] {
       </div>
     </div>
   </div>
-  <h3 class="sub" id="softcodes">Four ways to code one point</h3>
-  <p>Give a point a score for each codeword. There are several ways to do it, and the differences matter:</p>
-  <ul>
-    <li><b>One-hot</b>: 1 for the nearest codeword, 0 for the rest. The code is the same everywhere inside a cell and jumps at the border.</li>
-    <li><b>Triangle</b> (the code above, used by the random triangle codes, RTC, below): the average distance to all codewords minus the distance to this one, or 0 if that is negative. It never jumps, and it keeps changing as the point moves, even deep inside a cell (in this 1-D picture, in straight pieces), so a linear model can tell where inside a cell a point is. There is no width to choose, and often about half the scores are 0.</li>
-    <li><b>Gaussian bump</b>: exp(−distance² / 2w²). Smooth, but you must choose the width w. Far from every codeword all scores fall to 0.</li>
-    <li><b>Softmax</b>: the Gaussian bumps divided by their total, so the scores add up to 1, like a Gaussian mixture's cluster probabilities. Dividing keeps only <i>relative</i> closeness. With a small width it is almost one-hot inside each cell and changes only near borders, so it says little about where inside a cell the point is. With a large width every score is near 1/k and varies almost linearly with position, so it adds little beyond the raw inputs.</li>
-  </ul>
-  <div class="panel">
-    <canvas id="sc" style="width:100%;display:block;touch-action:none" aria-label="Five codewords on a line, a draggable point, and the one-hot, triangle, Gaussian and softmax scores"></canvas>
-    <div class="controls tight">
-      <label for="scw">Width w (Gaussian and softmax only)</label><input id="scw" type="range" min="0" max="100" value="35" step="1"><strong id="scwv" class="num">0.06</strong>
-      <button id="scfar" aria-pressed="false">Move far away</button>
-    </div>
-    <div class="vqread" id="scread" aria-live="polite"></div>
-  </div>
-  <p class="try"><b>Try this:</b> 1) Each row plots codeword 3's score along the whole line; the dashed line marks the pink point, and the bars on the right show all five scores there. Grab the pink dot (a click on a numbered circle selects that codeword instead) and drag it slowly from codeword 2 to codeword 4. One-hot is a box, triangle a tent with straight sides (on the left it flattens beyond codeword 1 rather than dropping to 0), Gaussian a bell, and softmax a flat-topped plateau. 2) Shrink the width: the softmax plateau turns into the one-hot box. Widen it: every softmax score flattens towards 1/5. The triangle row never changes, because it has no width. 3) With a small width, click <b>Move far away</b>: the Gaussian scores vanish, softmax becomes one-hot on the outermost codeword, and the triangle code stops changing. Softmax only compares distances, and their differences grow as the point moves away, so the farther it goes, the more confident softmax gets.</p>
-  <p class="aside"><b>Which is best for prediction?</b> It is not obvious: a tuned Gaussian bump is smooth and knows when a point is far away, but needs its width chosen, while the triangle code needs nothing. The paper compares the triangle, Gaussian and softmax codes, and a triangle code scaled to add up to 1, on the same random codewords. <span id="scres"></span></p>
-  <p>The Nyström method (<a href="#nystrom">section 6</a>) uses Gaussian-bump scores, plus a correction for codewords whose bumps overlap.</p>
-  <h3 class="sub" id="twocodes">Two ways to build the code: a learned bank, or random triangle codes</h3>
-  <div class="scroll"><table class="params compare">
-    <thead><tr><th></th><th>Learned clustering bank (SCF)</th><th>Random triangle codes (RTC)</th></tr></thead>
-    <tbody>
-      <tr><td>Codewords and cells</td><td><b>Fitted</b> to the training inputs by eight clustering algorithms (k-means, Gaussian mixtures, Ward, spectral clustering, HDBSCAN and others; section 5), each at a few sizes: about 20 clusterings.</td><td><b>Picked at random</b>: k training points, at each k = <span data-bank="rsc.ks">8, 32, 128, 512</span>. One <i>draw</i> is one such random pick; there are <span data-bank="rsc.n_draws">4</span> draws at each k. Nothing is fitted.</td></tr>
-      <tr><td>Code</td><td>Mostly one-hot. k-means also adds triangle codes, and the Gaussian mixture adds cluster probabilities.</td><td>Triangle codes only.</td></tr>
-      <tr><td>Number of columns</td><td>About <span data-bank="scf.cols">2,600</span> (the exact count varies a little with the data).</td><td><span data-bank="rsc.n_draws">4</span> draws × (<span data-bank="rsc.ks">8, 32, 128, 512</span> added up) = <span data-bank="rsc.cols">2,720</span>.</td></tr>
-      <tr><td>Then</td><td colspan="2">The same step 3: one penalised linear model on the code, fitted with the labels.</td></tr>
-    </tbody>
-  </table></div>
-  <p class="aside"><b>Why compare them?</b> If codewords picked at random do as well as fitted clusterings, then fitting is not what makes the method work. Before you scroll on, guess which wins. Section 6 explains why random draws behave well: averaged over many draws, they give one smooth similarity that is largest for nearby points, like the Gaussian kernel, which already works well. The take-aways at the end of the page give the answer on every dataset.</p>
   <details class="check"><summary>Check yourself</summary>
-    <p><b>Q1.</b> A codebook has 16 codewords. How long is a point's one-hot code, and how many of its entries are 1? <b>Q2.</b> You stack k-means with k = 8 and k = 32. How long is the code now? Can two points share one cell but not the other? <b>Q3.</b> A point's distances to three codewords are 1, 3 and 5. Write its one-hot code and its triangle code.</p>
-    <p class="ans"><b>A1.</b> 16 entries, exactly one of them 1. <b>A2.</b> 8 + 32 = 40 entries, two of them 1. Yes: two points can share a big k = 8 cell and still sit in different small k = 32 cells. That is how stacking draws finer distinctions than any one clustering. <b>A3.</b> One-hot (1, 0, 0). The average distance is 3, so the triangle code is (3 − 1, 0, 0) = (2, 0, 0): the codeword at distance 3 is exactly average and scores 0.</p>
+    <p><b>Q1.</b> A codebook has 16 codewords. How long is a point's one-hot code, and how many of its entries are 1? <b>Q2.</b> You stack k-means with k = 8 and k = 32. How long is the code now? Can two points share one cell but not the other?</p>
+    <p class="ans"><b>A1.</b> 16 entries, exactly one of them 1. <b>A2.</b> 8 + 32 = 40 entries, two of them 1. Yes: two points can share a big k = 8 cell and still sit in different small k = 32 cells. That is how stacking draws finer distinctions than any one clustering.</p>
   </details>
 </div></section>
 
@@ -186,7 +161,7 @@ ul.task-list li input[type="checkbox"] {
     <p class="kicker">4 · Same model, different description</p>
     <h2>Why a straight-line model on cluster codes can split two rings</h2>
     <p>Each point is lifted to a height that grows with the linear model's score (squashed so that large scores fit in the box). A score above 0 means "inner ring" and below 0 means "outer ring". The decision boundary is where the score surface crosses the grey plane (score = 0).</p>
-    <p>On the cluster code, the score is a sum of weights: <b>score(x) = b + (weight of x's cell in clustering 1) + (weight of x's cell in clustering 2) + …</b> The model learns one weight per cell, so each clustering adds a step-shaped piece to the surface (the triangle k-means and Gaussian mixture codes add smooth ramps instead).</p>
+    <p>On the cluster code, the score is a sum of weights: <b>score(x) = b + (weight of x's cell in clustering 1) + (weight of x's cell in clustering 2) + …</b> The model learns one weight per cell, so each clustering adds a step-shaped piece to the surface (a few codes in the bank are graded and add smooth ramps instead: section 10).</p>
     <p class="try"><b>Try this:</b> 1) On <b>Raw inputs</b> the score is a tilted flat sheet, and no flat cut separates the rings. 2) Click <b>One clustering</b>: the floor shows its 8 cells, and the surface becomes 8 flat steps, one height per cell. A cell that holds both rings can't be split. 3) Click <b>Stacked code</b>: <span data-n="probeblocks">15</span> clusterings add up their steps, and the overlaps are fine enough to follow the rings. 4) Hover or tap a point to see its score as a sum of cell weights.</p>
     <div class="seg" id="prmode" role="group" aria-label="Representation"><button aria-pressed="true" data-m="raw">Raw inputs (x, y)</button><button aria-pressed="false" data-m="one">One clustering</button><button aria-pressed="false" data-m="code">Stacked code</button></div>
     <div class="controls"><label for="prlift">Lift (0 = flat input plane, 1 = height shows the score)</label><input id="prlift" type="range" min="0" max="1" step="0.01" value="1"></div>
@@ -214,13 +189,10 @@ ul.task-list li input[type="checkbox"] {
   <h3 class="sub">The algorithms in the <span class="term" data-def="The bank: the fixed list of clusterings that SCF fits, each algorithm at several numbers of cells. The default bank has eight algorithms and about 20 clusterings in all.">bank</span>, and what each one looks for</h3>
   <p class="tag">The first eight cards are the default bank; each thumbnail shows that algorithm's cells on the two-spirals data from section 3. The last two act on original features (their thumbnails are schematic), are used with <code>bank="extended"</code>, and are tested in section 11. Under each card: how the mean benchmark score (in percentage points, i.e. score × 100) changes when that algorithm is left out. Positive means the bank did slightly better without it; changes under about half a point are within seed-to-seed noise.</p>
   <div class="fams" id="fams"></div>
-  <details class="explain"><summary>What is a random projection?</summary>
-    <p>Multiply every data point by the same random matrix with Gaussian entries, turning d features into, say, 6. Distances between points survive roughly intact: this is the <span class="term" data-def="A theorem: a random linear map into O(log n / ε²) dimensions keeps every pairwise distance among n points within a factor 1 ± ε, with high probability.">Johnson–Lindenstrauss</span> lemma. Each random matrix gives a different "shadow" of the data, like photographing a 3-D object from a random angle. k-means on a shadow gives cells that are long slabs in the full space, because the cells ignore every direction the shadow throws away. Different shadows cut along different directions, so they give genuinely different partitions cheaply. In the helix above, click <b>Random projection</b> to watch the points flatten onto a random plane and get clustered there.</p>
-  </details>
 </div></section>
 
 <section class="band" id="kernel" style="background:var(--panel)"><div class="wrap">
-  <p class="kicker">6 · Going deeper: kernels and SVMs</p>
+  <p class="kicker">6 · Why it works: kernels</p>
   <h2>Stacked clustering is a kernel method, a cousin of the RBF SVM</h2>
   <div class="split rev">
     <div>
@@ -228,12 +200,13 @@ ul.task-list li input[type="checkbox"] {
       <div class="theorem">
         <p><b>Claim.</b> A ridge read-out (or a linear SVM) on hard one-hot cluster codes gives <i>exactly</i> the same predictions as kernel ridge regression (or a kernel SVM) with the kernel</p>
         <p class="eq">k(x, x′) = number of clusterings that put x and x′ in the same cell.</p>
-        <p><b>Proof, in three steps.</b></p>
+        <details class="explain"><summary>Proof, in three steps</summary>
         <ol>
           <li><b>The dot product counts shared cells.</b> Write φ(x) for the code: M one-hot blocks, one per clustering. In block m, φ(x) and φ(x′) each have a single 1. The two 1s line up exactly when x and x′ share a cell, and every other product is 0. So φ(x)·φ(x′) = Σ<sub>m</sub> 1[c<sub>m</sub>(x) = c<sub>m</sub>(x′)] = k(x, x′).</li>
           <li><b>The fitted weights are a mix of training codes.</b> Ridge minimises Σ<sub>i</sub>(y<sub>i</sub> − w·φ(x<sub>i</sub>))² + λ‖w‖². Any part of w at right angles to all of φ(x<sub>1</sub>), …, φ(x<sub>n</sub>) adds to the penalty but leaves every <i>training</i> prediction, and so the loss, unchanged, so the best w has none. Hence w = Σ<sub>i</sub> α<sub>i</sub> φ(x<sub>i</sub>) (the <span class="term" data-def="The result that, for a loss on the training predictions plus an L2 penalty, the minimiser lies in the span of the training feature vectors.">representer theorem</span>).</li>
           <li><b>So predictions only use the kernel.</b> f(x) = w·φ(x) = Σ<sub>i</sub> α<sub>i</sub> φ(x<sub>i</sub>)·φ(x) = Σ<sub>i</sub> α<sub>i</sub> k(x<sub>i</sub>, x). Solving for α gives kernel ridge, α = (K + λI)⁻¹y. The same argument applies to the SVM's hinge loss and to logistic regression. ∎</li>
         </ol>
+        </details>
         <p class="tag"><b>Scope.</b> The claim needs an L2 penalty: with L1 there is no representer theorem, so the L1 read-out is not a kernel machine. Graded codes (triangle codes, mixture probabilities) still give a kernel, φ(x)·φ(x′), but it is no longer a count. The library's default <code>features="local"</code> adds raw inputs and per-cell slopes, which add their own linear terms to the kernel.</p>
         <p class="tag" id="kcheck"></p>
       </div>
@@ -241,53 +214,23 @@ ul.task-list li input[type="checkbox"] {
     </div>
     <div>
       <h3>Random cells and random waves</h3>
-      <p>Where does the RBF kernel itself come from? The Gaussian (RBF) kernel is exp(−γ‖x − x′‖²); its width, the <i>bandwidth</i>, is set by γ (larger γ, narrower bump). <b>Random Fourier features (RFF)</b> describe each point by D random waves, z<sub>j</sub>(x) = √2·cos(w<sub>j</sub>·x + b<sub>j</sub>), with random directions w<sub>j</sub> (Gaussian) and random shifts b<sub>j</sub>. Averaged over many waves, z(x)·z(x′)/D tends to the Gaussian bump exp(−γ‖x − x′‖²). <b>Random cells</b> do the same for a different bump. Lay a grid with a random spacing and offset over the data. In one dimension, two points a distance Δ apart share a grid cell with probability max(0, 1 − Δ/δ) for spacing δ: the offset is uniform, so a grid line falls between them with probability Δ/δ. If δ is random, the sum of two exponential random numbers with mean σ (a Gamma(2, σ) distribution), this averages to exactly e<sup>−Δ/σ</sup>. Using independent grids per axis gives the <b>Laplacian</b> kernel exp(−‖x − x′‖₁/σ). Rahimi and Recht proposed both constructions in 2007: <i>waves give the Gaussian kernel, cells give the Laplacian</i>. A clustering is a data-adaptive version of a random grid. In the scene, the height at x is k(x<sub>0</sub>, x)/M: the share of the M partitions that put x in the reference point's cell, which is the claim's count divided by M.</p>
-      <p class="try"><b>Predict first:</b> with M = 1, what heights can the surface take? (Only 0 or 1: shared cell or not.) <b>Try this:</b> 1) At <b>Random grids</b>, M = 1 shows one flat-topped cell. 2) Drag M to the right: the average converges to the exact Laplacian kernel (the wire mesh). 3) Switch to <b>Random waves</b>: one wave is a corrugated sheet that dips below zero, and many average to the Gaussian bump. 4) <b>Random centres</b> are Voronoi cells around random data points: data-adaptive, wider where data are sparse. <b>Re-seeded k-means</b> barely blurs, because k-means keeps finding nearly the same cells. So restarting k-means adds almost nothing: to add information, vary the algorithm or what is clustered (section 5). Click to move the reference point.</p>
+      <p>Where does the RBF kernel itself come from? Randomness builds it. <b>Random waves</b> (random Fourier features, RFF) average to the Gaussian kernel; <b>random grids</b> average to the Laplacian kernel, a cousin of the Gaussian with a sharper peak (Rahimi and Recht, 2007). A clustering is a data-adaptive random grid, so averaging many clusterings gives a smooth similarity too.</p>
+      <details class="explain"><summary>The formulas: random waves and random grids</summary>
+        <p><b>Waves.</b> RFF describe each point by D random cosine waves, z<sub>j</sub>(x) = √2·cos(w<sub>j</sub>·x + b<sub>j</sub>), with random directions w<sub>j</sub> (Gaussian) and random shifts b<sub>j</sub>. Averaged over many waves, z(x)·z(x′)/D tends to the Gaussian kernel exp(−γ‖x − x′‖²), whose width (the <i>bandwidth</i>) is set by γ: larger γ, narrower bump.</p>
+        <p><b>Grids.</b> In one dimension, two points a distance Δ apart share a cell of a grid with spacing δ with probability max(0, 1 − Δ/δ): the offset is uniform, so a grid line falls between them with probability Δ/δ. If δ is itself random, the sum of two exponential random numbers with mean σ (a Gamma(2, σ) distribution), this averages to exactly e<sup>−Δ/σ</sup>. With independent grids on each axis the probabilities multiply, giving the Laplacian kernel exp(−‖x − x′‖₁/σ).</p>
+      </details>
+      <p>In the scene, the height at x is k(x<sub>0</sub>, x)/M: the share of the M partitions that put x in the reference point's cell, which is the claim's count divided by M.</p>
+      <p class="try"><b>Predict first:</b> with M = 1, what heights can the surface take? (Only 0 or 1: shared cell or not.) <b>Try this:</b> 1) At <b>Random grids</b>, M = 1 shows one flat-topped cell. 2) Drag M to the right: the average converges to the exact Laplacian kernel (the wire mesh). 3) Switch to <b>Random waves</b>: one wave is a corrugated sheet that dips below zero, and many average to the Gaussian bump. 4) <b>Random centres</b> are Voronoi cells around random data points: data-adaptive, wider where data are sparse. <b>Re-seeded k-means</b> barely blurs, because k-means keeps finding nearly the same cells. Averaging smooths only if the partitions disagree: independent random draws disagree a lot, k-means restarts mostly agree. Keep this picture: section 10 tests what it means on real data. Click to move the reference point.</p>
 
       <div class="seg" id="kmode" role="group" aria-label="Kind of random features"><button aria-pressed="true" data-m="grid">Random grids → Laplacian</button><button aria-pressed="false" data-m="wave">Random waves (RFF) → Gaussian</button><button aria-pressed="false" data-m="random">Random Voronoi centres</button><button aria-pressed="false" data-m="kmeans">Re-seeded k-means</button></div>
       <div class="controls"><label for="kM">Number of partitions or waves, M (doubles each step, 1 to 256)</label><input id="kM" type="range" min="0" max="8" step="1" value="0"><strong id="kMv" class="num">1</strong><button id="kroll">New random draw</button><button id="kexact" aria-pressed="true">Exact kernel</button></div>
       <div class="stage" style="margin-top:8px"><canvas id="kr" aria-label="Similarity surface around a chosen point, built from random partitions or random waves"></canvas><div class="hud small"><span id="khud">loading…</span></div><div class="legend"><span><i class="sw" style="background:var(--pink)"></i>reference point</span><span><i class="sw" style="background:#9aa9b0"></i>data (labels not used)</span><span>wire mesh: exact kernel</span><span>drag to orbit, click to move</span></div></div>
       <p class="tag" id="kinfo"></p>
-      <p><b>Random triangle codes are random features.</b> Each random draw of codewords gives a triangle code (section 2). The dot product of two points' codes, averaged over many independent draws, settles to one fixed similarity, just as random waves settle to the Gaussian bump. It has no simple formula, but like the Gaussian it is largest for nearby points. So a linear model on random triangle codes behaves like a kernel method using that similarity, and more draws make the approximation better on average, until the predictions stop changing.</p>
-      <p>The paper tests two predictions. First, <i>k-means restarts</i> (k-means run again from a new random start) should help less than extra random draws, because restarts find nearly the same codewords. Second, k should matter little. A codeword scores above 0 for any point closer to it than that point's average distance to all the codewords. That average is roughly the typical distance between two data points, whether k is 8 or 512. So each codeword's region of influence stays about the same size, whereas hard cells shrink as k grows. Each codeword then acts like one random wave in RFF, so what should matter is the total number of codewords, not how they are grouped. Both held (see "Random draws beat k-means restarts" in the take-aways), though restarts still helped a little.</p>
     </div>
   </div>
   <details class="check"><summary>Check yourself</summary>
     <p><b>Q1.</b> Two points share a cell in 16 of 64 clusterings. What is k(x, x′), and what is the normalised similarity k(x, x′)/M (the height in the scene)? <b>Q2.</b> Why does a ridge read-out never need the n × n matrix K, even though it is a kernel method? <b>Q3.</b> Which kernel do random grids approximate, and which do random waves approximate?</p>
     <p class="ans"><b>A1.</b> 16, and 16/64 = 0.25. <b>A2.</b> Because the code φ is explicit and sparse, we can solve for w directly, with cost that grows with the number of columns rather than n². <b>A3.</b> Grids give the Laplacian, exp(−‖Δ‖₁/σ); waves give the Gaussian, exp(−γ‖Δ‖²).</p>
-  </details>
-  <h3 class="sub" id="nystrom">Nyström: the classical way to use random landmarks</h3>
-  <div class="split">
-    <div>
-      <p><b>The problem it solves.</b> The cluster code is an explicit feature vector, so its kernel never needs the n × n matrix. The Gaussian kernel has no finite feature vector, so an exact Gaussian-kernel method must compare every training point with every other: 10<sup>10</sup> similarities for 100,000 points. Random waves (RFF, above) are one way to get a finite feature vector whose dot product approximates the Gaussian kernel. <b>Nyström</b> (Williams and Seeger, 2001) is the other, and it uses similarities to random training points, just as RTC does. Pick m training points at random, called <b>landmarks</b> (m is a new letter, not the M partitions above; we use m = <span data-bank="rsc.cols">2,720</span>, as many as RTC's codewords, or every training point on the smaller datasets). Describe each point x by its Gaussian similarity to each landmark, s(x) = (k(x, l<sub>1</sub>), …, k(x, l<sub>m</sub>)), where k(x, l) = exp(−‖x − l‖² / 2w²) is the Gaussian bump of section 2.</p>
-      <p><b>The idea, and why it needs a correction.</b> Two points are similar if they are similar to the same landmarks, so a first guess multiplies their scores landmark by landmark and adds: s(x)·s(x′). That over-counts, because landmarks whose bumps overlap report the same evidence more than once. Nyström corrects this with the m × m matrix K<sub>L</sub> of similarities <i>between</i> landmarks (L for landmarks; not the n × n matrix K of the claim above), and estimates k(x, x′) ≈ s(x)ᵀ K<sub>L</sub><sup>−1</sup> s(x′). The estimate is exact whenever x or x′ is a landmark, and close when both are near landmarks. Because K<sub>L</sub><sup>−1</sup> = K<sub>L</sub><sup>−1/2</sup> K<sub>L</sub><sup>−1/2</sup>, the estimate is the ordinary dot product of new codes z(x) = K<sub>L</sub><sup>−1/2</sup> s(x), the same pattern as RFF's z(x)·z(x′). Multiplying by K<sub>L</sub><sup>−1/2</sup> is called <span class="term" data-def="Multiplying codes by the inverse square root of the landmarks' similarity matrix. The name comes from signal processing: it makes the columns uncorrelated, like white noise. Duplicate landmarks are merged and distinct ones kept apart.">whitening</span>, and the z(x) go to a linear model as every other code on this page does.</p>
-      <div class="theorem">
-        <p><b>Worked example: a duplicate landmark.</b> A copy of a landmark adds no new information, so it should not change the estimate. Take one landmark l with k(x, l) = 0.8 and k(x′, l) = 0.5. A point's similarity to itself is exp(0) = 1, so with this one landmark the Nyström estimate is 0.8 × 0.5 / 1 = 0.4. (That is an estimate, not the true k(x, x′).) Now add an exact copy of l.</p>
-        <ul>
-          <li><b>Without the correction:</b> s(x) = (0.8, 0.8) and s(x′) = (0.5, 0.5), so s(x)·s(x′) = 0.4 + 0.4 = 0.8. The copy doubled the evidence.</li>
-          <li><b>With it:</b> every similarity between the two copies is 1, so K<sub>L</sub> is the 2 × 2 matrix of 1s, J. It has no inverse, so Nyström uses the <span class="term" data-def="The closest thing to an inverse for a matrix that has none: the inverse applied only along the directions the matrix actually has. For J, the 2 × 2 matrix of 1s, it is J/4.">pseudo-inverse</span>, J/4, the matrix of 0.25s. (Check: J·J = 2J, so J·(J/4)·J = J, the defining property of a pseudo-inverse.) Then s(x)ᵀ (J/4) s(x′) = 0.25 × (0.8 + 0.8) × (0.5 + 0.5) = 0.4. The copy is merged and the estimate is back to 0.4.</li>
-        </ul>
-      </div>
-    </div>
-    <div>
-      <p><b>Does whitening change what a linear model can do?</b> No, as long as K<sub>L</sub> can be inverted: whitening is an invertible linear map, so any weights on one code can be rewritten as weights on the other. What changes is the ridge penalty. Spreading weight over several overlapping columns costs less than putting it on one, so without whitening, regions where landmarks crowd together are penalised less and the model bends more easily there. With whitening, the penalty matches the exact Gaussian-kernel method's.</p>
-      <p><b>How it differs from random triangle codes.</b> Both use random training points as landmarks and a linear model on top. They differ in three ways:</p>
-      <ol>
-        <li>Nyström scores each landmark with a Gaussian bump, RTC with the triangle code.</li>
-        <li>Nyström whitens; RTC does not. This changes only what the ridge penalty prefers, as explained above.</li>
-        <li>Nyström needs a bump width w, chosen on the <i>validation split</i> (part of the training data held back to choose settings), so it tries 9 settings to RTC's 5; the triangle code has no width.</li>
-      </ol>
-      <p><span id="nysres">On the benchmark Nyström scores a little higher than RTC on most datasets.</span> <span id="lmres"></span></p>
-      <details class="explain"><summary>Is there theory for random landmarks?</summary>
-        <p>Yes, for kernel methods. With about √n landmarks (times a log factor), Nyström ridge regression with a tuned penalty has the same accuracy guarantee as kernel ridge regression on all n points, under standard assumptions (Rudi, Camoriano and Rosasco, 2015). For 100,000 points that is a few thousand landmarks, the scale used here, and the landmarks can be picked uniformly at random.</p>
-        <p><b>Copying the similarity matrix well and predicting well are different goals.</b> Smarter landmarks, such as k-means centres or sampling that favours points poorly described by the others (<i>leverage scores</i>), copy the full similarity matrix more closely, and mostly reduce how many landmarks are needed.</p>
-        <p>RTC is a random-feature method for its own similarity (see "Random triangle codes are random features" above), so the same kind of random-feature guarantee applies to it. What no theorem says is that random codewords should <i>beat</i> k-means ones. The paper's experiments find that they do, by a small margin (see "Random draws beat k-means restarts" in the take-aways).</p>
-      </details>
-    </div>
-  </div>
-  <details class="check"><summary>Check yourself: Nyström</summary>
-    <p><b>Q1.</b> A Nyström model uses <span data-bank="rsc.cols">2,720</span> landmarks on 100,000 training points. How many columns does its feature matrix have, and how big is the landmark matrix K<sub>L</sub>? <b>Q2.</b> In the worked example, what would the uncorrected estimate be with <i>three</i> copies of the landmark, and what does the correction give? <b>Q3.</b> You fit ridge on the raw bump code s(x) and again on the whitened code z(x), and K<sub>L</sub> can be inverted. Can the two models represent the same predictions? What differs?</p>
-    <p class="ans"><b>A1.</b> <span data-bank="rsc.cols">2,720</span> columns, one per landmark, and K<sub>L</sub> is <span data-bank="rsc.cols">2,720</span> × <span data-bank="rsc.cols">2,720</span>: about 7.4 million entries instead of 10<sup>10</sup>. <b>A2.</b> Uncorrected 3 × 0.4 = 1.2. Corrected: the pseudo-inverse of the 3 × 3 matrix of 1s is the matrix of 1/9s, so the estimate is (1/9) × (3 × 0.8) × (3 × 0.5) = 0.4 again. <b>A3.</b> Yes: whitening is an invertible linear map, so weights on one code can be rewritten as weights on the other. What differs is the L2 penalty: without whitening, directions where landmarks crowd together are penalised less.</p>
   </details>
 </div></section>
 
@@ -296,27 +239,39 @@ ul.task-list li input[type="checkbox"] {
   <h2 id="resh">How much of the gap to the best trees does each method close?</h2>
   <p>Datasets use different scores, so we put them on one scale: <b>gap closed = (method − linear) ÷ (best tree ensemble − linear)</b>, all measured on held-out test data. <b>0</b> means "as good as a linear model on the raw inputs", <b>1</b> means "as good as the better of random forest and gradient boosting" (the usual champions on tables of data), above 1 beats them, and below 0 is worse than linear. Example: linear 0.80, best tree 0.90 and a method at 0.85 gives 0.5.</p>
   <p class="tag" id="gapnote"></p>
-  <details class="explain" open=""><summary>What are all these methods?</summary>
+  <details class="explain"><summary>What are all these methods? (grouped)</summary>
+    <h4 class="glh">Ours: a linear read-out on a code built without labels</h4>
     <dl class="gloss">
-      <dt>SCF + L2 / L1</dt><dd>Ours: the cluster code read out by an L2- or L1-penalised linear model.</dd>
+      <dt>SCF + L2 / L1</dt><dd>The cluster code read out by an L2- or L1-penalised linear model.</dd>
       <dt>SCF+raw</dt><dd>The cluster code plus the original inputs.</dd>
       <dt>SCF-local</dt><dd>SCF plus the raw inputs plus an extra set of slopes for each coarse k-means cell, all fitted together in one linear model. It can tilt the prediction inside a cell.</dd>
-      <dt>RTC + L2 / RTC-local</dt><dd>Random triangle codes: the triangle code around randomly chosen training points, no clustering fitted (section 2). RTC-local adds the raw inputs and separate slopes within the Voronoi cells of 32 of those random codewords, like SCF-local.</dd>
-      <dt>Nyström</dt><dd>A standard way to approximate a Gaussian-kernel machine (explained in <a href="#nystrom">section 6</a>). Like RTC it picks random training points ("landmarks"), but it describes each point by a Gaussian bump around each landmark, corrected for overlap between the landmarks' bumps.</dd>
       <dt>SCF + lin. SVM</dt><dd>The cluster code read out by a linear support vector machine instead of logistic or ridge regression.</dd>
+      <dt>RTC + L2 / RTC-local</dt><dd>Random triangle codes: graded codes around randomly chosen training points, with no clustering fitted (section 10). RTC-local adds SCF-local's extras.</dd>
+    </dl>
+    <h4 class="glh">Baselines with the same protocol</h4>
+    <dl class="gloss">
       <dt>Linear L2 / L1</dt><dd>Logistic or ridge (L2) / lasso (L1) regression on the raw inputs: the floor.</dd>
       <dt>k-means(512)</dt><dd>A single k-means with 512 cells and a linear read-out. It tests whether stacking many clusterings matters.</dd>
-      <dt>Random cosine features (RFF)</dt><dd>Random Fourier features: random cosine waves of the inputs that approximate the Gaussian kernel, with the same number of columns as SCF.</dd>
+      <dt>Random cosine features (RFF)</dt><dd>Random Fourier features: random cosine waves of the inputs that approximate the Gaussian kernel (section 6), with the same number of columns as SCF.</dd>
+      <dt>Nyström</dt><dd>The classical way to approximate a Gaussian-kernel machine with random training points (section 10).</dd>
       <dt>RBF SVM</dt><dd>A support vector machine with the Gaussian kernel (exact, trained on up to <span data-n="svm">10,000</span> points).</dd>
+      <dt>kNN</dt><dd>Nearest neighbours.</dd>
       <dt>MLP</dt><dd>A neural network with one or two hidden layers of 256 units. Unlike SCF, it learns its features using the labels.</dd>
-      <dt>kNN, random forest, gradient boosting</dt><dd>Nearest neighbours, and two tree ensembles. Gradient boosting has long been the usual winner on tabular data.</dd>
-      <dt>CatBoost, RealMLP, TabM</dt><dd>Current tabular learners (a boosted-tree library and two neural networks built for tables), run with their authors' recommended settings.</dd>
-      <dt>TabPFN</dt><dd>A "foundation model" for tables: a network pre-trained on millions of synthetic datasets that predicts a new dataset's test labels from its training rows in one pass. Larger training sets are subsampled to <span data-n="tabpfn">10,000</span> rows, and datasets with more than <span data-n="tabpfncls">10</span> classes are left blank.</dd>
+      <dt>Random forest, gradient boosting</dt><dd>Two tree ensembles. Gradient boosting has long been the usual winner on tabular data.</dd>
+    </dl>
+    <h4 class="glh">Current tabular learners, at their authors' settings</h4>
+    <dl class="gloss">
+      <dt>CatBoost</dt><dd>A gradient-boosted tree library.</dd>
+      <dt>RealMLP, TabM</dt><dd>Two neural networks built for tables.</dd>
     </dl>
   </details>
   <div class="seg" id="gapf" role="group" aria-label="Filter datasets"></div>
   <p class="tag" id="gaplegend"></p>
   <div class="panel" style="margin-top:12px"><div class="fig" id="gapfig" style="min-height:560px"><svg id="gap"></svg><div class="tip" id="tip"></div></div></div>
+  <details class="check"><summary>Check yourself</summary>
+    <p><b>Q1.</b> A linear model scores 0.70, the best tree ensemble 0.80, and a method 0.65. What share of the gap does the method close? <b>Q2.</b> Why put every dataset on this scale instead of comparing raw scores?</p>
+    <p class="ans"><b>A1.</b> (0.65 − 0.70) ÷ (0.80 − 0.70) = −0.5: it is worse than the linear model. <b>A2.</b> Datasets use different scores (accuracy, AUC, R²) and differ in how much room there is above a linear model, so raw differences can't be compared or averaged.</p>
+  </details>
 </div></section>
 
 <section class="band" id="who" style="background:var(--panel)"><div class="wrap">
@@ -332,31 +287,91 @@ ul.task-list li input[type="checkbox"] {
   <div class="guide reveal" id="guide"></div>
 </div></section>
 
-<section class="band" id="business" data-needs="business"><div class="wrap">
-  <p class="kicker">9 · Business and finance data</p>
-  <h2>Marketing, insurance, bankruptcy, credit, audit and stocks</h2>
+<section class="band" id="realdata" data-needs="realdata"><div class="wrap">
+  <p class="kicker">9 · Real-world data</p>
+  <h2>Business and finance, and five large public datasets</h2>
+  <div id="business" data-needs="business">
+  <h3 class="sub">Marketing, insurance, bankruptcy, credit, audit and stocks</h3>
   <p><span data-n="business">Eight</span> real, public datasets. Several are <b>imbalanced</b>: for example, only a few percent of firms go bankrupt, so a model that always predicts "fine" would score a high accuracy and be useless. For those we use <span class="term" data-def="Area under the ROC curve: the probability that the model ranks a random positive case above a random negative one. 0.5 = guessing, 1 = perfect ranking.">ROC-AUC</span> instead.</p>
   <div class="cards" id="cards"></div>
-</div></section>
-
-<section class="band" id="large" data-needs="large" style="background:var(--panel)"><div class="wrap">
-  <p class="kicker">10 · Large real-world data</p>
-  <h2>Five big public datasets, up to 100,000 rows each</h2>
+  <details class="check"><summary>Check yourself</summary>
+    <p><b>Q.</b> 3% of firms go bankrupt. A model gives every firm the same score and answers "not bankrupt". What are its accuracy and its AUC?</p>
+    <p class="ans"><b>A.</b> Accuracy 97%, but AUC 0.5: it ranks no bankrupt firm above a healthy one. That is why the imbalanced sets are scored by AUC.</p>
+  </details>
+  </div>
+  <div id="large" data-needs="large">
+  <h3 class="sub">Large real-world data, up to 100,000 rows each</h3>
   <p>A fair criticism of many method papers is that the datasets are small, clean or synthetic. These five come from particle physics, hospital records, aviation, retail and GPU engineering. Each has <span data-n="largemin">70,000</span> to 100,000 rows after preprocessing (larger sources are subsampled to 100,000). Every method uses the same protocol as everywhere else on this page (the exact RBF SVM is trained on a <span data-n="svmmax">10,000</span>-row sample, because its cost grows with the square of the rows).</p>
   <p class="tag" id="largetake"></p>
   <div class="cards" id="lcards"></div>
+  </div>
+</div></section>
+
+<section class="band" id="works" style="background:var(--panel)"><div class="wrap">
+  <p class="kicker">10 · What does the work?</p>
+  <h2>Taking the method apart: graded codes and random codewords</h2>
+  <p>The bank has eight algorithms at several sizes, and a few of its codes are graded scores rather than one-hot. Which ingredient matters? We removed one at a time, and replaced others with controls, keeping the splits and the read-out fixed.</p>
+
+  <h3 class="sub" id="triangle">1 · One ingredient does most of the work</h3>
+  <p class="aside" id="ablres" data-needs="ablation"></p>
+  <p><b>What is a triangle code?</b> A one-hot code says only "nearest codeword: 3". A <b>triangle code</b> (<span class="term" data-def="Named after the triangle shape of the score as a function of distance; introduced by Coates and Ng (2011) for image features.">named after its shape</span>) gives every codeword a score: the point's <i>average</i> distance to all codewords minus its distance to that codeword, or 0 if that is negative. Only codewords nearer than average get a positive score, and the nearest gets the largest. <b>Example.</b> Distances to 4 codewords are 1, 2, 4, 5 (average 3): triangle code (2, 1, 0, 0), one-hot (1, 0, 0, 0). Move the point slightly, to distances 2, 1.5, 4, 4.5 (average 3): triangle code (1, 1.5, 0, 0). The nearest codeword changed, so the one-hot code jumped, but the triangle code shifted only a little. It is graded, but it is <i>not</i> a set of probabilities: the scores do not add up to 1 (unlike the probabilities of a Gaussian mixture).</p>
+  <p>The difference that matters shows up <i>inside</i> a cell. There the one-hot code never changes, which is why each clustering in section 4 added a flat step. The triangle score keeps changing as the point moves, so a linear model on it can tell where inside the cell a point sits.</p>
+  <div class="panel">
+    <canvas id="sc" style="width:100%;display:block;touch-action:none" aria-label="Five codewords on a line, a draggable point, and the one-hot, triangle, Gaussian and softmax scores"></canvas>
+    <div class="controls tight">
+      <label for="scw">Width w (Gaussian and softmax only)</label><input id="scw" type="range" min="0" max="100" value="35" step="1"><strong id="scwv" class="num">0.06</strong>
+      <button id="scfar" aria-pressed="false">Move far away</button>
+    </div>
+    <div class="vqread" id="scread" aria-live="polite"></div>
+  </div>
+  <p class="try"><b>Try this:</b> each row plots codeword 3's score along the whole line, and the bars on the right show all five scores at the pink point. Drag the pink dot from just right of codeword 3 towards codeword 4, without crossing the halfway point. The one-hot row stays at 1 the whole way: that is the flat step from section 4. The triangle score for codeword 3 falls steadily.</p>
+  <details class="explain"><summary>The other two rows: Gaussian bump and softmax</summary>
+    <ul>
+    <li><b>Gaussian bump</b>: exp(−distance² / 2w²). Smooth, but you must choose the width w. Far from every codeword all scores fall to 0.</li>
+    <li><b>Softmax</b>: the Gaussian bumps divided by their total, so the scores add up to 1, like a Gaussian mixture's cluster probabilities. Dividing keeps only <i>relative</i> closeness. With a small width it is almost one-hot inside each cell and changes only near borders, so it says little about where inside a cell the point is. With a large width every score is near 1/k and varies almost linearly with position, so it adds little beyond the raw inputs.</li>
+    </ul>
+    <p>Shrink the width: the softmax plateau turns into the one-hot box. Widen it: every softmax score flattens towards 1/5. With a small width, click <b>Move far away</b>: the Gaussian scores vanish, while softmax becomes one-hot on the outermost codeword, because it only compares distances. The triangle row never depends on the width. The Gaussian bump is the score that Nyström uses (part 3 below).</p>
+  </details>
+
+  <h3 class="sub" id="twocodes">2 · Do the codewords have to be learned?</h3>
+  <p>If the triangle code is what matters, do its codewords have to come from k-means? <b>Random triangle codes</b> (RTC) replace step 1 of the method with a random pick: k training points become the codewords, and nothing is fitted.</p>
+  <div class="scroll"><table class="params compare">
+    <thead><tr><th></th><th>Learned clustering bank (SCF)</th><th>Random triangle codes (RTC)</th></tr></thead>
+    <tbody>
+      <tr><td>Codewords and cells</td><td><b>Fitted</b> to the training inputs by eight clustering algorithms (k-means, Gaussian mixtures, Ward, spectral clustering, HDBSCAN and others: section 5), each at a few sizes: about 20 clusterings.</td><td><b>Picked at random</b>: k training points, at each k = <span data-bank="rsc.ks">8, 32, 128, 512</span>. One <i>draw</i> is one such random pick; there are <span data-bank="rsc.n_draws">4</span> draws at each k. Nothing is fitted.</td></tr>
+      <tr><td>Code</td><td>Mostly one-hot. k-means also adds triangle codes, and the Gaussian mixture adds cluster probabilities.</td><td>Triangle codes only.</td></tr>
+      <tr><td>Number of columns</td><td>About <span data-bank="scf.cols">2,600</span> (the exact count varies a little with the data).</td><td><span data-bank="rsc.n_draws">4</span> draws × (<span data-bank="rsc.ks">8, 32, 128, 512</span> added up) = <span data-bank="rsc.cols">2,720</span>.</td></tr>
+      <tr><td>Then</td><td colspan="2">The same step 3: one penalised linear model on the code, fitted with the labels.</td></tr>
+    </tbody>
+  </table></div>
+  <details class="check"><summary>Predict before you read on: on how many of the <span data-n="datasets">30</span> datasets will random codewords beat the fitted bank? Fewer than a third, about half, or more than two thirds? Then open.</summary>
+    <p>Hint: in the section 6 scene, <i>Random Voronoi centres</i> averaged into a smooth bump, while <i>Re-seeded k-means</i> barely blurred.</p>
+    <p class="ans" id="rtcres">The results are loading.</p>
+  </details>
+  <p><b>Why random codewords can work.</b> Each random draw of codewords gives a triangle code. The dot product of two points' codes, averaged over many independent draws, settles to one fixed similarity, just as random waves settle to the Gaussian kernel in section 6. Like the Gaussian it is largest for nearby points, so a linear model on RTC behaves like a kernel method with that similarity. Averaging only smooths when the draws <i>disagree</i>: independent random picks disagree a lot, k-means restarts mostly agree. The same argument predicts two things: extra random draws should help more than k-means restarts, and k should matter little, because a codeword scores above 0 for every point closer to it than average, and that average distance is about the same whether k is 8 or 512.</p>
+  <p class="aside" id="mechres"></p>
+
+  <h3 class="sub" id="nystrom">3 · The classical cousin: Nyström</h3>
+  <p>Kernel methods have used random training points for a long time. <b>Nyström</b> (Williams and Seeger, 2001) picks random training points as <i>landmarks</i> (the same thing as codewords here), describes each point by a Gaussian bump around each landmark, and then corrects for landmarks whose bumps overlap, so that two nearby landmarks don't count the same evidence twice. This correction is called <i>whitening</i>. Nyström differs from RTC in three ways: the bump shape, the correction, and a bump width that must be tuned.</p>
+  <p class="aside"><span id="nysres"></span> <span id="scres"></span></p>
+  <p class="tag">Optional: the <a href="companion/#sec-nystrom">student guide's appendix</a> works through Nyström's correction with a two-landmark example.</p>
+
+  <details class="check"><summary>Check yourself</summary>
+    <p><b>Q1.</b> A point's distances to three codewords are 1, 3 and 5. Write its one-hot code and its triangle code. <b>Q2.</b> Two points sit in the same k-means cell, one near its codeword and one near the border. Can a linear model on the one-hot code score them differently? On the triangle code? <b>Q3.</b> Why should 8 random draws of codewords help more than 8 k-means restarts? <b>Q4.</b> Which steps of the three-step recipe (section 1) does RTC change?</p>
+    <p class="ans"><b>A1.</b> One-hot (1, 0, 0). The average distance is 3, so the triangle code is (3 − 1, 0, 0) = (2, 0, 0): the codeword at distance 3 is exactly average and scores 0. <b>A2.</b> One-hot: no, they have the same code, so the same score. Triangle: yes, their distances to the codewords differ, so their codes differ. <b>A3.</b> Restarts find nearly the same codewords, so their codes repeat each other (re-seeded k-means barely blurs in section 6). Independent random draws disagree, and averaging codes that disagree gives a smooth similarity. <b>A4.</b> Step 1 (fit clusterings) becomes a random pick of training points, and step 2's one-hot code becomes a triangle code. Step 3, the penalised linear model, is unchanged.</p>
+  </details>
 </div></section>
 
 <section class="band" id="knobs" data-needs="knobs"><div class="wrap">
   <p class="kicker">11 · Knobs and add-ons</p>
-  <h2>How many cells? Add the raw features? Which extra clusterings? Re-weight the classes?</h2>
-  <p>Three experiments, one per panel. Each uses the same splits and model selection as the benchmark.</p>
+  <h2>Knobs, add-ons, and two ideas that did not help</h2>
+  <p>Four experiments, one per panel: a · how many cells, b · which extra features, c · other ways to combine clusterings, d · fewer labels. Each uses the same splits and model selection as the benchmark. (Re-weighting rare classes is covered in the <a href="companion/#sec-knobs">student guide</a>.)</p>
 
   <div class="knob">
     <div>
       <h3>a · Does the number of cells k matter?</h3>
       <p>Grey line: <b>one</b> hard k-means clustering with k cells, from 2 to 2,048, read out by the same L2 model. Pink line: the <b>whole <span class="term" data-def="The bank: the fixed list of clusterings that SCF fits, each algorithm at several numbers of cells. The default bank has eight algorithms and about 20 clusterings in all.">bank</span></b> with every algorithm's number of cells multiplied by ¼, ½, 1 or 2 (open circle: the bank as benchmarked). The bank has clusterings of many sizes, so each pink point is placed at the size of its biggest k-means (512 cells at ×1). In total the bank at ×1 has about <span data-n="grcols">2,600</span> columns, and at ×½ fewer than one 2,048-cell k-means.</p>
-      <p class="try"><b>Read it:</b> on kin8nm, the grey line climbs with k but stops far below the pink. Then click Letter: there one 2,048-cell k-means does catch the bank as benchmarked. The bank also differs by having triangle and mixture codes, so this test shows that one hard clustering is not enough, not which ingredient of the bank matters.</p>
+      <p class="try"><b>Read it:</b> on kin8nm, the grey line climbs with k but stops far below the pink. Then click Letter: there one 2,048-cell k-means does catch the bank as benchmarked. The bank also differs by having triangle and mixture codes, so this test shows that one hard clustering is not enough, not which ingredient of the bank matters; section 10's ablation points to the graded code.</p>
       <div class="seg" id="grdata" role="group" aria-label="Dataset"></div>
       <p class="tag" id="grnote"></p>
     </div>
@@ -379,42 +394,30 @@ ul.task-list li input[type="checkbox"] {
     <div class="panel"><div class="fig" id="exfig" style="min-height:520px"><svg id="ex"></svg><div class="tip" id="extip"></div></div></div>
   </div>
 
+  <div class="knob" data-needs="combine">
+    <div>
+      <h3>c · Stack them, merge them, or cross them?</h3>
+      <p>Stacking (gluing the codes side by side) is one way to combine clusterings. We also tried:</p>
+      <ul class="plain">
+        <li><b>Consensus.</b> Merge all clusterings into one "agreed" clustering that groups points which are often together. (A classic cluster-ensemble method.)</li>
+        <li><b>Crossing.</b> Intersect pairs of coarse clusterings, so a cell is "k-means cell 3 <i>and</i> Ward cell 7". The model can then give a weight to that combination, not just to each cell separately (an <i>interaction</i>).</li>
+        <li><b>Stack + crossed / + consensus.</b> Keep the stack and add the new cells.</li>
+      </ul>
+      <p class="tag">Bars show the mean change in test score (×100) against stacking the hard (0/1) codes alone. Right of zero is better.</p>
+    </div>
+    <div class="fig" id="cbfig" style="min-height:380px"><svg id="cb"></svg></div>
+  </div>
+
   <div class="knob">
     <div>
-      <h3>c · Class imbalance: re-weight or not?</h3>
-      <p>On the <span data-n="baln">eight</span> binary datasets whose rarer class is under 30% of rows, each model was fitted twice: as in the benchmark, and with <code>class_weight="balanced"</code>, which weights each class so both carry the same total weight in the loss. Bars show the mean change (re-weighted minus plain, ×100) over these datasets. Hover for definitions: <span class="term" data-def="The share of truly rare cases (for example, bankrupt firms) that the model flags.">recall on the rare class</span>, <span class="term" data-def="The average of the recall on each class, so the rare class counts as much as the common one.">balanced accuracy</span>, <span class="term" data-def="A balance (harmonic mean) of how many rare cases are caught and how many alarms are real.">F1</span>.</p>
-      <p class="try"><b>Read it:</b> the recall bars are long and to the right: re-weighting catches far more rare cases. The AUC bars are near zero, because the ranking hardly changes. The accuracy bars point left, because the extra false alarms count as errors.</p>
-      <p class="tag" id="balnote"></p>
+      <h3 id="leh">d · If the clusterings see all the data, do we need fewer labels?</h3>
+      <p>Clustering needs no labels, so the clusterings can use every training input while the linear model sees only a small labelled fraction. The baselines see only the labelled points. If points in the same cell tended to share a label, a few labels per cell would be enough, and this head start would help.</p>
+      <p class="try">Read the chart at the left edge (fewest labels): is the thick pink line above the others? If unlabelled data helped, it would stay high while the others drop.</p>
+      <p>It doesn't: with few labels, SCF is no better, and often worse, than a plain linear model. Our explanation is that the targets need many small cells, and each cell needs its own labelled examples.</p>
+      <div class="seg" id="ledata" role="group" aria-label="Dataset"></div>
     </div>
-    <div class="fig" id="balfig" style="min-height:370px"><svg id="bal"></svg></div>
+    <div class="fig" id="lefig" style="min-height:380px"><svg id="le"></svg></div>
   </div>
-</div></section>
-
-<section class="band" id="combine" style="background:var(--panel)" data-needs="combine"><div class="wrap split">
-  <div>
-    <p class="kicker">12 · Ways of combining clusterings</p>
-    <h2>Stack them, merge them, or cross them?</h2>
-    <p>Stacking (gluing the codes side by side) is one way to combine clusterings. We also tried:</p>
-    <ul class="plain">
-      <li><b>Consensus.</b> Merge all clusterings into one "agreed" clustering that groups points which are often together. (A classic cluster-ensemble method.)</li>
-      <li><b>Crossing.</b> Intersect pairs of coarse clusterings, so a cell is "k-means cell 3 <i>and</i> Ward cell 7". The model can then give a weight to that combination, not just to each cell separately (an <i>interaction</i>).</li>
-      <li><b>Stack + crossed / + consensus.</b> Keep the stack and add the new cells.</li>
-    </ul>
-    <p class="tag">Bars show the mean change in test score (×100) against stacking the hard (0/1) codes alone. Right of zero is better.</p>
-  </div>
-  <div class="fig" id="cbfig" style="min-height:380px"><svg id="cb"></svg></div>
-</div></section>
-
-<section class="band" id="labels"><div class="wrap split">
-  <div>
-    <p class="kicker">13 · Few labels</p>
-    <h2 id="leh">If the clusterings see all the data, do we need fewer labels?</h2>
-    <p>Clustering needs no labels, so the clusterings can use every training input while the linear model sees only a small labelled fraction. The baselines see only the labelled points. If points in the same cell tended to share a label, a few labels per cell would be enough, and this head start would help.</p>
-    <p class="try">Read the chart at the left edge (fewest labels): is the thick pink line above the others? If unlabelled data helped, it would stay high while the others drop.</p>
-    <p>It doesn't: with few labels, SCF is no better, and often worse, than a plain linear model. Our explanation is that the targets need many small cells, and each cell needs its own labelled examples.</p>
-    <div class="seg" id="ledata" role="group" aria-label="Dataset"></div>
-  </div>
-  <div class="fig" id="lefig" style="min-height:380px"><svg id="le"></svg></div>
 </div></section>
 
 <section class="band ink" id="findings"><div class="wrap">
@@ -425,7 +428,7 @@ ul.task-list li input[type="checkbox"] {
 </div></section>
 
 <section class="band" id="use"><div class="wrap">
-  <p class="kicker">14 · Use it</p>
+  <p class="kicker">12 · Use it</p>
   <h2>A scikit-learn estimator you can pip install</h2>
   <div class="usegrid">
     <div class="usecopy">
@@ -497,28 +500,21 @@ GridSearchCV(pipe, grid, cv=3).fit(X_tr, y_tr).best_params_</code></pre>
   </table></div>
 </div></section>
 
-<section class="band" id="figures" style="background:var(--panel)"><div class="wrap">
-  <h2>Figures from the paper</h2>
-  <div class="gallery" style="margin-top:18px">
-    <figure class="wide"><img src="site/assets/img/fig_toy.png" alt="Decision surfaces of five methods on four 2-D problems" loading="lazy"><figcaption>Decision boundaries on four 2-D problems. A linear model on stacked cells (right) traces spirals and rings that a straight line, or one coarse clustering, cannot.</figcaption></figure>
-    <figure class="wide"><img src="site/assets/img/fig_winners.png" alt="Rank of every method on every dataset" loading="lazy"><figcaption>Rank of every method on every dataset (1 = best), grouped into science classification, science regression, and business data.</figcaption></figure>
-    <figure class="wide"><img src="site/assets/img/fig_random_kernel.png" alt="Random partition kernel around one point" loading="lazy"><figcaption>Similarity to the starred point: one random partition, then averages over more and more. Re-seeded k-means barely smooths; random cells approach a peaked bump, a cousin of the Gaussian (RBF) kernel on the right.</figcaption></figure>
-    <figure class="wide" data-needs="combine"><img src="site/assets/img/fig_combine_random.png" alt="Combining clusterings and random partitions" loading="lazy"><figcaption>Left: ways of combining clusterings. Right: random partitions against learned k-means of the same size.</figcaption></figure>
-    <figure class="wide" data-needs="granularity"><img src="site/assets/img/fig_granularity.png" alt="Accuracy against the number of cells k, one k-means against the whole bank" loading="lazy"><figcaption>One k-means with k cells (grey) against the whole bank at four granularities (blue).</figcaption></figure>
-    <figure class="wide" data-needs="extensions"><img src="site/assets/img/fig_extensions.png" alt="Gap closed by the cluster code with raw features and axis-aware clusterings" loading="lazy"><figcaption>Adding raw inputs and the axis-aware clusterings (per-feature bins, feature triples) to the cluster code.</figcaption></figure>
-    <figure><img src="site/assets/img/fig_cd.png" alt="Critical difference diagram of average ranks" loading="lazy"><figcaption>Average ranks over all datasets. A bar joins methods that a statistical test cannot tell apart (see the paper).</figcaption></figure>
-    <figure><img src="site/assets/img/fig_ablation.png" alt="Ablation heatmap" loading="lazy"><figcaption>Keep one clustering family, drop one, or keep only coarse or fine cells.</figcaption></figure>
+<section class="band" id="read" style="background:var(--panel)"><div class="wrap">
+  <p class="kicker">Read more</p>
+  <h2>The paper, the guide and the code</h2>
+  <div class="readgrid">
+    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Journal version · PDF</span><b>Do Clustering Features Need Clustering?</b><span>The paper in TMLR journal format: the method, why random triangle codes are random features of one kernel, and a controlled experiment for each claim.</span></a>
+    <a class="readcard" href="companion/"><span class="tag">Student guide · HTML and <span class="nowrap">PDF</span></span><b>A Student's Guide</b><span>The method from first principles, with worked examples, exercises and answers. Start here if this page was your first look.</span></a>
+    <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Partitions All the Way Down</b><span>The long version: every experiment on this page, with tables, figures and significance tests.</span></a>
+    <a class="readcard" href="api/"><span class="tag">API reference</span><b>The scikit-learn estimators</b><span>Every parameter, its default, the fitted attributes and the clustering algorithms.</span></a>
   </div>
-</div></section>
-
-<section class="band" id="reproduce"><div class="wrap split">
-  <div>
-    <p class="kicker">Reproduce</p>
-    <h2>Every number comes from one command</h2>
+  <div class="split repro">
+    <div>
+      <h3 class="sub">Reproduce: every number comes from one command</h3>
     <p>One command rebuilds the data, experiments, figures, both papers and this site. Datasets are fingerprinted, and runs are seeded and resumable. A prompt file lets <code>claude -p</code> drive the whole pipeline and check the result against a reference.</p>
-    <p>For the full story read the <a href="companion/">student guide</a> (gentle, self-contained) or the <a href="paper/">research paper</a> (also as a <a href="paper/stacked-clustering.pdf">two-column PDF</a>).</p>
     <p><b>AI usage.</b> This project was built with Claude Code (Claude Opus 5.5) as a coding and writing assistant: to write and revise the code and experiment pipeline, to produce the figures and this site, and to draft and edit the text. The author directed and checked the work and is responsible for it. The results come from the released code, not from the model. Details are in <a href="paper/#sec-ai-usage">the paper's AI usage statement</a>.</p>
-  </div>
+    </div>
   <div><pre><button class="copy" data-copy="">Copy</button><code>git clone https://github.com/project-delphi/classification-by-clustering
 cd classification-by-clustering
 make env        # uv sync, pinned lockfile
@@ -528,6 +524,7 @@ make verify     # compare with reference numbers
 
 # or hand the whole thing to Claude Code:
 ./scripts/reproduce_with_claude.sh</code></pre></div>
+  </div>
 </div></section>
 
 <footer class="band"><div class="wrap">Stacked clustering for classification and regression · scikit-learn 1.9, three.js r170 · every figure and number is generated from the released results files · built with <a href="https://quarto.org">Quarto</a>.</div></footer>
