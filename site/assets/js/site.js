@@ -172,14 +172,14 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     // counts in the text
     const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString(), tabpfn: (R.tabpfn_max_n || 10000).toLocaleString(), tabpfncls: R.tabpfn_max_classes || 10 };
     const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large),
-      granularity: !!R.granularity, extensions: !!R.extensions, balance: !!R.balance,
-      knobs: !!(R.granularity || R.extensions || R.balance || R.combine || R.label_eff) };
+      granularity: !!R.granularity, extensions: !!R.extensions,
+      knobs: !!(R.granularity || R.extensions || R.combine || R.label_eff) };
     document.querySelectorAll("[data-bank]").forEach((e) => { const [f, k] = e.dataset.bank.split("."), v = R.bank?.[f]?.[k]; if (v != null) e.textContent = v; });
     document.querySelectorAll("[data-needs]").forEach((e) => { if (!have[e.dataset.needs]) e.hidden = true; });
     if (R.activation && $("scres")) {
       const A = R.activation, sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
       $("scres").textContent = `Is it the bump shape? On the same random codewords, swapping the triangle code for a Gaussian bump changed the score by ${sg(A.gaussian)} points on average (softmax ${sg(A.softmax)}, a triangle code scaled to add up to 1 ${sg(A["triangle-norm"])}).` +
-        (Math.abs(A.gaussian) < 0.3 ? " So the shape alone is not the difference: Nyström's correction and its tuned width are the likely reasons for its edge." : "");
+        (Math.abs(A.gaussian) < 0.3 ? " So the shape alone changes little: whatever separates Nyström from RTC lies in its correction and its tuned width." : "");
     }
     document.querySelectorAll("[data-n]").forEach((e) => { const v = nums[e.dataset.n]; if (v !== undefined) e.textContent = e.textContent.match(/^[A-Z]/) && e.dataset.n === "business" ? ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][v] || v : v; });
     countUp(document.querySelector('[data-count="datasets"]'), ds.length);
@@ -374,32 +374,6 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       new ResizeObserver(drawEX).observe(f5);
     } else $("exfig").closest(".knob").hidden = true;
 
-    // ---- knobs c: class weights
-    if (R.balance && $("balfig")) {
-      const Bl = R.balance, mkind = (id) => ds.find((x) => x.id === id)?.metric;
-      const nKind = (k) => new Set(Bl.rows.filter((r) => mkind(r.dataset) === k).map((r) => r.dataset)).size;
-      const mets = [["score", `AUC (${nKind("auc")} sets)`, "auc"], ["score", `accuracy (${nKind("accuracy")} sets)`, "accuracy"], ["balanced_accuracy", "balanced accuracy"], ["minority_recall", "recall on the rare class"], ["minority_f1", "F1 on the rare class"]].filter(([, , k]) => !k || nKind(k) > 0);
-      const meths = [["scf_l2", "SCF + L2", "--pink"], ["linear_l2", "Linear", "--gray"], ["hgb", "Boosting", "--ink"]];
-      const dsets = [...new Set(Bl.rows.map((r) => r.dataset))];
-      document.querySelectorAll('[data-n="baln"]').forEach((e) => (e.textContent = dsets.length));
-      const delta = (m, met, kind) => { const v = dsets.filter((d) => !kind || mkind(d) === kind).map((d) => { const a = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "balanced"), b = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "none"); return a && b && a[met] != null && b[met] != null ? a[met] - b[met] : null; }).filter((x) => x !== null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
-      const s6 = $("bal");
-      const drawBal = () => {
-        const W = s6.clientWidth, H = s6.clientHeight, L = W < 520 ? 120 : 190, gh = (H - 30) / mets.length, bh = Math.min(14, (gh - 10) / meths.length);
-        const vals = mets.flatMap(([met, , k]) => meths.map(([m]) => delta(m, met, k))).filter((v) => v !== null), lim = Math.max(0.02, ...vals.map(Math.abs)) * 1.2;
-        const X = (v) => L + ((v + lim) / (2 * lim)) * (W - L - 56);
-        let s = `<line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${H - 24}" stroke="var(--ink2)"/>`;
-        mets.forEach(([met, name, kind], i) => {
-          const y0 = 8 + i * gh; s += `<text x="${L - 10}" y="${y0 + (meths.length * bh) / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${name}</text>`;
-          meths.forEach(([m, mn, c], j) => { const v = delta(m, met, kind), y = y0 + j * bh; if (v === null) { s += `<text x="${X(0) + 6}" y="${y + bh - 4}" style="fill:var(--gray)">n/a</text>`; return; } s += `<rect x="${Math.min(X(0), X(v))}" y="${y}" width="${Math.max(1, Math.abs(X(v) - X(0)))}" height="${bh - 2}" rx="2" fill="var(${c})"><title>${mn}: ${(100 * v).toFixed(1)}</title></rect><text x="${v >= 0 ? X(v) + 5 : X(v) - 5}" y="${y + bh - 4}" text-anchor="${v >= 0 ? "start" : "end"}" style="font-size:11px">${(100 * v).toFixed(1)}</text>`; });
-        });
-        s += `<text x="${X(0)}" y="${H - 6}" text-anchor="middle">change from re-weighting (×100); right = higher after re-weighting</text>`;
-        s6.innerHTML = s;
-        $("balnote").innerHTML = meths.map(([, n, c]) => `<i class="sw" style="background:var(${c})"></i>${n}`).join("&nbsp;&nbsp; ") + `. Datasets: ${dsets.map((d) => esc(ds.find((x) => x.id === d)?.name || d)).join(", ")}. Re-weighting moves the decision threshold towards the rare class: more rare cases are caught, at the cost of more false alarms. AUC, which ignores the threshold, barely moves; accuracy (on the sets scored by accuracy) falls, because each extra false alarm counts as an error.` + ((delta("scf_l2", "log_loss") ?? 0) > 0 ? ` Probabilities also become less calibrated: SCF's log-loss rises by ${delta("scf_l2", "log_loss").toFixed(2)} on average.` : "");
-      };
-      new ResizeObserver(drawBal).observe($("balfig"));
-    } else if ($("balfig")) $("balfig").closest(".knob").hidden = true;
-
     // ---- combining clusterings: mean change vs stacked hard partitions
     if (R.combine) {
       const names = { stack: "Stack (all, incl. graded codes)", consensus: "Consensus (1 clustering)", "consensus-ladder": "Consensus at 3 sizes", crossed: "Crossed pairs only", "stack+crossed": "Stack + crossed", "stack+consensus": "Stack + consensus" };
@@ -478,15 +452,13 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       const rs = versus("rsc_l2", "scf_l2");
       if ($("rtcres")) $("rtcres").textContent = `${rs.win > rs.n / 2 ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average.` +
         (both("rsc_l2", "kmtri_l2").length ? (() => { const lt = versus("rsc_l2", "kmtri_l2"); return ` The bank also has one-hot columns, so in a fairer test the same number of triangle columns sat around k-means centres instead: random still won on ${lt.win} of ${lt.n}, by ${(100 * lt.mean).toFixed(1)} points.`; })() : "");
-      if (R.mechanism && $("mechres")) {
-        const M = R.mechanism.mean_delta, sp = Object.keys(M).filter((c) => c.startsWith("random-k=")).map((c) => M[c]);
-        $("mechres").innerHTML = `<b>Checking the two predictions${R.mechanism.n ? ` (${R.mechanism.n} datasets)` : ""}.</b> Against one k-means run, 8 random draws gained ${M["random@8"].toFixed(1)} points and 8 k-means restarts ${M["learned@8"].toFixed(1)}. With the total number of random codewords fixed, splitting them into a few large draws or many small ones changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points.`;
-      }
       F.push([`${rs.win} of ${rs.n}: random beats fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average.${both("rsc_l2", "kmtri_l2").length ? (() => { const lt = versus("rsc_l2", "kmtri_l2"); return ` In a fairer test, with the same number of triangle columns placed around k-means centres instead, random still won on ${lt.win} of ${lt.n}, by ${(100 * lt.mean).toFixed(1)} points.`; })() : ""} Fitting the clusterings is not what makes the method work.`]);
     }
     if (R.mechanism) {
       const M = R.mechanism.mean_delta, sp = Object.keys(M).filter((c) => c.startsWith("random-k=")).map((c) => M[c]);
-      F.push(["Random draws beat k-means restarts", `Compare 8 codebooks at each size: 8 random picks of training points, or 8 k-means runs from different random starts. Measured against one k-means run, the random picks gained ${M["random@8"].toFixed(1)} points and the restarts ${M["learned@8"].toFixed(1)}. Even a single random pick gained ${M["random@1"].toFixed(1)} points over a single k-means run, so where the codewords sit matters, not only how many draws there are. And with the total number of random codewords fixed, using many draws of 8 or a few draws of 512 changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points, as section 10 predicted.`]);
+      const chg = (v) => `${v >= 0 ? "gained" : "lost"} ${Math.abs(v).toFixed(1)}`;
+      if ($("mechres")) $("mechres").innerHTML = `<b>Checking the two predictions${R.mechanism.n ? ` (${R.mechanism.n} datasets)` : ""}.</b> Against one k-means run, 8 random draws ${chg(M["random@8"])} points and 8 k-means restarts ${chg(M["learned@8"])}. With the total number of random codewords fixed, splitting them into a few large draws or many small ones changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points.`;
+      F.push([M["random@8"] > M["learned@8"] ? "Random draws beat k-means restarts" : "k-means restarts held up against random draws", `Compare 8 codebooks at each size: 8 random picks of training points, or 8 k-means runs from different random starts. Measured against one k-means run, the random picks ${chg(M["random@8"])} points and the restarts ${chg(M["learned@8"])}. ` + (M["random@1"] > 0 ? `Even a single random pick gained ${M["random@1"].toFixed(1)} points over a single k-means run, so where the codewords sit matters, not only how many draws there are.` : `A single random pick changed the score by ${M["random@1"].toFixed(1)} points against a single k-means run, so the gain comes from combining draws.`) + ` And with the total number of random codewords fixed, using many draws of 8 or a few draws of 512 changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points, as section 10 predicted.`]);
     }
     if (both("nystrom_l2", "rsc_l2").length) {
       const ny = versus("nystrom_l2", "rsc_l2"), rf = versus("rff_l2", "rsc_l2");

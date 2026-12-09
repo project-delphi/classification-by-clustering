@@ -285,5 +285,4 @@ details h4.glh:first-of-type{margin-top:10px}
 .split.repro{margin-top:28px;align-items:start}
 /* readable line length for lists that sit straight in a section */
 .wrap>ul,.wrap>ol{max-width:72ch}
-/* the SCF vs RTC comparison: on phones each row becomes a heading over two labelled cells */
 

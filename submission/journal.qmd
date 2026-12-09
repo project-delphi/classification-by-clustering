@@ -7,6 +7,7 @@ thanks: |
   manifests and a one-command reproduction: \url{https://github.com/project-delphi/classification-by-clustering}.
   A longer version of this paper, with every experiment, is on the companion site.
 date: ""
+public-version: true   # shows the public-repository wording in sections/statement.qmd and introduction.qmd
 number-sections: true
 fig-pos: t
 bibliography: refs.bib

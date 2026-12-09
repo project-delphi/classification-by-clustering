@@ -7,7 +7,7 @@ PORT    ?= 8000
 export PYTHONHASHSEED := 0
 export CBC_DATA_HOME  ?= $(CURDIR)/data
 
-.PHONY: help env data smoke experiments report paper site serve publish verify test lint all clean-smoke clean-results
+.PHONY: help env data smoke experiments report journal paper site serve publish verify test lint all clean-smoke clean-results
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -28,14 +28,16 @@ experiments: data ## run every experiment in the config (resumable, parallel)
 report: env      ## aggregate results -> figures, tables, _variables.yml, site data
 	$(UV) run cbc report --config $(CONFIG)
 
-paper:           ## render the Quarto site into _site/: microsite, paper (HTML, two-column PDF), guide, journal PDF
+journal:         ## build the public journal-format PDF (submission/journal.qmd) into paper/, where the site links it
 	cd submission && quarto render journal.qmd
 	cp submission/stacked-clustering-journal.pdf paper/
+
+paper: journal   ## render the Quarto site into _site/: microsite, paper (HTML, two-column PDF), guide, journal PDF
 	quarto render
 
 site: paper      ## alias for `paper` (one Quarto project builds both)
 
-serve:           ## live preview of the Quarto site at http://localhost:$(PORT)
+serve: journal   ## live preview of the Quarto site at http://localhost:$(PORT)
 	quarto preview --port $(PORT) --no-browser
 
 publish: paper   ## push _site/ to the gh-pages branch (GitHub Pages)

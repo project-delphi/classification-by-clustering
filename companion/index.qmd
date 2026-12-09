@@ -547,12 +547,12 @@ down a column to see whether a method is consistently good. The wins, by kind of
 - **Tree ensembles** (random forest, gradient boosting, CatBoost): {{< var WinsKindTrees >}}, including
   {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. If you have one tabular problem and want
   the best score, try gradient boosting (CatBoost) and a tabular network such as RealMLP.
-- **Kernel methods** (Nyström): {{< var WinsKindKernel >}}.
+- **Kernel methods:** {{< var WinsKindKernel >}} ({{< var WinsKindSetsKernel >}}).
 - **Stacked clusters:** {{< var WinsKindStackedClusters >}} ({{< var WinsKindSetsStackedClusters >}}).
-   **Linear models:** {{< var WinsKindLinear >}}, all small, where a flexible model has too
+- **Linear models:** {{< var WinsKindLinear >}}, all small, where a flexible model has too
   little data to pay off.
 
-Loss reserving is a near tie. The {{< var WinnerCasReserving >}} wins with $R^2$ {{< var SCasReservingMlp >}}, but a
+Loss reserving is a near tie. The {{< var WinnerCasReserving >}} wins with $R^2$ {{< var WinnerScoreCasReserving >}}, but a
 plain linear model reaches {{< var SCasReservingLinearLOne >}}. An actuary would expect that: the standard
 chain-ladder method is itself close to a linear model.
 
