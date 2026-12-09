@@ -225,4 +225,6 @@ table.params{margin-top:8px;font-size:14px}
 table.params td{white-space:normal;text-align:left;vertical-align:top}
 table.params td:first-child,table.params td:nth-child(2){white-space:nowrap}
 table.params th{text-align:left}
+table.params.compare td:nth-child(2){white-space:normal}
+table.params.compare td:not(:first-child),table.params.compare th:not(:first-child){width:42%}
 @media(max-width:900px){.knob,.usegrid{grid-template-columns:minmax(0,1fr)}.term-row{grid-template-columns:minmax(0,10em) 1fr 4em}}
