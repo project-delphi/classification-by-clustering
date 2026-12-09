@@ -376,7 +376,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       const cols = R.combine.cols.filter((c) => c !== "stack-hard"), rows = Object.values(R.combine.rows);
       const means = cols.map((c) => { const v = rows.map((r) => r[c]).filter((x) => x != null); return [c, v.reduce((a, b) => a + b, 0) / (v.length || 1), v.filter((x) => x > 0.001).length]; }); // skip datasets where a variant could not be built
       const drawCB = () => {
-        const s3 = $("cb"), W = s3.clientWidth, H = s3.clientHeight, narrow = W < 520, L = narrow ? 4 : 12 + 6.5 * Math.max(...means.map(([c]) => (names[c] || c).length)), rh = (H - 40) / means.length;
+        const s3 = $("cb"), W = s3.clientWidth, H = s3.clientHeight, narrow = W < 520, L = narrow ? 4 : 12 + 7 * Math.max(...means.map(([c]) => (names[c] || c).length)), rh = (H - 40) / means.length;
         // narrow screens: each row's name goes above its bar (beside it, long names ran off the left edge)
         const barY = (i) => 4 + i * rh + rh * (narrow ? 0.42 : 0.2), barH = rh * (narrow ? 0.45 : 0.6), midY = (i) => barY(i) + barH / 2 + 4;
         // scale spans the data (not symmetric) and leaves room on the right for the value labels; a negative bar's label
@@ -384,7 +384,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
         const vs = means.map((m) => m[1]), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), pad = 0.04 * (hi - lo || 1);
         // right margin sized from the longest value label (about 7px per character at the site's font size)
         const lab = ([, v, w]) => `${(100 * v).toFixed(1)} (better on ${w} of ${rows.length})`;
-        const RT = 14 + 7 * Math.max(...means.map((m) => lab(m).length)), X = (v) => L + ((v - lo + pad) / (hi - lo + 2 * pad)) * (W - L - RT);
+        const RT = 14 + 7 * Math.max(...means.map((m) => lab(m).length)), X = (v) => L + ((v - lo + pad) / (hi - lo + 2 * pad)) * Math.max(40, W - L - RT); // clamp: a very narrow container must not flip the axis
         s3.innerHTML = `<line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${H - 28}" stroke="var(--ink2)"/>` + means.map(([c, v, w], i) => `<text x="${narrow ? L : L - 8}" y="${narrow ? barY(i) - 5 : midY(i)}" text-anchor="${narrow ? "start" : "end"}" style="fill:var(--ink)">${esc(names[c] || c)}</text><rect x="${Math.min(X(0), X(v))}" y="${barY(i)}" width="${Math.abs(X(v) - X(0))}" height="${barH}" rx="3" fill="var(${v > 0 ? "--pink" : "--gray"})"/><text x="${Math.max(X(0), X(v)) + 6}" y="${midY(i)}" text-anchor="start">${lab([c, v, w])}</text>`).join("") + `<text x="${W / 2}" y="${H - 8}" text-anchor="middle">${narrow ? "change × 100 vs stacked hard codes" : "mean change in score × 100 (0 = stacked hard clusterings)"}</text>`;
       };
       new ResizeObserver(drawCB).observe($("cbfig"));
