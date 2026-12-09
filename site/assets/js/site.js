@@ -13,7 +13,9 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     btn.addEventListener("click", () => setOpen(!nav.classList.contains("open")));
     nav.addEventListener("click", (e) => { if (e.target.closest("a")) setOpen(false); });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("open")) { setOpen(false); btn.focus(); } });
-    document.addEventListener("click", (e) => { if (!nav.contains(e.target)) setOpen(false); });
+    // capture phase, so a scene control that stops propagation can't keep the menu open; tabbing out closes it too
+    document.addEventListener("pointerdown", (e) => { if (!nav.contains(e.target)) setOpen(false); }, { capture: true });
+    nav.addEventListener("focusout", (e) => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) setOpen(false); });
     // the button toggles only the section list on tablets, and the whole panel (sections + docs) on phones;
     // breakpoints match site.css. Crossing one closes the menu so it can't reappear open on its own.
     const phone = matchMedia("(max-width:759px)"), folded = matchMedia("(max-width:1359px)");
@@ -21,11 +23,6 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     phone.addEventListener("change", syncMenu); folded.addEventListener("change", syncMenu); syncMenu();
     const links = [...$("navsec").querySelectorAll("a")];
     const targets = links.map((a) => document.querySelector(a.getAttribute("href")));
-    // the menu numbers come from each section's own kicker ("11 · Knobs and add-ons"), so they can't drift
-    links.forEach((a, i) => {
-      const n = targets[i]?.querySelector(".kicker")?.textContent.match(/^\s*(\d+)/);
-      if (n) { const el = document.createElement("i"); el.textContent = n[1]; a.prepend(el); }
-    });
     let ticking = false;
     const spy = () => {
       ticking = false;

@@ -21,7 +21,9 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 /* site nav: brand | section links | docs. Below 1360px the sections fold into a "Contents" dropdown; below 760px the
    docs join them. Items are flex:none: the global min-width:0 would let no-wrap labels shrink and overprint each other. */
 .sitenav{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
-.sitenav>.wrap{box-sizing:content-box;display:flex;align-items:center;gap:24px;height:56px;padding:0 max(5vw,16px);font-size:14px;white-space:nowrap}
+.sitenav>.wrap{box-sizing:content-box;display:flex;align-items:center;gap:24px;height:56px;padding:0 max(5vw,16px);font-size:14px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+/* last resort if fonts fall back wider or a minimum font size is set: the row scrolls rather than being clipped */
+.sitenav>.wrap::-webkit-scrollbar{display:none}
 .sitenav a{text-decoration:none;color:var(--ink2);flex:none}
 .sitenav a:hover{color:var(--ink)}
 .sitenav a:focus-visible,.navbtn:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:4px}
@@ -32,7 +34,6 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .navpanel{display:flex;align-items:center;gap:22px;margin-left:auto}
 .navsec,.navdoc{display:flex;align-items:center;gap:18px}
 .navsec a{position:relative;padding:6px 0}
-.navsec a i{display:none}
 .navsec a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:var(--pink);transform:scaleX(0);transition:transform .2s}
 .navsec a.on{color:var(--ink)}
 .navsec a.on::after{transform:scaleX(1)}
@@ -47,8 +48,7 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
   .navbtn{display:inline-flex;margin-left:auto}
   .navsec{display:none;position:absolute;top:100%;left:0;right:0;padding:12px max(5vw,16px,(100% - 1240px)/2) 18px;background:var(--bg);border-bottom:1px solid var(--rule);box-shadow:0 18px 30px -18px #0007;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 28px;white-space:normal}
   .sitenav.open .navsec{display:grid}
-  .navsec a{display:flex;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
-  .navsec a i{display:inline;font:600 12px/1 Inter,sans-serif;font-style:normal;color:var(--pink);min-width:1.6em;font-variant-numeric:tabular-nums}
+  .navsec a{display:block;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
   .navsec a::after{display:none}
   .navsec a.on{font-weight:600}
 }
