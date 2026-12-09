@@ -17,7 +17,14 @@ format:
 
 ```{=html}
 <div class="progress" id="progress" aria-hidden="true"></div>
-<nav><div class="wrap"><b>Partitions all the way down</b><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels &amp; SVMs</a><a href="#results">Results</a><a href="#knobs" data-needs="knobs">Knobs</a><a href="#use">Use it</a><a class="paper" href="api/">API</a><a class="paper" href="paper/">Paper</a><a class="paper" href="companion/">Student guide</a><a class="paper" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div></nav>
+<nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
+  <a class="brand" href="#"><span>Partitions all the way down</span></a>
+  <button class="navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="navsec">Contents</button>
+  <div class="navpanel" id="navpanel">
+    <div class="navsec" id="navsec"><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels &amp; SVMs</a><a href="#results">Results</a><a href="#knobs" data-needs="knobs">Knobs</a><a href="#use">Use it</a></div>
+    <div class="navdoc"><a href="api/">API</a><a href="paper/">Paper</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
+  </div>
+</div></nav>
 
 <header class="band hero"><div class="wrap">
   <div class="top">
