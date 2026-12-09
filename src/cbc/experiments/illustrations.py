@@ -6,8 +6,10 @@ kernel  The random-partition kernel k_Pi(x0, x) / M around fixed anchor points, 
 probe   The same linear read-out ("linear probe") on two representations of two concentric rings:
         the raw inputs and the stacked cluster code. Scores on the data and on a grid; accuracy on a
         held-out 30%.
-helix   Two interleaved noisy helices in 3-D, clustered by five families: read-outs on the raw inputs,
-        on each single clustering and on the stack, with held-out accuracy.
+        Also a single 8-cell k-means read-out, and each point's score split into one term per clustering.
+helix   Two interleaved noisy helices in 3-D, four cells per family: which families' cells follow the coils
+        (graph, density) and which cut across them (centroid, hierarchical); plus one fine k-means.
+kernel_check  Ridge on the hard cluster code against kernel ridge with the shared-cell count: same predictions.
 
 Writes ``results/arrays/illus_<scene>.npz``; ``cbc report`` turns them into figures and site data.
 """
@@ -24,20 +26,30 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
 from ..encoders import KMeansEncoder, RandomVoronoiEncoder
-from ..heads import linear_head
+from ..heads import coef_attribution, linear_head
 from ..stack import ClusterStackFeaturizer
 from .toy import TOY_BANK
 
 GRID = 64
 K = 16
+PROBE_ONE = "kmeans:k=8:s=0"
 MS = [1, 4, 16, 64, 256]
 
 
 def tasks(cfg):
-    return [{"scene": "kernel"}, {"scene": "probe"}, {"scene": "helix"}]
+    return [{"scene": "kernel"}, {"scene": "probe"}, {"scene": "helix"}, {"scene": "kernel_check"}]
+
+
+HELIX_BANK = {"kmeans": {"ks": [4, 48]}, "gmm": {"ks": [4]}, "ward": {"ks": [4]}, "birch": {"ks": [4]},
+              "spectral": {"ks": [4]}, "hdbscan": {"min_cluster_sizes": [10]}}
 
 
 def _helix(out):
+    """Coarse clusterings of two coils: which families' cells follow the shape, and which cut across it.
+
+    Every family gets four cells (HDBSCAN picks its own number), so the comparison is about cell *shape*,
+    not count; one fine k-means (48 cells) shows that a centroid method can catch up by using many cells.
+    """
     rng = np.random.default_rng(7)
     n = 2400
     t = rng.uniform(0, 4 * np.pi, n)
@@ -46,30 +58,69 @@ def _helix(out):
     X = np.c_[r * np.cos(t + np.pi * y), r * np.sin(t + np.pi * y), (t - 2 * np.pi) / 3.0]
     X = (X + rng.normal(0, 0.12, X.shape)).astype(np.float32)
     tr, te = train_test_split(np.arange(n), test_size=0.3, random_state=0, stratify=y)
-    bank = {"kmeans": {"ks": [12, 48], "encoding": "both"}, "gmm": {"ks": [12]}, "ward": {"ks": [24]},
-            "spectral": {"ks": [16]}, "hdbscan": {"min_cluster_sizes": [20]}}
-    f = ClusterStackFeaturizer(bank, pca_dim=None, random_state=0).fit(X[tr])
+    f = ClusterStackFeaturizer(HELIX_BANK, pca_dim=None, random_state=0).fit(X[tr])
     F = sp.csr_matrix(f.transform(X))
 
     def fit(A):
         m = linear_head("classification", "l2", 10.0).fit(A[tr], y[tr])
-        return m.predict_proba(A)[:, 1], float(m.score(A[te], y[te]))
+        return m, m.predict_proba(A)[:, 1], float(m.score(A[te], y[te]))
+
+    def purity(lab):  # share of points whose cell's majority class is their own class
+        return float(sum(max((y[lab == c] == 1).sum(), (y[lab == c] == 0).sum()) for c in np.unique(lab)) / len(y))
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        p_scf, acc_scf = fit(F)
-        p_lin, acc_lin = fit(X)
-        layers, accs, tags = [], [], []
+        coarse = [g for g in f.groups_ if g["k"] <= 8 or g["family"] == "hdbscan"]
+        Fc = sp.hstack([F[:, g["start"]:g["stop"]] for g in coarse], format="csr")
+        gc, w = [], 0
+        for g in coarse:
+            gc.append({**g, "start": w, "stop": w + g["stop"] - g["start"]})
+            w = gc[-1]["stop"]
+        m_scf, p_scf, acc_scf = fit(Fc)
+        attrib = coef_attribution(m_scf, gc)
+        _, p_lin, acc_lin = fit(X)
+        layers, accs, tags, pur, cells = [], [], [], [], []
         for g in f.groups_:
-            if g["family"] in ("kmeans", "gmm", "ward", "spectral", "hdbscan") and g["tag"] not in tags:
-                B = F[:, g["start"]:g["stop"]]
-                layers.append(np.asarray(B.argmax(axis=1)).ravel())
-                accs.append(fit(B)[1])
-                tags.append(g["tag"])
+            B = F[:, g["start"]:g["stop"]]
+            lab = np.asarray(B.argmax(axis=1)).ravel()
+            layers.append(lab)
+            accs.append(fit(B)[2])
+            tags.append(g["tag"])
+            pur.append(purity(lab))
+            cells.append(len(np.unique(lab)))
     np.savez_compressed(out / "illus_helix.npz", X=X, y=y, test=np.isin(np.arange(n), te), p_scf=p_scf,
                         p_linear=p_lin, acc_scf=acc_scf, acc_linear=acc_lin, tags=np.array(tags),
-                        layers=np.stack(layers).astype(np.int16), layer_acc=np.array(accs))
+                        layers=np.stack(layers).astype(np.int16), layer_acc=np.array(accs),
+                        layer_purity=np.array(pur), layer_cells=np.array(cells),
+                        stack_tags=np.array([a["tag"] for a in attrib]), stack_mass=np.array([a["mass"] for a in attrib]))
     return [{"scene": "helix", "acc_scf": acc_scf, "acc_linear": acc_lin}]
+
+
+def _kernel_check(out):
+    """Numerical check of the kernel identity: ridge on the hard cluster code = kernel ridge with
+    k(x, x') = number of clusterings in which x and x' share a cell."""
+    from sklearn.kernel_ridge import KernelRidge
+    from sklearn.linear_model import Ridge
+
+    X, y = make_circles(1200, noise=0.08, factor=0.5, random_state=0)
+    X = StandardScaler().fit_transform(X).astype(np.float32)
+    t = 2.0 * y - 1.0
+    tr, te = train_test_split(np.arange(len(y)), test_size=0.3, random_state=0, stratify=y)
+    f = ClusterStackFeaturizer(TOY_BANK, pca_dim=None, random_state=0).fit(X[tr])
+    hard = [b for b in f.transform_blocks(X) if b.family not in ("gmm", "kmeans-tri")]
+    Phi = sp.hstack([sp.csr_matrix(b.matrix) for b in hard], format="csr").astype(np.float64).toarray()
+    lam = 3.0
+    ridge = Ridge(alpha=lam, fit_intercept=False, solver="cholesky").fit(Phi[tr], t[tr])  # exact solves, no iteration
+    K = Phi @ Phi[tr].T  # K[i, j] = clusterings in which point i and training point j share a cell
+    kr = KernelRidge(alpha=lam, kernel="precomputed").fit(K[tr], t[tr])
+    a, b = ridge.predict(Phi[te]), kr.predict(K[te])
+    labels = np.stack([np.asarray(sp.csr_matrix(b_.matrix).argmax(axis=1)).ravel() for b_ in hard])
+    shared = (labels[:, te[:5], None] == labels[:, None, tr[:5]]).sum(0)  # direct count, 5 x 5 example
+    np.savez_compressed(out / "illus_kernel_check.npz", max_abs_diff=float(np.abs(a - b).max()),
+                        pred_scale=float(np.abs(a).max()), n_partitions=len(hard), n_cols=int(Phi.shape[1]),
+                        K_example=K[te[:5], :5], shared_example=shared,
+                        acc=float(((a > 0) == (t[te] > 0)).mean()), n_train=len(tr), n_test=len(te))
+    return [{"scene": "kernel_check", "max_abs_diff": float(np.abs(a - b).max())}]
 
 
 def _grid(X, n=GRID, pad=0.35):
@@ -93,6 +144,8 @@ def run(task, cfg):
     rng = np.random.default_rng(0)
     if task["scene"] == "helix":
         return _helix(out)
+    if task["scene"] == "kernel_check":
+        return _kernel_check(out)
     if task["scene"] == "kernel":
         X, y = make_moons(1500, noise=0.12, random_state=0)
         X = StandardScaler().fit_transform(X).astype(np.float32)
@@ -124,16 +177,29 @@ def run(task, cfg):
     gx, gy, G = _grid(X, n=48)
     f = ClusterStackFeaturizer(TOY_BANK, pca_dim=None, random_state=0).fit(X[tr])
     F, FG = sp.csr_matrix(f.transform(X)), f.transform(G)
+    one = next(g for g in f.groups_ if g["tag"] == PROBE_ONE)  # a single coarse clustering, for contrast
+    F1, FG1 = F[:, one["start"]:one["stop"]], sp.csr_matrix(FG)[:, one["start"]:one["stop"]]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         raw = linear_head("classification", "l2", 1.0).fit(X[tr], y[tr])
         code = linear_head("classification", "l2", 1.0).fit(F[tr], y[tr])
+        single = linear_head("classification", "l2", 1.0).fit(F1[tr], y[tr])
     acc = {"acc_raw": raw.score(X[te], y[te]), "acc_code": code.score(F[te], y[te]),
-           "acc_raw_train": raw.score(X[tr], y[tr]), "acc_code_train": code.score(F[tr], y[tr])}
+           "acc_raw_train": raw.score(X[tr], y[tr]), "acc_code_train": code.score(F[tr], y[tr]),
+           "acc_one": single.score(F1[te], y[te])}
+    # each point's score split into one term per clustering: sum over the block's columns of weight x code
+    w = code.coef_.ravel()
+    contrib = np.stack([np.asarray(F[:, g["start"]:g["stop"]] @ w[g["start"]:g["stop"]]).ravel() for g in f.groups_], 1)
+    cell = np.stack([np.asarray(F[:, g["start"]:g["stop"]].argmax(axis=1)).ravel() for g in f.groups_], 1)
+    LG = np.stack([np.asarray(sp.csr_matrix(FG)[:, g["start"]:g["stop"]].argmax(axis=1)).ravel() for g in f.groups_])
     np.savez_compressed(
         out / "illus_probe.npz", gx=gx, gy=gy, X=X, y=y, test=np.isin(np.arange(len(y)), te),
         raw_pts=raw.decision_function(X), raw_grid=raw.decision_function(G),
         code_pts=code.decision_function(F), code_grid=code.decision_function(FG),
+        one_pts=single.decision_function(F1), one_grid=single.decision_function(FG1), one_tag=PROBE_ONE,
+        contrib=contrib.astype(np.float32), cell=cell.astype(np.int16), intercept=float(code.intercept_[0]),
+        tags=np.array([g["tag"] for g in f.groups_]), soft=np.array([g["family"] in ("gmm", "kmeans-tri") for g in f.groups_]),
+        grid_labels=LG.astype(np.int16),
         n_cols=F.shape[1], n_blocks=len(f.groups_), n_train=len(tr), **acc,
     )
     return [{"scene": "probe", **{k: float(v) for k, v in acc.items()}}]

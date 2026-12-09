@@ -19,9 +19,9 @@ the overall best; $\dagger$: easy dataset. Standard deviations and secondary met
 :::
 
 **Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets). {{< var NScience >}} are scientific
-benchmarks: seven deliberately easy ($\dagger$: Iris, Wine, Breast cancer, Digits, two spirals, Diabetes,
-Friedman-1) and ten standard hard ones spanning physics, ecology, vision, speech, census, robotics,
-housing, materials and audio. {{< var NBusiness >}} are business and finance problems: bank telemarketing
+benchmarks: {{< var NEasy >}} deliberately easy ($\dagger$: Iris, Wine, Breast cancer, Digits, two spirals, Diabetes,
+Friedman-1) and {{< var NHardScience >}} standard ones (we call every non-easy set *standard*) spanning physics, ecology, vision, speech, census, robotics,
+housing, materials, audio, medicine and GPU engineering. {{< var NBusiness >}} are business and finance problems: bank telemarketing
 response [@moro2014data]; motor-insurance claim occurrence, the pricing frequency task of freMTPL2
 [@noll2018case]; insurance loss reserving from the CAS Schedule P triangles [@meyers2011loss], where we
 predict the paid loss ratio at development lag ten from the first three lags of paid, incurred and bulk
@@ -29,7 +29,12 @@ reserves (the task a chain ladder [@mack1993distribution] solves with ratios lin
 payments); corporate bankruptcy from balance-sheet and P&L ratios, Polish [@zieba2016ensemble] and
 Taiwanese [@liang2016financial]; credit-card default [@yeh2009comparisons]; audit risk
 [@hooda2018fraudulent], whose label is the auditors' rule (a firm is high-risk unless every finding is in
-its lowest band), so this task measures how well a method recovers a banded scoring rule; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. Columns known
+its lowest band), so this task measures how well a method recovers a banded scoring rule; and the weekly direction of Dow Jones stocks [@brown2013dynamic]. Five of the {{< var NDatasets >}} (three scientific, two business) are large, each capped at
+{{< var LargeRows >}} rows: MiniBooNE neutrino identification [@roe2005boosted]; 30-day readmission from
+US hospital records [@strack2014impact], one encounter per patient, with diagnoses grouped by ICD-9
+chapter and discharges to hospice or death removed; flight delay [@ikonomovska2011learning]; Black
+Friday purchase amounts [@blackfriday2019]; and log GPU kernel run time over tuning parameters
+[@nugteren2015cltune]. Columns known
 only after the outcome (call duration, later-week prices) or used to build the label are removed. Remote
 data come from OpenML [@vanschoren2014openml], UCI and the CAS; categoricals are one-hot encoded, missing
 values median-imputed, and the largest sets subsampled to 50k rows ($\ast$) with a fixed, stratified
@@ -48,10 +53,10 @@ seed. Every processed array is fingerprinted (SHA-256) in a committed manifest.
 {{< include tables/datasets.md >}}
 :::
 
-Datasets. $C$ = classes; $\ast$ = stratified 50k subsample; $\dagger$ = easy.
+Datasets. $C$ = classes; $\ast$ = stratified subsample (50k, or 100k for the five large sets); $\dagger$ = easy.
 :::
 
-**Protocol.** For each dataset and seed we draw a stratified 80/20 train/test split (3 seeds for hard sets, 5 for easy
+**Protocol.** For each dataset and seed we draw a stratified 80/20 train/test split (3 seeds for standard sets, 5 for easy
 ones). Inputs are standardised with training statistics, as are regression targets. Every method then
 follows the same selection rule: an inner 80/20 split of the training data picks the hyper-parameter
 from a fixed grid by the dataset's primary score, the winner is refit on the full training split, and it is
@@ -59,8 +64,8 @@ scored once on the test split. The test split is never used for clustering, scal
 $C\in\{10^{-2},\dots,10^{2}\}$ (logistic) and
 $\alpha\in\{10^{-1},\dots,10^{3}\}$ (ridge) or $\{10^{-4},\dots,3\!\cdot\!10^{-2}\}$ (lasso). The primary
 score is accuracy for classification, $R^2$ for regression, and ROC-AUC [@fawcett2006introduction] for the
-five imbalanced binary business sets (bank marketing, motor claims, both bankruptcy sets and credit
-default), where accuracy rewards predicting the majority class. Log-loss, macro-F1, RMSE and MAE are in
+six imbalanced binary sets (bank marketing, motor claims, both bankruptcy sets, credit default and
+readmission), where accuracy rewards predicting the majority class. Log-loss, macro-F1, RMSE and MAE are in
 the released CSVs.
 
 **Baselines.** *Linear* L2/L1 on standardised inputs (the floor SCF must lift);
@@ -75,12 +80,25 @@ control at equal width;
 [@kingma2015adam] and early stopping, the neural-network reference;
 *random forest* (300 trees, min-leaf $\in\{1,5\}$) [@breiman2001random]; and histogram
 *gradient boosting* (learning rate $\in\{0.05,0.2\}$, early stopping) [@friedman2001greedy; @ke2017lightgbm]
-as the tabular reference. All models come from scikit-learn [@pedregosa2011scikit] 1.9, with
-L1 logistic models fit by LIBLINEAR [@fan2008liblinear].
+as the tabular reference. These come from scikit-learn [@pedregosa2011scikit] 1.9, with
+L1 logistic models fit by LIBLINEAR [@fan2008liblinear]. *Nyström+L2* is the classical random-landmark method (@sec-method):
+its own uniform sample of 2,720 landmarks, whitened by their Gram matrix, with bandwidth $\in\{\tfrac14,1,4\}/d$ and
+$C/\alpha$ over the middle three grid values, a nine-point grid against RTC's five. *LTC+L2*, the control for
+RTC, uses the same 2,720 triangle columns around learned centres: four full-Lloyd $k$-means restarts at each
+$k\in\{8,32,128,512\}$. *Linear (PCA)* is linear L2 on the 64-dimensional space every code is built in.
+We add four current tabular learners with their authors' *pre-tuned defaults* and no search, as
+@holzmuller2024better recommend: *CatBoost* [@prokhorenkova2018catboost], *RealMLP*
+[@holzmuller2024better] and *TabM* [@gorishniy2025tabm] (from `pytabkit`; each holds out a fifth of the
+training split for early stopping), and *TabPFN* v2 [@hollmann2025accurate], which conditions on at most
+{{< var TabpfnMaxN >}} training rows and supports at most ten classes; on larger label sets it is reported as missing.
+Defaults are a different protocol from our grid search, and tuning plus ensembling would improve these
+models further [@erickson2025tabarena]; their numbers are therefore conservative.
 
 **Statistics.** Across datasets we compare average ranks with the Friedman test and the Nemenyi critical difference,
 and run Holm-corrected Wilcoxon signed-rank tests of SCF-local against every other
-method [@demsar2006statistical]. To put classification and regression on one scale we also report
+method [@demsar2006statistical]. The comparisons that the RTC analysis plans in advance (RTC against learned
+triangle codes, against the bank and against Nyström; RTC-local against SCF-local; and linear on the PCA space
+against linear on the inputs) form a second family of {{< var NPlanned >}} Wilcoxon tests, Holm-corrected together. To put classification and regression on one scale we also report
 the *gap closed*:
 $(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is
 the better of random forest and gradient boosting. It is $0$ for the linear model and $1$ for the best

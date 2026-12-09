@@ -9,6 +9,7 @@ from __future__ import annotations
 import numpy as np
 from sklearn.metrics import (
     accuracy_score,
+    balanced_accuracy_score,
     f1_score,
     log_loss,
     mean_absolute_error,
@@ -43,6 +44,8 @@ def primary_score(task, y_true, model, X, metric: str | None = None) -> float:
             return float("-inf")
         return float(roc_auc_score(y_true, positive_score(model, X)))
     pred = model.predict(X)
+    if metric == "balanced_accuracy":  # mean per-class recall: used to select C when the classes are re-weighted
+        return float(balanced_accuracy_score(y_true, pred))
     return float(accuracy_score(y_true, pred) if metric == "accuracy" else r2_score(y_true, pred))
 
 
@@ -53,7 +56,13 @@ def full_metrics(task, y_true, model, X, y_std: float = 1.0, metric: str | None 
         out = {
             "accuracy": float(accuracy_score(y_true, pred)),
             "macro_f1": float(f1_score(y_true, pred, average="macro")),
+            "balanced_accuracy": float(balanced_accuracy_score(y_true, pred)),
         }
+        if len(np.unique(y_true)) == 2:  # the rarer class is the one an imbalanced task cares about
+            minority = int(np.argmin(np.bincount(np.asarray(y_true, dtype=int))))
+            out["minority_recall"] = float(np.mean(pred[y_true == minority] == minority))
+            out["minority_f1"] = float(f1_score(y_true, pred, pos_label=minority, average="binary",
+                                                zero_division=0.0))
         if hasattr(model, "predict_proba"):
             try:
                 proba = model.predict_proba(X)

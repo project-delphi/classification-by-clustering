@@ -21,8 +21,11 @@ SMALL_BANK = {
     "rp-kmeans": {"k": 8, "n_members": 2, "dim": 1},
     "random-voronoi": {"ks": [8], "n_draws": 2, "encoding": "both"},
     "random-trees": {"ks": [8], "n_draws": 2},
+    "marginal": {"k": 4},
+    "subspace": {"k": 6, "n_members": 2, "dim": 2},
 }
-HARD = {"kmeans", "bisecting", "ward", "spectral", "hdbscan", "birch", "rp-kmeans", "random-voronoi", "random-trees"}
+HARD = {"kmeans", "bisecting", "ward", "spectral", "hdbscan", "birch", "rp-kmeans", "random-voronoi", "random-trees",
+        "marginal", "subspace"}
 
 
 @pytest.fixture(scope="module")
@@ -294,3 +297,149 @@ def default_grid_c():
     from cbc.heads import C_GRID
 
     return C_GRID
+
+
+# ----------------------------------------------------------------------------------------- v3
+
+
+def test_marginal_bins_are_monotone_one_hot_partitions_of_each_feature():
+    from cbc.encoders import MarginalEncoder
+
+    rng = np.random.default_rng(0)
+    X = np.c_[rng.normal(size=500), rng.integers(0, 2, 500), rng.uniform(size=500)].astype(np.float32)
+    enc = MarginalEncoder(k=5).fit(X, rng)
+    assert list(enc.cols) == [0, 2]  # the 0/1 column is already a partition and is skipped
+    for b, j in zip(enc.transform(X), enc.cols):
+        M = b.matrix.toarray()
+        assert (M.sum(1) == 1).all() and M.shape[1] == 5
+        cell = M.argmax(1)
+        order = np.argsort(X[:, j])
+        assert (np.diff(cell[order]) >= 0).all()  # cells are intervals of the feature
+
+
+def test_subspace_members_see_only_a_few_raw_features():
+    from cbc.encoders import AxisSubspaceEncoder
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(400, 6)).astype(np.float32)
+    enc = AxisSubspaceEncoder(k=8, n_members=3, dim=2).fit(X, rng)
+    assert all(len(S) == 2 for _, S, _ in enc.members)
+    X2 = X.copy()
+    used = set(np.concatenate([S for _, S, _ in enc.members]))
+    unused = [j for j in range(6) if j not in used]
+    X2[:, unused] = 99.0  # features no member uses cannot move any point's cell
+    assert all((a.matrix != b.matrix).nnz == 0 for a, b in zip(enc.transform(X), enc.transform(X2)))
+
+
+def test_extended_bank_reproduces_the_default_code(moons):
+    from cbc.stack import DEFAULT_BANK, EXTENDED_BANK
+
+    X, _ = moons
+    small = {k: v for k, v in SMALL_BANK.items() if k in ("kmeans", "ward", "gmm")}
+    ext = {**small, "marginal": {"k": 4}, "subspace": {"k": 6, "n_members": 2, "dim": 2}}
+    F0 = ClusterStackFeaturizer(small, pca_dim=None, random_state=3).fit_transform(X)
+    f1 = ClusterStackFeaturizer(ext, pca_dim=None, random_state=3).fit(X)
+    F1 = f1.transform(X)
+    assert np.allclose(F1[:, :F0.shape[1]].toarray(), F0.toarray(), atol=1e-5)  # soft codes: float noise only
+    assert list(EXTENDED_BANK)[:len(DEFAULT_BANK)] == list(DEFAULT_BANK)
+
+
+def test_scale_bank_multiplies_cells_and_divides_min_cluster_size():
+    from cbc.stack import DEFAULT_BANK, scale_bank
+
+    b = scale_bank(DEFAULT_BANK, 0.5)
+    assert b["kmeans"]["ks"] == [4, 16, 64, 256] and b["rp-kmeans"]["k"] == 32
+    assert b["hdbscan"]["min_cluster_sizes"] == [20, 80]
+    assert scale_bank(DEFAULT_BANK, 1.0) == DEFAULT_BANK and DEFAULT_BANK["kmeans"]["ks"][0] == 8
+
+
+def test_granularity_list_is_selected_on_validation(moons):
+    from cbc import StackedClusterClassifier
+
+    X, y = moons
+    small = {"kmeans": {"ks": [4, 16]}, "ward": {"ks": [6]}}
+    clf = StackedClusterClassifier(bank=small, features="code", granularity=[0.5, 2.0], random_state=0).fit(X, y)
+    assert clf.granularity_ in (0.5, 2.0)
+    want = [4 * clf.granularity_, 16 * clf.granularity_]
+    assert sorted(g["k"] for g in clf.groups_ if g["family"] == "kmeans") == want
+    assert clf.codes(X[:3]).shape[1] == clf.head_.coef_.shape[1]
+
+
+def test_balanced_class_weight_raises_minority_recall():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(2000, 2)).astype(np.float32)
+    y = (X[:, 0] + 0.8 * rng.normal(size=2000) > 1.6).astype(int)  # ~10% positives, overlapping classes
+    for pen in ("l2", "l1"):
+        plain = linear_head("classification", pen, 1.0, 0).fit(X, y)
+        bal = linear_head("classification", pen, 1.0, 0, class_weight="balanced").fit(X, y)
+        assert (bal.predict(X)[y == 1] == 1).mean() > (plain.predict(X)[y == 1] == 1).mean() + 0.2
+
+
+def test_weighted_l1_one_vs_rest_matches_class_count():
+    X, y = make_blobs(600, centers=3, random_state=0)
+    m = linear_head("classification", "l1", 1.0, 0, class_weight="balanced").fit(X, y)
+    assert m.coef_.shape == (3, 2) and np.allclose(m.predict_proba(X).sum(1), 1) and m.score(X, y) > 0.9
+
+
+def test_v3_experiment_tasks():
+    from cbc.experiments import balance, extensions, granularity
+
+    cfg = {"benchmark": {"small": []}, "granularity": {"datasets": ["letter"], "seeds": [0, 1]},
+           "extensions": {"datasets": ["iris", "letter"], "seeds": [0], "seeds_small": [0, 1]},
+           "balance": {"datasets": ["adult"], "seeds": [2]}}
+    assert len(granularity.tasks(cfg)) == 2 and len(balance.tasks(cfg)) == 1
+    assert {task_key(t) for t in extensions.tasks(cfg)} == {"dataset=iris__seed=0", "dataset=iris__seed=1",
+                                                           "dataset=letter__seed=0"}
+
+
+def test_estimator_validates_penalty_and_balances_selection():
+    from sklearn.datasets import make_classification
+
+    from cbc import StackedClusterClassifier
+
+    X, y = make_classification(n_samples=300, n_features=6, weights=[0.9, 0.1], random_state=0)
+    bank = {"kmeans": {"ks": [8], "encoding": "both"}}
+    with pytest.raises(ValueError):
+        StackedClusterClassifier(bank=bank, penalty="L2").fit(X, y)
+    clf = StackedClusterClassifier(bank=bank, class_weight="balanced").fit(X, y)
+    assert clf.predict(X).mean() > 0.05  # re-weighted: the minority class is actually predicted
+
+
+def test_class_weight_dict_uses_original_labels():
+    from sklearn.datasets import make_classification
+
+    from cbc import StackedClusterClassifier
+
+    X, y = make_classification(n_samples=300, n_features=6, weights=[0.85, 0.15], random_state=1)
+    labels = np.array(["neg", "pos"])[y]
+    bank = {"kmeans": {"ks": [8], "encoding": "both"}}
+    for pen in ("l2", "l1"):
+        plain = StackedClusterClassifier(bank=bank, penalty=pen, strength=1.0).fit(X, labels)
+        heavy = StackedClusterClassifier(bank=bank, penalty=pen, strength=1.0, class_weight={"pos": 10}).fit(X, labels)
+        assert (heavy.predict(X) == "pos").sum() > (plain.predict(X) == "pos").sum()
+
+
+def test_random_soft_bank_estimator():
+    """bank="random-triangle" fits no clustering, gives dense soft codes and works with the gated local term."""
+    from sklearn.datasets import make_moons
+
+    from cbc import StackedClusterClassifier
+    from cbc.stack import RANDOM_TRIANGLE_BANK, resolve_bank
+
+    assert resolve_bank("random-triangle") is RANDOM_TRIANGLE_BANK
+    X, y = make_moons(400, noise=0.2, random_state=0)
+    for features in ("code", "local"):
+        clf = StackedClusterClassifier(bank="random-triangle", features=features, random_state=0).fit(X, y)
+        assert clf.score(X, y) > 0.9
+
+
+def test_learned_triangle_bank_and_multitask_parts():
+    from cbc.experiments import multitask
+    from cbc.stack import BANKS, LEARNED_TRIANGLE_BANK, RANDOM_TRIANGLE_BANK
+
+    km, rv = LEARNED_TRIANGLE_BANK["kmeans"], RANDOM_TRIANGLE_BANK["random-voronoi"]
+    # the control must match RTC column for column: same ks, same number of centre sets, triangle codes only
+    assert BANKS["learned-triangle"] is LEARNED_TRIANGLE_BANK
+    assert km["ks"] == rv["ks"] and len(km["seeds"]) == rv["n_draws"] and km["encoding"] == "triangle"
+    cfg = {"multitask": {"datasets": ["letter"], "seeds": [0], "parts": ["main", "kernels"]}}
+    assert multitask.tasks(cfg) == [{"dataset": "letter", "seed": 0}, {"dataset": "letter", "seed": 0, "part": "kernels"}]

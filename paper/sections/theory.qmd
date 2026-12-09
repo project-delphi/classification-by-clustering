@@ -25,8 +25,14 @@ the same kernel defines an SVM [@cortes1995support].
 :::
 
 ::: {.proof}
-*Sketch.* Ridge regression with an explicit feature map is kernel ridge regression with the induced inner
-product [@scholkopf2002learning]. The kernel is a sum of $M$ block-diagonal 0/1 Gram matrices, each PSD.
+Each hard block of $\boldsymbol\Phi(\boldsymbol x)$ is one-hot, so the inner product of two codes counts
+the blocks whose ones coincide, which is $k_\Pi$. Write $\boldsymbol w=\boldsymbol\Phi_n^\top\boldsymbol\alpha+\boldsymbol w_\perp$
+with $\boldsymbol w_\perp$ orthogonal to every training code; $\boldsymbol w_\perp$ leaves every fitted value unchanged
+and only adds $\lambda\lVert\boldsymbol w_\perp\rVert^2$, so the minimiser has $\boldsymbol w_\perp=0$
+(the representer theorem). Then $\hat f(\boldsymbol x)=\sum_i\alpha_i k_\Pi(\boldsymbol x_i,\boldsymbol x)$ with
+$\boldsymbol\alpha=(\boldsymbol K+\lambda\boldsymbol I)^{-1}\boldsymbol y$ [@scholkopf2002learning]. $\boldsymbol K$ is a sum of
+$M$ block-diagonal 0/1 Gram matrices, each PSD. Numerically, on two rings with {{< var KCheckParts >}}
+hard partitions, the two predictors agree to {{< var KCheckDiff >}}.
 :::
 
 **Consensus is $k$-means on the codes.** Up to a factor of $M$, $k_\Pi$ is the *co-association matrix* of
@@ -35,8 +41,9 @@ $$
 \lVert\boldsymbol\Phi(\boldsymbol x)-\boldsymbol\Phi(\boldsymbol x')\rVert_2^2=2\big(M-k_\Pi(\boldsymbol x,\boldsymbol x')\big),
 $$
 so $k$-means on the stacked code clusters points that are often co-assigned: it is a consensus clustering.
-A consensus is a single partition, so a read-out over it is one look-up table and can only lose resolution
-relative to the stack it summarises; crossing two partitions does the opposite, adding the product cells
+A consensus is a single partition, so a read-out over it is one look-up table; its cells need not lie in the
+span of the stacked codes, but with about as many cells as the finest partition it summarises the stack's
+evidence into one coarse table, and we expect it to lose resolution. Crossing two partitions does the opposite, adding the product cells
 of $\pi_a\wedge\pi_b$ and with them the pairwise interactions that $\mathcal F_\Pi$ lacks. @sec-random
 measures both.
 
@@ -46,13 +53,84 @@ $k_\Pi/M$ is a Monte Carlo estimate of a *random-partition kernel* $\mathbb E_\p
 sharing a cell decays with distance at a rate set by the local density of centres, so the kernel is
 both multi-scale and *data-adaptive*: wider where data are sparse. Like random binning
 [@rahimi2007random] it has a cusp at $\boldsymbol x=\boldsymbol x'$ rather than the flat top of a Gaussian,
-so it is closer to a Laplacian kernel. @fig-random-kernel shows the estimate around one point: one partition
+so it is closer to a Laplacian kernel. The link is exact for axis-aligned grids: in one dimension, a grid
+of spacing $\delta$ with a uniform random offset puts $x,x'$ in one cell with probability
+$\max(0,1-\lvert x-x'\rvert/\delta)$, and drawing $\delta\sim\Gamma(2,\sigma)$ makes the average
+$e^{-\lvert x-x'\rvert/\sigma}$; independent grids per axis multiply to the Laplacian kernel
+$e^{-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/\sigma}$ [@rahimi2007random]. Random Fourier features
+$\sqrt2\cos(\boldsymbol w^\top\boldsymbol x+b)$ with Gaussian $\boldsymbol w$ instead average to the Gaussian
+kernel: smooth waves rather than cells. @fig-random-kernel shows the estimate around one point: one partition
 is a step, a few hundred give a smooth bump. Re-seeded $k$-means partitions are strongly correlated, so
 64 of them barely smooth the step, whereas a heterogeneous bank produces a kernel that follows the
 data. The Monte Carlo view predicts that many cheap, weakly correlated partitions should rival a few
 fitted ones; @sec-random tests this.
 
 ![The partition kernel $k_\Pi(\boldsymbol x_0,\boldsymbol x)/M$ around the starred point on two moons. From left: one random Voronoi partition ($k=16$); averages over 4, 16 and 256; 64 re-seeded $k$-means runs; the heterogeneous bank (hard partitions); and an RBF kernel for reference.](figures/fig_random_kernel){#fig-random-kernel fig-env="figure*" width="96%"}
+
+**Triangle codes around random centres are random features.** The triangle $k$-means block uses the
+"triangle" code [@coates2011analysis] of a centre set $C=(\boldsymbol c_1,\dots,\boldsymbol c_k)$,
+$$
+t_j(\boldsymbol x;C)=\big(\bar d_C(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c_j\rVert\big)_+,\qquad
+\bar d_C(\boldsymbol x)=\tfrac1k\textstyle\sum_{l}\lVert\boldsymbol x-\boldsymbol c_l\rVert ,
+$$
+which is non-zero for the centres closer than average. A *random triangle code* (RTC) stacks this code for
+$M$ independent centre sets, each of $k$ training points drawn at random; no clustering is fitted.
+
+::: {#prp-random}
+## Random triangle codes estimate one kernel, up to a bias of order $k^{-1/2}$
+
+Let $C_1,\dots,C_M$ be independent sets of $k$ points drawn i.i.d. from a distribution $q$ supported on a
+set of diameter $D$, and $\boldsymbol\Phi(\boldsymbol x)=(Mk)^{-1/2}\,[\boldsymbol t(\boldsymbol x;C_1),\dots,\boldsymbol t(\boldsymbol x;C_M)]$.
+Let $\kappa_k(\boldsymbol x,\boldsymbol x')=k^{-1}\,\mathbb E_C\big[\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)\big]$ and
+$\kappa(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim q}\big[s(\boldsymbol x,\boldsymbol c)\,s(\boldsymbol x',\boldsymbol c)\big]$ with
+$s(\boldsymbol x,\boldsymbol c)=(m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+$ and $m(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim q}\lVert\boldsymbol x-\boldsymbol c\rVert$.
+Both are positive semi-definite, and for any $\boldsymbol x,\boldsymbol x'$:
+(i) with probability at least $1-\delta$,
+$\big\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\big\rvert\le 3D^2\sqrt{\log(2/\delta)/(2Mk)}$;
+(ii) $\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa(\boldsymbol x,\boldsymbol x')\rvert\le D^2/\sqrt k$.
+:::
+
+::: {.proof}
+*Bounds.* By the triangle inequality $\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D$,
+so $0\le t_j(\boldsymbol x;C)\le D$ and likewise $0\le s(\boldsymbol x,\boldsymbol c)\le D$, for every $\boldsymbol x$. Both kernels are
+expectations of Gram kernels, hence PSD. (i) $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a function of
+$Mk$ independent centres with mean $\kappa_k$. Replacing one centre of draw $r$ changes its own product
+$t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$; since $a\mapsto(a-b)_+$ is 1-Lipschitz, each
+of the other $k$ products changes by at most $2D^2/k$. The function therefore changes by at most
+$3D^2/(Mk)$, and McDiarmid's inequality gives (i). (ii) Each $\boldsymbol c_j$ has law $q$, so
+$\kappa=k^{-1}\mathbb E\sum_j s(\boldsymbol x,\boldsymbol c_j)s(\boldsymbol x',\boldsymbol c_j)$. By the Lipschitz property
+$\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert$, and with all factors in $[0,D]$,
+$\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert+\lvert\bar d_C(\boldsymbol x')-m(\boldsymbol x')\rvert\big)$. The distances
+$\lVert\boldsymbol x-\boldsymbol c\rVert$ range over an interval of length at most $D$, so their variance is at most $D^2/4$
+and $\mathbb E\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert\le D/(2\sqrt k)$, which gives (ii).
+:::
+
+Three consequences follow. First, the stacked code is a random-feature map for $\kappa_k$
+[@rahimi2008weighted]: the deviation in (i) shrinks with the *total* number of centres $Mk$, so a ridge
+read-out approximates kernel ridge regression with $\kappa_k$ at the rates known for random features
+[@rudi2017generalization]. It is not a Nyström map: there is no whitening by the landmarks' Gram matrix,
+and each $t_j$ depends on all centres through $\bar d_C$. It is closest to features that measure similarity to
+random landmarks [@balcan2008theory] and to RBF networks whose centres are drawn from the data
+[@broomhead1988radial]; since $m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert$ is a centred distance, $\kappa$ is a
+rectified relative of the distance-induced kernels of @sejdinovic2013equivalence. Second, by (ii) every $k$ estimates the same kernel $\kappa$, whose width is set by
+the mean distance $m(\boldsymbol x)$ to the data rather than by $k$, but only up to a bias of order $D^2/\sqrt k$.
+The bound is loose (it is not small at $k=8$), so whether a fixed budget of centres may be split freely across
+$k$ is an empirical question, which @sec-mechanism answers. Third, the implemented code differs in details
+that the proposition ignores: centres are drawn without replacement, each block is divided by its
+maximum on the training set, and blocks at four values of $k$ are stacked, so the read-out sees a weighted
+sum of $\kappa_8,\dots,\kappa_{512}$.
+
+**Learned versus random centres.** A $k$-means centre set is not a sample from $q$, so learned triangle
+codes estimate a different kernel. Asymptotically, optimal quantiser points have density proportional to
+$q^{d/(d+2)}$ [@gersho1979asymptotically], *flatter* than the density $q$ of random training points,
+although for the 64 dimensions of our space the exponent is close to one, so this can matter only where the
+data's intrinsic dimension is low. Restarts of $k$-means reach similar optima, so their codes are strongly
+dependent: averaging $M$ estimates with pairwise correlation $\rho$ reduces the variance only by
+$(1+(M-1)\rho)/M$. On the other hand one learned set may be the better single estimate, as $k$-means
+landmarks are for Nyström [@zhang2008improved; @oglic2017nystrom]. This gives three predictions: one
+learned set beats one random set; random sets overtake learned ones as $M$ grows; and $k$-means on random
+halves of the data (bagging) behaves like random draws if the dependence between restarts comes from the
+shared sample rather than from the objective. @sec-mechanism tests all three.
 
 ::: {#rem-nested}
 ## Nested cuts are hierarchical shrinkage

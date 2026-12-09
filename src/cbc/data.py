@@ -26,6 +26,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 DATA_HOME = Path(os.environ.get("CBC_DATA_HOME", Path.cwd() / "data"))
+LARGE_N = 100_000  # row cap for the v3 large real-world datasets
 
 
 @dataclass
@@ -373,6 +374,92 @@ def _dow_jones():
     return _frame_to_numeric(X), y
 
 
+# ------------------------------------------------------------------ large real-world data (v3)
+# Added to answer "too many small or synthetic datasets": five public sets with 50k-540k rows from
+# particle physics, hospital records, aviation, retail and GPU engineering, each capped at 100k rows.
+
+
+def _miniboone():
+    """Roe et al. (2005): MiniBooNE particle identification, electron neutrinos (signal) vs muon neutrinos.
+
+    468 events carry the sentinel -999 in every variable (failed reconstruction); they are dropped on
+    their inputs alone.
+    """
+    d = _openml(41150)
+    df = d.data.astype(float)
+    keep = ~(df <= -998).any(axis=1)
+    return df[keep].to_numpy(dtype=np.float32), (d.target[keep].astype(str) == "True").astype(int).to_numpy()
+
+
+def _icd9_group(code: pd.Series) -> pd.Series:
+    """ICD-9 diagnosis code -> the nine groups of Strack et al. (2014), Table 2."""
+    s = code.astype(str)
+    num = pd.to_numeric(s.where(~s.str[0].isin(["V", "E"])), errors="coerce")
+    out = pd.Series("other", index=s.index)
+    out[(num >= 390) & (num <= 459) | (num == 785)] = "circulatory"
+    out[(num >= 460) & (num <= 519) | (num == 786)] = "respiratory"
+    out[(num >= 520) & (num <= 579) | (num == 787)] = "digestive"
+    out[np.floor(num) == 250] = "diabetes"
+    out[(num >= 800) & (num <= 999)] = "injury"
+    out[(num >= 710) & (num <= 739)] = "musculoskeletal"
+    out[(num >= 580) & (num <= 629) | (num == 788)] = "genitourinary"
+    out[(num >= 140) & (num <= 239)] = "neoplasms"
+    out[s.isin(["?", "nan"])] = "missing"
+    return out
+
+
+def _diabetes130():
+    """Strack et al. (2014): 130 US hospitals, 1999-2008; is a diabetic patient readmitted within 30 days?
+
+    Following the original study: one encounter per patient (the first, so no patient is in both train
+    and test), encounters ending in death or hospice are dropped (no readmission is possible), and
+    diagnosis codes are grouped into nine ICD-9 chapters. Identifiers and weight (97% missing) are dropped.
+    """
+    d = _openml(4541)
+    df = d.data.copy()
+    df["y"] = (d.target.astype(str) == "<30").astype(int)
+    df = df.sort_values("encounter_id").drop_duplicates("patient_nbr", keep="first")
+    df = df[~df["discharge_disposition_id"].astype(int).isin([11, 13, 14, 19, 20, 21])]
+    y = df.pop("y").to_numpy()
+    df = df.drop(columns=["encounter_id", "patient_nbr", "weight"])
+    for c in ("diag_1", "diag_2", "diag_3"):
+        df[c] = _icd9_group(df[c])
+    for c in ("admission_type_id", "discharge_disposition_id", "admission_source_id"):
+        df[c] = df[c].astype(str)
+    df["age"] = df["age"].astype(str).str.extract(r"\[(\d+)-")[0].astype(float)  # ordinal decade
+    return _frame_to_numeric(df.reset_index(drop=True)), y
+
+
+def _airlines():
+    """US domestic flights (ASA Data Expo 2009, via Ikonomovska): will the flight arrive late?
+
+    Inputs: airline, flight number, origin and destination airports, day of week, departure time and
+    scheduled duration, all known before departure.
+    """
+    d = _openml(1169)
+    df = d.data.copy()
+    df["DayOfWeek"] = df["DayOfWeek"].astype(str)
+    return _frame_to_numeric(df), _encode_labels(d.target)
+
+
+def _black_friday():
+    """Black Friday retail transactions (Analytics Vidhya): purchase amount from customer and product category."""
+    d = _openml(41540)
+    df = d.data.copy()
+    for c in ("Occupation", "Marital_Status", "Product_Category_1", "Product_Category_2", "Product_Category_3"):
+        df[c] = df[c].astype(str)
+    return _frame_to_numeric(df), d.target.to_numpy(dtype=float)
+
+
+def _sgemm():
+    """Nugteren & Codreanu (2015): runtime of a GPU matrix-multiply kernel under 14 tuning parameters.
+
+    Target: log of the first of four timed runs (run times span two orders of magnitude).
+    """
+    d = _openml(44961)
+    return _frame_to_numeric(d.data), np.log(d.target.to_numpy(dtype=float))
+
+
 @dataclass
 class Spec:
     loader: Callable
@@ -422,7 +509,17 @@ REGISTRY: dict[str, Spec] = {
     "dow_jones": Spec(_dow_jones, "classification", "hard", "UCI 312", "brown2013dynamic", domain="business"),
     "cas_reserving": Spec(_cas_reserving, "regression", "hard", "CAS Schedule P", "meyers2011loss",
                           domain="business"),
+    # ---------------- large real-world data (v3): 50k-540k rows upstream, capped at 100k
+    "miniboone": Spec(_miniboone, "classification", "hard", "OpenML 41150", "roe2005boosted", LARGE_N),
+    "diabetes130": Spec(_diabetes130, "classification", "hard", "OpenML 4541", "strack2014impact", LARGE_N,
+                        metric="auc"),
+    "airlines": Spec(_airlines, "classification", "hard", "OpenML 1169", "ikonomovska2011learning", LARGE_N,
+                     domain="business"),
+    "black_friday": Spec(_black_friday, "regression", "hard", "OpenML 41540", "blackfriday2019", LARGE_N,
+                         domain="business"),
+    "sgemm": Spec(_sgemm, "regression", "hard", "OpenML 44961", "nugteren2015cltune", LARGE_N),
 }
+LARGE = [k for k, v in REGISTRY.items() if v.max_n == LARGE_N]
 
 
 def metric_of(spec_or_name) -> str:

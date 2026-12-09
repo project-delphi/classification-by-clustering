@@ -1,0 +1,20 @@
+title: "Do Clustering Features Need Clustering? Triangle Codes Around Random Landmarks for Tabular Data"
+abstract: |
+  Clusterings are an old source of features: $k$-means codes, cluster kernels, random-binning kernels and
+  cluster ensembles all turn partitions of unlabelled inputs into inputs for a linear model. We ask which
+  part of such a pipeline does the work. We fit a bank of eight clustering families at many granularities,
+  encode each input by the cells it falls into, read the codes out with a penalised linear model, and take
+  the pipeline apart on {{< var NDatasets >}} tabular datasets under one selection protocol, with a matched
+  control for each claim. The clustering turns out to be the least important part. One ingredient, the
+  triangle code of $k$-means, carries most of the signal, and it works better around centres drawn at random
+  from the training set than around learned ones: with columns, code and read-out held fixed, random centres
+  win on {{< var PairRscLTwoVsKmtriLTwoWins >}} of {{< var NDatasets >}} datasets (Holm-corrected
+  $p={{< var PairRscLTwoVsKmtriLTwoP >}}$). We prove that random triangle codes are random features of one
+  kernel, up to a bias of order $k^{-1/2}$ in the number of cells, and confirm that for random centres the
+  number of cells barely matters, while $k$-means restarts add few new directions; two predictions borrowed
+  from the landmark literature are not supported. Varying centres and code separately shows that the
+  advantage of random centres is specific to unwhitened codes: with Nyström's whitening, $k$-means landmarks
+  do as well or slightly better. A Gaussian Nyström map ranks above the triangle code, though not
+  significantly, and modern tabular networks and tree ensembles rank higher still. With many targets on one table, a
+  shared ridge read-out is {{< var MtSpeedupSharedCovertype >}} to {{< var MtSpeedupSharedFashionMnist >}} times
+  faster than per-task logistic models on the same code, but not more accurate than per-task trees.

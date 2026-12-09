@@ -1,0 +1,713 @@
+---
+title: "API reference"
+subtitle: "scikit-learn estimators for classification and regression by stacked clustering"
+format:
+  html:
+    theme: [cosmo, ../site/assets/css/paper.scss]
+    include-in-header:
+      text: |
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+        <style>
+          /* API tables hold sentences: let them wrap (paper.scss sets nowrap for numeric tables) */
+          main .table td, main .table th { white-space: normal; }
+          main dl dt { margin-top: 0.9rem; font-weight: 400; }
+          main dl dd { margin-left: 1.6rem; }
+          main pre.signature { border-left: 3px solid #ff2e7e; }
+        </style>
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    code-copy: true
+---
+
+This page documents the public Python API of the `cbc` package: two estimators that follow the
+scikit-learn interface, the transformer that builds their features, and the clustering banks behind
+them. It assumes you know how `fit`, `predict` and `score` work in scikit-learn.
+
+Terms used below. A *clustering* splits the input space into groups called *cells*; one fitted
+clustering is a *partition*. A *hard* partition puts each point in exactly one cell and is encoded as
+one-hot columns; a *graded* one gives each point a score for every cell. A point's *code* is the columns
+of all partitions side by side. The *bank* is the set of clusterings that get fit, written as a dict
+`{family: settings}`, and the *read-out* is the penalised linear model fit on the code: the only part of
+the model that sees the labels.
+
+## Installation
+
+```bash
+pip install "git+https://github.com/project-delphi/classification-by-clustering"
+```
+
+The estimators need only numpy, scipy, scikit-learn, joblib and threadpoolctl. The public names are
+
+```{.python .signature}
+from cbc import StackedClusterClassifier, StackedClusterRegressor, ClusterStackFeaturizer, DEFAULT_BANK
+from cbc.stack import EXTENDED_BANK, scale_bank
+```
+
+| Object | What it is |
+|---|---|
+| [`StackedClusterClassifier`](#stackedclusterclassifier) | Classifier: clustering bank, then logistic regression on the cluster codes |
+| [`StackedClusterRegressor`](#stackedclusterregressor) | Regressor: clustering bank, then ridge, lasso or elastic net on the cluster codes |
+| [`ClusterStackFeaturizer`](#clusterstackfeaturizer) | Transformer: the unsupervised code on its own, for use in your own pipeline |
+| [`DEFAULT_BANK`, `EXTENDED_BANK`, `scale_bank`](#banks) | The clusterings that are fit, and the function that changes their granularity |
+
+## StackedClusterClassifier
+
+```{.python .signature}
+cbc.StackedClusterClassifier(
+    bank=None,
+    features="local",
+    penalty="l2",
+    strength="auto",
+    granularity=1.0,
+    crossed=False,
+    pca_dim=64,
+    random_state=0,
+    class_weight=None,
+)
+```
+
+Classification by stacked clustering.
+
+The inputs are standardised. A bank of clusterings (k-means, bisecting k-means, Gaussian mixture, Ward,
+spectral, HDBSCAN, BIRCH and k-means on random projections, each at several numbers of cells) is fit on
+`X` alone: the labels are never used to build features. Every point is then encoded by the cells it falls
+in, one block of columns per clustering, and a penalised logistic regression is fit on that sparse code.
+The features are learned without labels; the only supervised part is the linear read-out.
+
+### Parameters
+
+**bank** : `None`, `"default"`, `"extended"`, `"random-triangle"` or dict, default=`None`
+:   The clusterings to fit. `None` or `"default"` uses [`DEFAULT_BANK`](#banks), the eight-family bank used
+    in the paper. `"extended"` uses [`EXTENDED_BANK`](#banks), which adds per-feature bins (`"marginal"`) and
+    k-means on random triples of original features (`"subspace"`). `"random-triangle"` uses
+    [`RANDOM_TRIANGLE_BANK`](#banks): no clustering is fitted; every point is coded by triangle codes around
+    training points drawn at random (the paper's RTC), so it is the cheapest bank to fit. A dict `{family: kwargs}` is used as given; see [Custom banks](#custom-banks).
+
+**features** : `{"local", "raw", "code"}`, default=`"local"`
+:   What the read-out sees.
+    `"code"`: the stacked cluster codes only.
+    `"raw"`: the codes plus the standardised inputs (divided by 3, so most values lie in [-1, 1]).
+    `"local"`: the codes, the standardised inputs, and a cluster-gated linear term. Take the k-means
+    partition whose k is closest to 32. Each point's coordinates in the clustering space (the standardised
+    inputs, or their PCA projection when `X` has more than `pca_dim` columns), divided by 3, are copied
+    into the block of columns that belongs to its cell; the other cells' blocks are zero. One linear model
+    on these columns is therefore a separate linear model in each cell, all under one penalty. If the bank
+    has no one-hot k-means block, there is no gated term and `"local"` behaves like `"raw"`.
+    The gated term adds k times d columns (960 for k = 32 and 30 features), so `"code"` gives the
+    narrowest design. Raw and gated inputs are divided by 3 so that they are on a scale similar to the 0/1
+    cluster columns.
+
+**penalty** : `{"l2", "l1", "en"}`, default=`"l2"`
+:   Penalty of the logistic read-out.
+    `"l2"`: ridge penalty, `LogisticRegression` with the lbfgs solver (multinomial).
+    `"l1"`: lasso penalty, liblinear, one-vs-rest when there are more than two classes. It sets many
+    coefficients to exactly zero, so [`attribution()`](#reading-attribution) shows which clusterings and
+    granularities the model uses.
+    `"en"`: elastic net with `l1_ratio=0.5`, saga solver.
+    Any other value raises `ValueError` at `fit`.
+
+**strength** : `"auto"` or float, default=`"auto"`
+:   Inverse regularisation strength C (larger C means a weaker penalty). `"auto"` selects C from
+    `[0.01, 0.1, 1, 10, 100]` by accuracy on an inner 80/20 validation split of the training data (see
+    [Notes](#classifier-notes)). A float fixes C.
+
+**granularity** : float or list of float, default=`1.0`
+:   Multiplies every clustering's number of cells: 0.5 halves each k, 2 doubles it (see
+    [`scale_bank`](#banks)). A list such as `[0.5, 1.0, 2.0]` is tried value by value; the value with the
+    best inner-validation score is kept and stored in `granularity_`. Every value must be positive.
+
+**crossed** : bool, default=`False`
+:   Add the pairwise intersections of coarse partitions from different families. A cell of the
+    intersection of partitions A and B holds the points that share both their A cell and their B cell, so
+    the read-out can express interactions between partitions that a sum over partitions cannot. Only hard
+    partitions with at most 32 cells take part (not the graded `kmeans-tri` and `gmm` codes, nor the
+    per-feature `marginal` and `subspace` families), and only cell pairs seen in training get a column.
+
+**pca_dim** : int or None, default=`64`
+:   When `X` has more than `pca_dim` columns, the clusterings run in a PCA space of this dimension (fit
+    on the standardised training inputs). The axis-aware families `"marginal"` and `"subspace"` always use
+    the standardised original features. `None` turns PCA off.
+
+**random_state** : int, RandomState instance or None, default=`0`
+:   Seeds the clusterings, the PCA, the validation split and the read-out. An int gives reproducible
+    fits. `None` or a `RandomState` draws one integer seed at the start of `fit`.
+
+**class_weight** : `None`, `"balanced"` or dict, default=`None`
+:   Weights of the classes in the read-out's loss. `"balanced"` weights each class by
+    `n_samples / (n_classes * n_samples_in_class)`, so every class carries the same total weight; this
+    helps the minority class on imbalanced data. A dict maps class labels to weights.
+    With `class_weight="balanced"`, `strength="auto"` selects C by balanced accuracy (the mean recall over
+    classes) rather than plain accuracy, so selection does not undo the re-weighting. To select on
+    ROC-AUC instead, fix `strength` and search over it with `GridSearchCV(..., scoring="roc_auc")`.
+
+### Attributes {#classifier-attributes}
+
+**classes_** : ndarray of shape (n_classes,)
+:   The class labels seen in `fit`, in sorted order.
+
+**label_encoder_** : `sklearn.preprocessing.LabelEncoder`
+:   Maps the labels to `0, ..., n_classes - 1` for the read-out and back again in `predict`.
+
+**scaler_** : `sklearn.preprocessing.StandardScaler`
+:   Standardises the inputs. Standardised values are clipped to [-20, 20] before clustering.
+
+**featurizer_** : [`ClusterStackFeaturizer`](#clusterstackfeaturizer)
+:   The fitted clustering bank, at the selected granularity.
+
+**head_** : estimator
+:   The fitted linear read-out: `LogisticRegression` for `"l2"` and `"en"`, and for `"l1"` a small wrapper
+    around liblinear `LogisticRegression` that exposes `coef_`, `predict`, `predict_proba` and
+    `decision_function`.
+
+**strength_** : float
+:   The C that was used: the selected one when `strength="auto"`, else the given one.
+
+**granularity_** : float
+:   The granularity that was used: the selected one when `granularity` is a list, else the given value.
+
+**groups_** : list of dict
+:   One entry per block of columns in [`codes(X)`](#classifier-methods), in column order. Each entry has keys
+    `family`, `k`, `tag`, `start` and `stop` (the block is columns `start` to `stop - 1`). Besides the
+    clustering families, `family` can be `"raw"`, `"gated"` or `"crossed"`.
+
+**gate_** : dict or None
+:   The `groups_` entry of the k-means block that gates the local linear term. Only set when
+    `features="local"`; `None` when the bank has no one-hot k-means block.
+
+**crossed_** : object
+:   The fitted pairwise intersections. Only set when `crossed=True`.
+
+**n_features_in_** : int
+:   Number of input features seen in `fit`.
+
+**feature_names_in_** : ndarray of shape (n_features_in_,)
+:   Column names of `X`. Only set when `X` is a pandas DataFrame with string column names.
+
+### Methods {#classifier-methods}
+
+| Method | Description |
+|---|---|
+| `fit(X, y)` | Fit the scaler, the clustering bank (on `X` only) and the read-out (on the codes and `y`). Returns `self`. |
+| `predict(X)` | Predicted class labels, of the same type as the labels passed to `fit`. |
+| `predict_proba(X)` | Class probabilities, shape `(n_samples, n_classes)`, columns in the order of `classes_`. With `penalty="l1"` and more than two classes these are one-vs-rest probabilities normalised to sum to 1. |
+| `decision_function(X)` | Linear scores of the read-out: shape `(n_samples,)` for two classes, else `(n_samples, n_classes)`. |
+| `score(X, y)` | Mean accuracy (from `ClassifierMixin`). |
+| `codes(X)` | The design matrix the read-out sees: a `scipy.sparse.csr_matrix` of float32, shape `(n_samples, n_columns)`, with column blocks described by `groups_`. |
+| `attribution()` | A list with one dict per block of `groups_`: keys `family`, `k`, `tag`, `mass`, `nnz`, `width`. See [Reading attribution()](#reading-attribution). |
+| `get_params(deep=True)` | Constructor parameters as a dict (from `BaseEstimator`). |
+| `set_params(**params)` | Set constructor parameters; used by `GridSearchCV` and `clone`. Returns `self`. |
+
+`X` must be a dense numeric array (or DataFrame) without missing values; sparse input is not supported.
+`fit` does not accept `sample_weight`.
+
+### Notes {#classifier-notes}
+
+What `fit(X, y)` does:
+
+1. **Standardise.** Fit a `StandardScaler` on `X`, clip the standardised values to [-20, 20] and store
+   them as float32.
+2. **For each value g in `granularity`** (a single float counts as a list of one):
+
+   a. **Fit the clustering bank on X only.** Rescale the bank by g with [`scale_bank`](#banks) and fit a
+      [`ClusterStackFeaturizer`](#clusterstackfeaturizer) to the standardised inputs. If `X` has more
+      than `pca_dim` columns, the clusterings run in a PCA space. Within each family, any number of cells
+      k larger than `n_samples // 4` (fewer than 4 training points per cell on average) is removed (see
+      [Banks](#banks)). The labels play no part in this step.
+   b. **Build the stacked sparse code.** Each clustering contributes one block of columns: one-hot cell
+      indicators for a hard partition, or graded scores. The graded codes are
+      Gaussian-mixture posteriors (probabilities) and k-means triangle codes (not probabilities), which for each centroid j are
+      `max(0, mean distance to all centroids - distance to centroid j)`: near centroids get a positive
+      weight and far ones get 0 (Coates, Lee and Ng, 2011). Depending on `features` and `crossed`, the
+      raw inputs, the gated term and the crossed cells are appended as further blocks.
+   c. **Fit the penalised linear read-out.** If `strength="auto"` or `granularity` has several values,
+      split the training rows 80/20 (stratified by class when possible), fit each candidate C on the 80%,
+      score it by accuracy (balanced accuracy if `class_weight="balanced"`; R² for the regressor) on the 20%, and refit the best C on all training rows. Otherwise fit the
+      read-out once on all rows.
+
+3. **Keep the best g.** The value whose read-out scored best on validation is kept (the first one wins
+   ties); its featurizer, blocks and read-out become `featurizer_`, `groups_` and `head_`.
+
+`predict` and the other methods apply the same scaler, clip, featurizer and blocks to new data, then the
+read-out. Clusterings that cannot place a new point themselves (Ward, spectral, HDBSCAN) assign it by a
+vote among its 5 nearest training points; see [Clustering families](#clustering-families).
+
+Two consequences of this design are worth knowing. First, the clusterings in step 2a are fit on all
+training rows, including the 20% used for validation in step 2c; that is legitimate because they never see
+labels, and the test data you pass to `score` is never used in `fit`. Second, the design matrix can be
+wide. In the breast-cancer example below (426 training rows, 30 features) it has 1,640 columns: 650 of
+cluster codes, 30 raw inputs, and 960 for the gated term, which needs k times d columns for a gate with
+k = 32 cells in d = 30 dimensions of the clustering space (here the 30 standardised features, since
+30 is less than `pca_dim`). Wide codes mean more memory and slower fits.
+
+### Examples
+
+A classifier with the default bank on a standard dataset:
+
+```python
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+
+from cbc import StackedClusterClassifier
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)
+
+clf = StackedClusterClassifier(random_state=0).fit(X_tr, y_tr)
+print("test accuracy:", round(clf.score(X_te, y_te), 3))
+print("chosen C:", clf.strength_, " granularity:", clf.granularity_)
+print("code width:", clf.codes(X_te).shape, " blocks:", len(clf.groups_))
+print("classes_:", clf.classes_)
+print(clf.predict_proba(X_te[:3]).round(3))  # C = 100 is a weak penalty, so the probabilities are near 0 or 1
+```
+
+```text
+test accuracy: 0.951
+chosen C: 100.0  granularity: 1.0
+code width: (143, 1640)  blocks: 21
+classes_: [0 1]
+[[0. 1.]
+ [1. 0.]
+ [1. 0.]]
+```
+
+A list of granularities, chosen on the inner validation split. At g = 2 every k is doubled; the
+1,024-cell k-means is then removed because 1,500 training rows allow at most 375 cells:
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+
+from cbc import StackedClusterClassifier
+
+X, y = make_classification(n_samples=2000, n_features=10, n_informative=6, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)
+
+clf = StackedClusterClassifier(features="code", granularity=[0.5, 1.0, 2.0], random_state=0).fit(X_tr, y_tr)
+print("granularity_:", clf.granularity_)
+print("k-means ks:", [g["k"] for g in clf.groups_ if g["family"] == "kmeans"])
+print("test accuracy:", round(clf.score(X_te, y_te), 3))
+```
+
+```text
+granularity_: 2.0
+k-means ks: [16, 64, 256]
+test accuracy: 0.912
+```
+
+Crossed cells. With three coarse partitions there are three pairs; each pair gets one column per
+combination of cells seen in training. Whether these interactions help depends on the data; here they
+do not:
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+
+from cbc import StackedClusterClassifier
+
+X, y = make_classification(n_samples=2000, n_features=10, n_informative=6, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)
+
+bank = {"kmeans": {"ks": [8]}, "ward": {"ks": [16]}, "birch": {"ks": [32]}}
+for crossed in (False, True):
+    clf = StackedClusterClassifier(bank=bank, features="code", crossed=crossed, random_state=0).fit(X_tr, y_tr)
+    print("crossed =", crossed, " test accuracy:", round(clf.score(X_te, y_te), 3))
+for g in clf.groups_:
+    if g["family"] == "crossed":
+        print(g["tag"], "columns:", g["stop"] - g["start"])
+```
+
+```text
+crossed = False  test accuracy: 0.836
+crossed = True  test accuracy: 0.822
+crossed:kmeans:k=8:s=0xward:k=16 columns: 81
+crossed:kmeans:k=8:s=0xbirch:k=32 columns: 106
+crossed:ward:k=16xbirch:k=32 columns: 152
+```
+
+The estimator works with scikit-learn's model-selection tools. Here `GridSearchCV` compares read-outs;
+each candidate still selects its own C on its inner split:
+
+```python
+from sklearn.datasets import load_iris
+from sklearn.model_selection import GridSearchCV
+
+from cbc import StackedClusterClassifier
+
+X, y = load_iris(return_X_y=True)
+search = GridSearchCV(StackedClusterClassifier(random_state=0),
+                      {"features": ["code", "local"], "penalty": ["l1", "l2"]}, cv=3)
+search.fit(X, y)
+print(search.best_params_, round(search.best_score_, 3))
+```
+
+```text
+{'features': 'code', 'penalty': 'l1'} 0.947
+```
+
+## StackedClusterRegressor
+
+```{.python .signature}
+cbc.StackedClusterRegressor(
+    bank=None,
+    features="local",
+    penalty="l2",
+    strength="auto",
+    granularity=1.0,
+    crossed=False,
+    pca_dim=64,
+    random_state=0,
+)
+```
+
+Regression by stacked clustering.
+
+The same model as [`StackedClusterClassifier`](#stackedclusterclassifier) with a linear regression
+read-out. The target is standardised before the read-out is fit, `(y - y_mean_) / y_std_`, and
+predictions are mapped back to the original scale. There is no `class_weight`.
+
+### Parameters
+
+**bank** : `None`, `"default"`, `"extended"`, `"random-triangle"` or dict, default=`None`
+:   The clusterings to fit: [`DEFAULT_BANK`](#banks) for `None` or `"default"`, [`EXTENDED_BANK`](#banks)
+    for `"extended"`, or a dict `{family: kwargs}` (see [Custom banks](#custom-banks)).
+
+**features** : `{"local", "raw", "code"}`, default=`"local"`
+:   As for [`StackedClusterClassifier`](#stackedclusterclassifier): `"code"` is the cluster codes only,
+    `"raw"` adds the standardised inputs, and `"local"` also adds a separate linear model in each cell of
+    the k-means partition whose k is closest to 32 (k times d extra columns for d clustering dimensions).
+
+**penalty** : `{"l2", "l1", "en"}`, default=`"l2"`
+:   The read-out: `Ridge` (`"l2"`), `Lasso` (`"l1"`) or `ElasticNet` with `l1_ratio=0.5` (`"en"`). The
+    value raises `ValueError` at `fit` if it is not one of the three.
+
+**strength** : `"auto"` or float, default=`"auto"`
+:   Penalty weight alpha (larger alpha means a stronger penalty), applied to the standardised target.
+    `"auto"` selects alpha by R² on an inner 80/20 validation split, from `[0.1, 1, 10, 100, 1000]` for
+    `"l2"` and from `[1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2]` for `"l1"` and `"en"`. A float fixes alpha.
+
+**granularity** : float or list of float, default=`1.0`
+:   Multiplies every clustering's number of cells. A list is tried value by value and the best value on
+    the inner validation split is kept in `granularity_`.
+
+**crossed** : bool, default=`False`
+:   Add pairwise intersections of coarse hard partitions (at most 32 cells) from different families.
+
+**pca_dim** : int or None, default=`64`
+:   Cluster in a PCA space of this dimension when `X` has more columns. `None` turns PCA off.
+
+**random_state** : int, RandomState instance or None, default=`0`
+:   Seeds the clusterings, the PCA, the validation split and the read-out.
+
+### Attributes
+
+**y_mean_**, **y_std_** : float
+:   Mean and standard deviation of the training target. `y_std_` is 1.0 when `y` is constant.
+
+**scaler_**, **featurizer_**, **groups_**, **gate_**, **crossed_**, **n_features_in_**, **feature_names_in_**
+:   As for [`StackedClusterClassifier`](#classifier-attributes).
+
+**head_** : `Ridge`, `Lasso` or `ElasticNet`
+:   The fitted read-out, on the standardised target.
+
+**strength_** : float
+:   The alpha that was used.
+
+**granularity_** : float
+:   The granularity that was used.
+
+### Methods
+
+| Method | Description |
+|---|---|
+| `fit(X, y)` | Fit the scaler, the clustering bank (on `X` only) and the read-out. Returns `self`. |
+| `predict(X)` | Predicted targets on the original scale of `y`. |
+| `score(X, y)` | R² (from `RegressorMixin`). |
+| `codes(X)` | The sparse design matrix the read-out sees. |
+| `attribution()` | Share of coefficient mass per block; see [Reading attribution()](#reading-attribution). |
+| `get_params(deep=True)`, `set_params(**params)` | As for any scikit-learn estimator. |
+
+The regressor has no `predict_proba` or `decision_function`. `fit` follows the steps in the
+classifier's [Notes](#classifier-notes), with R² in place of accuracy and an unstratified split.
+
+### Examples
+
+```python
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+
+from cbc import StackedClusterRegressor
+
+X, y = make_friedman1(n_samples=1500, noise=1.0, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0)
+
+reg = StackedClusterRegressor(random_state=0).fit(X_tr, y_tr)
+print("test R^2:", round(reg.score(X_te, y_te), 3))
+print("chosen alpha:", reg.strength_)
+print("target mean, std:", round(reg.y_mean_, 2), round(reg.y_std_, 2))
+```
+
+```text
+test R^2: 0.807
+chosen alpha: 10.0
+target mean, std: 14.08 5.09
+```
+
+## ClusterStackFeaturizer
+
+```{.python .signature}
+cbc.ClusterStackFeaturizer(
+    bank=None,
+    pca_dim=64,
+    include_raw=False,
+    random_state=0,
+    verbose=False,
+)
+```
+
+The unsupervised map from a point to its stacked cluster code, as a scikit-learn transformer. `fit(X)`
+fits every clustering in the bank to `X` (`y` is ignored); `transform(X)` returns a sparse matrix with one
+block of columns per partition. The estimators above build one of these internally; use it directly when
+you want the code inside your own pipeline.
+
+Unlike the estimators, the featurizer does **not** standardise its input. Put a `StandardScaler` in front
+of it, as in the example below.
+
+### Parameters
+
+**bank** : `None`, `"default"`, `"extended"`, `"random-triangle"` or dict, default=`None`
+:   As for the estimators.
+
+**pca_dim** : int or None, default=`64`
+:   Cluster in a PCA space of this dimension when `X` has more columns. `None` turns PCA off.
+
+**include_raw** : bool, default=`False`
+:   Append the input columns, divided by 3, as a last block with `family="raw"`.
+
+**random_state** : int, default=`0`
+:   Seed for the PCA and for one random generator that the families draw from in bank order, so changing
+    the bank's order changes the seeds.
+
+**verbose** : bool, default=`False`
+:   Print each family's fitting time.
+
+### Attributes
+
+**encoders_** : list
+:   The fitted encoder of each family, in bank order.
+
+**pca_** : `sklearn.decomposition.PCA` or None
+:   The fitted PCA, or `None` when `X` has at most `pca_dim` columns.
+
+**fit_seconds_** : dict
+:   Fitting time in seconds per family.
+
+**groups_** : list of dict
+:   One entry per column block, with keys `family`, `k`, `tag`, `start`, `stop`. It is set by `transform`
+    (and `fit_transform`), not by `fit`.
+
+**n_features_in_** : int
+:   Number of input features seen in `fit`.
+
+### Methods
+
+| Method | Description |
+|---|---|
+| `fit(X, y=None)` | Fit the PCA (if any) and every clustering. Returns `self`. |
+| `transform(X)` | Stacked code, `scipy.sparse.csr_matrix` of float32. Sets `groups_`. |
+| `fit_transform(X, y=None)` | `fit(X).transform(X)`. |
+| `transform_blocks(X)` | The code as a list of `Block` objects (`family`, `k`, `tag`, `matrix`), one per partition. |
+| `n_blocks()` | Number of blocks, after `transform`. |
+| `get_params`, `set_params` | As for any scikit-learn estimator. |
+
+The featurizer does not validate its input the way the estimators do (it does not check the number of
+columns in `transform` or reject sparse input), and its output is float32 whatever the input type, so it
+does not pass every check in scikit-learn's `check_estimator`. The two estimators do.
+
+### Example
+
+```python
+from sklearn.datasets import make_moons
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from cbc import ClusterStackFeaturizer
+
+X, y = make_moons(600, noise=0.25, random_state=0)
+feat = ClusterStackFeaturizer(bank={"kmeans": {"ks": [8, 32]}, "gmm": {"ks": [8]}}, random_state=0)
+F = feat.fit_transform(StandardScaler().fit_transform(X))
+print(type(F).__name__, F.shape)
+for g in feat.groups_:
+    print(g)
+
+# inside a pipeline, the scaler and the clusterings are refit on each training fold
+pipe = make_pipeline(StandardScaler(), ClusterStackFeaturizer(random_state=0), LogisticRegression(C=1.0))
+print("5-fold CV accuracy:", round(cross_val_score(pipe, X, y, cv=5).mean(), 3))
+```
+
+```text
+csr_matrix (600, 48)
+{'family': 'kmeans', 'k': 8, 'tag': 'kmeans:k=8:s=0', 'start': 0, 'stop': 8}
+{'family': 'kmeans', 'k': 32, 'tag': 'kmeans:k=32:s=0', 'start': 8, 'stop': 40}
+{'family': 'gmm', 'k': 8, 'tag': 'gmm:k=8', 'start': 40, 'stop': 48}
+5-fold CV accuracy: 0.935
+```
+
+## Banks
+
+A *bank* is a dict that maps a family key to the keyword arguments of that family's encoder. Every
+entry produces one or more partitions; a family with `ks=[16, 64]` produces two.
+
+**`cbc.stack.DEFAULT_BANK`**, the bank used in the paper (`bank=None` or `"default"`):
+
+```{.python .signature}
+DEFAULT_BANK = {
+    "kmeans": {"ks": [8, 32, 128, 512], "seeds": [0], "encoding": "both"},
+    "bisecting": {"ks": [16, 64, 256]},
+    "gmm": {"ks": [8, 32]},
+    "ward": {"ks": [16, 64, 256]},
+    "spectral": {"ks": [16, 64]},
+    "hdbscan": {"min_cluster_sizes": [10, 40]},
+    "birch": {"ks": [32, 128]},
+    "rp-kmeans": {"k": 64, "n_members": 4, "dim": 6},
+}
+```
+
+**`cbc.stack.EXTENDED_BANK`** (`bank="extended"`) is `DEFAULT_BANK` plus two axis-aware families that
+cluster the original features rather than the PCA space:
+
+```{.python .signature}
+EXTENDED_BANK = {**DEFAULT_BANK,
+                 "marginal": {"k": 8},
+                 "subspace": {"k": 32, "n_members": 8, "dim": 3}}
+```
+
+**`cbc.stack.RANDOM_TRIANGLE_BANK`** (`bank="random-triangle"`) fits no clustering. Each "draw" picks k training
+points at random as centres and codes every point by the triangle code around them; four draws at
+each of four values of k give 4 × (8 + 32 + 128 + 512) = 2,720 columns:
+
+```{.python .signature}
+RANDOM_TRIANGLE_BANK = {"random-voronoi": {"ks": [8, 32, 128, 512], "n_draws": 4, "encoding": "triangle"}}
+```
+
+**`cbc.stack.scale_bank(bank, s)`** returns a copy of `bank` with every number of cells multiplied by
+`s`: each k in `ks` and each single `k` becomes `max(2, round(k * s))` (duplicates are merged), and
+HDBSCAN's minimum cluster sizes are *divided* by `s`, since smaller clusters mean more cells. The
+`"marginal"` bins are left unchanged. This is what the estimators' `granularity` parameter calls.
+
+```python
+from cbc.stack import DEFAULT_BANK, EXTENDED_BANK, scale_bank
+
+print(scale_bank(DEFAULT_BANK, 0.5)["kmeans"]["ks"])
+print(scale_bank(DEFAULT_BANK, 2.0)["hdbscan"]["min_cluster_sizes"])
+print(sorted(set(EXTENDED_BANK) - set(DEFAULT_BANK)))
+```
+
+```text
+[4, 16, 64, 256]
+[5, 20]
+['marginal', 'subspace']
+```
+
+When a bank is fit, any k larger than `n_samples // 4` is dropped (if that would drop every k of a
+family, the family keeps one partition with k = `n_samples // 4`; the single `k` of `rp-kmeans` and
+`subspace` is capped at that value), so small datasets get fewer, coarser partitions. For example, the 512-cell k-means needs at least 2,048 training rows.
+
+## Clustering families
+
+Each key of a bank names an encoder in `cbc.encoders.FAMILIES`. Different algorithms cut the input space
+in different ways, and the point of the bank is that the read-out can draw on all of them.
+
+| Key | Algorithm | What its cells capture | Granularity in `DEFAULT_BANK` | New points are assigned by | In bank |
+|---|---|---|---|---|---|
+| `kmeans` | k-means (k-means++ start; mini-batch above 20,000 rows) | Convex Voronoi cells around centroids. With `encoding="both"` it also emits a triangle code, family `kmeans-tri` | k = 8, 32, 128, 512 | Nearest centroid; triangle code from distances to all centroids | default, extended |
+| `bisecting` | Bisecting k-means (split the largest cluster) | Convex cells from a divisive hierarchy | k = 16, 64, 256 | Descending the tree of bisections | default, extended |
+| `gmm` | Gaussian mixture, diagonal covariances | Soft membership: posterior probability of each component | k = 8, 32 | Posterior probabilities | default, extended |
+| `ward` | Agglomerative Ward linkage (on up to 4,000 rows) | Hierarchical, nested clusters | k = 16, 64, 256 | Vote of 5 nearest fitted points | default, extended |
+| `spectral` | Spectral clustering on a 15-nearest-neighbour graph (up to 3,000 rows) | Graph-connected, possibly non-convex clusters | k = 16, 64 | Vote of 5 nearest fitted points | default, extended |
+| `hdbscan` | HDBSCAN (up to 5,000 rows) | Dense regions; noise points form one extra cell; the number of cells is found by the algorithm | min cluster size = 10, 40 | Vote of 5 nearest fitted points | default, extended |
+| `birch` | BIRCH tree with a global agglomerative step (up to 10,000 rows) | Compact subclusters merged into k groups | k = 32, 128 | Nearest subcluster, then its group | default, extended |
+| `rp-kmeans` | k-means on random Gaussian projections | Cells in random low-dimensional views that mix all features | 4 random 6-D projections (members), each with its own k = 64 partition | Project, then nearest centroid | default, extended |
+| `marginal` | 1-D k-means on each feature with more than two distinct values | Intervals of one feature at a time: the read-out fits a step function of each feature and adds them up, as in a generalised additive model (GAM) | k = 8 bins per feature (not rescaled by `granularity`) | Bin edges | extended only |
+| `subspace` | k-means on random triples of original features | Interactions between a few original features | 8 random triples of features (members), k = 32 each | Nearest centroid in that feature triple | extended only |
+| `random-voronoi` | Voronoi cells around k random training points (k-means with no iterations) | Control: unlearned convex cells | not in a bank | Nearest centre | neither (control) |
+| `random-trees` | Totally random trees (`RandomTreesEmbedding`) | Control: unlearned axis-aligned boxes | not in a bank | Leaf of each tree | neither (control) |
+
+: Clustering families. Ward, spectral and HDBSCAN are fit on a subsample and extended to new points by a
+5-nearest-neighbour vote, which keeps their non-convex shapes. {.striped}
+
+All families except `marginal` and `subspace` work in the clustering space: the standardised inputs, or
+their PCA projection when `X` has more than `pca_dim` columns. The two controls are registered so the
+paper can ask whether *learning* the partition matters; add them to a custom bank to use them.
+
+## Custom banks
+
+Pass a dict as `bank`. Each key must be a family key from the table above, and each value is a dict of
+keyword arguments for that family's encoder:
+
+| Key | Keyword arguments (encoder defaults) |
+|---|---|
+| `kmeans` | `ks`, `seeds=(0,)`, `encoding="onehot"` (`"onehot"`, `"triangle"` or `"both"`), `minibatch_above=20000` |
+| `bisecting` | `ks` |
+| `gmm` | `ks`, `max_fit=20000`, `covariance_type="diag"` |
+| `ward` | `ks`, `max_fit=4000` |
+| `spectral` | `ks`, `max_fit=3000`, `n_neighbors=15` |
+| `hdbscan` | `min_cluster_sizes`, `max_fit=5000` |
+| `birch` | `ks`, `max_fit=10000` |
+| `rp-kmeans` | `k=64`, `n_members=4`, `dim=6` |
+| `marginal` | `k=8`, `max_fit=20000` |
+| `subspace` | `k=32`, `n_members=8`, `dim=3`, `minibatch_above=20000` |
+| `random-voronoi` | `ks`, `n_draws=1`, `encoding="onehot"` |
+| `random-trees` | `ks`, `n_draws=1` |
+
+`max_fit` is the size of the random subsample the algorithm is fit on. Note that the `kmeans` encoder's
+own default is `encoding="onehot"`; `DEFAULT_BANK` sets `"both"` to get the triangle code as well, so set it
+yourself in a custom bank if you want the triangle code. Several entries in `seeds` give several k-means
+restarts, each its own partition.
+
+```python
+from sklearn.datasets import make_moons
+
+from cbc import StackedClusterClassifier
+
+X, y = make_moons(1000, noise=0.25, random_state=0)
+bank = {
+    "kmeans": {"ks": [8, 32], "encoding": "both"},  # one-hot and triangle codes
+    "ward": {"ks": [16]},
+    "hdbscan": {"min_cluster_sizes": [20]},
+}
+clf = StackedClusterClassifier(bank=bank, features="code", penalty="l1", random_state=0).fit(X, y)
+for row in clf.attribution():
+    print({**row, "mass": round(row["mass"], 3)})
+```
+
+```text
+{'family': 'kmeans', 'k': 8, 'tag': 'kmeans:k=8:s=0', 'mass': 0.232, 'nnz': 4, 'width': 8}
+{'family': 'kmeans-tri', 'k': 8, 'tag': 'kmeans-tri:k=8:s=0', 'mass': 0.482, 'nnz': 4, 'width': 8}
+{'family': 'kmeans', 'k': 32, 'tag': 'kmeans:k=32:s=0', 'mass': 0.0, 'nnz': 0, 'width': 32}
+{'family': 'kmeans-tri', 'k': 32, 'tag': 'kmeans-tri:k=32:s=0', 'mass': 0.0, 'nnz': 0, 'width': 32}
+{'family': 'ward', 'k': 16, 'tag': 'ward:k=16', 'mass': 0.074, 'nnz': 2, 'width': 16}
+{'family': 'hdbscan', 'k': 3, 'tag': 'hdbscan:mcs=20', 'mass': 0.212, 'nnz': 2, 'width': 3}
+```
+
+## Reading attribution()
+
+`attribution()` returns one dict per block of the design matrix, in the same order as `groups_`:
+
+| Key | Meaning |
+|---|---|
+| `family` | Clustering family (`kmeans-tri` is the triangle k-means code), or `raw`, `gated`, `crossed` |
+| `k` | Number of cells: the nominal k; for `hdbscan` the number of clusters found plus the noise cell; for `marginal` the number of bins; 0 for `raw` |
+| `tag` | Unique name of the block, for example `kmeans:k=8:s=0` (seed 0) or `rp-kmeans:k=64:m=2` (member 2) |
+| `mass` | This block's share of the sum of absolute coefficients (summed over classes). The shares add up to 1. |
+| `nnz` | Number of the block's columns with a non-zero coefficient for at least one class |
+| `width` | Number of columns in the block |
+
+In the example above the L1 read-out put no weight on either 32-cell block: on two moons, a few coarse
+cells are enough. Compare `mass` only between blocks with the same kind of column (one-hot with
+one-hot): triangle and mixture codes and raw inputs are on different scales, so their shares are not directly
+comparable. `nnz` does not depend on the scale of the columns.

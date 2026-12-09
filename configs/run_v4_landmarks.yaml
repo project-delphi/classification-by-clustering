@@ -1,0 +1,12 @@
+# v4 review: the landmark factorial (centres: random / k-means / bounding box / moment-matched Gaussian;
+# codes: triangle / Gaussian / whitened Gaussian). Merged into configs/full.yaml for the report.
+name: full
+results_dir: results
+n_workers: 2
+threads_per_worker: 2
+pca_dim: 64
+max_n: default
+experiments: [landmarks]
+landmarks:
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]

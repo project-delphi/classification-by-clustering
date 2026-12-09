@@ -34,6 +34,12 @@ dev = [
     "ruff>=0.17.6",
     "cbc[research]",
 ]
+modern = [
+    "catboost>=1.2.10",
+    "pytabkit>=1.8.0",
+    "tabpfn>=10.3.0",
+    "torch>=2.15.0",
+]
 
 [tool.uv]
 default-groups = ["dev"]

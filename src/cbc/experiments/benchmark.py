@@ -4,6 +4,10 @@ Each (dataset, seed) has two parts, run as separate tasks:
   main   the v1 methods (SCF variants and the linear, k-means, RFF, kNN, RF and GBDT baselines);
          its task key is unchanged from v1, so existing results are reused
   extra  methods added in v2 (RBF SVM, SCF + linear SVM, MLP)
+  rsc    v4: random triangle codes (RTC, RTC-local) and a Nystrom-RBF control
+  modern v4: pre-tuned CatBoost, RealMLP and TabM (needs the "modern" dependency group)
+  tabpfn v4: TabPFN (needs licensed weights, fetched once with scripts/fetch_tabpfn_weights.py)
+  controls v4: learned triangle codes (LTC, the like-for-like control for RTC) and linear L2 on the PCA space
 """
 
 from __future__ import annotations
@@ -11,16 +15,28 @@ from __future__ import annotations
 import time
 
 from .. import data
-from ..methods import BASELINES, EXTRA_METHODS, SCF_METHODS, FeatureCache, run_method
+from ..methods import (
+    BASELINES,
+    CONTROL_METHODS,
+    EXTRA_METHODS,
+    MODERN_METHODS,
+    RSC_METHODS,
+    SCF_METHODS,
+    TABPFN_METHODS,
+    FeatureCache,
+    run_method,
+)
 
-PARTS = {"main": SCF_METHODS + BASELINES, "extra": EXTRA_METHODS}
+PARTS = {"main": SCF_METHODS + BASELINES, "extra": EXTRA_METHODS, "rsc": RSC_METHODS, "modern": MODERN_METHODS,
+         "tabpfn": TABPFN_METHODS, "controls": CONTROL_METHODS}
+DEFAULT_PARTS = ["main", "extra"]  # the v4 parts are opt-in per config ("parts"), as they need extra dependencies
 
 
 def tasks(cfg):
     c = cfg["benchmark"]
     # a part whose methods the config filters out entirely is skipped: an empty result file would
     # otherwise mark it as done for every later run
-    parts = [p for p in c.get("parts", list(PARTS)) if "methods" not in c or set(c["methods"]) & set(PARTS[p])]
+    parts = [p for p in c.get("parts", DEFAULT_PARTS) if "methods" not in c or set(c["methods"]) & set(PARTS[p])]
     out = []
     for name in c["datasets"]:
         ds = data.REGISTRY[name]

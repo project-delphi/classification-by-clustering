@@ -8,10 +8,10 @@ $c$-th standard basis (one-hot) vector. The training set is $\{(\boldsymbol x^{(
 
 **Partition codes.** A hard clustering of $\mathbb R^d$ is a map $\pi:\mathbb R^d\to\{1,\dots,k\}$ and
 its *code* is $\boldsymbol\phi_\pi(\boldsymbol x)=\boldsymbol e_{\pi(\boldsymbol x)}\in\{0,1\}^k$. A soft
-clustering returns responsibilities $\boldsymbol r(\boldsymbol x)\in\Delta^{k-1}$: GMM posteriors
-[@dempster1977em] or the normalised "triangle" activation
-$t_j(\boldsymbol x)=\max\{0,\bar z(\boldsymbol x)-z_j(\boldsymbol x)\}$, where
-$z_j(\boldsymbol x)=\lVert\boldsymbol x-\boldsymbol\mu_j\rVert$ and $\bar z$ is the mean distance to the
+clustering returns responsibilities $\boldsymbol r(\boldsymbol x)\in\Delta^{k-1}$, here GMM posteriors
+[@dempster1977em]. The *triangle code* of a centroid set is graded but not a probability vector:
+$t_j(\boldsymbol x)=\max\{0,\bar d(\boldsymbol x)-d_j(\boldsymbol x)\}$, where
+$d_j(\boldsymbol x)=\lVert\boldsymbol x-\boldsymbol c_j\rVert$ is the distance to centroid $\boldsymbol c_j$ and $\bar d$ the mean distance to the
 $k$ centroids [@coates2011analysis]. Given a bank $\Pi=\{\pi_1,\dots,\pi_M\}$, the stacked cluster feature
 (SCF) map is the concatenation
 $$
@@ -64,7 +64,7 @@ HDBSCAN & min.\ size $\in\{10,40\}$ & one-hot & 5-NN vote\\
 | HDBSCAN | min. size $\in\{10,40\}$ | one-hot | 5-NN vote |
 :::
 
-Default clustering bank (SCF-full). "Out-of-sample" is how a new point is encoded.
+Default clustering bank. "Out-of-sample" is how a new point is encoded.
 :::
 
 **Out-of-sample extension.** Ward, spectral clustering and HDBSCAN are transductive and super-linear in $n$, so we fit them on a
@@ -93,9 +93,18 @@ matrix [@strehl2002cluster; @fred2005combining]. *Crossing* adds the intersectio
 coarse ($k\le32$) hard partitions from different families; a pair of cells never seen in training maps
 to a zero row.
 
+**Random triangle codes (RTC).** The analysis of @sec-theory and the random-partition results of
+@sec-random suggest dropping the clustering altogether. RTC draws $k$ centres uniformly from the
+training inputs (in the same 64-d space), encodes every point by the triangle code around them, and
+repeats this for 4 independent draws at each $k\in\{8,32,128,512\}$: 2,720 dense columns, the same
+ladder as the $k$-means rung of the bank, and no fitting beyond the read-out. *RTC-local* adds the raw
+inputs and the gated linear block of SCF-local, gated by the nearest of the 32 centres of the first draw.
+Its classical counterpart is a *Nyström* map [@williams2001using]: the same number of uniformly sampled
+landmarks with a Gaussian kernel, whose bandwidth is tuned with the read-out.
+
 **Software.** The method is released as `StackedClusterClassifier` and `StackedClusterRegressor`,
 scikit-learn estimators that pass the library's estimator checks; the read-out strength is selected
-by the same inner split used for every method in this paper.
+by the same inner split used for every method in this paper. `bank="random-triangle"` gives RTC.
 
 **Cost.** Fitting the bank is dominated by $k$-means at the largest $k$, $O(nkd)$ per Lloyd
 iteration [@lloyd1982least], and by the fixed-size subsample fits; encoding a point costs one

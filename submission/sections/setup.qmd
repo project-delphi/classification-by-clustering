@@ -1,0 +1,39 @@
+# Experimental protocol {#sec-setup}
+
+**Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets, @sec-app-data).
+{{< var NScience >}} are scientific benchmarks ({{< var NEasy >}} deliberately easy, such as Iris and two spirals,
+and {{< var NHardScience >}} standard ones from physics, ecology, vision, speech, census, robotics, housing,
+materials, audio, medicine and GPU engineering), and {{< var NBusiness >}} are business and finance problems:
+bank telemarketing, motor-insurance claims, insurance loss reserving, two corporate-bankruptcy sets, credit
+default, audit risk, equity direction, airline delay and retail purchases. {{< var NLarge >}} sets are large, capped
+at {{< var LargeRows >}} rows. Columns known only after the outcome are removed, and every processed array is
+fingerprinted.
+
+**Protocol.** For each dataset and seed (3 seeds, 5 for easy and small sets) we draw a stratified 80/20
+train/test split. Every method follows one rule: an inner 80/20 split of the training data picks the
+hyper-parameters from a fixed grid by the dataset's primary score, the winner is refit on the full training
+split, and it is scored once on the test split, which never touches clustering, scaling or selection. The
+primary score is accuracy for classification, $R^2$ for regression and ROC-AUC for the six imbalanced binary
+sets. Read-out grids have five penalty values; methods with a bandwidth search it jointly.
+
+**Baselines.** Linear L2/L1 on the inputs; $k$-means(512)+L2, the naive single-partition pipeline; RFF+L2
+[@rahimi2007random] with as many columns as SCF and bandwidth $\in\{\tfrac14,1,4\}/d$; Nyström+L2 as in
+@sec-method, with a nine-point grid (three bandwidths, three penalties) against RTC's five; an RBF SVM [@cortes1995support] on at most
+{{< var SvmMaxN >}} training points; kNN; an MLP with one or two ReLU layers of 256 units; random forest
+[@breiman2001random]; and histogram gradient boosting [@ke2017lightgbm], all from scikit-learn
+[@pedregosa2011scikit]. *Linear (PCA)* is linear L2 on the 64-d space every code is built in. We add current
+tabular learners at their authors' *pre-tuned defaults*, with no search, as @holzmuller2024better recommend:
+CatBoost [@prokhorenkova2018catboost], RealMLP [@holzmuller2024better] and TabM [@gorishniy2025tabm]. Defaults
+are a different protocol from our grid search, and tuning and ensembling would improve them
+[@erickson2025tabarena], so their scores are conservative. Grids are in @sec-app-data.
+
+**Statistics.** Across datasets we report average ranks with the Friedman test and the Nemenyi critical
+difference [@demsar2006statistical]. Our confirmatory family has five comparisons (@tbl-planned): the
+RTC comparisons we started with (against the bank, its -local variant and Nyström) and two controls added
+later to isolate one factor each (LTC and the PCA projection). They are tested together on per-dataset means with
+Wilcoxon signed-rank tests (zero differences split between the signs) and, as a check that needs no common
+scale across metrics, sign tests, each Holm-corrected over the five. Comparisons of SCF-local with every other
+method form a separate Holm family. To put classification
+and regression on one scale we also report the *gap closed*,
+$(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is the better
+of random forest and boosting.

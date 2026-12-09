@@ -1,0 +1,10 @@
+neurips.tex
+tmlr.tex
+*.log
+*_files/
+*.pdf
+
+/.quarto/
+**/*.quarto_ipynb
+supplement/
+supplement.zip
