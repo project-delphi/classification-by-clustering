@@ -117,7 +117,7 @@ format:
   <p class="aside"><b>Which is best for prediction?</b> It is not obvious: a tuned Gaussian bump is smooth and knows when a point is far away, but needs its width chosen, while the triangle code needs nothing. The paper compares the triangle, Gaussian and softmax codes, and a triangle code scaled to add up to 1, on the same random codewords. <span id="scres"></span></p>
   <p>The Nyström method (<a href="#nystrom">section 6</a>) uses Gaussian-bump scores, plus a correction for codewords whose bumps overlap.</p>
   <h3 class="sub" id="twocodes">Two ways to build the code: a learned bank, or random triangle codes</h3>
-  <div class="scroll"><table class="params">
+  <div class="scroll"><table class="params compare">
     <thead><tr><th></th><th>Learned clustering bank (SCF)</th><th>Random triangle codes (RTC)</th></tr></thead>
     <tbody>
       <tr><td>Codewords and cells</td><td><b>Fitted</b> to the training inputs by eight clustering algorithms (k-means, Gaussian mixtures, Ward, spectral clustering, HDBSCAN and others; section 5), each at a few sizes: about 20 clusterings.</td><td><b>Picked at random</b>: k training points, at each k = <span data-bank="rsc.ks">8, 32, 128, 512</span>. One <i>draw</i> is one such random pick; there are <span data-bank="rsc.n_draws">4</span> draws at each k. Nothing is fitted.</td></tr>

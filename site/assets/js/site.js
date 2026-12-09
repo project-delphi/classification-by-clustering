@@ -1,6 +1,6 @@
 // Microsite for "Partitions all the way down". Every number shown comes from site/data/*.json (written by `cbc report`).
 import * as THREE from "three";
-import { $, css, esc, pct, getJSON, pressed, reduce, nice, onFirstView, visibleLoop, makeRenderer, fit, orbit, lights, cellColor, ramp, countUp } from "./common.js";
+import { $, css, esc, pct, getJSON, pressed, reduce, nice, onFirstView, visibleLoop, makeRenderer, fit, orbit, lights, cellColor, ramp, countUp, PINK, TEAL } from "./common.js";
 import { codebook, softcodes, probe, families, kernel, highlight } from "./explainers.js";
 
 {
