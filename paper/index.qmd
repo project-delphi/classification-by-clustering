@@ -19,8 +19,8 @@ abstract: |
   features of a single kernel whatever their number of cells, and confirm experimentally that the number
   of cells barely matters and that random centres lead $k$-means at every number of draws, while
   $k$-means restarts span few new directions; several predictions about learned centres fail. A Gaussian Nyström map on random
-  landmarks is ahead on most datasets, and random Fourier features, MLPs and tree ensembles remain stronger on
-  accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a
+  landmarks is ahead on most datasets, and random Fourier features, modern tabular networks (RealMLP, TabM) and tree ensembles remain
+  stronger on accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a
   consensus loses accuracy, and clusterings fit on unlabelled inputs gave no clear label-efficiency
   gain. A scikit-learn estimator and a one-command reproduction are released.
 thanks: |

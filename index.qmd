@@ -279,7 +279,7 @@ format:
       <dt>Random cosine features (RFF)</dt><dd>Random Fourier features: random cosine waves of the inputs that approximate the Gaussian kernel, with the same number of columns as SCF.</dd>
       <dt>RBF SVM</dt><dd>A support vector machine with the Gaussian kernel (exact, trained on up to <span data-n="svm">10,000</span> points).</dd>
       <dt>MLP</dt><dd>A neural network with one or two hidden layers of 256 units. Unlike SCF, it learns its features using the labels.</dd>
-      <dt>kNN, random forest, gradient boosting</dt><dd>Nearest neighbours, and two tree ensembles. Gradient boosting is the usual winner on tabular data.</dd>
+      <dt>kNN, random forest, gradient boosting</dt><dd>Nearest neighbours, and two tree ensembles. Gradient boosting has long been the usual winner on tabular data.</dd>
       <dt>CatBoost, RealMLP, TabM</dt><dd>Current tabular learners (a boosted-tree library and two neural networks built for tables), run with their authors' recommended settings.</dd>
       <dt>TabPFN</dt><dd>A "foundation model" for tables: a network pre-trained on millions of synthetic datasets that predicts a new dataset's test labels from its training rows in one pass. Larger training sets are subsampled to <span data-n="tabpfn">10,000</span> rows, and datasets with more than <span data-n="tabpfncls">10</span> classes are left blank.</dd>
     </dl>

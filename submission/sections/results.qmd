@@ -25,14 +25,19 @@ leaves the {{< var NDatasets >}}-set average almost unchanged ({{< var PairLinea
 
 **Kernel methods, MLPs and trees.** Nyström, RFF and the MLP close a median {{< var GapNystromLTwo >}}%,
 {{< var GapRffLTwo >}}% and {{< var GapMlp >}}% of the gap, RTC-local {{< var GapRscLocalLTwo >}}% (a median of ratios,
-so it can sit below SCF-local's although RTC-local wins more often, @tbl-planned). Random forest and
-gradient boosting have the best average ranks ({{< var RankRf >}} and {{< var RankHgb >}}) and win
-{{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets. The Friedman test rejects equal ranks
+so it can sit below SCF-local's although RTC-local wins more often, @tbl-planned). The Friedman test rejects equal ranks
 ($p={{< var FriedmanP >}}$), but the Nemenyi critical difference of {{< var CD >}} ranks does not order the kernel-type
 methods among themselves; the naive $k$-means(512) pipeline is last. The planned comparisons below are
 designed to resolve what the rank diagram cannot.
 
-<!-- v4: a paragraph on the pre-tuned modern baselines (CatBoost, RealMLP, TabM) goes here once that part has run. -->
+**Modern tabular learners.** Run at their pre-tuned defaults, with no per-dataset search, RealMLP, TabM and
+CatBoost have the three best average ranks ({{< var RankRealmlp >}}, {{< var RankTabm >}} and {{< var RankCatboost >}}),
+ahead of gradient boosting ({{< var RankHgb >}}) and random forest ({{< var RankRf >}}). Neural networks win
+{{< var WinsKindNeuralNetwork >}} of the {{< var NDatasets >}} datasets (RealMLP {{< var WinsRealmlp >}}, TabM
+{{< var WinsTabm >}}) and tree ensembles {{< var WinsKindTrees >}} (CatBoost {{< var WinsCatboost >}}). Against them
+RTC-local's record is {{< var WRtcLRealmlp >}}, {{< var WRtcLTabm >}} and {{< var WRtcLCatboost >}} (W/T/L). None of
+the code-based methods is competitive with these learners on accuracy for a single task; the case for them rests on
+the many-task setting (@sec-multitask) and on what they reveal about random centres.
 
 ## Random versus learned centres {#sec-random-learned}
 

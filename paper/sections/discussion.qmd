@@ -8,7 +8,7 @@ number of cells is not a scale, and random training points, which follow the dat
 centres than $k$-means, whose restarts also add few new directions. Seen this way, stacked clustering is a random-feature kernel approximation with landmarks and an
 unusual activation, and a Gaussian Nyström map on random landmarks does slightly better. Partitions should still be stacked, not
 merged, and the code needs raw and cluster-gated linear terms when targets are near-linear or
-high-dimensional. Random Fourier features, MLPs and tree ensembles remain stronger on accuracy alone.
+high-dimensional. Random Fourier features, modern tabular networks and tree ensembles remain stronger on accuracy alone.
 
 **When to use it.** We would reach for a fixed code with a linear read-out, and then for random
 centres rather than a fitted bank, when (i) a linear or GLM read-out is required, for calibration, monotone
@@ -17,7 +17,7 @@ without trees; (ii) one table feeds many targets, where a shared ridge fit makes
 free (@sec-multitask), at some cost in accuracy against per-task trees; or (iii) one wants a geometric
 diagnostic of a fitted bank. The $\ell_1$ attribution
 says whether a problem rewards coarse non-convex regions or fine resolution, and at which scale. We
-would not use it to chase the last point of accuracy on a single tabular task, where gradient boosting
+would not use it to chase the last point of accuracy on a single tabular task, where a modern tabular network or gradient boosting
 remains the better tool, nor, on our evidence, as a semi-supervised method on data without clear gaps.
 
 **Limitations.** Our benchmark has {{< var NDatasets >}} datasets and 3--5 seeds, and the RBF SVM sees at most

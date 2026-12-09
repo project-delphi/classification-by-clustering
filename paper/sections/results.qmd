@@ -65,8 +65,10 @@ record against it is {{< var WLMlp >}}). The RBF SVM, limited to {{< var SvmMaxN
 {{< var GapSvmRbf >}}% and is on par with SCF-local ({{< var WLSvmRbf >}}) and RTC-local ({{< var WRtcLSvmRbf >}}); a hinge-loss
 read-out on the code (rank {{< var RankScfSvm >}}) is no better than ridge.
 
-*5. Tree ensembles remain the reference.* Random forest and gradient boosting have the best average
-ranks ({{< var RankRf >}} and {{< var RankHgb >}}), against {{< var RankNystromLTwo >}} for Nyström,
+*5. Modern tabular learners and tree ensembles remain the reference.* At their pre-tuned defaults RealMLP, TabM
+and CatBoost have the three best average ranks ({{< var RankRealmlp >}}, {{< var RankTabm >}} and
+{{< var RankCatboost >}}), followed by gradient boosting ({{< var RankHgb >}}) and random forest ({{< var RankRf >}}),
+against {{< var RankNystromLTwo >}} for Nyström,
 {{< var RankRscLocalLTwo >}} for RTC-local and {{< var RankScfLocalLTwo >}} for SCF-local (@fig-cd). The Friedman test rejects
 equal ranks ($p={{< var FriedmanP >}}$), but with {{< var NDatasets >}} datasets the Nemenyi critical difference is
 {{< var CD >}} ranks, so it does not order the kernel-type methods; the naive $k$-means(512) pipeline is last
@@ -76,7 +78,12 @@ trail the best tree ensemble by about a point on MiniBooNE, Airlines and Black F
 sharply interacting runtime surface ($R^2$ {{< var SSgemmRscLocalLTwo >}} for RTC-local, {{< var SSgemmNystromLTwo >}} for
 Nyström, {{< var SSgemmHgb >}} for boosting).
 
-<!-- v4: a sixth finding on the pre-tuned modern baselines (CatBoost, RealMLP, TabM, TabPFN) goes here once that part has run. -->
+*6. The modern learners widen the gap but do not change the picture.* Against RealMLP, TabM and CatBoost,
+RTC-local's record is {{< var WRtcLRealmlp >}}, {{< var WRtcLTabm >}} and {{< var WRtcLCatboost >}} (W/T/L); the two
+networks close {{< var GapRealmlp >}}% and {{< var GapTabm >}}% of the linear-to-tree gap, CatBoost
+{{< var GapCatboost >}}%. They run at published defaults rather than through our selection grid, which if anything
+favours them less than tuning would. TabPFN is not reported: its weights are licence-gated and were not available
+for this run.
 
 ![Share of the linear-to-tree gap closed per dataset ($0$ = linear L2, $1$ = the better of RF and gradient boosting). The light bar joins SCF+L2 to SCF-local and shows what the raw and gated terms add. Datasets where neither tree ensemble beats linear by more than half a point ({{< var GapOmitted >}}) are omitted because the gap is undefined there; values are clipped to $[-0.6,1.25]$.](figures/fig_benchmark){#fig-benchmark fig-env="figure*" width="78%"}
 
@@ -94,12 +101,12 @@ setting of @sec-multitask changes the accounting.
 
 ![Rank of every method on every dataset (1 = best; ties share a rank), grouped into scientific classification, scientific regression and business. The right column names the winner.](figures/fig_winners){#fig-winners fig-env="figure*" width="100%"}
 
-@fig-winners maps the ranks. Tree ensembles win {{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets, including
-every dataset with more than about ten thousand rows except MiniBooNE and SGEMM, and {{< var WinsKindBusinessTrees >}} of
-the {{< var NBusiness >}} business sets. Kernel methods win {{< var WinsKindKernel >}} (Digits and Friedman 1 for the
-RBF SVM, Diabetes for Nyström) and the MLP {{< var WinsKindNeuralNetwork >}} (kin8nm, loss reserving, MiniBooNE and
-SGEMM), all smooth targets. Stacked-cluster variants win {{< var WinsKindStackedClusters >}} (Iris and Spirals),
-linear models {{< var WinsKindLinear >}} (Wine, Breast cancer, Dow Jones), and RTC none. On the business block the average ranks are {{< var BusRankHgb >}} for boosting,
+@fig-winners maps the ranks. Neural networks win {{< var WinsKindNeuralNetwork >}} of {{< var NDatasets >}} datasets,
+almost all through RealMLP and TabM: Iris, the image-like and physics sets (Digits, Letter, Fashion-MNIST, HIGGS,
+MiniBooNE), Covertype, YearPredictionMSD, the smooth regressions (Friedman 1, kin8nm, SGEMM) and two credit-risk sets; the plain MLP
+wins only loss reserving. Tree ensembles win {{< var WinsKindTrees >}}, including {{< var WinsKindBusinessTrees >}} of
+the {{< var NBusiness >}} business sets, Adult, California, Superconduct and Phoneme. Nyström wins one (Diabetes),
+SCF-local one (Spirals), linear models {{< var WinsKindLinear >}} (Wine, Breast cancer, Dow Jones), and RTC none. On the business block the average ranks are {{< var BusRankHgb >}} for boosting,
 {{< var BusRankRf >}} for random forest, {{< var BusRankNystromLTwo >}} for Nyström, {{< var BusRankRscLocalLTwo >}} for
 RTC-local, {{< var BusRankScfLocalLTwo >}} for SCF-local and {{< var BusRankLinearLTwo >}} for the linear model. The weekly
 stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% for kNN to

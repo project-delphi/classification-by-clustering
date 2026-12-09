@@ -25,7 +25,7 @@ The answer is mostly negative, and we think more useful for it. The clustering i
 One ingredient, the triangle code of $k$-means, carries most of the signal, and it works *better* around
 centres drawn uniformly from the training set than around $k$-means centres, even when the number of
 columns, the code and the read-out are held fixed. A Gaussian Nyström map on random landmarks is ahead again
-on most datasets, though not significantly, and tree ensembles remain the most accurate. We show that
+on most datasets, though not significantly, and modern tabular networks and tree ensembles remain the most accurate. We show that
 the method is a random-feature kernel approximation, which explains why the number of cells barely matters
 for random centres; why random centres beat learned ones is only partly explained, and we report which
 explanations the data rule out.

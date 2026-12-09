@@ -526,12 +526,14 @@ overlapping clusterings let every cell borrow strength from more points.
 @fig-winners ranks every method on every dataset. Read across a row to see who wins a dataset, and
 down a column to see whether a method is consistently good. The wins, by kind of method:
 
-- **Tree ensembles:** {{< var WinsKindTrees >}} of {{< var NDatasets >}} datasets, including most large ones and
+- **Neural networks:** {{< var WinsKindNeuralNetwork >}} of {{< var NDatasets >}} datasets, almost all through two
+  networks designed for tables, RealMLP and TabM, run at their authors' recommended settings. They win the image-like
+  and physics data, most large sets, and smooth targets such as the synthetic Friedman function, the robot-arm data
+  kin8nm, and GPU run times (SGEMM).
+- **Tree ensembles** (random forest, gradient boosting, CatBoost): {{< var WinsKindTrees >}}, including
   {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. If you have one tabular problem and want
-  the best score, start with gradient boosting.
-- **Kernel methods** (RBF SVM, RFF): {{< var WinsKindKernel >}}. **Neural networks** (MLP):
-  {{< var WinsKindNeuralNetwork >}}. These wins are on smooth targets, such as the synthetic Friedman
-  function, the robot-arm data kin8nm, and GPU run times (SGEMM).
+  the best score, try gradient boosting (CatBoost) and a tabular network such as RealMLP.
+- **Kernel methods** (Nyström): {{< var WinsKindKernel >}}.
 - **Stacked clusters:** {{< var WinsKindStackedClusters >}}, both small, low-dimensional sets (Iris and the
   two spirals). **Linear models:** {{< var WinsKindLinear >}}, all small, where a flexible model has too
   little data to pay off.
