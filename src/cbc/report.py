@@ -1048,7 +1048,9 @@ LM_CODES = (("tri", "triangle"), ("rbf", "Gaussian"), ("nys", "Gaussian, whitene
 
 
 def landmarks_table(L: pd.DataFrame):
-    """Mean change (x100) and wins against triangle codes on random training points, one row per centre source."""
+    """Median change (x100) and wins against triangle codes on random training points, one row per centre source.
+
+    The median, not the mean: on eight datasets one collapse (the Gaussian codes on loss reserving) dominates a mean."""
     ref = L["tri-random"]
     tex = [r"\begin{tabular}{@{}l" + "c" * len(LM_CODES) + "@{}}", r"\toprule",
            "Centres & " + " & ".join(c for _, c in LM_CODES) + r" \\", r"\midrule"]
@@ -1062,7 +1064,7 @@ def landmarks_table(L: pd.DataFrame):
                 cells.append("reference")
             elif v in L:
                 d = (L[v] - ref) * 100
-                cells.append(f"{d.mean():+.1f} ({int((d > 1e-9).sum())}/{len(d)})")
+                cells.append(f"{d.median():+.1f} ({int((d > 1e-9).sum())}/{len(d)})")
             else:
                 cells.append("--")
         tex.append(" & ".join([label] + cells) + r" \\")
@@ -1081,11 +1083,14 @@ def v4_numbers(out: dict, cmd, pct):
             d = (L[v] - L["tri-random"]) * 100
             cmd(f"Lm{mk(v)}", f"{d.mean():+.1f}")
             cmd(f"NLmWins{mk(v)}", int((d > 1e-9).sum()))
+            cmd(f"Lm{mk(v)}Median", f"{d.median():+.1f}")
+            cmd(f"Lm{mk(v)}Min", f"{d.min():+.1f}")
         for a, b in (("nys-learned", "nys-random"), ("rbf-random", "tri-random"), ("nys-random", "rbf-random"),
-                     ("tri-random", "tri-learned")):
+                     ("tri-random", "tri-learned"), ("rbf-random", "rbf-learned")):
             if a in L and b in L:
                 d = (L[a] - L[b]) * 100
                 cmd(f"Lm{mk(a)}Vs{mk(b)}", f"{d.mean():+.1f}")
+                cmd(f"Lm{mk(a)}Vs{mk(b)}Median", f"{d.median():+.1f}")
                 cmd(f"NLm{mk(a)}Vs{mk(b)}Wins", int((d > 1e-9).sum()))
     if "mech" in out:
         D, raw = _mech_delta(out), out["mech"]
@@ -1154,6 +1159,12 @@ def v4_site(out: dict, payload: dict):
     if "mech" in out:
         D = _mech_delta(out)
         payload["mechanism"] = {"mean_delta": {v: round(float(D[v].mean()), 2) for v in D.columns}}
+    if "lm" in out:
+        L = out["lm"]
+        med = lambda a, b: round(float(((L[a] - L[b]) * 100).median()), 2)  # noqa: E731
+        payload["landmarks"] = {"n": len(L), "moments": med("tri-moments", "tri-random"),
+                                "nys_learned_vs_random": med("nys-learned", "nys-random"),
+                                "tri_random_vs_learned": med("tri-random", "tri-learned")}
     if "act" in out:
         A = out["act"]
         payload["activation"] = {v: round(float(((A[v] - A["triangle"]) * 100).mean()), 2) for v in ACT_VARIANTS if v in A}

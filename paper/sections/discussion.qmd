@@ -4,8 +4,8 @@
 the reason is not the one the method was built on. Heterogeneous clusterings matter less than the triangle
 code, and the triangle code works better around random training points than around $k$-means centres.
 @prp-random and @sec-mechanism explain this: random triangle codes are random features of one kernel, the
-number of cells is not a scale, and random training points, which follow the data density, make better
-centres than $k$-means, whose restarts also add few new directions. Seen this way, stacked clustering is a random-feature kernel approximation with landmarks and an
+number of cells is not a scale, and for an unwhitened code random training points make better centres than
+$k$-means, whose restarts also add few new directions; with Nyström's whitening the difference disappears. Seen this way, stacked clustering is a random-feature kernel approximation with landmarks and an
 unusual activation, and a Gaussian Nyström map on random landmarks does slightly better. Partitions should still be stacked, not
 merged, and the code needs raw and cluster-gated linear terms when targets are near-linear or
 high-dimensional. Random Fourier features, modern tabular networks and tree ensembles remain stronger on accuracy alone.
@@ -44,7 +44,7 @@ Classification and regression by stacked clustering works: label-free partitions
 penalised linear model turn a linear learner into a useful nonlinear one, and the kernel view explains both
 its successes and its failure modes. The honest lesson of our experiments is that the clustering is the
 least important part. A triangle code around random training points does as well or better, because it
-estimates one smooth kernel around centres that follow the data, and classical kernel
+estimates one smooth kernel around centres with the data's location and spread, and classical kernel
 approximations, neural networks and tree ensembles remain stronger on accuracy alone. Clusterings are best
 seen as a convenient, inspectable and reusable basis for linear models, and their centres as landmarks
 that need not be learned.

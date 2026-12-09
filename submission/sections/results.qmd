@@ -106,7 +106,40 @@ unnormalised.
 
 ## Where the centres come from, and how they are coded {#sec-landmarks}
 
-<!-- v4 review: landmark factorial results (tables/landmarks.tex, Lm* variables) go here once the run finishes. -->
+Nyström differs from RTC in its centres, its activation, its whitening and its bandwidth grid. @tbl-landmarks
+separates them on the {{< var NLmDatasets >}} mechanism datasets (three seeds each, training sets capped as in
+@sec-mechanism). Every variant has 2,720 columns (four centre sets at each $k\in\{8,32,128,512\}$) and the same ridge
+read-out; the Gaussian codes choose a bandwidth from three values on the inner split, and the whitened code is the
+Nyström map on all 2,720 centres. We report medians: every Gaussian code collapses on the small loss-reserving set
+(by up to {{< var LmRbfRandomMin >}} points), which dominates any mean over eight datasets. These comparisons were
+added after the main experiments and are exploratory; we do not test them.
+
+::: {#tbl-landmarks}
+```{=latex}
+\small
+{{< include tables/landmarks.tex >}}
+```
+
+Centres against codes on {{< var NLmDatasets >}} datasets: median change in test score ($\times100$) against the triangle code on random training points (RTC), and the number of datasets on which the variant is better. Dashes are combinations we did not run.
+:::
+
+Three results stand out. *The centres need the data's location and spread, not its points.* For the triangle code,
+draws from a Gaussian with the data's mean and covariance do as well as random training points (median
+{{< var LmTriMomentsMedian >}}, better on {{< var NLmWinsTriMoments >}} of {{< var NLmDatasets >}}; the exception is loss reserving, at {{< var LmTriMomentsMin >}}), while uniform
+draws from the bounding box lose heavily on three datasets (down to {{< var LmTriBoxMin >}} points). *The activation and
+the whitening both matter.* Away from loss reserving, a Gaussian code on the same random centres beats the triangle
+code (median {{< var LmRbfRandomVsTriRandomMedian >}}, {{< var NLmRbfRandomVsTriRandomWins >}} of
+{{< var NLmDatasets >}}), and whitening it adds a further {{< var LmNysRandomVsRbfRandomMedian >}}
+({{< var NLmNysRandomVsRbfRandomWins >}} of {{< var NLmDatasets >}}). *The cost of learned centres is a property of
+unwhitened codes.* $k$-means centres lose to random ones under the triangle code
+({{< var LmTriRandomVsTriLearnedMedian >}} for random, {{< var NLmTriRandomVsTriLearnedWins >}} of
+{{< var NLmDatasets >}}) and under the plain Gaussian ({{< var LmRbfRandomVsRbfLearnedMedian >}},
+{{< var NLmRbfRandomVsRbfLearnedWins >}} of {{< var NLmDatasets >}}), but after whitening they are level or slightly
+ahead ({{< var LmNysLearnedVsNysRandomMedian >}}, better on {{< var NLmNysLearnedVsNysRandomWins >}} of
+{{< var NLmDatasets >}}), as work on Nyström landmark selection would lead one to expect
+[@zhang2008improved; @kumar2012sampling]. A reading consistent with this, which we have not tested directly, is that
+$k$-means packs centres into dense regions, whose overlapping columns an unwhitened ridge penalty treats as cheap;
+whitening removes that preference, and with it the advantage of random centres.
 
 ## Many targets, one fit {#sec-multitask}
 

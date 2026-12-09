@@ -247,7 +247,7 @@ format:
         <li>Nyström whitens; RTC does not. This changes only what the ridge penalty prefers, as explained above.</li>
         <li>Nyström needs a bump width w, chosen on the <i>validation split</i> (part of the training data held back to choose settings), so it tries 9 settings to RTC's 5; the triangle code has no width.</li>
       </ol>
-      <p><span id="nysres">On the benchmark Nyström scores a little higher than RTC on most datasets.</span></p>
+      <p><span id="nysres">On the benchmark Nyström scores a little higher than RTC on most datasets.</span> <span id="lmres"></span></p>
       <details class="explain"><summary>Is there theory for random landmarks?</summary>
         <p>Yes, for kernel methods. With about √n landmarks (times a log factor), Nyström ridge regression with a tuned penalty has the same accuracy guarantee as kernel ridge regression on all n points, under standard assumptions (Rudi, Camoriano and Rosasco, 2015). For 100,000 points that is a few thousand landmarks, the scale used here, and the landmarks can be picked uniformly at random.</p>
         <p><b>Copying the similarity matrix well and predicting well are different goals.</b> Smarter landmarks, such as k-means centres or sampling that favours points poorly described by the others (<i>leverage scores</i>), copy the full similarity matrix more closely, and mostly reduce how many landmarks are needed.</p>

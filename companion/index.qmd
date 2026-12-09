@@ -598,8 +598,13 @@ between draws is what makes extra draws pay.
 Finally, the triangle shape itself is not the best choice. The Nyström method, Gaussian bumps around
 random training points, beat random triangle codes on most benchmark datasets
 ({{< var PairRscLTwoVsNystromLTwoWL >}} wins/ties/losses for RTC), though by a small margin that is not quite
-statistically significant. So the honest conclusion is that the clustering
-mostly supplies *landmarks that follow the data*, and a classical kernel method uses them a little better.
+statistically significant. A follow-up on eight datasets, changing one thing at a time, found two more
+things. The landmarks do not have to be data points: random draws from a bell curve with the data's mean and
+spread work about as well (a median change of {{< var LmTriMomentsMedian >}} points). And random landmarks beat
+$k$-means ones only when the code is not whitened: with Nyström's correction for overlapping bumps, $k$-means
+landmarks are level or slightly ahead ({{< var LmNysLearnedVsNysRandomMedian >}}). So the honest conclusion is that
+the clustering mostly supplies *landmarks in the right region*, and a classical kernel method uses them a little
+better.
 
 ## Ways of combining clusterings
 
@@ -739,9 +744,9 @@ related to the Gaussian kernel of an SVM. In fair comparisons on {{< var NDatase
 clustering with the raw inputs added beats a linear model on {{< var NScfBeatsLinear >}} of them, and many
 clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Graded
 codes and fine, numerous cells matter more than clever cell shapes, so much so that triangle codes around random
-centres beat the fitted bank on {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets: random training
-points follow the data more closely than $k$-means centres, and restarts of $k$-means add little that is
-new. A Gaussian kernel on random points does slightly better still.
+centres beat the fitted bank on {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets, and restarts of
+$k$-means add little that is new. That advantage belongs to the unwhitened code: with Nyström's whitening,
+$k$-means landmarks do as well. A Gaussian kernel on random points does slightly better still.
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
 representation learning; @hastie2009elements for regularisation and kernels; @scholkopf2002learning for

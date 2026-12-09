@@ -27,8 +27,8 @@ centres drawn uniformly from the training set than around $k$-means centres, eve
 columns, the code and the read-out are held fixed. A Gaussian Nyström map on random landmarks is ahead again
 on most datasets, though not significantly, and modern tabular networks and tree ensembles remain the most accurate. We show that
 the method is a random-feature kernel approximation, which explains why the number of cells barely matters
-for random centres; why random centres beat learned ones is only partly explained, and we report which
-explanations the data rule out.
+for random centres; why random centres beat learned ones is only partly explained, but the effect is tied to
+the unwhitened code: once codes are whitened, as Nyström does, learned landmarks are level or slightly ahead.
 
 **Contributions.**
 
@@ -46,7 +46,8 @@ about learned centres.
 few new directions to the code; but one learned set is not the better single estimate, and bagging does not
 make restarts behave like random draws. For random centres the split of a fixed budget across $k$ barely
 matters. Normalising the triangle code to sum to one, as a mixture's responsibilities do, hurts on every
-dataset we tried.
+dataset we tried. Varying centres and code separately (@sec-landmarks), random centres need the data's location
+and spread rather than its points, and whitening removes their advantage over $k$-means.
 - **Where a fixed code pays** (@sec-multitask). When one table feeds many targets, a shared ridge read-out
 fits every target and penalty from one eigendecomposition, which is cheaper than per-task models but not
 more accurate than per-task trees.

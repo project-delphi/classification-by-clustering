@@ -6,7 +6,9 @@ better around random training points than around $k$-means centres, with everyth
 triangle codes are random features of one kernel whose width follows the data, so the number of cells is not a
 scale; $k$-means restarts add few new directions; and neither the "one learned set is the better estimate"
 nor the "bagging restores independence" prediction is supported. Why random centres beat learned ones is only
-partly explained: a single random set spans more directions, and the Lloyd iterations themselves cost accuracy. Seen this way, clustering-based features are a
+partly explained: a single random set spans more directions, the Lloyd iterations themselves cost accuracy, and
+the advantage disappears once the code is whitened, which points to how an unwhitened ridge penalty weighs
+crowded centres. Seen this way, clustering-based features are a
 random-feature kernel approximation with data landmarks and an unusual activation, and a Gaussian Nyström map
 on the same kind of landmarks does slightly better (not significantly, and with a larger grid). The parts that remain useful are generic: stack rather than
 merge, keep codes unnormalised, and add raw and gated linear terms when the target is nearly linear or the

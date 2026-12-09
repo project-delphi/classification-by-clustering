@@ -158,8 +158,21 @@ responsibilities do, keeps how close a point is to each centre *relative to the 
 far it is from all of them: it costs the triangle code {{< var ActNormCostTri >}} and the Gaussian
 {{< var ActNormCostGauss >}} points. Graded codes for a linear read-out should not be probabilities.
 On the same centres the evidence for the Gaussian is mixed; with its own landmarks, whitening and a
-tuned bandwidth, the benchmark's Nyström map is better than RTC. The clustering's main contribution is
-landmarks, and random training points serve as well.
+tuned bandwidth, the benchmark's Nyström map is better than RTC.
+
+**Centres against codes.** A further exploratory study on the same {{< var NLmDatasets >}} datasets varies the centres
+and the code separately, at 2,720 columns throughout, and reports medians against RTC because every Gaussian code
+collapses on loss reserving. For the triangle code, draws from a Gaussian with the data's mean and covariance do as
+well as random training points ({{< var LmTriMomentsMedian >}}), while uniform draws from the bounding box lose
+heavily on three datasets (down to {{< var LmTriBoxMin >}}). A Gaussian code on random centres gains
+{{< var LmRbfRandomVsTriRandomMedian >}} over the triangle code and whitening it a further
+{{< var LmNysRandomVsRbfRandomMedian >}}. $k$-means centres lose to random ones under the triangle code
+({{< var LmTriRandomVsTriLearnedMedian >}} for random, {{< var NLmTriRandomVsTriLearnedWins >}} of
+{{< var NLmDatasets >}}) and the plain Gaussian ({{< var LmRbfRandomVsRbfLearnedMedian >}}), but after whitening they are
+level or slightly ahead ({{< var LmNysLearnedVsNysRandomMedian >}}, {{< var NLmNysLearnedVsNysRandomWins >}} of
+{{< var NLmDatasets >}}), as work on Nyström landmark selection suggests [@zhang2008improved; @kumar2012sampling].
+The clustering's main contribution is landmarks with the data's location and spread, and the advantage of random
+ones over $k$-means centres belongs to unwhitened codes.
 
 ## Many targets, one fit {#sec-multitask}
 

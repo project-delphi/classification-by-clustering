@@ -12,7 +12,9 @@ abstract: |
   $p={{< var PairRscLTwoVsKmtriLTwoP >}}$). We prove that random triangle codes are random features of one
   kernel, up to a bias of order $k^{-1/2}$ in the number of cells, and confirm that for random centres the
   number of cells barely matters, while $k$-means restarts add few new directions; two predictions borrowed
-  from the landmark literature are not supported. A Gaussian Nyström map ranks above the triangle code,
-  though not significantly, and modern tabular networks and tree ensembles rank higher still. With many targets on one table, a
+  from the landmark literature are not supported. Varying centres and code separately shows that the
+  advantage of random centres is specific to unwhitened codes: with Nyström's whitening, $k$-means landmarks
+  do as well or slightly better. A Gaussian Nyström map ranks above the triangle code, though not
+  significantly, and modern tabular networks and tree ensembles rank higher still. With many targets on one table, a
   shared ridge read-out is {{< var MtSpeedupSharedCovertype >}} to {{< var MtSpeedupSharedFashionMnist >}} times
   faster than per-task logistic models on the same code, but not more accurate than per-task trees.

@@ -22,9 +22,9 @@ against which baselines it should be judged, what it is equivalent to, and which
 The answer we arrive at is partly negative, and we think more useful for it. Most of the accuracy comes
 from one ingredient, the triangle code of $k$-means [@coates2011analysis], and that code works *better*
 around centres drawn at random from the data than around learned ones. We explain why: triangle codes around
-random centres are random features of one kernel, whatever the number of cells; random training points
-follow the data density more closely than $k$-means centres; and $k$-means restarts span few new
-directions, so they do not catch up.
+random centres are random features of one kernel, whatever the number of cells; $k$-means restarts span few
+new directions, so they do not catch up; and the advantage belongs to unwhitened codes, since with Nyström's
+whitening $k$-means landmarks are level with random ones.
 The same reasoning places the method next to Nyström approximations, and a Gaussian Nyström map on its own
 random landmarks is more accurate on most datasets.
 
