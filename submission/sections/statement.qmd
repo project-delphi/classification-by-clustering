@@ -1,6 +1,6 @@
 # Reproducibility and use of AI assistance {#sec-app-repro}
 
-**Reproducibility.** The supplementary material holds the code, configuration, data fingerprints and raw
+**Reproducibility.** [The supplementary material]{.content-hidden when-meta="public-version"}[The public repository (linked on the first page)]{.content-visible when-meta="public-version"} holds the code, configuration, data fingerprints and raw
 per-task results. One command reruns every experiment (resumable), and every number, table and figure in this
 paper is read from files the pipeline generates, never typed by hand; a verification command checks the
 benchmark to within $0.015$ per entry, which covers BLAS thread nondeterminism. All experiments ran on one

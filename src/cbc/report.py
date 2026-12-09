@@ -1158,7 +1158,7 @@ def v4_numbers(out: dict, cmd, pct):
 def v4_site(out: dict, payload: dict):
     if "mech" in out:
         D = _mech_delta(out)
-        payload["mechanism"] = {"mean_delta": {v: round(float(D[v].mean()), 2) for v in D.columns}}
+        payload["mechanism"] = {"n": len(D), "mean_delta": {v: round(float(D[v].mean()), 2) for v in D.columns}}
     if "lm" in out:
         L = out["lm"]
         med = lambda a, b: round(float(((L[a] - L[b]) * 100).median()), 2)  # noqa: E731
@@ -1565,8 +1565,13 @@ def numbers_yml(out: dict, results_dir: Path):
         for k in sorted(set(KIND.values())):
             cmd("WinsKind" + mk(k.replace(" ", "_")), int((kind == k).sum()))
             cmd("WinsKindBusiness" + mk(k.replace(" ", "_")), int(((kind == k) & win.index.map(is_business)).sum()))
+            # which datasets, so prose can name them instead of hard-coding the list
+            cmd("WinsKindSets" + mk(k.replace(" ", "_")), ", ".join(DS_PRETTY.get(d, d) for d in win.index[kind == k]) or "none")
         for d, m in win.items():
             cmd("Winner" + mk(d), PRETTY[m])
+            if "mean" in out and pd.notna(out["mean"].loc[d].get(m)):
+                v = out["mean"].loc[d, m]
+                cmd("WinnerScore" + mk(d), pct(v) if REGISTRY[d].task == "classification" else f"{v:.3f}")
         R = out["ranks_by_dataset"]
         bus = [d for d in R.index if is_business(d)]
         for m in R.columns:

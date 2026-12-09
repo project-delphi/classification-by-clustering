@@ -270,3 +270,19 @@ table.params th{text-align:left}
 table.params.compare td:nth-child(2){white-space:normal}
 table.params.compare td:not(:first-child),table.params.compare th:not(:first-child){width:42%}
 @media(max-width:900px){.knob,.usegrid{grid-template-columns:minmax(0,1fr)}.term-row{grid-template-columns:minmax(0,10em) 1fr 4em}}
+
+/* landing-page v5: grouped glossary, section 10 sub-heads, read-more cards */
+h4.glh{font:600 15px/1.3 Inter,sans-serif;margin:18px 0 4px;color:var(--ink)}
+details h4.glh:first-of-type{margin-top:10px}
+.readgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin:20px 0 8px}
+.readcard{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:8px;background:var(--bg);border:1px solid var(--rule);text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.readcard:hover{border-color:var(--pink);transform:translateY(-2px)}
+.readcard:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.readcard b{font:700 18px/1.2 "Space Grotesk",Inter,sans-serif}
+.readcard>span:last-child{font-size:14px;color:var(--ink2)}
+.readcard.primary{border-top:3px solid var(--pink)}
+.nowrap{white-space:nowrap}
+.split.repro{margin-top:28px;align-items:start}
+/* readable line length for lists that sit straight in a section */
+.wrap>ul,.wrap>ol{max-width:72ch}
+

@@ -171,16 +171,15 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     const bus = ds.filter((d) => d.domain === "business");
     // counts in the text
     const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString(), tabpfn: (R.tabpfn_max_n || 10000).toLocaleString(), tabpfncls: R.tabpfn_max_classes || 10 };
-    const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large),
-      granularity: !!R.granularity, extensions: !!R.extensions, balance: !!R.balance,
-      knobs: !!(R.granularity || R.extensions || R.balance) };
+    const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large), realdata: bus.length > 0 || ds.some((d) => d.large), ablation: !!R.ablation,
+      granularity: !!R.granularity, extensions: !!R.extensions,
+      knobs: !!(R.granularity || R.extensions || R.combine || R.label_eff) };
     document.querySelectorAll("[data-bank]").forEach((e) => { const [f, k] = e.dataset.bank.split("."), v = R.bank?.[f]?.[k]; if (v != null) e.textContent = v; });
     document.querySelectorAll("[data-needs]").forEach((e) => { if (!have[e.dataset.needs]) e.hidden = true; });
     if (R.activation && $("scres")) {
-      const A = R.activation, sg = (v) => (v > 0 ? "+" : "") + v.toFixed(1);
-      const normHurts = A["triangle-norm"] < 0 && A.softmax < A.gaussian;
-      $("scres").textContent = `Result, averaged over the datasets of the paper's test, in percentage points relative to the triangle code on the same random codewords: Gaussian bump ${sg(A.gaussian)}, softmax ${sg(A.softmax)}, triangle scaled to sum to 1 ${sg(A["triangle-norm"])}.` +
-        (normHurts ? ` Making the scores add up to 1, like probabilities, hurt both codes: it keeps which codewords are relatively close and throws away how far the point is from all of them.` : "");
+      const A = R.activation, sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+      $("scres").textContent = `Is it the bump shape? On the same random codewords, swapping the triangle code for a Gaussian bump changed the score by ${sg(A.gaussian)} points on average (softmax ${sg(A.softmax)}, a triangle code scaled to add up to 1 ${sg(A["triangle-norm"])}).` +
+        (Math.abs(A.gaussian) < 0.3 ? " So the shape alone changes little: whatever separates Nyström from RTC lies in its correction and its tuned width." : "");
     }
     document.querySelectorAll("[data-n]").forEach((e) => { const v = nums[e.dataset.n]; if (v !== undefined) e.textContent = e.textContent.match(/^[A-Z]/) && e.dataset.n === "business" ? ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][v] || v : v; });
     countUp(document.querySelector('[data-count="datasets"]'), ds.length);
@@ -193,7 +192,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     $("gapf").innerHTML = filters.map(([n], i) => `<button aria-pressed="${i === 0}" data-i="${i}">${n}</button>`).join("");
     $("gaplegend").innerHTML = SHOW.map(([, n, c, s]) => `<svg width="16" height="16" style="vertical-align:-3px" viewBox="-8 -8 16 16">${mark(s, 0, 0, css(c))}</svg> ${n}`).join("&nbsp;&nbsp; ") +
       `&nbsp;&nbsp; <svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="${css("--pink")}" stroke-opacity=".35" stroke-width="4"/></svg> from SCF + L2 to SCF-local &nbsp;&nbsp; ‹ › value beyond the edge of the scale. ` +
-      `${SHOW.length} of ${B.methods.length} methods shown; all of them are in the table in section 7. Hover or tap a row for the scores.`;
+      `${SHOW.length} of ${B.methods.length} methods shown; the table in section 8 has most of the rest. Hover or tap a row for the scores.`;
     const excluded = ds.filter((d) => !(R.gap[d.id] && R.gap[d.id].scf_local_l2 !== null)).map((d) => d.name);
     $("gapnote").textContent = (excluded.length ? `Not shown: ${excluded.join(", ")}. A linear model already matches the trees there, so there is no gap to close. ` : "") +
       "On small, easy datasets (such as Iris) the gap is only a few test points, so this scale exaggerates noise.";
@@ -235,7 +234,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     new ResizeObserver(draw).observe(fig);
 
     // ---- who wins where: rank matrix + per-dataset scoreboard
-    const order = ["scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "svm_rbf", "knn", "mlp", "rf", "hgb"].filter((m) => nm[m]);
+    const order = ["scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "rsc_l2", "linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "rf", "hgb", "catboost", "tabpfn"].filter((m) => nm[m]);
     const rank = (d) => { // rank only the methods that ran; ties share a rank
       const row = B.mean[d.id], v = order.map((m) => row[m]).filter((x) => x !== null && x !== undefined);
       return Object.fromEntries(order.map((m) => [m, row[m] === null || row[m] === undefined ? null : 1 + v.filter((x) => x > row[m] + 1e-9).length]));
@@ -271,7 +270,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     // plain-language guide, counted from the winners
     const kinds = R.kinds || {}, wins = {};
     Object.entries(R.winners || {}).forEach(([d, m]) => { const k = kinds[m] || m; (wins[k] = wins[k] || []).push(ds.find((x) => x.id === d)?.name || d); });
-    const blurb = { trees: "Tree ensembles (random forest, gradient boosting, CatBoost): tables of mixed or skewed features, such as most business data.", kernel: "Kernel methods (RBF SVM, random cosine features): smooth numeric data.", "stacked clusters": "Stacked clusters (ours): small or low-dimensional data with a clear shape.", "neural network": "Neural networks (RealMLP, TabM, MLP): image-like and physics data, most large sets, and smooth numeric targets.", linear: "Linear models: small datasets, or targets that really are close to a straight-line function of the inputs.", neighbours: "Nearest neighbours: low-dimensional data with plenty of examples.", "single clustering": "One big clustering: rarely enough on its own." };
+    const blurb = { trees: "Tree ensembles (random forest, gradient boosting, CatBoost): tables of mixed or skewed features, such as most business data.", kernel: "Kernel methods (RBF SVM, random cosine features, Nyström from section 10): smooth numeric data.", "stacked clusters": "Stacked clusters (ours): small or low-dimensional data with a clear shape.", "neural network": "Neural networks (RealMLP, TabM, MLP): image-like and physics data, most large sets, and smooth numeric targets.", linear: "Linear models: small datasets, or targets that really are close to a straight-line function of the inputs.", neighbours: "Nearest neighbours: low-dimensional data with plenty of examples.", "single clustering": "One big clustering: rarely enough on its own." };
     $("guide").innerHTML = `<h3>Rules of thumb</h3><p class="tag">Wins counted from the table; the descriptions are our reading of ${Object.keys(R.winners || {}).length} datasets, not a statistical test.</p><ul>${Object.entries(wins).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => `<li><b>${v.length}</b> ${esc(blurb[k] || k)} <span class="tag">${esc(v.join(", "))}</span></li>`).join("")}</ul>`;
 
     // ---- business cards
@@ -375,32 +374,6 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       new ResizeObserver(drawEX).observe(f5);
     } else $("exfig").closest(".knob").hidden = true;
 
-    // ---- knobs c: class weights
-    if (R.balance) {
-      const Bl = R.balance, mkind = (id) => ds.find((x) => x.id === id)?.metric;
-      const nKind = (k) => new Set(Bl.rows.filter((r) => mkind(r.dataset) === k).map((r) => r.dataset)).size;
-      const mets = [["score", `AUC (${nKind("auc")} sets)`, "auc"], ["score", `accuracy (${nKind("accuracy")} sets)`, "accuracy"], ["balanced_accuracy", "balanced accuracy"], ["minority_recall", "recall on the rare class"], ["minority_f1", "F1 on the rare class"]].filter(([, , k]) => !k || nKind(k) > 0);
-      const meths = [["scf_l2", "SCF + L2", "--pink"], ["linear_l2", "Linear", "--gray"], ["hgb", "Boosting", "--ink"]];
-      const dsets = [...new Set(Bl.rows.map((r) => r.dataset))];
-      document.querySelectorAll('[data-n="baln"]').forEach((e) => (e.textContent = dsets.length));
-      const delta = (m, met, kind) => { const v = dsets.filter((d) => !kind || mkind(d) === kind).map((d) => { const a = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "balanced"), b = Bl.rows.find((r) => r.dataset === d && r.method === m && r.weight === "none"); return a && b && a[met] != null && b[met] != null ? a[met] - b[met] : null; }).filter((x) => x !== null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
-      const s6 = $("bal");
-      const drawBal = () => {
-        const W = s6.clientWidth, H = s6.clientHeight, L = W < 520 ? 120 : 190, gh = (H - 30) / mets.length, bh = Math.min(14, (gh - 10) / meths.length);
-        const vals = mets.flatMap(([met, , k]) => meths.map(([m]) => delta(m, met, k))).filter((v) => v !== null), lim = Math.max(0.02, ...vals.map(Math.abs)) * 1.2;
-        const X = (v) => L + ((v + lim) / (2 * lim)) * (W - L - 56);
-        let s = `<line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${H - 24}" stroke="var(--ink2)"/>`;
-        mets.forEach(([met, name, kind], i) => {
-          const y0 = 8 + i * gh; s += `<text x="${L - 10}" y="${y0 + (meths.length * bh) / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${name}</text>`;
-          meths.forEach(([m, mn, c], j) => { const v = delta(m, met, kind), y = y0 + j * bh; if (v === null) { s += `<text x="${X(0) + 6}" y="${y + bh - 4}" style="fill:var(--gray)">n/a</text>`; return; } s += `<rect x="${Math.min(X(0), X(v))}" y="${y}" width="${Math.max(1, Math.abs(X(v) - X(0)))}" height="${bh - 2}" rx="2" fill="var(${c})"><title>${mn}: ${(100 * v).toFixed(1)}</title></rect><text x="${v >= 0 ? X(v) + 5 : X(v) - 5}" y="${y + bh - 4}" text-anchor="${v >= 0 ? "start" : "end"}" style="font-size:11px">${(100 * v).toFixed(1)}</text>`; });
-        });
-        s += `<text x="${X(0)}" y="${H - 6}" text-anchor="middle">change from re-weighting (×100); right = higher after re-weighting</text>`;
-        s6.innerHTML = s;
-        $("balnote").innerHTML = meths.map(([, n, c]) => `<i class="sw" style="background:var(${c})"></i>${n}`).join("&nbsp;&nbsp; ") + `. Datasets: ${dsets.map((d) => esc(ds.find((x) => x.id === d)?.name || d)).join(", ")}. Re-weighting moves the decision threshold towards the rare class: more rare cases are caught, at the cost of more false alarms. AUC, which ignores the threshold, barely moves; accuracy (on the sets scored by accuracy) falls, because each extra false alarm counts as an error.` + ((delta("scf_l2", "log_loss") ?? 0) > 0 ? ` Probabilities also become less calibrated: SCF's log-loss rises by ${delta("scf_l2", "log_loss").toFixed(2)} on average.` : "");
-      };
-      new ResizeObserver(drawBal).observe($("balfig"));
-    } else $("balfig").closest(".knob").hidden = true;
-
     // ---- combining clusterings: mean change vs stacked hard partitions
     if (R.combine) {
       const names = { stack: "Stack (all, incl. graded codes)", consensus: "Consensus (1 clustering)", "consensus-ladder": "Consensus at 3 sizes", crossed: "Crossed pairs only", "stack+crossed": "Stack + crossed", "stack+consensus": "Stack + consensus" };
@@ -453,7 +426,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       };
       $("ledata").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; k = b.dataset.d; pressed($("ledata"), b); drawLE(); });
       new ResizeObserver(drawLE).observe(f2);
-    }
+    } else $("lefig").closest(".knob").hidden = true;
 
     // ---- findings: every number computed from the results file
     const med = (a) => { a = a.filter((v) => v !== null && isFinite(v)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : NaN; };
@@ -469,25 +442,33 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     ];
     if (R.ablation && R.ablation["only:kmeans-tri"] !== undefined) {
       const x = R.ablation["only:kmeans-tri"], drops = Object.entries(R.ablation).filter(([c]) => c.startsWith("drop:") && c !== "drop:kmeans-tri").map(([, v]) => Math.abs(v));
-      F.push(["Triangle codes and many sizes, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. Graded codes and many cell sizes matter more than the variety of algorithms.`]);
+      const dt = R.ablation["drop:kmeans-tri"], nAbl = R.ablation_n ? ` (${R.ablation_n} datasets)` : "";
+      if ($("ablres")) $("ablres").innerHTML = `<b>The result${nAbl}.</b> Leaving out any one of the eight algorithms changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points. One ingredient was different: k-means' <i>graded</i> code.` +
+        (dt !== undefined ? ` Taking it out ${dt < 0 ? "cost" : "added"} ${(100 * Math.abs(dt)).toFixed(1)} points,` : "") +
+        ` and used on its own, at four sizes, it scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} than the whole bank. So what is a graded code?`;
+      F.push(["A graded code, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. The graded code matters more than the variety of algorithms.`]);
     }
     if (both("rsc_l2", "scf_l2").length) {
-      const rs = versus("rsc_l2", "scf_l2");
-      F.push([`${rs.win} of ${rs.n}: random beats fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average.${both("rsc_l2", "kmtri_l2").length ? (() => { const lt = versus("rsc_l2", "kmtri_l2"); return ` In a fairer test, with the same number of triangle columns placed around k-means centres instead, random still won on ${lt.win} of ${lt.n}, by ${(100 * lt.mean).toFixed(1)} points.`; })() : ""} Fitting the clusterings is not what makes the method work.`]);
+      const rs = versus("rsc_l2", "scf_l2"), rWon = rs.win > rs.n / 2;
+      const avg = (v) => `${v >= 0 ? "ahead" : "behind"} by ${Math.abs(100 * v).toFixed(1)} percentage points on average`;
+      const lt = both("rsc_l2", "kmtri_l2").length ? versus("rsc_l2", "kmtri_l2") : null;
+      const fair = lt ? ` The bank also has one-hot columns, so in a fairer test the same number of triangle columns sat around k-means centres instead: random ${lt.win > lt.n / 2 ? "still won" : "won only"} on ${lt.win} of ${lt.n}, ${avg(lt.mean)}.` : "";
+      if ($("rtcres")) $("rtcres").textContent = `${rWon ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, ${avg(rs.mean)}.` + fair;
+      F.push([`${rs.win} of ${rs.n}: random ${rWon ? "beats" : "against"} fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, ${avg(rs.mean)}.${fair}${rWon ? " Fitting the clusterings is not what makes the method work." : ""}`]);
     }
     if (R.mechanism) {
       const M = R.mechanism.mean_delta, sp = Object.keys(M).filter((c) => c.startsWith("random-k=")).map((c) => M[c]);
-      F.push(["Random draws beat k-means restarts", `Compare 8 codebooks at each size: 8 random picks of training points, or 8 k-means runs from different random starts. Measured against one k-means run, the random picks gained ${M["random@8"].toFixed(1)} points and the restarts ${M["learned@8"].toFixed(1)}. Most of the random advantage is there from the first pick (${M["random@1"].toFixed(1)} points), so codewords that sit where the data are dense seem to matter most. And with the total number of random codewords fixed, using many draws of 8 or a few draws of 512 changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points, as section 6 predicted.`]);
+      const chg = (v) => `${v >= 0 ? "gained" : "lost"} ${Math.abs(v).toFixed(1)}`;
+      if ($("mechres")) $("mechres").innerHTML = `<b>Checking the two predictions${R.mechanism.n ? ` (${R.mechanism.n} datasets)` : ""}.</b> Against one k-means run, 8 random draws ${chg(M["random@8"])} points and 8 k-means restarts ${chg(M["learned@8"])}. With the total number of random codewords fixed, splitting them into a few large draws or many small ones changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points.`;
+      F.push([M["random@8"] > M["learned@8"] ? "Random draws beat k-means restarts" : "k-means restarts held up against random draws", `Compare 8 codebooks at each size: 8 random picks of training points, or 8 k-means runs from different random starts. Measured against one k-means run, the random picks ${chg(M["random@8"])} points and the restarts ${chg(M["learned@8"])}. ` + (M["random@1"] > 0 ? `Even a single random pick gained ${M["random@1"].toFixed(1)} points over a single k-means run, so where the codewords sit matters, not only how many draws there are.` : `A single random pick changed the score by ${M["random@1"].toFixed(1)} points against a single k-means run, so the gain comes from combining draws.`) + ` And with the total number of random codewords fixed, using many draws of 8 or a few draws of 512 changed the score by at most ${(Math.max(...sp) - Math.min(...sp)).toFixed(1)} points, as section 10 predicted.`]);
     }
     if (both("nystrom_l2", "rsc_l2").length) {
       const ny = versus("nystrom_l2", "rsc_l2"), rf = versus("rff_l2", "rsc_l2");
       const nr = document.getElementById("nysres");
       if (nr) nr.textContent = `On the benchmark Nyström scores higher than RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)} (gaps under 0.1 points count as ties), by ${(100 * ny.mean).toFixed(1)} percentage points on average. After correcting for the many comparisons the paper makes, that gap could still be chance.`;
-      const lm = R.landmarks, lr = document.getElementById("lmres");
-      if (lm && lr) lr.textContent = `A follow-up on ${lm.n} datasets changed one thing at a time. The landmarks need not be data points: random draws from a bell curve with the data's mean and spread did about as well (median change ${lm.moments >= 0 ? "+" : ""}${lm.moments.toFixed(1)} points). And random landmarks beat k-means ones only without whitening: the triangle code did ${lm.tri_random_vs_learned.toFixed(1)} points better (median) on random landmarks, but after whitening k-means landmarks were level or slightly ahead (${lm.nys_learned_vs_random >= 0 ? "+" : ""}${lm.nys_learned_vs_random.toFixed(1)}).`;
-      F.push(["A Gaussian kernel on random points does better still", `Nyström also picks random training points, but scores each point with Gaussian bumps around them instead of the triangle code. It beats RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)}, though by only ${(100 * ny.mean).toFixed(1)} points on average. Random Fourier features (random waves) beat RTC on ${rf.win}. What matters is random codewords; the triangle code may not be the best way to score them, though Nyström also differs in its whitening and its tuning (section 6).`]);
+      F.push(["Nyström, a corrected Gaussian kernel on random points, does better still", `Nyström also picks random training points, but scores each point with Gaussian bumps around them instead of the triangle code. It beats RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)}, though by only ${(100 * ny.mean).toFixed(1)} points on average. Random Fourier features (random waves) beat RTC on ${rf.win}. What matters is random codewords.` + (R.activation && Math.abs(R.activation.gaussian) < 0.3 ? " Nyström's edge seems to come from its correction for overlapping landmarks and its tuned width, not the bump shape: a Gaussian bump on the same codewords scored about the same as the triangle code (section 10)." : " Nyström also differs in its bump shape, its correction and its tuning (section 10).")]);
     }
-    F.push([`${netWins + treeWins} of ${winners.length} won by networks or trees`, `Modern neural networks built for tables (RealMLP, TabM) win ${netWins} datasets and tree ensembles (random forest, gradient boosting, CatBoost) ${treeWins}: they are still the best single choice for one table of data. On the ${hard.length} larger, harder datasets, SCF-local closes a median ${(100 * med(hard.map((d) => R.gap[d]?.scf_local_l2 ?? null))).toFixed(0)}% of the gap between a linear model and the best of random forest and gradient boosting.`]);
+    F.push([`${netWins + treeWins} of ${winners.length} won by networks or trees`, `Modern neural networks built for tables (RealMLP, TabM) win ${netWins} datasets and tree ensembles (random forest, gradient boosting, CatBoost) ${treeWins}: they are still the best single choice for one table of data. On the ${hard.length} datasets that are not small classroom sets (such as Iris and Wine), SCF-local closes a median ${(100 * med(hard.map((d) => R.gap[d]?.scf_local_l2 ?? null))).toFixed(0)}% of the gap between a linear model and the best of random forest and gradient boosting.`]);
     if (R.multitask && R.multitask.length) {
       const fm = R.multitask.filter((r) => r.dataset === "fashion_mnist"), g = (m) => fm.find((r) => r.method === m);
       if (g("rsc_shared") && g("hgb")) {

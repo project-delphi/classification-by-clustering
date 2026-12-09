@@ -52,4 +52,4 @@ and spread rather than its points, and whitening removes their advantage over $k
 fits every target and penalty from one eigendecomposition, which is cheaper than per-task models but not
 more accurate than per-task trees.
 - **Software.** scikit-learn estimators for SCF and RTC, and a pipeline that regenerates every number in this
-paper from fingerprinted data (supplementary material).
+paper from fingerprinted data ([supplementary material]{.content-hidden when-meta="public-version"}[public repository]{.content-visible when-meta="public-version"}).

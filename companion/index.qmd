@@ -83,7 +83,9 @@ you would actually reach for, measured fairly on real data.
 3. show that a ridge-regularised linear model on cluster codes is a *kernel method*, and explain how
    averaging *random* partitions produces a smooth kernel related to the Gaussian kernel of an SVM;
 4. read the experimental results and say which kind of method to use on which kind of data,
-   including business and financial data.
+   including business and financial data;
+5. say which ingredient of the method does the work, and why codewords picked at random do as well as
+   learned ones.
 
 **What you need.** Linear algebra (vectors, dot products), basic probability, and one introductory
 course in machine learning: linear and logistic regression, train and test sets, overfitting and
@@ -246,7 +248,7 @@ $$
 Unlike the mixture's probabilities, these scores do not add up to 1: the triangle code is graded, but it is
 not a soft clustering in the usual sense.
 A centre gets a positive value only if it is closer than average, so roughly half the entries are zero,
-and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in @sec-results, this small change matters a lot.
+and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in @sec-works, this small change matters a lot.
 
 ## The bank of clusterings
 
@@ -272,6 +274,8 @@ standardised and, if there are more than 64 of them, compressed to 64 by princip
 ## Check your understanding
 3. A point's stacked hard code has exactly $M$ ones. Why exactly $M$?
 4. With one clustering of $k$ cells and no penalty, what does a squared-loss linear model predict in each cell?
+5. In the one-dimensional example above, how many distinct values can the sum of the three
+   clusterings take, and how many weights does it use?
 :::
 
 # Linear probes and linear read-outs {#sec-probe}
@@ -305,7 +309,7 @@ prove little.)
 
 ::: {.callout-tip}
 ## Check your understanding
-5. In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?
+6. In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?
 :::
 
 # Why it works: kernels and random partitions {#sec-kernels}
@@ -344,7 +348,7 @@ with this kernel. We test that variant (SCF + linear SVM) in the experiments.
 The count is exact for hard codes. A triangle block contributes $\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')$
 instead of 0 or 1: a similarity that fades *gradually* as two points move apart, rather than dropping from
 1 to 0 at a cell wall. That smoothness is exactly what the counting kernel lacks, and it is one reason the
-triangle $k$-means code turns out to matter so much in @sec-results.
+triangle $k$-means code turns out to matter so much in @sec-works.
 
 ## Random partitions give smooth kernels
 
@@ -360,16 +364,17 @@ partitions. Two points that are very close almost always share a cell. Two point
 almost never do. In between, the fraction of shared cells falls off gradually. As $M$ grows, this
 average converges to a *random-partition kernel* [@davies2014random]. It falls off smoothly with distance,
 like the RBF kernel, though it peaks more sharply at zero distance, like the Laplacian kernel
-$\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/s)$ [@rahimi2007random].
+$\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/s)$ [@rahimi2007random]. The number of cells $k$ sets its
+width: more cells, smaller cells, narrower bump. Because the centres are data points, it is also *adaptive*: the
+bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel [@balog2016mondrian].
 
 For the simplest random partition, a grid, this can be worked out exactly. In one dimension, lay a grid
 of spacing $\delta$ at a random offset. Two points a distance $\Delta$ apart land in the same cell with
 probability $\max(0,\,1-\Delta/\delta)$: always when $\Delta=0$, never when $\Delta\ge\delta$. If the
 spacing $\delta$ is itself random, drawn from a Gamma distribution with shape 2 and scale $s$, averaging
 over $\delta$ gives exactly $e^{-\Delta/s}$. With an independent grid on every axis the probabilities
-multiply, giving the Laplacian kernel. This is the *random binning* construction of Rahimi and Recht. The number of cells $k$ sets its width:
-more cells, smaller cells, narrower bump. Because the centres are data points, it is also *adaptive*: the
-bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel [@balog2016mondrian].
+multiply, giving the Laplacian kernel. This is the *random binning* construction of Rahimi and Recht, and here
+the grid spacing plays the role that the number of cells plays for random Voronoi partitions.
 
 @fig-kernel shows this. With one partition the similarity is a block. With 256 it is a smooth bump,
 comparable to the RBF kernel on the right. Re-running $k$-means 64 times from different random starts does
@@ -395,9 +400,7 @@ codes* (RTC). Unlike hard random cells, the number of centres $k$ barely changes
 code reaches out to every centre closer than the *mean* distance, and the mean distance from a point to
 random data points hardly depends on how many of them there are. So $k$ is not a width here; what should
 matter is the total number of centres. Re-running $k$-means from new random starts should help less, for
-the reason in the previous paragraph: the restarts find nearly the same centres. The *Nyström* method is the classical
-cousin of RTC: it also uses random training points ("landmarks"), but describes each point by Gaussian
-bumps around them, corrected for overlap between landmarks.
+the reason in the previous paragraph: the restarts find nearly the same centres.
 
 ## What a sum over partitions cannot do
 
@@ -411,12 +414,15 @@ The model has two built-in limitations.
    the raw inputs and an extra set of slopes for each coarse $k$-means cell, all fitted together in one
    linear model, so the prediction can tilt inside a cell.
 
-We test both fixes in @sec-results.
+We test both fixes, SCF-local in @sec-results and crossed cells in @sec-knobs.
 
 ::: {.callout-tip}
 ## Check your understanding
-6. Two points share a cell in 30 of 40 (hard) clusterings. What is $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$?
-7. Why do 64 re-seeded $k$-means runs give a less smooth kernel than 64 random Voronoi partitions?
+7. Two points share a cell in 30 of 40 (hard) clusterings. What is $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$?
+8. Why do 64 re-seeded $k$-means runs give a less smooth kernel than 64 random Voronoi partitions?
+9. What happens to the width of the random-partition kernel as the number of cells $k$ grows from 16 to 256?
+10. The target is $y=x$ on $[0,1]$. Roughly how many cells does a single clustering need to get within 0.01
+    of it everywhere, and what does SCF-local add?
 :::
 
 # How we tested it {#sec-setup}
@@ -490,8 +496,16 @@ except the final score.
 | kNN | $k$ nearest neighbours |
 | MLP | a neural network with one or two hidden layers of 256 units, trained with Adam [@kingma2015adam] |
 | Random forest, gradient boosting | ensembles of decision trees [@breiman2001random; @friedman2001greedy] |
+| CatBoost | a gradient-boosted tree library [@prokhorenkova2018catboost], at its default settings |
+| RealMLP, TabM | neural networks designed for tables [@holzmuller2024better; @gorishniy2025tabm], at their authors' recommended settings |
+| TabPFN | a network pre-trained on synthetic tables that predicts a new table's labels in one pass [@hollmann2025accurate]; large training sets are subsampled |
 
-: The methods compared. {#tbl-methods}
+: The methods compared. The first five rows are ours; the rest are baselines run under the same protocol. {#tbl-methods}
+
+::: {.callout-tip}
+## Check your understanding
+11. Why do we score the bankruptcy datasets with AUC rather than accuracy?
+:::
 
 # What we found {#sec-results}
 
@@ -533,12 +547,12 @@ down a column to see whether a method is consistently good. The wins, by kind of
 - **Tree ensembles** (random forest, gradient boosting, CatBoost): {{< var WinsKindTrees >}}, including
   {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. If you have one tabular problem and want
   the best score, try gradient boosting (CatBoost) and a tabular network such as RealMLP.
-- **Kernel methods** (Nyström): {{< var WinsKindKernel >}}.
-- **Stacked clusters:** {{< var WinsKindStackedClusters >}}, both small, low-dimensional sets (Iris and the
-  two spirals). **Linear models:** {{< var WinsKindLinear >}}, all small, where a flexible model has too
+- **Kernel methods:** {{< var WinsKindKernel >}} ({{< var WinsKindSetsKernel >}}).
+- **Stacked clusters:** {{< var WinsKindStackedClusters >}} ({{< var WinsKindSetsStackedClusters >}}).
+- **Linear models:** {{< var WinsKindLinear >}}, all small, where a flexible model has too
   little data to pay off.
 
-Loss reserving is a near tie. The {{< var WinnerCasReserving >}} wins with $R^2$ {{< var SCasReservingMlp >}}, but a
+Loss reserving is a near tie. The {{< var WinnerCasReserving >}} wins with $R^2$ {{< var WinnerScoreCasReserving >}}, but a
 plain linear model reaches {{< var SCasReservingLinearLOne >}}. An actuary would expect that: the standard
 chain-ladder method is itself close to a linear model.
 
@@ -553,6 +567,12 @@ the kind of data on which tree ensembles are usually strong. The audit label is 
 the inputs, exactly the shape a decision tree draws, so trees win it easily. The Dow Jones task is close to a coin toss for
 every method, which is what you should expect from predicting next week's stock price from this week's
 prices: if it were easy, markets would already have priced it in.
+
+
+# What does the work? {#sec-works}
+
+The bank has eight algorithms at several sizes, and a few of its codes are graded. This chapter takes the
+method apart, one ingredient at a time, with the splits and the read-out held fixed.
 
 ## Which clusterings matter
 
@@ -583,20 +603,26 @@ on average. The only difference was where the centres sat, and fitting them made
 - **Random draws beat $k$-means restarts.** With eight sets of centres at each size (eight random picks
   of training points, or eight $k$-means runs from different random starts), random draws were ahead by
   {{< var MechRandomOverLearnedMEight >}} points. Restarts did help, but they spread the code's variance over only
-  {{< var MechRankLearnedMEight >}} directions, against {{< var MechRankRandomMEight >}} for random draws.
+  {{< var MechRankLearnedMEight >}} directions, against {{< var MechRankRandomMEight >}} for random draws (the
+  number of directions is how many genuinely different columns the code has: columns that copy each other add none).
 - **The number of centres per draw hardly matters, as predicted.** With about 2,720 random centres in total, splitting
-  them into 340 draws of 8 or 5 draws of 512 changed the score by at most
+  them into 340 draws of 8 or about 5 draws of 512 changed the score by at most
   {{< var MechRandomSplitRange >}} points on average.
 
 Two other guesses failed. We expected one fitted set of centres to beat one random set, because $k$-means
 places its centres to fit the data; it did so on only {{< var NMechLearnedWinsMOne >}} of
 {{< var NMechDatasets >}} datasets. And fitting $k$-means on random halves of the data did not make the restarts
 behave like random draws. Our reading: random training points follow the density of the data, while
-$k$-means spreads its centres more evenly (a known result about optimal quantisers), and independence
+$k$-means spreads its centres more evenly than the data: it puts fewer centres in dense regions than the
+density alone would suggest, because a centre there already serves many points. Independence
 between draws is what makes extra draws pay.
 
-Finally, the triangle shape itself is not the best choice. The Nyström method, Gaussian bumps around
-random training points, beat random triangle codes on most benchmark datasets
+Finally, a classical cousin. The *Nyström* method [@williams2001using] also picks random training points
+(called *landmarks*: the same thing as centres here), but describes each point by Gaussian bumps around them
+and then *whitens* the code: a correction that stops overlapping landmarks counting the same evidence twice.
+On the same random centres, swapping the triangle code for a Gaussian bump changed the score by
+{{< var ActGaussian >}} points on average: that is how much the shape matters by itself. Nyström, with its correction and a tuned width, beat random triangle codes on
+most benchmark datasets
 ({{< var PairRscLTwoVsNystromLTwoWL >}} wins/ties/losses for RTC), though by a small margin that is not quite
 statistically significant. A follow-up on eight datasets, changing one thing at a time, found two more
 things. The landmarks do not have to be data points: random draws from a bell curve with the data's mean and
@@ -604,7 +630,18 @@ spread work about as well (a median change of {{< var LmTriMomentsMedian >}} poi
 $k$-means ones only when the code is not whitened: with Nyström's correction for overlapping bumps, $k$-means
 landmarks are level or slightly ahead ({{< var LmNysLearnedVsNysRandomMedian >}}). So the honest conclusion is that
 the clustering mostly supplies *landmarks in the right region*, and a classical kernel method uses them a little
-better.
+better. [The optional appendix on Nyström](#sec-nystrom) (a short read) explains its correction with a small example.
+
+::: {.callout-tip}
+## Check your understanding
+12. You have 2,720 random centres to spend on triangle codes. Should you use them as about 5 draws of 512 or
+    340 draws of 8? What does the experiment say, and why?
+:::
+
+# Variations, extensions and two ideas that did not help {#sec-knobs}
+
+The method has a few switches, and there are other ways to combine clusterings. This chapter tests them,
+under the same protocol.
 
 ## Ways of combining clusterings
 
@@ -619,9 +656,9 @@ the consensus result: a consensus is a single clustering, so a read-out on it is
 cannot represent what many disagreeing clusterings can. That disagreement is what gives the read-out its
 flexibility.
 
-## Three knobs: cell count, extra clusterings, class weights
+## How many cells?
 
-**How many cells?** One hard $k$-means clustering keeps getting better as $k$ grows: over $k$ = {{< var GranKs >}},
+One hard $k$-means clustering keeps getting better as $k$ grows: over $k$ = {{< var GranKs >}},
 the largest $k$ we tried was best on {{< var NGranBestKLargest >}} of {{< var NGranDatasets >}} datasets. Even so, the best
 single $k$ fell short of the stacked bank on {{< var NGranStackBeatsBestK >}} of them, by a median of
 {{< var GranStackOverBestKMedian >}} points. On kin8nm the gap is huge ($R^2$ {{< var GranBestKScoreKinEightNm >}} against
@@ -633,7 +670,9 @@ points to the triangle codes. Doubling every clustering's number of cells helped
 the {{< var NGranDatasets >}} datasets, but coarser cells were better on {{< var NGranBestScaleCoarser >}}, so the
 estimator can choose the scale on a validation split: `granularity=[0.5, 1, 2]`.
 
-**Clusterings of the original features.** Imagine 32 features, of which only $x_1$ and $x_2$ affect the
+## Clusterings of the original features
+
+Imagine 32 features, of which only $x_1$ and $x_2$ affect the
 label. $k$-means measures distance with all 32, so two points with the same $x_1$ and $x_2$ can land in
 different cells because of the 30 noise features. A tree avoids this by splitting on one feature at a
 time. We added two clusterings that look at original features:
@@ -653,7 +692,9 @@ Fourier features ({{< var GapRffLTwo >}}%), though per dataset the two are rough
 two spirals ({{< var ExtRawMarginalSpirals >}}% against {{< var ExtRawScfSpirals >}}% for the code): a sum of one function per
 feature cannot draw a spiral. Ask for this version with `bank="extended", features="raw"`.
 
-**Re-weighting rare classes.** Suppose 5% of firms go bankrupt. `class_weight="balanced"` makes each
+## Re-weighting rare classes
+
+Suppose 5% of firms go bankrupt. `class_weight="balanced"` makes each
 bankrupt firm count 19 times as much as a healthy one in the loss. In a logistic model this mostly
 raises every point's log-odds of "bankrupt" by about the same amount, so the model flags more firms.
 *Recall on the rare class*, the share of truly bankrupt firms that the model flags, rose by
@@ -689,19 +730,11 @@ weight per input feature; and these classes are not separated by empty gaps in t
 
 ::: {.callout-tip}
 ## Check your understanding
-8. In the one-dimensional example of @sec-features, how many distinct values can the sum of the three
-   clusterings take, and how many weights does it use?
-9. What happens to the width of the random-partition kernel as the number of cells $k$ grows from 16 to 256?
-10. Why do we score the bankruptcy datasets with AUC rather than accuracy?
-11. With 0.5% of the labels, why can a plain linear model beat stacked clusters?
-12. The target is $y=x$ on $[0,1]$. Roughly how many cells does a single clustering need to get within 0.01
-    of it everywhere, and what does SCF-local add?
-13. Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?
-14. One 2,048-cell $k$-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things
+13. One 2,048-cell $k$-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things
     the bank has that one hard $k$-means does not.
-15. Why can per-feature bins alone not separate the two spirals?
-16. You have 2,720 random centres to spend on triangle codes. Should you use them as 5 draws of 512 or
-    340 draws of 8? What does the experiment say, and why?
+14. Why can per-feature bins alone not separate the two spirals?
+15. Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?
+16. With 0.5% of the labels, why can a plain linear model beat stacked clusters?
 :::
 
 # Using it yourself {#sec-use}
@@ -745,7 +778,7 @@ clustering with the raw inputs added beats a linear model on {{< var NScfBeatsLi
 clusterings beat one big one, but it usually trails tree ensembles and random Fourier features. Graded
 codes and fine, numerous cells matter more than clever cell shapes, so much so that triangle codes around random
 centres beat the fitted bank on {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets, and restarts of
-$k$-means add little that is new. That advantage belongs to the unwhitened code: with Nyström's whitening,
+$k$-means add little that is new. That advantage belongs to the unwhitened code: with Nyström's whitening (its correction for overlapping landmarks),
 $k$-means landmarks do as well. A Gaussian kernel on random points does slightly better still.
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
@@ -753,6 +786,65 @@ representation learning; @hastie2009elements for regularisation and kernels; @sc
 kernel methods and SVMs; @davies2014random for random-partition kernels; and the research paper
 accompanying this guide for the full experiments and statistics. The [interactive site](../index.html)
 lets you play with the build-up, the linear probe and the random-partition kernel in 3-D.
+
+# Going further: Nyström's correction {#sec-nystrom .unnumbered}
+
+This appendix is optional. It explains the one baseline in @sec-works that uses random landmarks the way
+random triangle codes do, and why it corrects for overlap between them.
+
+**The problem it solves.** The Gaussian kernel has no finite feature vector, so an exact Gaussian-kernel
+method compares every training point with every other: $10^{10}$ similarities for 100,000 points. Random
+Fourier features (@sec-kernels) avoid this with random waves. *Nyström* [@williams2001using] is the other
+classical route. Pick $m$ training points at random, the *landmarks* $\boldsymbol l_1,\dots,\boldsymbol l_m$,
+and describe each point by its Gaussian similarity to each one,
+$\boldsymbol s(\boldsymbol x)=\big(k(\boldsymbol x,\boldsymbol l_1),\dots,k(\boldsymbol x,\boldsymbol l_m)\big)$.
+Random triangle codes use the same kind of random landmarks but score them with the triangle code.
+
+**Why it needs a correction.** Two points are similar if they are similar to the same landmarks, so a first
+guess multiplies their scores landmark by landmark and adds: $\boldsymbol s(\boldsymbol x)^\top\boldsymbol s(\boldsymbol x')$.
+That over-counts, because landmarks whose bumps overlap report the same evidence more than once. Nyström
+corrects this with the $m\times m$ matrix $\boldsymbol K_L$ of similarities *between* landmarks:
+$$
+k(\boldsymbol x,\boldsymbol x')\approx\boldsymbol s(\boldsymbol x)^\top\boldsymbol K_L^{-1}\,\boldsymbol s(\boldsymbol x') .
+$$
+The estimate is exact whenever $\boldsymbol x$ or $\boldsymbol x'$ is a landmark. Because
+$\boldsymbol K_L^{-1}=\boldsymbol K_L^{-1/2}\boldsymbol K_L^{-1/2}$, it is the ordinary dot product of new codes
+$\boldsymbol z(\boldsymbol x)=\boldsymbol K_L^{-1/2}\boldsymbol s(\boldsymbol x)$. Multiplying by
+$\boldsymbol K_L^{-1/2}$ (a matrix whose square is $\boldsymbol K_L^{-1}$) is called *whitening*, and the codes $\boldsymbol z$ go to a linear model like every
+other code in this guide.
+
+**Worked example: a duplicate landmark.** A copy of a landmark adds no information, so it should not change
+the estimate. Take one landmark $\boldsymbol l$ with $k(\boldsymbol x,\boldsymbol l)=0.8$ and
+$k(\boldsymbol x',\boldsymbol l)=0.5$. A point's similarity to itself is $e^0=1$, so with this one landmark the
+estimate is $0.8\times0.5/1=0.4$. Now add an exact copy of $\boldsymbol l$.
+
+- *Without the correction*, $\boldsymbol s(\boldsymbol x)=(0.8,0.8)$ and $\boldsymbol s(\boldsymbol x')=(0.5,0.5)$,
+  so $\boldsymbol s(\boldsymbol x)^\top\boldsymbol s(\boldsymbol x')=0.8$: the copy doubled the evidence.
+- *With it*, every similarity between the two copies is 1, so $\boldsymbol K_L=\boldsymbol J$, the $2\times2$
+  matrix of ones. It has no inverse, so Nyström uses the *pseudo-inverse*, the inverse taken only along the
+  directions the matrix actually has. Here it is $\boldsymbol J/4$ (check: $\boldsymbol J\boldsymbol J=2\boldsymbol J$,
+  so $\boldsymbol J(\boldsymbol J/4)\boldsymbol J=\boldsymbol J$). Then
+  $\boldsymbol s(\boldsymbol x)^\top(\boldsymbol J/4)\,\boldsymbol s(\boldsymbol x')=0.25\times(0.8+0.8)\times(0.5+0.5)=0.4$.
+  The copy is merged and the estimate is back to 0.4.
+
+**Does whitening change what a linear model can do?** No, as long as $\boldsymbol K_L$ can be inverted:
+whitening is an invertible linear map, so any weights on one code can be rewritten as weights on the other.
+What changes is the ridge penalty. Spreading weight over several overlapping columns costs less than putting
+it on one, so without whitening, regions where landmarks crowd together are penalised less and the model bends
+more easily there. With whitening, the penalty matches the exact Gaussian-kernel method's. This is why the
+comparison of random and $k$-means landmarks in @sec-works depends on whether the code is whitened.
+
+**Is there theory?** For kernel methods, yes. With about $\sqrt n$ landmarks (times a log factor), Nyström
+ridge regression with a tuned penalty has the same accuracy guarantee as kernel ridge regression on all $n$
+points, under standard assumptions [@rudi2015less], and the landmarks can be picked uniformly at random.
+Random triangle codes are random features of their own kernel, so the same kind of random-feature guarantee
+applies to them [@rudi2017generalization]. No theorem says that random landmarks should *beat* $k$-means ones.
+
+::: {.callout-tip}
+## Check your understanding
+17. In the worked example, what would the uncorrected estimate be with *three* copies of the landmark, and
+    what does the correction give?
+:::
 
 # Answers to the questions {#sec-answers .unnumbered}
 
@@ -762,33 +854,36 @@ lets you play with the build-up, the linear probe and the random-partition kerne
    weights show which features the model uses.
 3. Each of the $M$ clusterings puts the point in exactly one cell, so each block contributes exactly one 1.
 4. The average label of the training points in that cell.
-5. In a linear probe the representation is frozen and only the linear model is trained. In stacked
+5. Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.
+6. In a linear probe the representation is frozen and only the linear model is trained. In stacked
    clustering only the linear read-out uses the labels; the clusterings never see them.
-6. 30, the number of clusterings in which the two points share a cell.
-7. Re-seeded $k$-means runs converge to nearly the same cells, so the partitions are highly correlated
+7. 30, the number of clusterings in which the two points share a cell.
+8. Re-seeded $k$-means runs converge to nearly the same cells, so the partitions are highly correlated
    and averaging them changes little. Random Voronoi partitions are independent, so their cell boundaries
    fall in different places and average out into a smooth similarity.
-8. Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.
 9. It narrows: more cells means smaller cells, so only very close points share them. The number of cells
    plays the role of an inverse bandwidth.
-10. Only a few percent of firms go bankrupt, so "always no" is about {{< var AlwaysNoPolishBankruptcy >}}% accurate (Polish data) but has AUC 0.5: it
-    ranks no bankrupt firm above any healthy one.
-11. Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model
-    has one weight per input feature, which a few labels can pin down.
-12. About 50: a staircase with $k$ equal steps is off by up to $1/(2k)$. SCF-local adds the raw input as a
+10. About 50: a staircase with $k$ equal steps is off by up to $1/(2k)$. SCF-local adds the raw input as a
     feature, so a single weight represents $y=x$ exactly.
-13. AUC asks only whether rare cases are ranked above common ones. Re-weighting adds roughly the same
-    amount to every point's log-odds (mainly through the intercept). That lowers the bar for saying
-    "rare", so recall jumps, but leaves the order almost unchanged. Not exactly unchanged, because the
-    slopes shift a little too.
-14. Many different clusterings, whose borders fall in different places, and triangle codes, which record how
-    close a point is to each centre. (Not simply more columns: a half-size bank still wins.)
-15. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
-    depends on $x_1$ and $x_2$ *together*, an interaction that no such sum can express.
-16. It hardly matters: the split changed the score by at most {{< var MechRandomSplitRange >}} points. A triangle code
+11. Only a few percent of firms go bankrupt, so "always no" is about {{< var AlwaysNoPolishBankruptcy >}}% accurate (Polish data) but has AUC 0.5: it
+    ranks no bankrupt firm above any healthy one.
+12. It hardly matters: the split changed the score by at most {{< var MechRandomSplitRange >}} points. A triangle code
     reaches every centre closer than the point's *mean* distance to the centres, and that mean is about
     the same for 8 or 512 random data points, so every split estimates the same similarity. What counts is
     the total number of independent centres.
+13. Many different clusterings, whose borders fall in different places, and triangle codes, which record how
+    close a point is to each centre. (Not simply more columns: a half-size bank still wins.)
+14. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
+    depends on $x_1$ and $x_2$ *together*, an interaction that no such sum can express.
+15. AUC asks only whether rare cases are ranked above common ones. Re-weighting adds roughly the same
+    amount to every point's log-odds (mainly through the intercept). That lowers the bar for saying
+    "rare", so recall jumps, but leaves the order almost unchanged. Not exactly unchanged, because the
+    slopes shift a little too.
+16. Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model
+    has one weight per input feature, which a few labels can pin down.
+17. Uncorrected, $3\times0.4=1.2$. The pseudo-inverse of the $3\times3$ matrix of ones is the matrix of
+    $1/9$s, so the corrected estimate is $\tfrac19\times(3\times0.8)\times(3\times0.5)=0.4$ again: the copies
+    are merged.
 
 # AI usage statement {.unnumbered}
 

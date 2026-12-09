@@ -11,6 +11,7 @@ project:
   resources:
     - site/assets/
     - site/data/
+    - paper/stacked-clustering-journal.pdf   # built from submission/journal.qmd by `make paper`
 
 website:
   title: "Partitions All the Way Down"
@@ -24,7 +25,9 @@ website:
       - href: paper/index.qmd
         text: Paper
       - href: paper/stacked-clustering.pdf
-        text: PDF
+        text: PDF (full)
+      - href: paper/stacked-clustering-journal.pdf
+        text: Journal PDF
       - href: companion/index.qmd
         text: Student guide
       - href: api/index.qmd

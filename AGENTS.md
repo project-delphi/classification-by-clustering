@@ -51,6 +51,9 @@ submission/        anonymous venue versions: neurips.qmd (9-page limit, + checkl
                    its own Quarto project (links to ../_variables.yml, figures, tables, refs.bib). Render with
                    `cd submission && quarto render`. Official neurips_2026.sty / tmlr.sty are used when placed
                    in submission/, else *_layout.tex emulates the page geometry. Not part of the website.
+                   journal.qmd builds the same text non-anonymously in TMLR's preprint style
+                   (stacked-clustering-journal.pdf); `make paper` copies it to paper/ and the site links it as the
+                   paper PDF.
 site/              microsite assets: assets/js/site.js (results), explainers.js (interactive scenes),
                    common.js (shared helpers), three.js r170 vendored, CSS; data/ and assets/img/ are GENERATED
 prompts/           reproduce.md: the headless reproduction prompt
@@ -69,7 +72,7 @@ tests/             pytest suite (fast)
 | Download data | `make data` | 2–5 min (first time) |
 | All experiments | `make experiments` | ~10 h, resumable |
 | Figures/tables/site data | `make report` | 1 min |
-| Site + paper (HTML, PDF) | `make paper` | 1 min (first run may install LaTeX packages) |
+| Site + paper (HTML, PDF) + journal PDF | `make paper` | 1 min (first run may install LaTeX packages) |
 | Live preview | `make serve` | |
 | Publish to GitHub Pages | `make publish` | 1 min |
 | Verify vs reference | `make verify` | instant |
@@ -125,6 +128,8 @@ Run a single experiment or dataset with
 - **Site or student-guide text:** the audience is a final-year undergraduate. Run the two
   reviewer personas in `.claude/agents/` on the change, and keep every number data-driven (site:
   from `site/data/*.json` in `site.js`; guide: `{{< var >}}`).
+- **Screen sizes:** the site is for laptop and desktop screens only (about 1024px wide and up). Check
+  layout at laptop widths (1024–1440px) and on a wide monitor; don't spend effort on phone layouts.
 
 ## Style
 

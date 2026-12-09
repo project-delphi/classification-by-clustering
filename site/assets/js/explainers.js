@@ -110,13 +110,11 @@ export async function codebook() {
   const boxes = (n, on, color) => `<span class="onehot">${Array.from({ length: n }, (_, j) => `<i class="${j === on ? "on" : ""}" style="${j === on ? `background:${color}` : ""}">${j === on ? 1 : 0}</i>`).join("")}</span>`;
   function readout(ca, cb) {
     const c = A.C[ca], e = Math.sqrt(d2(probe, c));
-    const dist = A.C.map((cc) => Math.sqrt(d2(cc, probe))), mean = dist.reduce((a, b) => a + b, 0) / dist.length, tri = dist.map((d) => Math.max(0, mean - d)), tmax = Math.max(...tri) || 1;
     read.innerHTML =
       `<div><span class="tag">Location x</span> (${probe[0].toFixed(2)}, ${probe[1].toFixed(2)})</div>` +
       `<div><span class="tag">Nearest codeword</span> #${ca} at (${c[0].toFixed(2)}, ${c[1].toFixed(2)}): x is in Voronoi cell ${ca} of ${k}</div>` +
       `<div><span class="tag">Code${two ? " A" : ""}</span> ${ca} &nbsp;→ one-hot ${boxes(k, ca, "var(--ink)")}</div>` +
       (two ? `<div><span class="tag">Code B</span> ${cb} &nbsp;→ one-hot ${boxes(kB(), cb, "var(--pink)")}</div><div><span class="tag">Stacked code</span> [A | B]: ${k + kB()} entries, two of them 1. The point sits where cell ${ca} of A overlaps cell ${cb} of B.</div>` : "") +
-      `<div><span class="tag">Triangle code</span> <span class="soft">${tri.map((t, j) => `<i title="codeword ${j}: ${t.toFixed(2)}" style="height:${Math.max(1, (22 * t) / tmax)}px;${j === ca ? "background:var(--pink)" : ""}"></i>`).join("")}</span> nearby codewords get a share, max(0, mean distance − distance)</div>` +
       `<div><span class="tag">Quantization error</span> ‖x − codeword‖ = ${e.toFixed(2)}; average over the data ${A.err.toFixed(2)}${two ? ` (B, with ${kB()} codewords: ${B.err.toFixed(2)})` : ""}</div>`;
   }
   const move = (ev) => { const r = cv.getBoundingClientRect(); probe = fromPx(ev.clientX - r.left, ev.clientY - r.top); draw(); };
@@ -299,7 +297,7 @@ export async function probe() {
 
 // ======================================================= 5 · algorithms + helix
 const CARDS = [
-  ["kmeans", "kmeans:k=8:s=0", "k-means", "centroid", "Cells are the Voronoi cells of k centres: compact, roughly round and of similar size. Also gives the triangle codes.", "k = 8, 32, 128, 512"],
+  ["kmeans", "kmeans:k=8:s=0", "k-means", "centroid", "Cells are the Voronoi cells of k centres: compact, roughly round and of similar size. It also gives a graded code, the triangle code (section 10).", "k = 8, 32, 128, 512"],
   ["bisecting", "bisecting:k=16", "Bisecting k-means", "divisive", "Split the biggest cell in two with 2-means, and repeat. Cells nest like the leaves of a tree and vary in size.", "k = 16, 64, 256"],
   ["gmm", "gmm:k=8", "Gaussian mixture", "soft", "Each cluster is a Gaussian bump with its own spread along each axis. A point gets a probability for every cluster (a soft code).", "k = 8, 32"],
   ["ward", "ward:k=16", "Ward (agglomerative)", "bottom-up", "Start with every point alone. Repeatedly merge the two clusters whose merge adds the least within-cluster variance. Cut the tree at k.", "k = 16, 64, 256"],
@@ -353,7 +351,8 @@ export async function families(R) {
     const cfg = cfgText(fam, cfg0);
     const a = abl["drop:" + fam], el = document.createElement("article");
     el.className = "fam" + (kind.includes("new") ? " new" : "");
-    const note = fam === "marginal" || fam === "subspace" ? extNote(fam) : a !== undefined ? `Leave it out of the bank: mean score ${a >= 0 ? "+" : "−"}${Math.abs(100 * a).toFixed(1)} points${R.ablation_n ? ` (${R.ablation_n} datasets)` : ""}.` : "";
+    const pts = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(100 * v).toFixed(1)}`, at = abl["drop:kmeans-tri"];
+    const note = fam === "marginal" || fam === "subspace" ? extNote(fam) : a !== undefined ? (fam === "kmeans" && at !== undefined ? `Leave out its one-hot cells: mean score ${pts(a)} points; leave out its graded code: ${pts(at)}` : `Leave it out of the bank: mean score ${pts(a)} points`) + `${R.ablation_n ? ` (${R.ablation_n} datasets)` : ""}.` : "";
     el.innerHTML = `<div class="th"></div><div><h4>${esc(name)} <span class="chip">${esc(kind)}</span></h4><p>${esc(what)}</p><p class="tag">${esc(cfg)}${note ? " · " + esc(note) : ""}</p></div>`;
     if (T) el.querySelector(".th").appendChild(thumb(T, tag, fam));
     $("fams").appendChild(el);
@@ -423,7 +422,7 @@ export async function families(R) {
     (bad.length ? `With so few cells, ${list(bad.map(name))} reach only ${lo === hi ? pct(lo) : `${pct(lo)}–${pct(hi)}`} purity: their cells cut across both coils. ` : "") +
     (good.length ? `${(([h, ...t]) => h.toUpperCase() + t.join(""))(list(good.map(name)))} follow${good.length > 1 ? "" : "s"} the coils (purity above 99%): ${list(good.map((t) => HOW[fam(t)]).filter(Boolean))}, so their cells run along each coil. The stacked read-out finds and uses them. ` : "") +
     (fine ? `A centroid method can catch up only by using many more cells (${esc(nice(fine))}: ${pct(pur[fine])}). ` : "") +
-    (drops.length ? `<br><b>The honest caveat.</b> On the real benchmark datasets, dropping any one algorithm other than triangle k-means changes the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points (ablation in the paper). The bank's algorithms all cluster the same rotated space, so on real tables they largely agree. To add <i>different</i> information, change what is clustered, not just the algorithm. The two axis-aware families below do that, and section 11 tests them.` : "");
+    (drops.length ? `<br><b>On real tables it is different.</b> On these coils the shape of the cells matters. On the benchmark datasets, leaving out any one algorithm changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points: the algorithms all cluster the same rotated space, so they largely agree. Section 10 takes the bank apart and finds what does matter.` : "");
   paint(0);
   visibleLoop(el, () => {
     if (anim < 1) { anim = Math.min(1, anim + 0.025); const e = 1 - (1 - anim) ** 3; for (let i = 0; i < pos.length; i++) pos[i] += (target[i] - pos[i]) * e; g.attributes.position.needsUpdate = true; }
