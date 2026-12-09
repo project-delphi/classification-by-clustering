@@ -6,6 +6,27 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
 {
   // ============================================================ page chrome
   addEventListener("scroll", () => { const h = document.documentElement; $("progress").style.width = (100 * h.scrollTop / (h.scrollHeight - h.clientHeight)) + "%"; }, { passive: true });
+  // nav: "Contents" menu on narrow screens, and the link of the section being read is marked
+  {
+    const nav = $("sitenav"), btn = $("navbtn");
+    const setOpen = (on) => { nav.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); };
+    btn.addEventListener("click", () => setOpen(!nav.classList.contains("open")));
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) setOpen(false); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("open")) { setOpen(false); btn.focus(); } });
+    document.addEventListener("click", (e) => { if (!nav.contains(e.target)) setOpen(false); });
+    const links = [...$("navsec").querySelectorAll("a")];
+    const targets = links.map((a) => document.querySelector(a.getAttribute("href")));
+    let ticking = false;
+    const spy = () => {
+      ticking = false;
+      const line = 90; // just under the sticky nav
+      let cur = -1;
+      targets.forEach((t, i) => { if (t && !t.hidden && t.getBoundingClientRect().top <= line) cur = i; });
+      links.forEach((a, i) => { a.classList.toggle("on", i === cur); if (i === cur) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
+    };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
+    spy();
+  }
   const rio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } }), { threshold: 0.15 });
   document.querySelectorAll(".reveal, section h2, .steps > div, .card").forEach((el) => { el.classList.add("reveal"); rio.observe(el); });
   // glossary tooltips (hover, focus or tap)
