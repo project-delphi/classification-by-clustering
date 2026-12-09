@@ -158,3 +158,71 @@ details.check summary{cursor:pointer;font-weight:600;min-height:32px;line-height
 details.check .ans{color:var(--ink2);border-top:1px solid var(--rule);padding-top:8px}
 .rank td.na{color:var(--ink2);background:transparent;opacity:.55}
 #whoall{margin-top:10px}
+
+/* ---- v3: codebook, probe breakdown, algorithms, kernels, knobs, use ---- */
+.codes{margin-top:8px}
+.vq{padding:12px}
+.vq canvas{width:100%;display:block;border-radius:4px;cursor:crosshair;touch-action:none;background:#f7fbfd}
+.vq canvas:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.controls.tight{margin-top:8px;gap:8px 12px}
+.controls.tight input[type=range]{width:min(220px,100%)}
+.vqread{font-size:14px;margin-top:8px;display:grid;gap:5px;font-variant-numeric:tabular-nums}
+.vqread .tag{display:inline-block;min-width:9.5em;font-weight:600}
+.onehot{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:middle}
+.onehot i{font:500 11px/16px "JetBrains Mono",monospace;font-style:normal;width:14px;height:17px;text-align:center;border:1px solid var(--rule);border-radius:2px;color:var(--ink2)}
+.onehot i.on{color:#fff;border-color:transparent}
+.soft{display:inline-flex;align-items:flex-end;gap:2px;height:24px;vertical-align:middle;margin-right:6px}
+.soft i{display:block;width:6px;background:var(--ink2);border-radius:1px}
+.stage.tall{height:clamp(420px,70vh,720px)}
+.sumbox{margin-top:12px;padding:12px 14px;border-radius:6px;background:color-mix(in srgb,currentColor 7%,transparent);font-size:14px;min-height:64px;max-width:80ch}
+.term-row{display:grid;grid-template-columns:minmax(0,15em) 1fr 4.2em;gap:8px;align-items:center;margin:3px 0;font-size:13px}
+.term-row .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.term-row .track{position:relative;height:10px;background:color-mix(in srgb,currentColor 10%,transparent);border-radius:2px}
+.term-row .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:color-mix(in srgb,currentColor 45%,transparent)}
+.term-row .track i{position:absolute;top:0;bottom:0;border-radius:2px}
+.term-row .val{text-align:right;font-variant-numeric:tabular-nums}
+.ink .sumbox .tag,.ink .fam .tag,.ink .bars .tag,.ink #hxacc{color:inherit;opacity:.78}
+.bars{margin-top:14px;font-size:13px;max-width:560px}
+.bars .bar{display:grid;grid-template-columns:minmax(0,13em) 1fr 3.6em;gap:8px;align-items:center;margin:3px 0}
+.bars .bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .bar i{display:block;height:10px;border-radius:2px;min-width:2px}
+.bars .bar b{text-align:right;font-variant-numeric:tabular-nums}
+h3.sub{margin:34px 0 6px;font-size:22px}
+.ink h3.sub{color:var(--bg)}
+.fams{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}
+.fam{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start;padding:12px;border-radius:8px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.fam.new{border-color:color-mix(in srgb,var(--pink) 55%,transparent)}
+.fam .th canvas{width:96px;height:96px;border-radius:4px;display:block}
+.fam h4{margin:0 0 4px;font:600 16px "Space Grotesk",sans-serif}
+.fam p{font-size:14px;margin:.3em 0}
+.chip{display:inline-block;font:600 11px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:10px;background:color-mix(in srgb,currentColor 13%,transparent);color:inherit;vertical-align:2px;margin-left:4px}
+.fam.new .chip{background:var(--pink);color:#fff}
+.ink details.explain summary,.ink details.explain p{color:var(--bg)}
+.theorem{margin:16px 0;padding:16px 20px;border-radius:8px;background:var(--bg);border:1px solid var(--rule);border-left:4px solid var(--pink)}
+.theorem ol{margin:8px 0 8px 1.2em;padding:0}
+.theorem li{margin:6px 0}
+.theorem .eq{font:600 17px "Space Grotesk",sans-serif;text-align:center;margin:10px 0;color:var(--ink)}
+.theorem .tag{border-top:1px solid var(--rule);padding-top:8px;margin-top:10px}
+.hud.small{max-width:70%;font-size:13px;background:color-mix(in srgb,var(--panel) 80%,transparent);padding:6px 10px;border-radius:6px}
+.knob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(18px,3vw,44px);align-items:start;margin-top:34px;padding-top:26px;border-top:1px solid var(--rule)}
+.knob h3{font-size:22px;margin-bottom:6px}
+.usegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(18px,3vw,44px);align-items:start;margin-top:14px}
+.install pre{margin:6px 0 14px;font-size:13px;white-space:pre-wrap;word-break:break-all;padding-right:84px;position:relative}
+.install .copy{position:absolute;right:10px;top:10px;margin:0}
+.codecard{border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--rule);background:var(--panel);text-decoration:none;font-weight:600;font-size:15px}
+.btn.primary{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.codecard{border-radius:10px;overflow:hidden;background:#06222e;box-shadow:0 10px 30px rgba(6,34,46,.18)}
+.codehead{display:flex;align-items:center;gap:8px;padding:8px 10px 0;background:#0b2f3d;border-bottom:1px solid #ffffff14}
+.codehead .tabs{margin:0;flex:1;gap:2px}
+.codehead .tabs button{background:transparent;color:#9fbfca;border:0;border-radius:6px 6px 0 0;min-height:38px;padding:0 12px}
+.codehead .tabs button[aria-selected=true]{background:#06222e;color:#fff}
+.codehead .copy{float:none;margin:0 0 6px;background:transparent;color:#cfe3ea;border-color:#ffffff30;min-height:32px}
+.codecard pre.code{margin:0;border-radius:0;background:#06222e;color:#e6f4f8;min-height:290px}
+.tk-k{color:#ff7fae}.tk-s{color:#a6e3a1}.tk-c{color:#7f9ea9;font-style:italic}.tk-n{color:#ffd36e}
+table.params{margin-top:8px;font-size:14px}
+table.params td{white-space:normal;text-align:left;vertical-align:top}
+table.params td:first-child,table.params td:nth-child(2){white-space:nowrap}
+table.params th{text-align:left}
+@media(max-width:900px){.knob,.usegrid{grid-template-columns:minmax(0,1fr)}.term-row{grid-template-columns:minmax(0,10em) 1fr 4em}}

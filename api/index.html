@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.20">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>API reference – Partitions All the Way Down</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-17888a1159294d3eb470f19f6f52f5a5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-a3a9c49c887af2ccce6eea4df394992e.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+  /* API tables hold sentences: let them wrap (paper.scss sets nowrap for numeric tables) */
+  main .table td, main .table th { white-space: normal; }
+  main dl dt { margin-top: 0.9rem; font-weight: 400; }
+  main dl dd { margin-left: 1.6rem; }
+  main pre.signature { border-left: 3px solid #ff2e7e; }
+</style>
+
+
+</head>
+
+<body class="floating nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Partitions All the Way Down</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../paper/index.html"> 
+<span class="menu-text">Paper</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../paper/stacked-clustering.pdf"> 
+<span class="menu-text">PDF</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../companion/index.html"> 
+<span class="menu-text">Student guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../api/index.html" aria-current="page"> 
+<span class="menu-text">API</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/project-delphi/classification-by-clustering"> <i class="bi bi-github" role="img" aria-label="Source code on GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#installation" id="toc-installation" class="nav-link active" data-scroll-target="#installation">Installation</a></li>
+  <li><a href="#stackedclusterclassifier" id="toc-stackedclusterclassifier" class="nav-link" data-scroll-target="#stackedclusterclassifier">StackedClusterClassifier</a>
+  <ul class="collapse">
+  <li><a href="#parameters" id="toc-parameters" class="nav-link" data-scroll-target="#parameters">Parameters</a></li>
+  <li><a href="#classifier-attributes" id="toc-classifier-attributes" class="nav-link" data-scroll-target="#classifier-attributes">Attributes</a></li>
+  <li><a href="#classifier-methods" id="toc-classifier-methods" class="nav-link" data-scroll-target="#classifier-methods">Methods</a></li>
+  <li><a href="#classifier-notes" id="toc-classifier-notes" class="nav-link" data-scroll-target="#classifier-notes">Notes</a></li>
+  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
+  </ul></li>
+  <li><a href="#stackedclusterregressor" id="toc-stackedclusterregressor" class="nav-link" data-scroll-target="#stackedclusterregressor">StackedClusterRegressor</a>
+  <ul class="collapse">
+  <li><a href="#parameters-1" id="toc-parameters-1" class="nav-link" data-scroll-target="#parameters-1">Parameters</a></li>
+  <li><a href="#attributes" id="toc-attributes" class="nav-link" data-scroll-target="#attributes">Attributes</a></li>
+  <li><a href="#methods" id="toc-methods" class="nav-link" data-scroll-target="#methods">Methods</a></li>
+  <li><a href="#examples-1" id="toc-examples-1" class="nav-link" data-scroll-target="#examples-1">Examples</a></li>
+  </ul></li>
+  <li><a href="#clusterstackfeaturizer" id="toc-clusterstackfeaturizer" class="nav-link" data-scroll-target="#clusterstackfeaturizer">ClusterStackFeaturizer</a>
+  <ul class="collapse">
+  <li><a href="#parameters-2" id="toc-parameters-2" class="nav-link" data-scroll-target="#parameters-2">Parameters</a></li>
+  <li><a href="#attributes-1" id="toc-attributes-1" class="nav-link" data-scroll-target="#attributes-1">Attributes</a></li>
+  <li><a href="#methods-1" id="toc-methods-1" class="nav-link" data-scroll-target="#methods-1">Methods</a></li>
+  <li><a href="#example" id="toc-example" class="nav-link" data-scroll-target="#example">Example</a></li>
+  </ul></li>
+  <li><a href="#banks" id="toc-banks" class="nav-link" data-scroll-target="#banks">Banks</a></li>
+  <li><a href="#clustering-families" id="toc-clustering-families" class="nav-link" data-scroll-target="#clustering-families">Clustering families</a></li>
+  <li><a href="#custom-banks" id="toc-custom-banks" class="nav-link" data-scroll-target="#custom-banks">Custom banks</a></li>
+  <li><a href="#reading-attribution" id="toc-reading-attribution" class="nav-link" data-scroll-target="#reading-attribution">Reading attribution()</a></li>
+  </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">API reference</h1>
+<p class="subtitle lead">scikit-learn estimators for classification and regression by stacked clustering</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>This page documents the public Python API of the <code>cbc</code> package: two estimators that follow the scikit-learn interface, the transformer that builds their features, and the clustering banks behind them. It assumes you know how <code>fit</code>, <code>predict</code> and <code>score</code> work in scikit-learn.</p>
+<p>Terms used below. A <em>clustering</em> splits the input space into groups called <em>cells</em>; one fitted clustering is a <em>partition</em>. A <em>hard</em> partition puts each point in exactly one cell and is encoded as one-hot columns; a <em>graded</em> one gives each point a score for every cell. A point’s <em>code</em> is the columns of all partitions side by side. The <em>bank</em> is the set of clusterings that get fit, written as a dict <code>{family: settings}</code>, and the <em>read-out</em> is the penalised linear model fit on the code: the only part of the model that sees the labels.</p>
+<section id="installation" class="level2">
+<h2 class="anchored" data-anchor-id="installation">Installation</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">"git+https://github.com/project-delphi/classification-by-clustering"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The estimators need only numpy, scipy, scikit-learn, joblib and threadpoolctl. The public names are</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier, StackedClusterRegressor, ClusterStackFeaturizer, DEFAULT_BANK</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc.stack <span class="im">import</span> EXTENDED_BANK, scale_bank</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Object</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="#stackedclusterclassifier"><code>StackedClusterClassifier</code></a></td>
+<td>Classifier: clustering bank, then logistic regression on the cluster codes</td>
+</tr>
+<tr class="even">
+<td><a href="#stackedclusterregressor"><code>StackedClusterRegressor</code></a></td>
+<td>Regressor: clustering bank, then ridge, lasso or elastic net on the cluster codes</td>
+</tr>
+<tr class="odd">
+<td><a href="#clusterstackfeaturizer"><code>ClusterStackFeaturizer</code></a></td>
+<td>Transformer: the unsupervised code on its own, for use in your own pipeline</td>
+</tr>
+<tr class="even">
+<td><a href="#banks"><code>DEFAULT_BANK</code>, <code>EXTENDED_BANK</code>, <code>scale_bank</code></a></td>
+<td>The clusterings that are fit, and the function that changes their granularity</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="stackedclusterclassifier" class="level2">
+<h2 class="anchored" data-anchor-id="stackedclusterclassifier">StackedClusterClassifier</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>cbc.StackedClusterClassifier(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    bank<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    features<span class="op">=</span><span class="st">"local"</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    penalty<span class="op">=</span><span class="st">"l2"</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    strength<span class="op">=</span><span class="st">"auto"</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    granularity<span class="op">=</span><span class="fl">1.0</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    crossed<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    pca_dim<span class="op">=</span><span class="dv">64</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    class_weight<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Classification by stacked clustering.</p>
+<p>The inputs are standardised. A bank of clusterings (k-means, bisecting k-means, Gaussian mixture, Ward, spectral, HDBSCAN, BIRCH and k-means on random projections, each at several numbers of cells) is fit on <code>X</code> alone: the labels are never used to build features. Every point is then encoded by the cells it falls in, one block of columns per clustering, and a penalised logistic regression is fit on that sparse code. The features are learned without labels; the only supervised part is the linear read-out.</p>
+<section id="parameters" class="level3">
+<h3 class="anchored" data-anchor-id="parameters">Parameters</h3>
+<dl>
+<dt><strong>bank</strong> : <code>None</code>, <code>"default"</code>, <code>"extended"</code>, <code>"random-triangle"</code> or dict, default=<code>None</code></dt>
+<dd>
+The clusterings to fit. <code>None</code> or <code>"default"</code> uses <a href="#banks"><code>DEFAULT_BANK</code></a>, the eight-family bank used in the paper. <code>"extended"</code> uses <a href="#banks"><code>EXTENDED_BANK</code></a>, which adds per-feature bins (<code>"marginal"</code>) and k-means on random triples of original features (<code>"subspace"</code>). <code>"random-triangle"</code> uses <a href="#banks"><code>RANDOM_TRIANGLE_BANK</code></a>: no clustering is fitted; every point is coded by triangle codes around training points drawn at random (the paper’s RTC), so it is the cheapest bank to fit. A dict <code>{family: kwargs}</code> is used as given; see <a href="#custom-banks">Custom banks</a>.
+</dd>
+<dt><strong>features</strong> : <code>{"local", "raw", "code"}</code>, default=<code>"local"</code></dt>
+<dd>
+What the read-out sees. <code>"code"</code>: the stacked cluster codes only. <code>"raw"</code>: the codes plus the standardised inputs (divided by 3, so most values lie in [-1, 1]). <code>"local"</code>: the codes, the standardised inputs, and a cluster-gated linear term. Take the k-means partition whose k is closest to 32. Each point’s coordinates in the clustering space (the standardised inputs, or their PCA projection when <code>X</code> has more than <code>pca_dim</code> columns), divided by 3, are copied into the block of columns that belongs to its cell; the other cells’ blocks are zero. One linear model on these columns is therefore a separate linear model in each cell, all under one penalty. If the bank has no one-hot k-means block, there is no gated term and <code>"local"</code> behaves like <code>"raw"</code>. The gated term adds k times d columns (960 for k = 32 and 30 features), so <code>"code"</code> gives the narrowest design. Raw and gated inputs are divided by 3 so that they are on a scale similar to the 0/1 cluster columns.
+</dd>
+<dt><strong>penalty</strong> : <code>{"l2", "l1", "en"}</code>, default=<code>"l2"</code></dt>
+<dd>
+Penalty of the logistic read-out. <code>"l2"</code>: ridge penalty, <code>LogisticRegression</code> with the lbfgs solver (multinomial). <code>"l1"</code>: lasso penalty, liblinear, one-vs-rest when there are more than two classes. It sets many coefficients to exactly zero, so <a href="#reading-attribution"><code>attribution()</code></a> shows which clusterings and granularities the model uses. <code>"en"</code>: elastic net with <code>l1_ratio=0.5</code>, saga solver. Any other value raises <code>ValueError</code> at <code>fit</code>.
+</dd>
+<dt><strong>strength</strong> : <code>"auto"</code> or float, default=<code>"auto"</code></dt>
+<dd>
+Inverse regularisation strength C (larger C means a weaker penalty). <code>"auto"</code> selects C from <code>[0.01, 0.1, 1, 10, 100]</code> by accuracy on an inner 80/20 validation split of the training data (see <a href="#classifier-notes">Notes</a>). A float fixes C.
+</dd>
+<dt><strong>granularity</strong> : float or list of float, default=<code>1.0</code></dt>
+<dd>
+Multiplies every clustering’s number of cells: 0.5 halves each k, 2 doubles it (see <a href="#banks"><code>scale_bank</code></a>). A list such as <code>[0.5, 1.0, 2.0]</code> is tried value by value; the value with the best inner-validation score is kept and stored in <code>granularity_</code>. Every value must be positive.
+</dd>
+<dt><strong>crossed</strong> : bool, default=<code>False</code></dt>
+<dd>
+Add the pairwise intersections of coarse partitions from different families. A cell of the intersection of partitions A and B holds the points that share both their A cell and their B cell, so the read-out can express interactions between partitions that a sum over partitions cannot. Only hard partitions with at most 32 cells take part (not the graded <code>kmeans-tri</code> and <code>gmm</code> codes, nor the per-feature <code>marginal</code> and <code>subspace</code> families), and only cell pairs seen in training get a column.
+</dd>
+<dt><strong>pca_dim</strong> : int or None, default=<code>64</code></dt>
+<dd>
+When <code>X</code> has more than <code>pca_dim</code> columns, the clusterings run in a PCA space of this dimension (fit on the standardised training inputs). The axis-aware families <code>"marginal"</code> and <code>"subspace"</code> always use the standardised original features. <code>None</code> turns PCA off.
+</dd>
+<dt><strong>random_state</strong> : int, RandomState instance or None, default=<code>0</code></dt>
+<dd>
+Seeds the clusterings, the PCA, the validation split and the read-out. An int gives reproducible fits. <code>None</code> or a <code>RandomState</code> draws one integer seed at the start of <code>fit</code>.
+</dd>
+<dt><strong>class_weight</strong> : <code>None</code>, <code>"balanced"</code> or dict, default=<code>None</code></dt>
+<dd>
+Weights of the classes in the read-out’s loss. <code>"balanced"</code> weights each class by <code>n_samples / (n_classes * n_samples_in_class)</code>, so every class carries the same total weight; this helps the minority class on imbalanced data. A dict maps class labels to weights. With <code>class_weight="balanced"</code>, <code>strength="auto"</code> selects C by balanced accuracy (the mean recall over classes) rather than plain accuracy, so selection does not undo the re-weighting. To select on ROC-AUC instead, fix <code>strength</code> and search over it with <code>GridSearchCV(..., scoring="roc_auc")</code>.
+</dd>
+</dl>
+</section>
+<section id="classifier-attributes" class="level3">
+<h3 class="anchored" data-anchor-id="classifier-attributes">Attributes</h3>
+<dl>
+<dt><strong>classes_</strong> : ndarray of shape (n_classes,)</dt>
+<dd>
+The class labels seen in <code>fit</code>, in sorted order.
+</dd>
+<dt><strong>label_encoder_</strong> : <code>sklearn.preprocessing.LabelEncoder</code></dt>
+<dd>
+Maps the labels to <code>0, ..., n_classes - 1</code> for the read-out and back again in <code>predict</code>.
+</dd>
+<dt><strong>scaler_</strong> : <code>sklearn.preprocessing.StandardScaler</code></dt>
+<dd>
+Standardises the inputs. Standardised values are clipped to [-20, 20] before clustering.
+</dd>
+<dt><strong>featurizer_</strong> : <a href="#clusterstackfeaturizer"><code>ClusterStackFeaturizer</code></a></dt>
+<dd>
+The fitted clustering bank, at the selected granularity.
+</dd>
+<dt><strong>head_</strong> : estimator</dt>
+<dd>
+The fitted linear read-out: <code>LogisticRegression</code> for <code>"l2"</code> and <code>"en"</code>, and for <code>"l1"</code> a small wrapper around liblinear <code>LogisticRegression</code> that exposes <code>coef_</code>, <code>predict</code>, <code>predict_proba</code> and <code>decision_function</code>.
+</dd>
+<dt><strong>strength_</strong> : float</dt>
+<dd>
+The C that was used: the selected one when <code>strength="auto"</code>, else the given one.
+</dd>
+<dt><strong>granularity_</strong> : float</dt>
+<dd>
+The granularity that was used: the selected one when <code>granularity</code> is a list, else the given value.
+</dd>
+<dt><strong>groups_</strong> : list of dict</dt>
+<dd>
+One entry per block of columns in <a href="#classifier-methods"><code>codes(X)</code></a>, in column order. Each entry has keys <code>family</code>, <code>k</code>, <code>tag</code>, <code>start</code> and <code>stop</code> (the block is columns <code>start</code> to <code>stop - 1</code>). Besides the clustering families, <code>family</code> can be <code>"raw"</code>, <code>"gated"</code> or <code>"crossed"</code>.
+</dd>
+<dt><strong>gate_</strong> : dict or None</dt>
+<dd>
+The <code>groups_</code> entry of the k-means block that gates the local linear term. Only set when <code>features="local"</code>; <code>None</code> when the bank has no one-hot k-means block.
+</dd>
+<dt><strong>crossed_</strong> : object</dt>
+<dd>
+The fitted pairwise intersections. Only set when <code>crossed=True</code>.
+</dd>
+<dt><strong>n_features_in_</strong> : int</dt>
+<dd>
+Number of input features seen in <code>fit</code>.
+</dd>
+<dt><strong>feature_names_in_</strong> : ndarray of shape (n_features_in_,)</dt>
+<dd>
+Column names of <code>X</code>. Only set when <code>X</code> is a pandas DataFrame with string column names.
+</dd>
+</dl>
+</section>
+<section id="classifier-methods" class="level3">
+<h3 class="anchored" data-anchor-id="classifier-methods">Methods</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>fit(X, y)</code></td>
+<td>Fit the scaler, the clustering bank (on <code>X</code> only) and the read-out (on the codes and <code>y</code>). Returns <code>self</code>.</td>
+</tr>
+<tr class="even">
+<td><code>predict(X)</code></td>
+<td>Predicted class labels, of the same type as the labels passed to <code>fit</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>predict_proba(X)</code></td>
+<td>Class probabilities, shape <code>(n_samples, n_classes)</code>, columns in the order of <code>classes_</code>. With <code>penalty="l1"</code> and more than two classes these are one-vs-rest probabilities normalised to sum to 1.</td>
+</tr>
+<tr class="even">
+<td><code>decision_function(X)</code></td>
+<td>Linear scores of the read-out: shape <code>(n_samples,)</code> for two classes, else <code>(n_samples, n_classes)</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>score(X, y)</code></td>
+<td>Mean accuracy (from <code>ClassifierMixin</code>).</td>
+</tr>
+<tr class="even">
+<td><code>codes(X)</code></td>
+<td>The design matrix the read-out sees: a <code>scipy.sparse.csr_matrix</code> of float32, shape <code>(n_samples, n_columns)</code>, with column blocks described by <code>groups_</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>attribution()</code></td>
+<td>A list with one dict per block of <code>groups_</code>: keys <code>family</code>, <code>k</code>, <code>tag</code>, <code>mass</code>, <code>nnz</code>, <code>width</code>. See <a href="#reading-attribution">Reading attribution()</a>.</td>
+</tr>
+<tr class="even">
+<td><code>get_params(deep=True)</code></td>
+<td>Constructor parameters as a dict (from <code>BaseEstimator</code>).</td>
+</tr>
+<tr class="odd">
+<td><code>set_params(**params)</code></td>
+<td>Set constructor parameters; used by <code>GridSearchCV</code> and <code>clone</code>. Returns <code>self</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>X</code> must be a dense numeric array (or DataFrame) without missing values; sparse input is not supported. <code>fit</code> does not accept <code>sample_weight</code>.</p>
+</section>
+<section id="classifier-notes" class="level3">
+<h3 class="anchored" data-anchor-id="classifier-notes">Notes</h3>
+<p>What <code>fit(X, y)</code> does:</p>
+<ol type="1">
+<li><p><strong>Standardise.</strong> Fit a <code>StandardScaler</code> on <code>X</code>, clip the standardised values to [-20, 20] and store them as float32.</p></li>
+<li><p><strong>For each value g in <code>granularity</code></strong> (a single float counts as a list of one):</p>
+<ol type="a">
+<li><strong>Fit the clustering bank on X only.</strong> Rescale the bank by g with <a href="#banks"><code>scale_bank</code></a> and fit a <a href="#clusterstackfeaturizer"><code>ClusterStackFeaturizer</code></a> to the standardised inputs. If <code>X</code> has more than <code>pca_dim</code> columns, the clusterings run in a PCA space. Within each family, any number of cells k larger than <code>n_samples // 4</code> (fewer than 4 training points per cell on average) is removed (see <a href="#banks">Banks</a>). The labels play no part in this step.</li>
+<li><strong>Build the stacked sparse code.</strong> Each clustering contributes one block of columns: one-hot cell indicators for a hard partition, or graded scores. The graded codes are Gaussian-mixture posteriors (probabilities) and k-means triangle codes (not probabilities), which for each centroid j are <code>max(0, mean distance to all centroids - distance to centroid j)</code>: near centroids get a positive weight and far ones get 0 (Coates, Lee and Ng, 2011). Depending on <code>features</code> and <code>crossed</code>, the raw inputs, the gated term and the crossed cells are appended as further blocks.</li>
+<li><strong>Fit the penalised linear read-out.</strong> If <code>strength="auto"</code> or <code>granularity</code> has several values, split the training rows 80/20 (stratified by class when possible), fit each candidate C on the 80%, score it by accuracy (balanced accuracy if <code>class_weight="balanced"</code>; R² for the regressor) on the 20%, and refit the best C on all training rows. Otherwise fit the read-out once on all rows.</li>
+</ol></li>
+<li><p><strong>Keep the best g.</strong> The value whose read-out scored best on validation is kept (the first one wins ties); its featurizer, blocks and read-out become <code>featurizer_</code>, <code>groups_</code> and <code>head_</code>.</p></li>
+</ol>
+<p><code>predict</code> and the other methods apply the same scaler, clip, featurizer and blocks to new data, then the read-out. Clusterings that cannot place a new point themselves (Ward, spectral, HDBSCAN) assign it by a vote among its 5 nearest training points; see <a href="#clustering-families">Clustering families</a>.</p>
+<p>Two consequences of this design are worth knowing. First, the clusterings in step 2a are fit on all training rows, including the 20% used for validation in step 2c; that is legitimate because they never see labels, and the test data you pass to <code>score</code> is never used in <code>fit</code>. Second, the design matrix can be wide. In the breast-cancer example below (426 training rows, 30 features) it has 1,640 columns: 650 of cluster codes, 30 raw inputs, and 960 for the gated term, which needs k times d columns for a gate with k = 32 cells in d = 30 dimensions of the clustering space (here the 30 standardised features, since 30 is less than <code>pca_dim</code>). Wide codes mean more memory and slower fits.</p>
+</section>
+<section id="examples" class="level3">
+<h3 class="anchored" data-anchor-id="examples">Examples</h3>
+<p>A classifier with the default bank on a standard dataset:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> load_breast_cancer</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> load_breast_cancer(return_X_y<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>X_tr, X_te, y_tr, y_te <span class="op">=</span> train_test_split(X, y, test_size<span class="op">=</span><span class="fl">0.25</span>, random_state<span class="op">=</span><span class="dv">0</span>, stratify<span class="op">=</span>y)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>clf <span class="op">=</span> StackedClusterClassifier(random_state<span class="op">=</span><span class="dv">0</span>).fit(X_tr, y_tr)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"test accuracy:"</span>, <span class="bu">round</span>(clf.score(X_te, y_te), <span class="dv">3</span>))</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"chosen C:"</span>, clf.strength_, <span class="st">" granularity:"</span>, clf.granularity_)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"code width:"</span>, clf.codes(X_te).shape, <span class="st">" blocks:"</span>, <span class="bu">len</span>(clf.groups_))</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"classes_:"</span>, clf.classes_)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(clf.predict_proba(X_te[:<span class="dv">3</span>]).<span class="bu">round</span>(<span class="dv">3</span>))  <span class="co"># C = 100 is a weak penalty, so the probabilities are near 0 or 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>test accuracy: 0.951
+chosen C: 100.0  granularity: 1.0
+code width: (143, 1640)  blocks: 21
+classes_: [0 1]
+[[0. 1.]
+ [1. 0.]
+ [1. 0.]]</code></pre>
+<p>A list of granularities, chosen on the inner validation split. At g = 2 every k is doubled; the 1,024-cell k-means is then removed because 1,500 training rows allow at most 375 cells:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> make_classification</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> make_classification(n_samples<span class="op">=</span><span class="dv">2000</span>, n_features<span class="op">=</span><span class="dv">10</span>, n_informative<span class="op">=</span><span class="dv">6</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>X_tr, X_te, y_tr, y_te <span class="op">=</span> train_test_split(X, y, test_size<span class="op">=</span><span class="fl">0.25</span>, random_state<span class="op">=</span><span class="dv">0</span>, stratify<span class="op">=</span>y)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>clf <span class="op">=</span> StackedClusterClassifier(features<span class="op">=</span><span class="st">"code"</span>, granularity<span class="op">=</span>[<span class="fl">0.5</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span>], random_state<span class="op">=</span><span class="dv">0</span>).fit(X_tr, y_tr)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"granularity_:"</span>, clf.granularity_)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"k-means ks:"</span>, [g[<span class="st">"k"</span>] <span class="cf">for</span> g <span class="kw">in</span> clf.groups_ <span class="cf">if</span> g[<span class="st">"family"</span>] <span class="op">==</span> <span class="st">"kmeans"</span>])</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"test accuracy:"</span>, <span class="bu">round</span>(clf.score(X_te, y_te), <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>granularity_: 2.0
+k-means ks: [16, 64, 256]
+test accuracy: 0.912</code></pre>
+<p>Crossed cells. With three coarse partitions there are three pairs; each pair gets one column per combination of cells seen in training. Whether these interactions help depends on the data; here they do not:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> make_classification</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> make_classification(n_samples<span class="op">=</span><span class="dv">2000</span>, n_features<span class="op">=</span><span class="dv">10</span>, n_informative<span class="op">=</span><span class="dv">6</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>X_tr, X_te, y_tr, y_te <span class="op">=</span> train_test_split(X, y, test_size<span class="op">=</span><span class="fl">0.25</span>, random_state<span class="op">=</span><span class="dv">0</span>, stratify<span class="op">=</span>y)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>bank <span class="op">=</span> {<span class="st">"kmeans"</span>: {<span class="st">"ks"</span>: [<span class="dv">8</span>]}, <span class="st">"ward"</span>: {<span class="st">"ks"</span>: [<span class="dv">16</span>]}, <span class="st">"birch"</span>: {<span class="st">"ks"</span>: [<span class="dv">32</span>]}}</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> crossed <span class="kw">in</span> (<span class="va">False</span>, <span class="va">True</span>):</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    clf <span class="op">=</span> StackedClusterClassifier(bank<span class="op">=</span>bank, features<span class="op">=</span><span class="st">"code"</span>, crossed<span class="op">=</span>crossed, random_state<span class="op">=</span><span class="dv">0</span>).fit(X_tr, y_tr)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"crossed ="</span>, crossed, <span class="st">" test accuracy:"</span>, <span class="bu">round</span>(clf.score(X_te, y_te), <span class="dv">3</span>))</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> g <span class="kw">in</span> clf.groups_:</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> g[<span class="st">"family"</span>] <span class="op">==</span> <span class="st">"crossed"</span>:</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(g[<span class="st">"tag"</span>], <span class="st">"columns:"</span>, g[<span class="st">"stop"</span>] <span class="op">-</span> g[<span class="st">"start"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>crossed = False  test accuracy: 0.836
+crossed = True  test accuracy: 0.822
+crossed:kmeans:k=8:s=0xward:k=16 columns: 81
+crossed:kmeans:k=8:s=0xbirch:k=32 columns: 106
+crossed:ward:k=16xbirch:k=32 columns: 152</code></pre>
+<p>The estimator works with scikit-learn’s model-selection tools. Here <code>GridSearchCV</code> compares read-outs; each candidate still selects its own C on its inner split:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> load_iris</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> GridSearchCV</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> load_iris(return_X_y<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>search <span class="op">=</span> GridSearchCV(StackedClusterClassifier(random_state<span class="op">=</span><span class="dv">0</span>),</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">"features"</span>: [<span class="st">"code"</span>, <span class="st">"local"</span>], <span class="st">"penalty"</span>: [<span class="st">"l1"</span>, <span class="st">"l2"</span>]}, cv<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>search.fit(X, y)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(search.best_params_, <span class="bu">round</span>(search.best_score_, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>{'features': 'code', 'penalty': 'l1'} 0.947</code></pre>
+</section>
+</section>
+<section id="stackedclusterregressor" class="level2">
+<h2 class="anchored" data-anchor-id="stackedclusterregressor">StackedClusterRegressor</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>cbc.StackedClusterRegressor(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    bank<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    features<span class="op">=</span><span class="st">"local"</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    penalty<span class="op">=</span><span class="st">"l2"</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    strength<span class="op">=</span><span class="st">"auto"</span>,</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    granularity<span class="op">=</span><span class="fl">1.0</span>,</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    crossed<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    pca_dim<span class="op">=</span><span class="dv">64</span>,</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Regression by stacked clustering.</p>
+<p>The same model as <a href="#stackedclusterclassifier"><code>StackedClusterClassifier</code></a> with a linear regression read-out. The target is standardised before the read-out is fit, <code>(y - y_mean_) / y_std_</code>, and predictions are mapped back to the original scale. There is no <code>class_weight</code>.</p>
+<section id="parameters-1" class="level3">
+<h3 class="anchored" data-anchor-id="parameters-1">Parameters</h3>
+<dl>
+<dt><strong>bank</strong> : <code>None</code>, <code>"default"</code>, <code>"extended"</code>, <code>"random-triangle"</code> or dict, default=<code>None</code></dt>
+<dd>
+The clusterings to fit: <a href="#banks"><code>DEFAULT_BANK</code></a> for <code>None</code> or <code>"default"</code>, <a href="#banks"><code>EXTENDED_BANK</code></a> for <code>"extended"</code>, or a dict <code>{family: kwargs}</code> (see <a href="#custom-banks">Custom banks</a>).
+</dd>
+<dt><strong>features</strong> : <code>{"local", "raw", "code"}</code>, default=<code>"local"</code></dt>
+<dd>
+As for <a href="#stackedclusterclassifier"><code>StackedClusterClassifier</code></a>: <code>"code"</code> is the cluster codes only, <code>"raw"</code> adds the standardised inputs, and <code>"local"</code> also adds a separate linear model in each cell of the k-means partition whose k is closest to 32 (k times d extra columns for d clustering dimensions).
+</dd>
+<dt><strong>penalty</strong> : <code>{"l2", "l1", "en"}</code>, default=<code>"l2"</code></dt>
+<dd>
+The read-out: <code>Ridge</code> (<code>"l2"</code>), <code>Lasso</code> (<code>"l1"</code>) or <code>ElasticNet</code> with <code>l1_ratio=0.5</code> (<code>"en"</code>). The value raises <code>ValueError</code> at <code>fit</code> if it is not one of the three.
+</dd>
+<dt><strong>strength</strong> : <code>"auto"</code> or float, default=<code>"auto"</code></dt>
+<dd>
+Penalty weight alpha (larger alpha means a stronger penalty), applied to the standardised target. <code>"auto"</code> selects alpha by R² on an inner 80/20 validation split, from <code>[0.1, 1, 10, 100, 1000]</code> for <code>"l2"</code> and from <code>[1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2]</code> for <code>"l1"</code> and <code>"en"</code>. A float fixes alpha.
+</dd>
+<dt><strong>granularity</strong> : float or list of float, default=<code>1.0</code></dt>
+<dd>
+Multiplies every clustering’s number of cells. A list is tried value by value and the best value on the inner validation split is kept in <code>granularity_</code>.
+</dd>
+<dt><strong>crossed</strong> : bool, default=<code>False</code></dt>
+<dd>
+Add pairwise intersections of coarse hard partitions (at most 32 cells) from different families.
+</dd>
+<dt><strong>pca_dim</strong> : int or None, default=<code>64</code></dt>
+<dd>
+Cluster in a PCA space of this dimension when <code>X</code> has more columns. <code>None</code> turns PCA off.
+</dd>
+<dt><strong>random_state</strong> : int, RandomState instance or None, default=<code>0</code></dt>
+<dd>
+Seeds the clusterings, the PCA, the validation split and the read-out.
+</dd>
+</dl>
+</section>
+<section id="attributes" class="level3">
+<h3 class="anchored" data-anchor-id="attributes">Attributes</h3>
+<dl>
+<dt><strong>y_mean_</strong>, <strong>y_std_</strong> : float</dt>
+<dd>
+Mean and standard deviation of the training target. <code>y_std_</code> is 1.0 when <code>y</code> is constant.
+</dd>
+<dt><strong>scaler_</strong>, <strong>featurizer_</strong>, <strong>groups_</strong>, <strong>gate_</strong>, <strong>crossed_</strong>, <strong>n_features_in_</strong>, <strong>feature_names_in_</strong></dt>
+<dd>
+As for <a href="#classifier-attributes"><code>StackedClusterClassifier</code></a>.
+</dd>
+<dt><strong>head_</strong> : <code>Ridge</code>, <code>Lasso</code> or <code>ElasticNet</code></dt>
+<dd>
+The fitted read-out, on the standardised target.
+</dd>
+<dt><strong>strength_</strong> : float</dt>
+<dd>
+The alpha that was used.
+</dd>
+<dt><strong>granularity_</strong> : float</dt>
+<dd>
+The granularity that was used.
+</dd>
+</dl>
+</section>
+<section id="methods" class="level3">
+<h3 class="anchored" data-anchor-id="methods">Methods</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>fit(X, y)</code></td>
+<td>Fit the scaler, the clustering bank (on <code>X</code> only) and the read-out. Returns <code>self</code>.</td>
+</tr>
+<tr class="even">
+<td><code>predict(X)</code></td>
+<td>Predicted targets on the original scale of <code>y</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>score(X, y)</code></td>
+<td>R² (from <code>RegressorMixin</code>).</td>
+</tr>
+<tr class="even">
+<td><code>codes(X)</code></td>
+<td>The sparse design matrix the read-out sees.</td>
+</tr>
+<tr class="odd">
+<td><code>attribution()</code></td>
+<td>Share of coefficient mass per block; see <a href="#reading-attribution">Reading attribution()</a>.</td>
+</tr>
+<tr class="even">
+<td><code>get_params(deep=True)</code>, <code>set_params(**params)</code></td>
+<td>As for any scikit-learn estimator.</td>
+</tr>
+</tbody>
+</table>
+<p>The regressor has no <code>predict_proba</code> or <code>decision_function</code>. <code>fit</code> follows the steps in the classifier’s <a href="#classifier-notes">Notes</a>, with R² in place of accuracy and an unstratified split.</p>
+</section>
+<section id="examples-1" class="level3">
+<h3 class="anchored" data-anchor-id="examples-1">Examples</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> make_friedman1</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterRegressor</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> make_friedman1(n_samples<span class="op">=</span><span class="dv">1500</span>, noise<span class="op">=</span><span class="fl">1.0</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>X_tr, X_te, y_tr, y_te <span class="op">=</span> train_test_split(X, y, test_size<span class="op">=</span><span class="fl">0.25</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>reg <span class="op">=</span> StackedClusterRegressor(random_state<span class="op">=</span><span class="dv">0</span>).fit(X_tr, y_tr)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"test R^2:"</span>, <span class="bu">round</span>(reg.score(X_te, y_te), <span class="dv">3</span>))</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"chosen alpha:"</span>, reg.strength_)</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"target mean, std:"</span>, <span class="bu">round</span>(reg.y_mean_, <span class="dv">2</span>), <span class="bu">round</span>(reg.y_std_, <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>test R^2: 0.807
+chosen alpha: 10.0
+target mean, std: 14.08 5.09</code></pre>
+</section>
+</section>
+<section id="clusterstackfeaturizer" class="level2">
+<h2 class="anchored" data-anchor-id="clusterstackfeaturizer">ClusterStackFeaturizer</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>cbc.ClusterStackFeaturizer(</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    bank<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    pca_dim<span class="op">=</span><span class="dv">64</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    include_raw<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    verbose<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The unsupervised map from a point to its stacked cluster code, as a scikit-learn transformer. <code>fit(X)</code> fits every clustering in the bank to <code>X</code> (<code>y</code> is ignored); <code>transform(X)</code> returns a sparse matrix with one block of columns per partition. The estimators above build one of these internally; use it directly when you want the code inside your own pipeline.</p>
+<p>Unlike the estimators, the featurizer does <strong>not</strong> standardise its input. Put a <code>StandardScaler</code> in front of it, as in the example below.</p>
+<section id="parameters-2" class="level3">
+<h3 class="anchored" data-anchor-id="parameters-2">Parameters</h3>
+<dl>
+<dt><strong>bank</strong> : <code>None</code>, <code>"default"</code>, <code>"extended"</code>, <code>"random-triangle"</code> or dict, default=<code>None</code></dt>
+<dd>
+As for the estimators.
+</dd>
+<dt><strong>pca_dim</strong> : int or None, default=<code>64</code></dt>
+<dd>
+Cluster in a PCA space of this dimension when <code>X</code> has more columns. <code>None</code> turns PCA off.
+</dd>
+<dt><strong>include_raw</strong> : bool, default=<code>False</code></dt>
+<dd>
+Append the input columns, divided by 3, as a last block with <code>family="raw"</code>.
+</dd>
+<dt><strong>random_state</strong> : int, default=<code>0</code></dt>
+<dd>
+Seed for the PCA and for one random generator that the families draw from in bank order, so changing the bank’s order changes the seeds.
+</dd>
+<dt><strong>verbose</strong> : bool, default=<code>False</code></dt>
+<dd>
+Print each family’s fitting time.
+</dd>
+</dl>
+</section>
+<section id="attributes-1" class="level3">
+<h3 class="anchored" data-anchor-id="attributes-1">Attributes</h3>
+<dl>
+<dt><strong>encoders_</strong> : list</dt>
+<dd>
+The fitted encoder of each family, in bank order.
+</dd>
+<dt><strong>pca_</strong> : <code>sklearn.decomposition.PCA</code> or None</dt>
+<dd>
+The fitted PCA, or <code>None</code> when <code>X</code> has at most <code>pca_dim</code> columns.
+</dd>
+<dt><strong>fit_seconds_</strong> : dict</dt>
+<dd>
+Fitting time in seconds per family.
+</dd>
+<dt><strong>groups_</strong> : list of dict</dt>
+<dd>
+One entry per column block, with keys <code>family</code>, <code>k</code>, <code>tag</code>, <code>start</code>, <code>stop</code>. It is set by <code>transform</code> (and <code>fit_transform</code>), not by <code>fit</code>.
+</dd>
+<dt><strong>n_features_in_</strong> : int</dt>
+<dd>
+Number of input features seen in <code>fit</code>.
+</dd>
+</dl>
+</section>
+<section id="methods-1" class="level3">
+<h3 class="anchored" data-anchor-id="methods-1">Methods</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>fit(X, y=None)</code></td>
+<td>Fit the PCA (if any) and every clustering. Returns <code>self</code>.</td>
+</tr>
+<tr class="even">
+<td><code>transform(X)</code></td>
+<td>Stacked code, <code>scipy.sparse.csr_matrix</code> of float32. Sets <code>groups_</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>fit_transform(X, y=None)</code></td>
+<td><code>fit(X).transform(X)</code>.</td>
+</tr>
+<tr class="even">
+<td><code>transform_blocks(X)</code></td>
+<td>The code as a list of <code>Block</code> objects (<code>family</code>, <code>k</code>, <code>tag</code>, <code>matrix</code>), one per partition.</td>
+</tr>
+<tr class="odd">
+<td><code>n_blocks()</code></td>
+<td>Number of blocks, after <code>transform</code>.</td>
+</tr>
+<tr class="even">
+<td><code>get_params</code>, <code>set_params</code></td>
+<td>As for any scikit-learn estimator.</td>
+</tr>
+</tbody>
+</table>
+<p>The featurizer does not validate its input the way the estimators do (it does not check the number of columns in <code>transform</code> or reject sparse input), and its output is float32 whatever the input type, so it does not pass every check in scikit-learn’s <code>check_estimator</code>. The two estimators do.</p>
+</section>
+<section id="example" class="level3">
+<h3 class="anchored" data-anchor-id="example">Example</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> make_moons</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> cross_val_score</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.pipeline <span class="im">import</span> make_pipeline</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> ClusterStackFeaturizer</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> make_moons(<span class="dv">600</span>, noise<span class="op">=</span><span class="fl">0.25</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>feat <span class="op">=</span> ClusterStackFeaturizer(bank<span class="op">=</span>{<span class="st">"kmeans"</span>: {<span class="st">"ks"</span>: [<span class="dv">8</span>, <span class="dv">32</span>]}, <span class="st">"gmm"</span>: {<span class="st">"ks"</span>: [<span class="dv">8</span>]}}, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>F <span class="op">=</span> feat.fit_transform(StandardScaler().fit_transform(X))</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">type</span>(F).<span class="va">__name__</span>, F.shape)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> g <span class="kw">in</span> feat.groups_:</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(g)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a><span class="co"># inside a pipeline, the scaler and the clusterings are refit on each training fold</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>pipe <span class="op">=</span> make_pipeline(StandardScaler(), ClusterStackFeaturizer(random_state<span class="op">=</span><span class="dv">0</span>), LogisticRegression(C<span class="op">=</span><span class="fl">1.0</span>))</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"5-fold CV accuracy:"</span>, <span class="bu">round</span>(cross_val_score(pipe, X, y, cv<span class="op">=</span><span class="dv">5</span>).mean(), <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>csr_matrix (600, 48)
+{'family': 'kmeans', 'k': 8, 'tag': 'kmeans:k=8:s=0', 'start': 0, 'stop': 8}
+{'family': 'kmeans', 'k': 32, 'tag': 'kmeans:k=32:s=0', 'start': 8, 'stop': 40}
+{'family': 'gmm', 'k': 8, 'tag': 'gmm:k=8', 'start': 40, 'stop': 48}
+5-fold CV accuracy: 0.935</code></pre>
+</section>
+</section>
+<section id="banks" class="level2">
+<h2 class="anchored" data-anchor-id="banks">Banks</h2>
+<p>A <em>bank</em> is a dict that maps a family key to the keyword arguments of that family’s encoder. Every entry produces one or more partitions; a family with <code>ks=[16, 64]</code> produces two.</p>
+<p><strong><code>cbc.stack.DEFAULT_BANK</code></strong>, the bank used in the paper (<code>bank=None</code> or <code>"default"</code>):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>DEFAULT_BANK <span class="op">=</span> {</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"kmeans"</span>: {<span class="st">"ks"</span>: [<span class="dv">8</span>, <span class="dv">32</span>, <span class="dv">128</span>, <span class="dv">512</span>], <span class="st">"seeds"</span>: [<span class="dv">0</span>], <span class="st">"encoding"</span>: <span class="st">"both"</span>},</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"bisecting"</span>: {<span class="st">"ks"</span>: [<span class="dv">16</span>, <span class="dv">64</span>, <span class="dv">256</span>]},</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"gmm"</span>: {<span class="st">"ks"</span>: [<span class="dv">8</span>, <span class="dv">32</span>]},</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ward"</span>: {<span class="st">"ks"</span>: [<span class="dv">16</span>, <span class="dv">64</span>, <span class="dv">256</span>]},</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"spectral"</span>: {<span class="st">"ks"</span>: [<span class="dv">16</span>, <span class="dv">64</span>]},</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"hdbscan"</span>: {<span class="st">"min_cluster_sizes"</span>: [<span class="dv">10</span>, <span class="dv">40</span>]},</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"birch"</span>: {<span class="st">"ks"</span>: [<span class="dv">32</span>, <span class="dv">128</span>]},</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"rp-kmeans"</span>: {<span class="st">"k"</span>: <span class="dv">64</span>, <span class="st">"n_members"</span>: <span class="dv">4</span>, <span class="st">"dim"</span>: <span class="dv">6</span>},</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong><code>cbc.stack.EXTENDED_BANK</code></strong> (<code>bank="extended"</code>) is <code>DEFAULT_BANK</code> plus two axis-aware families that cluster the original features rather than the PCA space:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>EXTENDED_BANK <span class="op">=</span> {<span class="op">**</span>DEFAULT_BANK,</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"marginal"</span>: {<span class="st">"k"</span>: <span class="dv">8</span>},</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"subspace"</span>: {<span class="st">"k"</span>: <span class="dv">32</span>, <span class="st">"n_members"</span>: <span class="dv">8</span>, <span class="st">"dim"</span>: <span class="dv">3</span>}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong><code>cbc.stack.RANDOM_TRIANGLE_BANK</code></strong> (<code>bank="random-triangle"</code>) fits no clustering. Each “draw” picks k training points at random as centres and codes every point by the triangle code around them; four draws at each of four values of k give 4 × (8 + 32 + 128 + 512) = 2,720 columns:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>RANDOM_TRIANGLE_BANK <span class="op">=</span> {<span class="st">"random-voronoi"</span>: {<span class="st">"ks"</span>: [<span class="dv">8</span>, <span class="dv">32</span>, <span class="dv">128</span>, <span class="dv">512</span>], <span class="st">"n_draws"</span>: <span class="dv">4</span>, <span class="st">"encoding"</span>: <span class="st">"triangle"</span>}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong><code>cbc.stack.scale_bank(bank, s)</code></strong> returns a copy of <code>bank</code> with every number of cells multiplied by <code>s</code>: each k in <code>ks</code> and each single <code>k</code> becomes <code>max(2, round(k * s))</code> (duplicates are merged), and HDBSCAN’s minimum cluster sizes are <em>divided</em> by <code>s</code>, since smaller clusters mean more cells. The <code>"marginal"</code> bins are left unchanged. This is what the estimators’ <code>granularity</code> parameter calls.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc.stack <span class="im">import</span> DEFAULT_BANK, EXTENDED_BANK, scale_bank</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scale_bank(DEFAULT_BANK, <span class="fl">0.5</span>)[<span class="st">"kmeans"</span>][<span class="st">"ks"</span>])</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scale_bank(DEFAULT_BANK, <span class="fl">2.0</span>)[<span class="st">"hdbscan"</span>][<span class="st">"min_cluster_sizes"</span>])</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">sorted</span>(<span class="bu">set</span>(EXTENDED_BANK) <span class="op">-</span> <span class="bu">set</span>(DEFAULT_BANK)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>[4, 16, 64, 256]
+[5, 20]
+['marginal', 'subspace']</code></pre>
+<p>When a bank is fit, any k larger than <code>n_samples // 4</code> is dropped (if that would drop every k of a family, the family keeps one partition with k = <code>n_samples // 4</code>; the single <code>k</code> of <code>rp-kmeans</code> and <code>subspace</code> is capped at that value), so small datasets get fewer, coarser partitions. For example, the 512-cell k-means needs at least 2,048 training rows.</p>
+</section>
+<section id="clustering-families" class="level2">
+<h2 class="anchored" data-anchor-id="clustering-families">Clustering families</h2>
+<p>Each key of a bank names an encoder in <code>cbc.encoders.FAMILIES</code>. Different algorithms cut the input space in different ways, and the point of the bank is that the read-out can draw on all of them.</p>
+<table class="table-striped caption-top table">
+<caption>Clustering families. Ward, spectral and HDBSCAN are fit on a subsample and extended to new points by a 5-nearest-neighbour vote, which keeps their non-convex shapes.</caption>
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Key</th>
+<th>Algorithm</th>
+<th>What its cells capture</th>
+<th>Granularity in <code>DEFAULT_BANK</code></th>
+<th>New points are assigned by</th>
+<th>In bank</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>kmeans</code></td>
+<td>k-means (k-means++ start; mini-batch above 20,000 rows)</td>
+<td>Convex Voronoi cells around centroids. With <code>encoding="both"</code> it also emits a triangle code, family <code>kmeans-tri</code></td>
+<td>k = 8, 32, 128, 512</td>
+<td>Nearest centroid; triangle code from distances to all centroids</td>
+<td>default, extended</td>
+</tr>
+<tr class="even">
+<td><code>bisecting</code></td>
+<td>Bisecting k-means (split the largest cluster)</td>
+<td>Convex cells from a divisive hierarchy</td>
+<td>k = 16, 64, 256</td>
+<td>Descending the tree of bisections</td>
+<td>default, extended</td>
+</tr>
+<tr class="odd">
+<td><code>gmm</code></td>
+<td>Gaussian mixture, diagonal covariances</td>
+<td>Soft membership: posterior probability of each component</td>
+<td>k = 8, 32</td>
+<td>Posterior probabilities</td>
+<td>default, extended</td>
+</tr>
+<tr class="even">
+<td><code>ward</code></td>
+<td>Agglomerative Ward linkage (on up to 4,000 rows)</td>
+<td>Hierarchical, nested clusters</td>
+<td>k = 16, 64, 256</td>
+<td>Vote of 5 nearest fitted points</td>
+<td>default, extended</td>
+</tr>
+<tr class="odd">
+<td><code>spectral</code></td>
+<td>Spectral clustering on a 15-nearest-neighbour graph (up to 3,000 rows)</td>
+<td>Graph-connected, possibly non-convex clusters</td>
+<td>k = 16, 64</td>
+<td>Vote of 5 nearest fitted points</td>
+<td>default, extended</td>
+</tr>
+<tr class="even">
+<td><code>hdbscan</code></td>
+<td>HDBSCAN (up to 5,000 rows)</td>
+<td>Dense regions; noise points form one extra cell; the number of cells is found by the algorithm</td>
+<td>min cluster size = 10, 40</td>
+<td>Vote of 5 nearest fitted points</td>
+<td>default, extended</td>
+</tr>
+<tr class="odd">
+<td><code>birch</code></td>
+<td>BIRCH tree with a global agglomerative step (up to 10,000 rows)</td>
+<td>Compact subclusters merged into k groups</td>
+<td>k = 32, 128</td>
+<td>Nearest subcluster, then its group</td>
+<td>default, extended</td>
+</tr>
+<tr class="even">
+<td><code>rp-kmeans</code></td>
+<td>k-means on random Gaussian projections</td>
+<td>Cells in random low-dimensional views that mix all features</td>
+<td>4 random 6-D projections (members), each with its own k = 64 partition</td>
+<td>Project, then nearest centroid</td>
+<td>default, extended</td>
+</tr>
+<tr class="odd">
+<td><code>marginal</code></td>
+<td>1-D k-means on each feature with more than two distinct values</td>
+<td>Intervals of one feature at a time: the read-out fits a step function of each feature and adds them up, as in a generalised additive model (GAM)</td>
+<td>k = 8 bins per feature (not rescaled by <code>granularity</code>)</td>
+<td>Bin edges</td>
+<td>extended only</td>
+</tr>
+<tr class="even">
+<td><code>subspace</code></td>
+<td>k-means on random triples of original features</td>
+<td>Interactions between a few original features</td>
+<td>8 random triples of features (members), k = 32 each</td>
+<td>Nearest centroid in that feature triple</td>
+<td>extended only</td>
+</tr>
+<tr class="odd">
+<td><code>random-voronoi</code></td>
+<td>Voronoi cells around k random training points (k-means with no iterations)</td>
+<td>Control: unlearned convex cells</td>
+<td>not in a bank</td>
+<td>Nearest centre</td>
+<td>neither (control)</td>
+</tr>
+<tr class="even">
+<td><code>random-trees</code></td>
+<td>Totally random trees (<code>RandomTreesEmbedding</code>)</td>
+<td>Control: unlearned axis-aligned boxes</td>
+<td>not in a bank</td>
+<td>Leaf of each tree</td>
+<td>neither (control)</td>
+</tr>
+</tbody>
+</table>
+<p>All families except <code>marginal</code> and <code>subspace</code> work in the clustering space: the standardised inputs, or their PCA projection when <code>X</code> has more than <code>pca_dim</code> columns. The two controls are registered so the paper can ask whether <em>learning</em> the partition matters; add them to a custom bank to use them.</p>
+</section>
+<section id="custom-banks" class="level2">
+<h2 class="anchored" data-anchor-id="custom-banks">Custom banks</h2>
+<p>Pass a dict as <code>bank</code>. Each key must be a family key from the table above, and each value is a dict of keyword arguments for that family’s encoder:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Key</th>
+<th>Keyword arguments (encoder defaults)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>kmeans</code></td>
+<td><code>ks</code>, <code>seeds=(0,)</code>, <code>encoding="onehot"</code> (<code>"onehot"</code>, <code>"triangle"</code> or <code>"both"</code>), <code>minibatch_above=20000</code></td>
+</tr>
+<tr class="even">
+<td><code>bisecting</code></td>
+<td><code>ks</code></td>
+</tr>
+<tr class="odd">
+<td><code>gmm</code></td>
+<td><code>ks</code>, <code>max_fit=20000</code>, <code>covariance_type="diag"</code></td>
+</tr>
+<tr class="even">
+<td><code>ward</code></td>
+<td><code>ks</code>, <code>max_fit=4000</code></td>
+</tr>
+<tr class="odd">
+<td><code>spectral</code></td>
+<td><code>ks</code>, <code>max_fit=3000</code>, <code>n_neighbors=15</code></td>
+</tr>
+<tr class="even">
+<td><code>hdbscan</code></td>
+<td><code>min_cluster_sizes</code>, <code>max_fit=5000</code></td>
+</tr>
+<tr class="odd">
+<td><code>birch</code></td>
+<td><code>ks</code>, <code>max_fit=10000</code></td>
+</tr>
+<tr class="even">
+<td><code>rp-kmeans</code></td>
+<td><code>k=64</code>, <code>n_members=4</code>, <code>dim=6</code></td>
+</tr>
+<tr class="odd">
+<td><code>marginal</code></td>
+<td><code>k=8</code>, <code>max_fit=20000</code></td>
+</tr>
+<tr class="even">
+<td><code>subspace</code></td>
+<td><code>k=32</code>, <code>n_members=8</code>, <code>dim=3</code>, <code>minibatch_above=20000</code></td>
+</tr>
+<tr class="odd">
+<td><code>random-voronoi</code></td>
+<td><code>ks</code>, <code>n_draws=1</code>, <code>encoding="onehot"</code></td>
+</tr>
+<tr class="even">
+<td><code>random-trees</code></td>
+<td><code>ks</code>, <code>n_draws=1</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>max_fit</code> is the size of the random subsample the algorithm is fit on. Note that the <code>kmeans</code> encoder’s own default is <code>encoding="onehot"</code>; <code>DEFAULT_BANK</code> sets <code>"both"</code> to get the triangle code as well, so set it yourself in a custom bank if you want the triangle code. Several entries in <code>seeds</code> give several k-means restarts, each its own partition.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> make_moons</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> make_moons(<span class="dv">1000</span>, noise<span class="op">=</span><span class="fl">0.25</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>bank <span class="op">=</span> {</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"kmeans"</span>: {<span class="st">"ks"</span>: [<span class="dv">8</span>, <span class="dv">32</span>], <span class="st">"encoding"</span>: <span class="st">"both"</span>},  <span class="co"># one-hot and triangle codes</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ward"</span>: {<span class="st">"ks"</span>: [<span class="dv">16</span>]},</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"hdbscan"</span>: {<span class="st">"min_cluster_sizes"</span>: [<span class="dv">20</span>]},</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>clf <span class="op">=</span> StackedClusterClassifier(bank<span class="op">=</span>bank, features<span class="op">=</span><span class="st">"code"</span>, penalty<span class="op">=</span><span class="st">"l1"</span>, random_state<span class="op">=</span><span class="dv">0</span>).fit(X, y)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> row <span class="kw">in</span> clf.attribution():</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>({<span class="op">**</span>row, <span class="st">"mass"</span>: <span class="bu">round</span>(row[<span class="st">"mass"</span>], <span class="dv">3</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>{'family': 'kmeans', 'k': 8, 'tag': 'kmeans:k=8:s=0', 'mass': 0.232, 'nnz': 4, 'width': 8}
+{'family': 'kmeans-tri', 'k': 8, 'tag': 'kmeans-tri:k=8:s=0', 'mass': 0.482, 'nnz': 4, 'width': 8}
+{'family': 'kmeans', 'k': 32, 'tag': 'kmeans:k=32:s=0', 'mass': 0.0, 'nnz': 0, 'width': 32}
+{'family': 'kmeans-tri', 'k': 32, 'tag': 'kmeans-tri:k=32:s=0', 'mass': 0.0, 'nnz': 0, 'width': 32}
+{'family': 'ward', 'k': 16, 'tag': 'ward:k=16', 'mass': 0.074, 'nnz': 2, 'width': 16}
+{'family': 'hdbscan', 'k': 3, 'tag': 'hdbscan:mcs=20', 'mass': 0.212, 'nnz': 2, 'width': 3}</code></pre>
+</section>
+<section id="reading-attribution" class="level2">
+<h2 class="anchored" data-anchor-id="reading-attribution">Reading attribution()</h2>
+<p><code>attribution()</code> returns one dict per block of the design matrix, in the same order as <code>groups_</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>family</code></td>
+<td>Clustering family (<code>kmeans-tri</code> is the triangle k-means code), or <code>raw</code>, <code>gated</code>, <code>crossed</code></td>
+</tr>
+<tr class="even">
+<td><code>k</code></td>
+<td>Number of cells: the nominal k; for <code>hdbscan</code> the number of clusters found plus the noise cell; for <code>marginal</code> the number of bins; 0 for <code>raw</code></td>
+</tr>
+<tr class="odd">
+<td><code>tag</code></td>
+<td>Unique name of the block, for example <code>kmeans:k=8:s=0</code> (seed 0) or <code>rp-kmeans:k=64:m=2</code> (member 2)</td>
+</tr>
+<tr class="even">
+<td><code>mass</code></td>
+<td>This block’s share of the sum of absolute coefficients (summed over classes). The shares add up to 1.</td>
+</tr>
+<tr class="odd">
+<td><code>nnz</code></td>
+<td>Number of the block’s columns with a non-zero coefficient for at least one class</td>
+</tr>
+<tr class="even">
+<td><code>width</code></td>
+<td>Number of columns in the block</td>
+</tr>
+</tbody>
+</table>
+<p>In the example above the L1 read-out put no weight on either 32-cell block: on two moons, a few coarse cells are enough. Compare <code>mass</code> only between blocks with the same kind of column (one-hot with one-hot): triangle and mixture codes and raw inputs are on different scales, so their shares are not directly comparable. <code>nnz</code> does not depend on the scale of the columns.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/project-delphi\.github\.io\/classification-by-clustering\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
