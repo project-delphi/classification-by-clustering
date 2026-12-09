@@ -1,0 +1,57 @@
+---
+# Public, non-anonymous version of the TMLR submission (same text), linked from the site as the journal PDF.
+metadata-files: [front.yml]
+author: Ravi Kalia
+thanks: |
+  Interactive companion site: \url{https://project-delphi.github.io/classification-by-clustering/}. Code, data
+  manifests and a one-command reproduction: \url{https://github.com/project-delphi/classification-by-clustering}.
+  A longer version of this paper, with every experiment, is on the companion site.
+date: ""
+number-sections: true
+fig-pos: t
+bibliography: refs.bib
+format:
+  pdf:
+    output-file: stacked-clustering-journal.pdf
+    documentclass: article
+    fontsize: 10pt
+    papersize: letter
+    pdf-engine: pdflatex
+    default-image-extension: pdf
+    cite-method: natbib
+    biblio-style: tmlr
+    include-in-header: journal_layout.tex
+    template-partials: [../paper/biblio.tex]
+    colorlinks: true
+    linkcolor: "blue!55!black"
+    citecolor: "blue!55!black"
+    urlcolor: "blue!55!black"
+---
+
+{{< include sections/introduction.qmd >}}
+
+{{< include sections/related.qmd >}}
+
+{{< include sections/method.qmd >}}
+
+{{< include sections/theory.qmd >}}
+
+{{< include sections/setup.qmd >}}
+
+{{< include sections/results.qmd >}}
+
+{{< include sections/discussion.qmd >}}
+
+```{=latex}
+\FloatBarrier
+\bibliography{refs}
+\clearpage
+\appendix
+```
+
+{{< include sections/appendix.qmd >}}
+
+{{< include ../paper/sections/appendix.qmd >}}
+
+{{< include sections/statement.qmd >}}
+

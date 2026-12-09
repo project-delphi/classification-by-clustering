@@ -28,7 +28,9 @@ experiments: data ## run every experiment in the config (resumable, parallel)
 report: env      ## aggregate results -> figures, tables, _variables.yml, site data
 	$(UV) run cbc report --config $(CONFIG)
 
-paper:           ## render the Quarto site into _site/: microsite, paper (HTML) and two-column PDF
+paper:           ## render the Quarto site into _site/: microsite, paper (HTML, two-column PDF), guide, journal PDF
+	cd submission && quarto render journal.qmd
+	cp submission/stacked-clustering-journal.pdf paper/
 	quarto render
 
 site: paper      ## alias for `paper` (one Quarto project builds both)

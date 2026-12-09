@@ -1565,6 +1565,8 @@ def numbers_yml(out: dict, results_dir: Path):
         for k in sorted(set(KIND.values())):
             cmd("WinsKind" + mk(k.replace(" ", "_")), int((kind == k).sum()))
             cmd("WinsKindBusiness" + mk(k.replace(" ", "_")), int(((kind == k) & win.index.map(is_business)).sum()))
+            # which datasets, so prose can name them instead of hard-coding the list
+            cmd("WinsKindSets" + mk(k.replace(" ", "_")), ", ".join(DS_PRETTY.get(d, d) for d in win.index[kind == k]) or "none")
         for d, m in win.items():
             cmd("Winner" + mk(d), PRETTY[m])
         R = out["ranks_by_dataset"]
