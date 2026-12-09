@@ -14,8 +14,18 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     nav.addEventListener("click", (e) => { if (e.target.closest("a")) setOpen(false); });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("open")) { setOpen(false); btn.focus(); } });
     document.addEventListener("click", (e) => { if (!nav.contains(e.target)) setOpen(false); });
+    // the button toggles only the section list on tablets, and the whole panel (sections + docs) on phones;
+    // breakpoints match site.css. Crossing one closes the menu so it can't reappear open on its own.
+    const phone = matchMedia("(max-width:759px)"), folded = matchMedia("(max-width:1359px)");
+    const syncMenu = () => { btn.setAttribute("aria-controls", phone.matches ? "navpanel" : "navsec"); setOpen(false); };
+    phone.addEventListener("change", syncMenu); folded.addEventListener("change", syncMenu); syncMenu();
     const links = [...$("navsec").querySelectorAll("a")];
     const targets = links.map((a) => document.querySelector(a.getAttribute("href")));
+    // the menu numbers come from each section's own kicker ("11 · Knobs and add-ons"), so they can't drift
+    links.forEach((a, i) => {
+      const n = targets[i]?.querySelector(".kicker")?.textContent.match(/^\s*(\d+)/);
+      if (n) { const el = document.createElement("i"); el.textContent = n[1]; a.prepend(el); }
+    });
     let ticking = false;
     const spy = () => {
       ticking = false;
@@ -24,7 +34,10 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       targets.forEach((t, i) => { if (t && !t.hidden && t.getBoundingClientRect().top <= line) cur = i; });
       links.forEach((a, i) => { a.classList.toggle("on", i === cur); if (i === cur) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
     };
-    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
+    const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(spy); } };
+    addEventListener("scroll", schedule, { passive: true });
+    // resizes and late layout shifts (sections hidden once results load, images arriving) move the sections too
+    new ResizeObserver(schedule).observe(document.body);
     spy();
   }
   const rio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } }), { threshold: 0.15 });
