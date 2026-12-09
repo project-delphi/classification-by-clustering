@@ -257,7 +257,7 @@ format:
   <div class="guide reveal" id="guide"></div>
 </div></section>
 
-<section class="band" id="realdata"><div class="wrap">
+<section class="band" id="realdata" data-needs="realdata"><div class="wrap">
   <p class="kicker">9 · Real-world data</p>
   <h2>Business and finance, and five large public datasets</h2>
   <div id="business" data-needs="business">
@@ -283,7 +283,7 @@ format:
   <p>The bank has eight algorithms at several sizes, and a few of its codes are graded scores rather than one-hot. Which ingredient matters? We removed one at a time, and replaced others with controls, keeping the splits and the read-out fixed.</p>
 
   <h3 class="sub" id="triangle">1 · One ingredient does most of the work</h3>
-  <p class="aside" id="ablres">Leaving out any one algorithm barely changed the score. One ingredient was different: k-means' graded code.</p>
+  <p class="aside" id="ablres" data-needs="ablation"></p>
   <p><b>What is a triangle code?</b> A one-hot code says only "nearest codeword: 3". A <b>triangle code</b> (<span class="term" data-def="Named after the triangle shape of the score as a function of distance; introduced by Coates and Ng (2011) for image features.">named after its shape</span>) gives every codeword a score: the point's <i>average</i> distance to all codewords minus its distance to that codeword, or 0 if that is negative. Only codewords nearer than average get a positive score, and the nearest gets the largest. <b>Example.</b> Distances to 4 codewords are 1, 2, 4, 5 (average 3): triangle code (2, 1, 0, 0), one-hot (1, 0, 0, 0). Move the point slightly, to distances 2, 1.5, 4, 4.5 (average 3): triangle code (1, 1.5, 0, 0). The nearest codeword changed, so the one-hot code jumped, but the triangle code shifted only a little. It is graded, but it is <i>not</i> a set of probabilities: the scores do not add up to 1 (unlike the probabilities of a Gaussian mixture).</p>
   <p>The difference that matters shows up <i>inside</i> a cell. There the one-hot code never changes, which is why each clustering in section 4 added a flat step. The triangle score keeps changing as the point moves, so a linear model on it can tell where inside the cell a point sits.</p>
   <div class="panel">
@@ -316,14 +316,14 @@ format:
   </table></div>
   <details class="check"><summary>Predict before you read on: on how many of the <span data-n="datasets">30</span> datasets will random codewords beat the fitted bank? Fewer than a third, about half, or more than two thirds? Then open.</summary>
     <p>Hint: in the section 6 scene, <i>Random Voronoi centres</i> averaged into a smooth bump, while <i>Re-seeded k-means</i> barely blurred.</p>
-    <p class="ans" id="rtcres">Random codewords did at least as well as the fitted bank.</p>
+    <p class="ans" id="rtcres">The results are loading.</p>
   </details>
   <p><b>Why random codewords can work.</b> Each random draw of codewords gives a triangle code. The dot product of two points' codes, averaged over many independent draws, settles to one fixed similarity, just as random waves settle to the Gaussian kernel in section 6. Like the Gaussian it is largest for nearby points, so a linear model on RTC behaves like a kernel method with that similarity. Averaging only smooths when the draws <i>disagree</i>: independent random picks disagree a lot, k-means restarts mostly agree. The same argument predicts two things: extra random draws should help more than k-means restarts, and k should matter little, because a codeword scores above 0 for every point closer to it than average, and that average distance is about the same whether k is 8 or 512.</p>
   <p class="aside" id="mechres"></p>
 
   <h3 class="sub" id="nystrom">3 · The classical cousin: Nyström</h3>
   <p>Kernel methods have used random training points for a long time. <b>Nyström</b> (Williams and Seeger, 2001) picks random training points as <i>landmarks</i> (the same thing as codewords here), describes each point by a Gaussian bump around each landmark, and then corrects for landmarks whose bumps overlap, so that two nearby landmarks don't count the same evidence twice. This correction is called <i>whitening</i>. Nyström differs from RTC in three ways: the bump shape, the correction, and a bump width that must be tuned.</p>
-  <p class="aside"><span id="nysres">On the benchmark Nyström scores a little higher than RTC on most datasets.</span> <span id="scres"></span></p>
+  <p class="aside"><span id="nysres"></span> <span id="scres"></span></p>
   <p class="tag">Optional: the <a href="companion/#sec-nystrom">student guide's appendix</a> works through Nyström's correction with a two-landmark example.</p>
 
   <details class="check"><summary>Check yourself</summary>

@@ -171,7 +171,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     const bus = ds.filter((d) => d.domain === "business");
     // counts in the text
     const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString(), tabpfn: (R.tabpfn_max_n || 10000).toLocaleString(), tabpfncls: R.tabpfn_max_classes || 10 };
-    const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large),
+    const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large), realdata: bus.length > 0 || ds.some((d) => d.large), ablation: !!R.ablation,
       granularity: !!R.granularity, extensions: !!R.extensions,
       knobs: !!(R.granularity || R.extensions || R.combine || R.label_eff) };
     document.querySelectorAll("[data-bank]").forEach((e) => { const [f, k] = e.dataset.bank.split("."), v = R.bank?.[f]?.[k]; if (v != null) e.textContent = v; });
@@ -192,7 +192,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     $("gapf").innerHTML = filters.map(([n], i) => `<button aria-pressed="${i === 0}" data-i="${i}">${n}</button>`).join("");
     $("gaplegend").innerHTML = SHOW.map(([, n, c, s]) => `<svg width="16" height="16" style="vertical-align:-3px" viewBox="-8 -8 16 16">${mark(s, 0, 0, css(c))}</svg> ${n}`).join("&nbsp;&nbsp; ") +
       `&nbsp;&nbsp; <svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="${css("--pink")}" stroke-opacity=".35" stroke-width="4"/></svg> from SCF + L2 to SCF-local &nbsp;&nbsp; ‹ › value beyond the edge of the scale. ` +
-      `${SHOW.length} of ${B.methods.length} methods shown; all of them are in the table in section 8. Hover or tap a row for the scores.`;
+      `${SHOW.length} of ${B.methods.length} methods shown; the table in section 8 has most of the rest. Hover or tap a row for the scores.`;
     const excluded = ds.filter((d) => !(R.gap[d.id] && R.gap[d.id].scf_local_l2 !== null)).map((d) => d.name);
     $("gapnote").textContent = (excluded.length ? `Not shown: ${excluded.join(", ")}. A linear model already matches the trees there, so there is no gap to close. ` : "") +
       "On small, easy datasets (such as Iris) the gap is only a few test points, so this scale exaggerates noise.";
@@ -449,10 +449,12 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       F.push(["A graded code, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. The graded code matters more than the variety of algorithms.`]);
     }
     if (both("rsc_l2", "scf_l2").length) {
-      const rs = versus("rsc_l2", "scf_l2");
-      if ($("rtcres")) $("rtcres").textContent = `${rs.win > rs.n / 2 ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average.` +
-        (both("rsc_l2", "kmtri_l2").length ? (() => { const lt = versus("rsc_l2", "kmtri_l2"); return ` The bank also has one-hot columns, so in a fairer test the same number of triangle columns sat around k-means centres instead: random still won on ${lt.win} of ${lt.n}, by ${(100 * lt.mean).toFixed(1)} points.`; })() : "");
-      F.push([`${rs.win} of ${rs.n}: random beats fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, by ${(100 * rs.mean).toFixed(1)} percentage points on average.${both("rsc_l2", "kmtri_l2").length ? (() => { const lt = versus("rsc_l2", "kmtri_l2"); return ` In a fairer test, with the same number of triangle columns placed around k-means centres instead, random still won on ${lt.win} of ${lt.n}, by ${(100 * lt.mean).toFixed(1)} points.`; })() : ""} Fitting the clusterings is not what makes the method work.`]);
+      const rs = versus("rsc_l2", "scf_l2"), rWon = rs.win > rs.n / 2;
+      const avg = (v) => `${v >= 0 ? "ahead" : "behind"} by ${Math.abs(100 * v).toFixed(1)} percentage points on average`;
+      const lt = both("rsc_l2", "kmtri_l2").length ? versus("rsc_l2", "kmtri_l2") : null;
+      const fair = lt ? ` The bank also has one-hot columns, so in a fairer test the same number of triangle columns sat around k-means centres instead: random ${lt.win > lt.n / 2 ? "still won" : "won only"} on ${lt.win} of ${lt.n}, ${avg(lt.mean)}.` : "";
+      if ($("rtcres")) $("rtcres").textContent = `${rWon ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, ${avg(rs.mean)}.` + fair;
+      F.push([`${rs.win} of ${rs.n}: random ${rWon ? "beats" : "against"} fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, ${avg(rs.mean)}.${fair}${rWon ? " Fitting the clusterings is not what makes the method work." : ""}`]);
     }
     if (R.mechanism) {
       const M = R.mechanism.mean_delta, sp = Object.keys(M).filter((c) => c.startsWith("random-k=")).map((c) => M[c]);

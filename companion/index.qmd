@@ -620,8 +620,8 @@ between draws is what makes extra draws pay.
 Finally, a classical cousin. The *Nyström* method [@williams2001using] also picks random training points
 (called *landmarks*: the same thing as centres here), but describes each point by Gaussian bumps around them
 and then *whitens* the code: a correction that stops overlapping landmarks counting the same evidence twice.
-On the same random centres a Gaussian bump scored {{< var ActGaussian >}} points against the triangle code, so
-the shape alone changes little. Nyström, with its correction and a tuned width, beat random triangle codes on
+On the same random centres, swapping the triangle code for a Gaussian bump changed the score by
+{{< var ActGaussian >}} points on average: that is how much the shape matters by itself. Nyström, with its correction and a tuned width, beat random triangle codes on
 most benchmark datasets
 ({{< var PairRscLTwoVsNystromLTwoWL >}} wins/ties/losses for RTC), though by a small margin that is not quite
 statistically significant. A follow-up on eight datasets, changing one thing at a time, found two more

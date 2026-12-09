@@ -37,7 +37,8 @@ paper: journal   ## render the Quarto site into _site/: microsite, paper (HTML, 
 
 site: paper      ## alias for `paper` (one Quarto project builds both)
 
-serve: journal   ## live preview of the Quarto site at http://localhost:$(PORT)
+serve:           ## live preview of the Quarto site at http://localhost:$(PORT)
+	@test -f paper/stacked-clustering-journal.pdf || $(MAKE) journal || echo "journal PDF not built (needs LaTeX): its links will 404 in the preview"
 	quarto preview --port $(PORT) --no-browser
 
 publish: paper   ## push _site/ to the gh-pages branch (GitHub Pages)
