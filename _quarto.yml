@@ -16,7 +16,7 @@ project:
 website:
   title: "Partitions All the Way Down"
   site-url: https://project-delphi.github.io/classification-by-clustering/
-  favicon: site/assets/img/favicon.svg
+  favicon: site/assets/favicon.svg
   repo-url: https://github.com/project-delphi/classification-by-clustering
   page-navigation: false
   navbar:

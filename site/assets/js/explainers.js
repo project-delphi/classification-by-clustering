@@ -238,6 +238,10 @@ export async function probe() {
   const heights = (m) => ({ pts: P[m + "_pts"].map(squash), grid: P[m + "_grid"].map(squash) });
   const H0 = Object.fromEntries(modes.map((m) => [m, heights(m)]));
   let mode = "raw", lift = 1, cur = 1, from = null, shown = { pts: H0.raw.pts.slice(), grid: H0.raw.grid.slice() }, sel = -1;
+  const pcx = (P.extent[0] + P.extent[1]) / 2, pcy = (P.extent[2] + P.extent[3]) / 2; // points in angle order, for Shift + arrows
+  const ringOrder = Array.from({ length: n }, (_, i) => i)
+    .sort((a, b) => Math.atan2(P.points[a][1] - pcy, P.points[a][0] - pcx) - Math.atan2(P.points[b][1] - pcy, P.points[b][0] - pcx));
+  let ringAt = -1;
   function apply() {
     for (let i = 0; i < n; i++) pos[3 * i + 1] = shown.pts[i] * lift;
     pg.attributes.position.needsUpdate = true;
@@ -258,7 +262,7 @@ export async function probe() {
     if (sel >= 0) explain(sel);
   }
   function explain(i) {
-    sel = i; marker.visible = true; marker.position.set(pos[3 * i], pos[3 * i + 1] + 0.05, pos[3 * i + 2]);
+    sel = i; ringAt = ringOrder.indexOf(i); marker.visible = true; marker.position.set(pos[3 * i], pos[3 * i + 1] + 0.05, pos[3 * i + 2]);
     const ring = P.y[i] ? "inner ring" : "outer ring";
     if (mode === "raw") { $("prsum").innerHTML = `<b>This point (${ring})</b>: score = w₁·x + w₂·y + b = <b>${P.raw_pts[i].toFixed(2)}</b>. Every point gets a score from the same tilted plane.`; return; }
     if (mode === "one") { $("prsum").innerHTML = `<b>This point (${ring})</b> is in cell ${P.cell[i][P.tags.indexOf(P.one_tag)]} of ${esc(nice(P.one_tag))}: score = b + weight of that cell = <b>${P.one_pts[i].toFixed(2)}</b>. Every point in the cell gets this same score.`; return; }
@@ -275,15 +279,12 @@ export async function probe() {
   $("prlift").addEventListener("input", (e) => { lift = +e.target.value; e.target.style.setProperty("--fill", lift * 100 + "%"); apply(); });
   $("prlift").style.setProperty("--fill", "100%");
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-  // Keyboard alternative to hovering: walk the points around the rings, in angle order.
-  const cx = (P.extent[0] + P.extent[1]) / 2, cy = (P.extent[2] + P.extent[3]) / 2;
-  const ringOrder = Array.from({ length: n }, (_, i) => i)
-    .sort((a, b) => Math.atan2(P.points[a][1] - cy, P.points[a][0] - cx) - Math.atan2(P.points[b][1] - cy, P.points[b][0] - cx));
-  let ringAt = -1;
+  // Keyboard alternative to hovering: walk the points around the rings, in angle order (ringOrder, declared above).
   canvas.addEventListener("keydown", (e) => {
     if (!e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault();
-    ringAt = (ringAt + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
+    const dir = e.key === "ArrowRight" ? 1 : -1;
+    ringAt = ringAt < 0 ? (dir > 0 ? 0 : n - 1) : (ringAt + dir + n) % n;
     explain(ringOrder[ringAt]);
   });
   const hover = (e) => {
@@ -339,7 +340,7 @@ function thumb(T, tag, fam) { // a clustering's cells on the spirals plane, from
   return cv;
 }
 
-export async function families(R) {
+export async function families(R, sceneReady = Promise.resolve()) {
   const [D, T] = await Promise.all([getJSON("site/data/helix.json"), getJSON("site/data/tower.json").catch(() => null)]);
   // ---- cards
   const abl = R.ablation || {}, ext = R.extensions;
@@ -370,10 +371,8 @@ export async function families(R) {
     $("fams").appendChild(el);
   });
   // ---- helix scene
-  const canvas = $("hx"), el = canvas.parentElement;
-  const renderer = makeRenderer(canvas), scene = new THREE.Scene();
+  const canvas = $("hx"), el = canvas.parentElement, scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100); camera.position.set(5.2, 2.6, 5.2);
-  const controls = orbit(camera, canvas, 1.1); fit(renderer, camera, el);
   const n = D.points.length, base = new Float32Array(n * 3), pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   D.points.forEach(([x, y, z], i) => { base[3 * i] = x; base[3 * i + 1] = z; base[3 * i + 2] = y; });
   pos.set(base);
@@ -436,6 +435,10 @@ export async function families(R) {
     (fine ? `A centroid method can catch up only by using many more cells (${esc(nice(fine))}: ${pct(pur[fine])}). ` : "") +
     (drops.length ? `<br><b>On real tables it is different.</b> On these coils the shape of the cells matters. On the benchmark datasets, leaving out any one algorithm changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points: the algorithms all cluster the same rotated space, so they largely agree. Section 10 takes the bank apart and finds what does matter.` : "");
   paint(0);
+  // The cards, buttons and text above are filled at once so the section keeps its height; only the WebGL context waits
+  // until the scene comes near, so nav jumps past this section don't shift what is under the reader.
+  await sceneReady;
+  const renderer = makeRenderer(canvas), controls = orbit(camera, canvas, 1.1); fit(renderer, camera, el);
   visibleLoop(el, () => {
     if (anim < 1) { anim = Math.min(1, anim + 0.025); const e = 1 - (1 - anim) ** 3; for (let i = 0; i < pos.length; i++) pos[i] += (target[i] - pos[i]) * e; g.attributes.position.needsUpdate = true; }
     controls.update(); renderer.render(scene, camera);
@@ -510,10 +513,13 @@ export async function kernel() {
   // Keyboard alternative to clicking: Shift + arrows move the reference point.
   canvas.addEventListener("keydown", (e) => {
     if (!e.shiftKey) return;
-    const st = 0.12, m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[e.key];
-    if (!m) return;
+    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!k) return;
     e.preventDefault();
-    anchor = [Math.max(ex[0], Math.min(ex[1], anchor[0] + m[0])), Math.max(ex[2], Math.min(ex[3], anchor[1] + m[1]))];
+    // screen "up" and "right" laid on the floor; the floor's scene z axis runs against the data's y axis
+    const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    const st = 0.12, sx = k[0] * -fwd.z + k[1] * fwd.x, sz = k[0] * fwd.x + k[1] * fwd.z;
+    anchor = [Math.max(ex[0], Math.min(ex[1], anchor[0] + st * sx)), Math.max(ex[2], Math.min(ex[3], anchor[1] - st * sz))];
     update();
   });
   canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));

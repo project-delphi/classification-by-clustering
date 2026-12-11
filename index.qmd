@@ -60,7 +60,7 @@ format:
       <p class="kicker">An interactive explainer</p>
       <h1>Many clusterings, one linear model</h1>
       <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. If we group the same data in many different ways, then describe each point by which groups it belongs to, a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> on that description can learn curved, complicated patterns. This page shows how, and how well it works on <span data-n="datasets">many</span> datasets.</p>
-      <p class="spoiler"><b>The short version:</b> most of the gain comes from scoring a point smoothly inside its cluster, not from learning the clusters. Centres picked at random from the training data work as well, or better. <a href="#findings">Skip to the findings ↓</a></p>
+      <p class="spoiler"><b>The short version:</b> <span id="spoiler">a plain linear model on many clusterings can follow curved patterns. The findings say which ingredients matter.</span> <a href="#findings">Skip to the findings ↓</a></p>
       <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a></div>
     </div>
     <div class="heroright">
@@ -438,9 +438,7 @@ format:
   <div class="usegrid">
     <div class="usecopy">
       <p><code>StackedClusterClassifier</code> and <code>StackedClusterRegressor</code> follow the scikit-learn API: <code>fit</code>, <code>predict</code>, <code>predict_proba</code>, <code>score</code>, <code>get_params</code>. They work in pipelines, cross-validation and grid search.</p>
-      <div class="install"><span class="tag">Install — from GitHub, not PyPI; this gets the latest <code>main</code></span><pre><button class="copy" data-copy>Copy</button><code>pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
-# or, inside a uv project:
-uv add "git+https://github.com/project-delphi/classification-by-clustering.git@main"</code></pre></div>
+      <div class="install"><span class="tag">Install — from GitHub, not PyPI; this gets the latest <code>main</code></span><pre><button class="copy" data-copy>Copy</button><code>pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"</code></pre><span class="tag">or, inside a uv project</span><pre><button class="copy" data-copy>Copy</button><code>uv add "git+https://github.com/project-delphi/classification-by-clustering.git@main"</code></pre></div>
       <a class="btn primary" href="api/">Full API reference →</a>
       <p class="tag">Every parameter, its default, fitted attributes, methods and a table of the clustering algorithms.</p>
     </div>

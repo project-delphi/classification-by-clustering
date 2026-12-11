@@ -49,8 +49,9 @@ def test_sharing_metadata_uses_absolute_urls():
     assert '<meta property="og:image" content="https://' in PAGE
     assert 'name="twitter:image" content="https://' in PAGE
     quarto = (ROOT / "_quarto.yml").read_text()
-    assert "favicon: site/assets/img/favicon.svg" in quarto
-    assert (IMAGES / "favicon.svg").is_file()
+    # hand-written, so it lives outside site/assets/img, which `cbc report` owns
+    assert "favicon: site/assets/favicon.svg" in quarto
+    assert (ROOT / "site" / "assets" / "favicon.svg").is_file()
     assert 'property="og:title"' in PAGE and 'property="og:description"' in PAGE
 
 
@@ -60,3 +61,21 @@ def test_hero_figure_and_install_are_honest():
     assert "not PyPI" in PAGE
     assert "uv add" in PAGE
     assert ".git@main" in PAGE
+
+
+def test_each_install_copy_button_copies_one_command():
+    # the Copy handler copies the whole <code>: pip and uv in one block would run both when pasted
+    install = re.search(r'<div class="install">(.*?)</div>', PAGE, re.S)
+    assert install, "the install block is missing"
+    codes = re.findall(r'<button class="copy" data-copy>Copy</button><code>(.*?)</code>', install.group(1), re.S)
+    assert len(codes) >= 2, "expected separate pip and uv commands"
+    for code in codes:
+        lines = [ln for ln in code.strip().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        assert len(lines) == 1, code
+
+
+def test_hero_summary_makes_no_static_claim():
+    # site.js fills the summary from results.json; the static text must not assert an outcome the data may overturn
+    spoiler = re.search(r'<span id="spoiler">(.*?)</span>', PAGE, re.S)
+    assert spoiler, "the hero summary lost its id, so site.js cannot fill it"
+    assert "random" not in spoiler.group(1).lower()

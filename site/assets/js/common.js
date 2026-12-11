@@ -50,6 +50,7 @@ export function orbit(camera, canvas, speed) {
   // Keyboard orbit, so the WebGL scenes are not pointer-only. Shift is left to the scenes that use it
   // (choosing a point in the probe, moving the kernel's reference point).
   canvas.tabIndex = 0;
+  canvas.setAttribute("role", "application");
   canvas.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown");
   canvas.addEventListener("keydown", (e) => {
     if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
