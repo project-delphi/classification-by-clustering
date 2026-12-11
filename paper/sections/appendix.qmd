@@ -102,6 +102,94 @@ while log-loss worsens on every set (mean {{< var BalScfLTwoLogLoss >}}). The li
 (minority recall {{< var BalLinearLTwoMinorityRecall >}} and {{< var BalHgbMinorityRecall >}}). Re-weighting trades calibration for
 recall; it is a choice of error costs, not a better ranking.
 
+## Useless inputs and codes for other learners {#sec-noise}
+
+![(a) Median change in test score ($\times100$) over {{< var NNoiseDatasets >}} datasets when one or four columns of standard-normal noise per real input are appended to the training and test rows. (b) Change in test score ($\times100$) when cluster codes are appended to the raw inputs of a linear model, kNN and gradient boosting: the triangle codes of the bank's two coarse $k$-means (40 columns) or the whole stacked code. Small marks: datasets; diamonds: medians.](figures/fig_v5){#fig-v5 fig-env="figure*" width="92%"}
+
+**Useless inputs.** Clusterings weigh every input equally, so inputs that carry no signal shape the cells as much
+as those that do, and the read-out cannot undo that: it sees only the code. On {{< var NNoiseDatasets >}} datasets (the
+mechanism set, training sets capped at 20,000 rows) we appended one or four columns of standard-normal noise per real
+input, to the training and the test rows alike, and refit every method with the shared protocol (@fig-v5, left). With
+one noise column per input the median change is {{< var NoiseLinearLTwoROne >}} points for linear L2,
+{{< var NoiseHgbROne >}} for gradient boosting, {{< var NoiseScfLTwoROne >}} for SCF+L2 and {{< var NoiseRscLTwoROne >}}
+for RTC; with four it is {{< var NoiseLinearLTwoRFour >}}, {{< var NoiseHgbRFour >}}, {{< var NoiseScfLTwoRFour >}} and
+{{< var NoiseRscLTwoRFour >}}. kNN, which shares the codes' Euclidean geometry, suffers most ({{< var NoiseKnnRFour >}}).
+Boosting, which chooses its inputs split by split, degrades less than SCF on {{< var NoiseHgbBeatsScf >}} of {{< var NNoiseDatasets >}} datasets.
+The damage is largest where the target needs fine cells: at four noise columns per input the change for SCF+L2 is
+{{< var NoiseScfLTwoLetterRFour >}} points on Letter and {{< var NoiseScfLTwoKinEightNmRFour >}} on kin8nm. Random centres do
+not help: RTC draws them in the same noisy space and degrades less than the learned bank on only
+{{< var NoiseRscBeatsScf >}} of {{< var NNoiseDatasets >}} datasets. Clustering few inputs at a time helps partly. The extended bank (@sec-knobs) degrades less than the
+default on {{< var NoiseExtBeatsScf >}} of {{< var NNoiseDatasets >}} datasets (median {{< var NoiseScfExtLTwoRFour >}} at four noise
+columns per input), most clearly on Letter ({{< var NoiseScfExtLTwoLetterRFour >}} against
+{{< var NoiseScfLTwoLetterRFour >}}), where single features carry signal that per-feature bins keep, but hardly on kin8nm
+({{< var NoiseScfExtLTwoKinEightNmRFour >}}), whose target is an interaction that bins cannot express and whose random
+feature triples almost never consist of real inputs only. Random subspaces soften the problem without removing it;
+on tables with many uninformative columns, inputs should be screened before they are clustered.
+
+**Codes for other learners.** Appending cluster codes to the raw inputs is a common recipe for any learner. We fit
+linear L2, kNN and gradient boosting, each with its usual grid, on the raw inputs alone, on the raw inputs plus the
+triangle codes of the bank's two coarse $k$-means ($k$ = 8 and 32: 40 graded columns, the "distance to centroid"
+features often given to trees), and, for the linear model and kNN, on the raw inputs plus the whole stacked code
+(@fig-v5, right; boosting on thousands of sparse columns is too slow at this scale). The linear model gains from either:
+{{< var AppLinearLTwoCode >}} points from the whole code (better on {{< var AppLinearLTwoCodeWins >}} of
+{{< var NAppendDatasets >}} datasets, up to {{< var AppLinearLTwoCodeKinEightNm >}} on kin8nm) and {{< var AppLinearLTwoTri >}}
+from the 40 triangle columns alone (better on {{< var AppLinearLTwoTriWins >}}). Boosting gains {{< var AppHgbTri >}} from
+the same 40 columns (better on {{< var AppHgbTriWins >}}, from {{< var AppHgbTriMin >}} to {{< var AppHgbTriMax >}}): it
+gains on kin8nm ({{< var AppHgbTriKinEightNm >}}), whose target is a smooth function of distances that axis-aligned
+splits approximate poorly, but not on Letter ({{< var AppHgbTriLetter >}}). kNN is unchanged by the 40 columns
+({{< var AppKnnTri >}}) and worse with the whole code on every dataset (median {{< var AppKnnCode >}}, at worst
+{{< var AppKnnCodeMin >}}): thousands of code columns swamp the distances between raw inputs. Cluster codes are a way to
+make a *linear* model nonlinear; a learner that is already nonlinear gains little from them.
+
+## Read-outs that select partitions {#sec-readouts}
+
+::: {#tbl-readouts}
+::: {.content-visible when-format="pdf"}
+```{=latex}
+\small
+{{< include tables/readouts.tex >}}
+```
+:::
+::: {.content-visible unless-format="pdf"}
+{{< include tables/readouts.md >}}
+:::
+
+Read-outs of one stacked code on {{< var NRoDatasets >}} datasets (training sets capped at 20,000 rows; mean over three
+seeds). L2: test score of the ridge read-out. L1, EN, GL: change ($\times100$) for the lasso, the elastic net and the
+group lasso. GL blocks: the blocks of the code the group lasso keeps; GL cols: the share of the code's columns in them
+(means over seeds).
+:::
+
+Ridge is the paper's read-out because it makes the method a kernel machine (@prp-kernel), but the code's block
+structure invites read-outs that select. The **group lasso** [@yuan2006model] penalises
+$\lambda\sum_m\sqrt{k_m}\,\lVert\boldsymbol W_m\rVert_F$, with one group per block of the code that spans every class, so a
+clustering is used for all classes or dropped, and a dropped block need not be computed at prediction time. It is
+multiple kernel learning [@bach2004multiple; @bach2008consistency]: since
+$(\sum_m a_m)^2=\min_{\boldsymbol\eta\in\Delta}\sum_m a_m^2/\eta_m$ over the simplex $\Delta$, its squared penalty, which
+traces the same path, gives the kernel machine with the learned kernel $\sum_m(\eta_m/k_m)\,k_m(\boldsymbol x,\boldsymbol x')$,
+for hard blocks a *weighted* count of shared cells
+$\sum_m(\eta_m/k_m)\,\mathbb 1[\pi_m(\boldsymbol x)=\pi_m(\boldsymbol x')]$, in place of @prp-kernel's equal weights. The
+**elastic net** [@zou2005regularization] mixes the $\ell_1$ and $\ell_2$ penalties equally, so that the strongly
+correlated cells of nested and overlapping partitions can share weight instead of one being picked at random. Both are
+fit by one accelerated proximal-gradient solver [@beck2009fast] with the multinomial (or squared) loss, on a grid of
+six penalties relative to each problem's $\lambda_{\max}$, with the same inner split as ridge (L-BFGS) and the lasso
+(LIBLINEAR). We checked the solver against long reference runs and, for the elastic net, against scikit-learn.
+
+Selection changes little (@tbl-readouts). Against ridge, the median change is {{< var RoLOne >}} points for the lasso
+(better on {{< var RoLOneWins >}} of {{< var NRoDatasets >}}), {{< var RoEn >}} for the elastic net
+({{< var RoEnWins >}}) and {{< var RoGl >}} for the group lasso ({{< var RoGlWins >}}; worst {{< var RoGlMin >}}, on loss
+reserving). The group lasso keeps a median {{< var RoGlKeptMedian >}}% of the {{< var RoGlBlocks >}} blocks (at least
+{{< var RoGlKeptMin >}}%), holding a median {{< var RoGlColsMedian >}}% of the code's columns, so on most sets the data want
+nearly every partition and pruning shrinks the code little. The exception is {{< var RoGlColsMinSet >}}, where it drops the
+finest partitions and keeps only {{< var RoGlColsMin >}}% of the columns, a much smaller code to compute at prediction
+time. On
+{{< var RoEdgeSets >}}, the sets that need the finest cells, both sparse read-outs chose the weakest penalty in the grid
+({{< var RoEdgeFits >}} of {{< var RoProxFits >}} fits in all), and {{< var RoNotConverged >}} group-lasso fits there
+({{< var RoNotConvergedSets >}}) stopped at 10,000 iterations, so the grid may understate them on those sets. Either way
+the selecting read-outs drift toward the dense one, consistent with @sec-sparsity: these targets reward many fine
+cells, not a few well-chosen partitions. By not selecting, ridge gives up a median of {{< var RoGl >}} points and keeps
+the kernel view.
+
 ## What an $\ell_1$ read-out selects {#sec-sparsity}
 
 Where does the selected $\ell_1$ read-out put its coefficient mass? The triangle

@@ -212,4 +212,9 @@ inputs at once, add {{< var ExtExtendedRaw >}} points on average with the raw in
 and close a median {{< var GapExtendedRaw >}}% of the gap (@sec-knobs). An $\ell_1$ read-out puts most of its
 coefficient mass on the triangle block on {{< var NAttrTriTop >}} of {{< var NAttrDatasets >}} datasets
 (@sec-sparsity). Clusterings fit on all unlabelled inputs gave no clear label-efficiency gain: with 0.5%
-of the labels SCF+L2 is below linear on Letter, Covertype and Fashion-MNIST (@sec-label).
+of the labels SCF+L2 is below linear on Letter, Covertype and Fashion-MNIST (@sec-label). Clusterings weigh every input equally, so useless inputs
+hurt: one noise column per real input changes SCF+L2 by a median {{< var NoiseScfLTwoROne >}} points and boosting by
+{{< var NoiseHgbROne >}}. Appended to the raw inputs, codes help a linear model ({{< var AppLinearLTwoCode >}}) but neither
+boosting ({{< var AppHgbTri >}}) nor kNN ({{< var AppKnnCode >}}) (@sec-noise). Read-outs that select cells or whole
+partitions barely beat ridge (group lasso {{< var RoGl >}} points, keeping a median {{< var RoGlKeptMedian >}}% of the
+partitions; @sec-readouts).

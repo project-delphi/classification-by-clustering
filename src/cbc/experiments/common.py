@@ -26,3 +26,22 @@ def fit_eval_l2(Ftr, ytr, Fte, split, seed, penalty="l2", class_weight=None):
     m = full_metrics(task, split.y_test, sel.model, Fte, split.y_std, split.metric)
     return {**m, "param": sel.param, "val_score": sel.val_score, "head_seconds": sel.fit_seconds,
             "n_features": int(Ftr.shape[1])}
+
+
+MAX_TRAIN = 20_000  # training rows used by the v5 analyses (stratified subsample on larger sets), as in soft_random
+
+
+def cap_split(split, seed, max_train=MAX_TRAIN):
+    """The same split with at most ``max_train`` training rows (stratified for classification); test untouched."""
+    from .. import data
+    from ..methods import _cap
+
+    if len(split.y_train) <= max_train:
+        return split
+    idx = _cap(split.y_train, max_train, seed, split.task == "classification")
+    return data.Split(**{**split.__dict__, "X_train": split.X_train[idx], "y_train": split.y_train[idx]})
+
+
+def slim(row: dict) -> dict:
+    """Drop the bulky per-block fields that run_method attaches (they are not used by these analyses)."""
+    return {k: v for k, v in row.items() if k not in ("attribution", "family_seconds")}

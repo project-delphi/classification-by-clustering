@@ -27,14 +27,17 @@ src/cbc/
                    "marginal" and "subspace" families, which see raw standardised X), RANDOM_TRIANGLE_BANK
                    (RTC: triangle codes around random training points, no clustering), scale_bank
   combine.py       Consensus (k-means on the hard code), Crossed (pairwise cell intersections)
-  heads.py         L1/L2/EN linear read-outs, shared model-selection protocol
+  heads.py         L1/L2/EN linear read-outs, GroupLasso (accelerated proximal gradient: group lasso over
+                   code blocks, or elastic net), shared model-selection protocol
   methods.py       every method in the paper behind run_method(name, split, seed, cache)
   metrics.py       accuracy / R^2 (primary), log-loss, F1, RMSE, MAE
   stats.py         Friedman, Nemenyi CD, Holm-corrected Wilcoxon
   experiments/     toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine,
                    random_partitions, granularity, extensions, balance, soft_random (why random centres
                    work: draws, k-split, diagnostics), multitask (many targets, one shared ridge),
-                   illustrations (arrays for the site's 3-D scenes and the kernel-identity check)
+                   illustrations (arrays for the site's 3-D scenes and the kernel-identity check),
+                   noise (appended useless inputs), append (codes added to raw inputs for linear, kNN,
+                   boosting), readouts (L2 / L1 / elastic net / group lasso on one code)
   runner.py        parallel, resumable executor: one JSON per task in results/raw/
   report.py        results -> figures (paper/figures, site/assets/img), LaTeX tables,
                    _variables.yml (paper numbers), site/data/*.json

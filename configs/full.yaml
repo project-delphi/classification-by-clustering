@@ -6,7 +6,8 @@ threads_per_worker: 2   # BLAS/OpenMP threads per process
 pca_dim: 64             # clustering space: PCA to 64 dims when d > 64
 max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the largest)
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
-              granularity, extensions, balance, soft_random, multitask, soft_activation, landmarks]
+              granularity, extensions, balance, soft_random, multitask, soft_activation, landmarks,
+              noise, append, readouts]
 
 benchmark:
   datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
@@ -84,5 +85,19 @@ soft_activation:
   seeds: [0, 1, 2]
 
 landmarks:     # where the centres come from x how they are coded (triangle, Gaussian, Nystrom)
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+
+# v5 ------------------------------------------------------------------------------------------
+noise:         # useless features: 0, 1 or 4 noise columns per real input
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+  ratios: [0, 1, 4]
+
+append:        # codes for other learners: raw inputs vs raw + cluster codes, for linear, kNN and boosting
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+
+readouts:      # ridge, lasso, elastic net and group lasso on the same stacked code
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]

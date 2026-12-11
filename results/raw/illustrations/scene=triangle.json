@@ -1,0 +1,1 @@
+{"experiment": "illustrations", "task": {"scene": "triangle"}, "status": "ok", "error": null, "seconds": 0.02594079199479893, "rows": [{"scene": "triangle", "r2_hard": 0.9095718860626221, "r2_tri": 0.979052722454071}], "host": {"python": "3.12.13", "machine": "arm64"}}

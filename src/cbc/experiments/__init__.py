@@ -10,6 +10,7 @@ interrupted runs resume where they stopped.
 
 from . import (
     ablation,
+    append,
     balance,
     benchmark,
     combine,
@@ -19,7 +20,9 @@ from . import (
     label_efficiency,
     landmarks,
     multitask,
+    noise,
     random_partitions,
+    readouts,
     scaling,
     soft_activation,
     soft_random,
@@ -44,4 +47,7 @@ EXPERIMENTS = {
     "multitask": multitask,
     "soft_activation": soft_activation,
     "landmarks": landmarks,
+    "noise": noise,
+    "append": append,
+    "readouts": readouts,
 }

@@ -1174,6 +1174,188 @@ def v4_site(out: dict, payload: dict):
                                 for r in mt.to_dict("records")]
 
 
+# ------------------------------------------------------------------------- v5: noise, appended codes, read-outs
+NOISE_METHODS = [("linear_l2", "linear"), ("scf_l2", "SCF (default bank)"), ("scf_ext_l2", "SCF (extended bank)"),
+                 ("rsc_l2", "RTC"), ("knn", "kNN"), ("hgb", "grad. boosting")]
+NOISE_STYLE = {"scf_ext_l2": dict(color="#9dc8f7", marker="s"), "knn": dict(color=style.INK2, marker="P")}
+APP_LEARNERS = [("linear_l2", "linear"), ("knn", "kNN"), ("hgb", "grad. boosting")]
+APP_INPUTS = [("raw+tri", "+ 40 triangle columns", style.MAGENTA, "o"), ("raw+code", "+ whole code", style.BLUE, "s")]
+RO_PENS = [("l2", "L2"), ("l1", "L1"), ("en", "EN"), ("gl", "GL")]
+
+
+def v5_results(results_dir: Path, out: dict):
+    """Aggregate the noise, append and readouts experiments (each optional) and draw their figure and table."""
+    n = load_rows(results_dir, "noise")
+    if n:
+        N = pd.DataFrame(n)
+        out["noise"] = N.groupby(["dataset", "method", "ratio"])["score"].mean().unstack()
+    a = load_rows(results_dir, "append")
+    if a:
+        A = pd.DataFrame(a)
+        out["append"] = A.groupby(["dataset", "learner", "inputs"])["score"].mean().unstack()
+    r = load_rows(results_dir, "readouts")
+    if r:
+        R = pd.DataFrame(r)
+        out["ro"] = R.groupby(["dataset", "penalty"])["score"].mean().unstack()
+        prox = R[R.penalty.isin(["en", "gl"])]
+        # The paper counts unconverged *group-lasso* fits, so count those alone; RoProxFits stays EN + GL, the fits
+        # behind the "weakest penalty" count.
+        gl_nc = R[(R.penalty == "gl") & ~R["converged"].astype(bool)]
+        out["ro_conv"] = (len(gl_nc), len(prox))
+        out["ro_nc_sets"] = list(gl_nc["dataset"].unique())
+        from .heads import GL_GRID
+
+        edge = prox[prox["param"].astype(float) <= min(GL_GRID)]  # selected the weakest penalty in the grid
+        share = edge.groupby("dataset").size() / prox.groupby("dataset").size()
+        out["ro_edge"] = (len(edge), [d for d in dsorder(share.index) if share.get(d, 0) >= 0.5])
+        G = R[R.penalty == "gl"]
+        # Share of blocks kept, and of the code's columns in them: a block's columns are its cells, so dropping one
+        # fine partition (k = 512) removes far more of the code than dropping a coarse one (k = 8).
+        out["ro_gl"] = G.assign(kept=G.groups_kept / G.groups, cols=G.cols_kept / G.n_features).groupby("dataset")[
+            ["kept", "cols", "groups_kept", "groups", "param"]].agg(
+            {"kept": "mean", "cols": "mean", "groups_kept": "mean", "groups": "first", "param": "median"})
+        readouts_table(out)
+    if "noise" in out or "append" in out:
+        fig_v5(out)
+
+
+def _noise_delta(out) -> dict:
+    """Per method: datasets x ratio, change in score (x100) from the clean data."""
+    N = out["noise"]
+    return {m: N.xs(m, level="method").sub(N.xs(m, level="method")[0], axis=0) * 100
+            for m in N.index.get_level_values("method").unique()}
+
+
+def _append_delta(out) -> dict:
+    """(learner, inputs) -> per-dataset change in score (x100) from the raw inputs alone."""
+    A = out["append"]
+    res = {}
+    for lrn in A.index.get_level_values("learner").unique():
+        sub = A.xs(lrn, level="learner")
+        for inp in sub.columns:
+            if inp != "raw" and sub[inp].notna().any():
+                res[(lrn, inp)] = ((sub[inp] - sub["raw"]) * 100).dropna()
+    return res
+
+
+def fig_v5(out: dict):
+    panels = [k for k in ("noise", "append") if k in out]
+    fig, axes = plt.subplots(1, len(panels), figsize=(6.9, 2.35), squeeze=False)
+    for ax, key in zip(axes[0], panels):
+        if key == "noise":
+            D = _noise_delta(out)
+            for m, lab in NOISE_METHODS:
+                if m not in D:
+                    continue
+                st = NOISE_STYLE[m] if m in NOISE_STYLE else dict(color=style.METHOD_COLOR[m], marker=style.METHOD_MARKER[m])
+                med = D[m].median()
+                ax.plot(med.index, med.to_numpy(), lw=1.6, ms=4.5, label=lab, **st)
+            ax.axhline(0, color=style.AXIS, lw=1)
+            ratios = sorted(out["noise"].columns)
+            ax.set_xticks(ratios, [str(x) for x in ratios])
+            ax.set_xlabel("noise columns per real input")
+            ax.set_ylabel("change in score (×100), median")
+            ax.set_title("a · useless inputs", loc="left")
+            ax.legend(fontsize=6, frameon=False, loc="lower left")
+        else:
+            D = _append_delta(out)
+            ylab = []
+            y = 0
+            ax.axvline(0, color=style.AXIS, lw=1)
+            for lrn, llab in APP_LEARNERS[::-1]:
+                for inp, ilab, c, mk_ in APP_INPUTS[::-1]:
+                    if (lrn, inp) not in D:
+                        continue
+                    d = D[(lrn, inp)]
+                    ax.scatter(d, [y] * len(d), color=c, s=11, alpha=0.5, lw=0, marker=mk_)
+                    ax.scatter([d.median()], [y], color=c, s=42, marker="D", edgecolor="white", lw=0.8, zorder=3)
+                    ylab.append((y, f"{llab} {ilab}"))
+                    y += 1
+                y += 0.5
+            ax.set_yticks([t for t, _ in ylab], [lab for _, lab in ylab])
+            ax.set_xlabel("vs the raw inputs alone (×100)")
+            ax.set_title("b · appending codes", loc="left")
+            ax.grid(axis="y", visible=False)
+    fig.tight_layout(w_pad=1.0)
+    save(fig, "fig_v5")
+
+
+def readouts_table(out: dict):
+    """Per dataset: the L2 score, the change (x100) for L1, elastic net and group lasso, and the blocks GL keeps
+    with the share of the code's columns in them."""
+    R, G = out["ro"], out["ro_gl"]
+    names = dsorder(R.index)
+    head = ["Dataset", "L2", "L1", "EN", "GL", "GL blocks", "GL cols"]
+    tex = [r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule", " & ".join(head) + r" \\", r"\midrule"]
+    md = ["| " + " | ".join(head) + " |", "|:--|--:|--:|--:|--:|--:|--:|"]
+    for d in names:
+        cells = [f"{R.loc[d, 'l2']:.3f}"]
+        for p in ("l1", "en", "gl"):
+            cells.append(f"{(R.loc[d, p] - R.loc[d, 'l2']) * 100:+.1f}" if p in R and pd.notna(R.loc[d, p]) else "--")
+        g = G.loc[d] if d in G.index else None
+        cells += [f"{g.groups_kept:.0f}/{g.groups:.0f}", f"{100 * g.cols:.0f}%"] if g is not None else ["--", "--"]
+        tex.append(" & ".join([DS_SHORT.get(d, d)] + cells).replace("%", r"\%") + r" \\")
+        md.append("| " + " | ".join([DS_SHORT.get(d, d)] + cells) + " |")
+    tex += [r"\bottomrule", r"\end{tabular}"]
+    TAB.mkdir(parents=True, exist_ok=True)
+    (TAB / "readouts.tex").write_text("\n".join(tex) + "\n")
+    (TAB / "readouts.md").write_text("\n".join(md) + "\n")
+
+
+def v5_numbers(out: dict, cmd, pct):
+    if "noise" in out:
+        D = _noise_delta(out)
+        cmd("NNoiseDatasets", len(out["noise"].index.get_level_values("dataset").unique()))
+        for m, d in D.items():
+            for r in d.columns:
+                if r:
+                    cmd(f"Noise{mk(m)}R{mk(str(r))}", f"{d[r].median():+.1f}")
+                    cmd(f"NoiseWorst{mk(m)}R{mk(str(r))}", f"{d[r].min():+.1f}")
+        top = max(out["noise"].columns)
+        for m, d in D.items():  # per dataset, at the largest ratio: the cases the text names
+            for ds, v in d[top].items():
+                cmd(f"Noise{mk(m)}{mk(ds)}R{mk(str(top))}", f"{v:+.1f}")
+        if {"scf_l2", "hgb"} <= set(D):
+            cmd("NoiseHgbBeatsScf", int((D["hgb"][top] > D["scf_l2"][top]).sum()))
+        if {"scf_l2", "scf_ext_l2"} <= set(D):
+            cmd("NoiseExtBeatsScf", int((D["scf_ext_l2"][top] > D["scf_l2"][top]).sum()))
+        if {"scf_l2", "rsc_l2"} <= set(D):
+            cmd("NoiseRscBeatsScf", int((D["rsc_l2"][top] > D["scf_l2"][top]).sum()))
+        cmd("NoiseTopRatio", int(top))
+    if "append" in out:
+        D = _append_delta(out)
+        cmd("NAppendDatasets", len(out["append"].index.get_level_values("dataset").unique()))
+        for (lrn, inp), d in D.items():
+            key = f"App{mk(lrn)}{mk(inp.replace('raw+', ''))}"
+            cmd(key, f"{d.median():+.1f}")
+            cmd(key + "Wins", int((d > 1e-9).sum()))
+            cmd(key + "Min", f"{d.min():+.1f}")
+            cmd(key + "Max", f"{d.max():+.1f}")
+            for ds, v in d.items():
+                cmd(f"{key}{mk(ds)}", f"{v:+.1f}")
+    if "ro" in out:
+        R, G = out["ro"], out["ro_gl"]
+        cmd("NRoDatasets", len(R))
+        for p in ("l1", "en", "gl"):
+            if p in R:
+                d = (R[p] - R["l2"]) * 100
+                cmd(f"Ro{mk(p)}", f"{d.median():+.1f}")
+                cmd(f"Ro{mk(p)}Wins", int((d > 1e-9).sum()))
+                cmd(f"Ro{mk(p)}Min", f"{d.min():+.1f}")
+        cmd("RoNotConverged", out["ro_conv"][0])
+        cmd("RoProxFits", out["ro_conv"][1])
+        cmd("RoEdgeFits", out["ro_edge"][0])
+        cmd("RoEdgeSets", ", ".join(DS_SHORT.get(d, d) for d in out["ro_edge"][1]) or "none")
+        cmd("RoNotConvergedSets", ", ".join(DS_SHORT.get(d, d) for d in sorted(
+            {r for r in out.get("ro_nc_sets", [])})) or "none")
+        cmd("RoGlKeptMedian", f"{100 * G['kept'].median():.0f}")
+        cmd("RoGlKeptMin", f"{100 * G['kept'].min():.0f}")
+        cmd("RoGlBlocks", int(G["groups"].max()))
+        cmd("RoGlColsMedian", f"{100 * G['cols'].median():.0f}")
+        cmd("RoGlColsMin", f"{100 * G['cols'].min():.0f}")
+        cmd("RoGlColsMinSet", DS_SHORT.get(G["cols"].idxmin(), G["cols"].idxmin()))
+
+
 def fig_random_kernel(results_dir: Path, out: dict):
     p = results_dir / "arrays" / "illus_kernel.npz"
     if not p.exists():
@@ -1222,6 +1404,43 @@ def fig_probe(results_dir: Path):
         ax.set_aspect("equal")
     fig.tight_layout(w_pad=0.6)
     save(fig, "fig_probe")
+
+
+def fig_triangle(results_dir: Path):
+    """One k-means on a line: a centre's one-hot box against its triangle tent, all the tents, and the
+    staircase and bent-line read-outs of a sine wave built from the same k columns."""
+    p = results_dir / "arrays" / "illus_triangle.npz"
+    if not p.exists():
+        return
+    z = np.load(p)
+    g, C, j = z["grid"], z["centres"], 2  # j: the centre singled out in panel (a)
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.15))
+    ax = axes[0]
+    ax.fill_between(g, z["hard"][:, j], step="mid", color=style.GRID, lw=0, label="one-hot")
+    ax.plot(g, z["hard"][:, j], color=style.INK2, lw=1.0, drawstyle="steps-mid")
+    ax.plot(g, z["tri"][:, j], color=style.MAGENTA, lw=2.0, label="triangle")
+    ax.set_title("(a) the third centre: box against tent", fontsize=7.5)
+    ax.legend(loc="upper right", fontsize=6.5)
+    ax = axes[1]
+    for i in range(int(z["k"])):
+        ax.plot(g, z["tri"][:, i], color=style.MAGENTA if i == j else style.AXIS, lw=2.0 if i == j else 1.2)
+    ax.set_title(f"(b) all {int(z['k'])} triangle scores", fontsize=7.5)
+    ax = axes[2]
+    sub = np.random.default_rng(0).choice(len(z["x"]), 150, replace=False)
+    ax.scatter(z["x"][sub], z["y"][sub], s=2, color=style.AXIS, lw=0)
+    ax.plot(g, z["target"], color=style.INK, lw=0.8, ls=(0, (3, 2)), label="target")
+    ax.plot(g, z["pred_hard"], color=style.INK2, lw=1.2, label=f"one-hot, $R^2$ = {float(z['r2_hard']):.2f}")
+    ax.plot(g, z["pred_tri"], color=style.MAGENTA, lw=2.0, label=f"triangle, $R^2$ = {float(z['r2_tri']):.2f}")
+    ax.set_title(f"(c) read-outs from the same {int(z['k'])} columns", fontsize=7.5)
+    ax.legend(loc="lower left", fontsize=6)
+    for ax in axes:
+        for c in C:
+            ax.axvline(c, color=style.GRID, lw=0.8, zorder=0)
+        ax.plot(C, np.full_like(C, ax.get_ylim()[0]), "|", color=style.INK, ms=6, clip_on=False)
+        ax.set_xlim(0, 1)
+        ax.set_xlabel("$x$")
+    fig.tight_layout(w_pad=0.8)
+    save(fig, "fig_triangle")
 
 
 def fig_random_curves(out: dict):
@@ -1635,6 +1854,7 @@ def numbers_yml(out: dict, results_dir: Path):
         cmd("TimeScfHead", f"{out['scf_head_sec']:.0f}")
     v3_numbers(out, cmd, pct)
     v4_numbers(out, cmd, pct)
+    v5_numbers(out, cmd, pct)
     kc = results_dir / "arrays" / "illus_kernel_check.npz"
     if kc.exists():  # the kernel identity checked numerically (Proposition 1)
         z = np.load(kc)
@@ -1647,6 +1867,13 @@ def numbers_yml(out: dict, results_dir: Path):
         cmd("ProbeAccRaw", pct(float(z["acc_raw"])))
         cmd("ProbeAccCode", pct(float(z["acc_code"])))
         cmd("ProbeCols", int(z["n_cols"]))
+    tri = results_dir / "arrays" / "illus_triangle.npz"
+    if tri.exists():  # the student guide's one-dimensional triangle-code example
+        z = np.load(tri)
+        cmd("TriLineK", int(z["k"]))
+        cmd("TriLineRTwoHard", f"{float(z['r2_hard']):.2f}")
+        cmd("TriLineRTwoTri", f"{float(z['r2_tri']):.2f}")
+        cmd("TriLineZeroPct", f"{100 * float(z['zero_frac']):.0f}")
     VARS.parent.mkdir(parents=True, exist_ok=True)
     VARS.write_text("\n".join(L) + "\n")
 
@@ -1735,8 +1962,10 @@ def build_report(cfg: dict):
     fig_random_curves(out)
     fig_random_kernel(results_dir, out)
     fig_probe(results_dir)
+    fig_triangle(results_dir)
     v3_results(results_dir, out)
     v4_results(results_dir, out)
+    v5_results(results_dir, out)
     numbers_yml(out, results_dir)
     datasets_table()
     site_data(out, results_dir)

@@ -48,6 +48,7 @@ format:
       text: |
         \usepackage{microtype}
         \usepackage{placeins}
+        \usepackage{needspace}
 ---
 
 # Introduction {#sec-intro}
@@ -183,7 +184,13 @@ In other words, the model is a *lookup table*: one number per cell. It is *piece
 squared loss and no penalty, the best value for each cell is the average label of the training points in
 it.
 
-This is already nonlinear in $\boldsymbol x$, but it is crude. With $k=32$ cells the decision boundary
+Why one-hot, and not simply the cell number as one feature? Because cell numbers are names, not
+amounts: cell 7 is not "more" than cell 3, and the numbering is arbitrary. A linear model on the cell
+number would be forced to change its score in equal steps from cell 1 to cell 2 to cell 3, in whatever
+order the algorithm happened to number them. The one-hot code gives every cell its own weight instead,
+for the same reason you one-hot encode a categorical feature such as colour.
+
+The lookup table is already nonlinear in $\boldsymbol x$, but it is crude. With $k=32$ cells the decision boundary
 can only follow the edges of 32 Voronoi polygons. With $k=5000$ cells it could follow almost anything,
 but each cell would contain only a handful of training points, and the averages would be noise. This is
 the familiar trade-off between flexibility and overfitting, controlled here by the number of cells. In
@@ -236,19 +243,126 @@ cells already follow the arms. On this toy problem one
 shape-aware clustering does most of the work, and none of them ever sees the labels. On real data the
 story is different: there, many clusterings beat one (@sec-results).
 
-## Triangle codes
+## Triangle codes {#sec-triangle}
 
-Some clusterings say *how strongly* a point belongs to each cell instead of picking one. A Gaussian
-mixture model gives probabilities ("this point is 70% cell 3, 30% cell 5"). For $k$-means, @coates2011analysis
-proposed the *triangle* code: with $z_j$ the distance from $\boldsymbol x$ to centre $j$ and $\bar z$ the mean of
-these distances,
+A one-hot code throws information away. It records *which* centre is nearest, but not *how* near, and
+not whether a second centre was almost as close. Take two points in the same $k$-means cell, one sitting
+on the centre and one right next to the cell wall. They get the same code, so the linear model on top
+(the *read-out*) must give them the same score. Inside a cell the read-out is blind.
+
+A *graded* code keeps some of what the one-hot code throws away. For $k$-means, @coates2011analysis
+proposed a simple one, the **triangle code**. It has one entry per centre, just as the one-hot code
+does. Write $z_j=\lVert\boldsymbol x-\boldsymbol\mu_j\rVert$ for the distance from $\boldsymbol x$ to
+centre $j$, and $\bar z=\frac1k\sum_{j=1}^k z_j$ for the point's *average* distance to all $k$ centres.
+Then
 $$
 t_j(\boldsymbol x)=\max\{0,\ \bar z-z_j\}.
 $$
-Unlike the mixture's probabilities, these scores do not add up to 1: the triangle code is graded, but it is
-not a soft clustering in the usual sense.
-A centre gets a positive value only if it is closer than average, so roughly half the entries are zero,
-and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in @sec-works, this small change matters a lot.
+In words: centre $j$ scores only if the point's distance to it is *smaller than the point's average
+distance to all the centres*, and it scores more the closer the point is. Centres farther away than that
+average score exactly 0. The nearest centre has the largest score (ties aside), so the triangle code
+still tells you the cell; it just tells you more as well.
+
+**A worked example.** Put $k=4$ centres on a line at positions 0, 3, 6 and 9, and take the point $x=2$.
+Its distances to the four centres are 2, 1, 4 and 7, and their average is $\bar z=14/4=3.5$. So
+$$
+\boldsymbol t(2)=(3.5-2,\ \ 3.5-1,\ \ 0,\ \ 0)=(1.5,\ 2.5,\ 0,\ 0),
+$$
+where the last two entries are 0 because $3.5-4$ and $3.5-7$ are negative. The one-hot code is
+$(0,1,0,0)$: the centre at 3 is nearest. The triangle code agrees (its largest entry is the second) but
+adds two facts: the centre at 0 is also fairly close, and the centres at 6 and 9 are not.
+
+Now follow *one* entry, the score of the centre at 3, as the point slides along the line
+(@tbl-tent).
+
+```{=latex}
+\needspace{14\baselineskip}
+```
+
+| Position of the point, $x$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|:----------------------------------------------|----:|----:|----:|----:|----:|----:|----:|
+| Distance to the centre at 3, $z_2$ | 3 | 2 | 1 | 0 | 1 | 2 | 3 |
+| Average distance to all centres, $\bar z$ | 4.5 | 4 | 3.5 | 3 | 3 | 3 | 3 |
+| One-hot entry of the centre at 3 | 0 | 0 | 1 | 1 | 1 | 0 | 0 |
+| Triangle entry $t_2=\max\{0,\ \bar z-z_2\}$ | 1.5 | 2 | 2.5 | 3 | 2 | 1 | 0 |
+
+: One entry of the code as the point moves along a line with centres at 0, 3, 6 and 9. The cell of the centre at 3 runs from 1.5 to 4.5, halfway to its neighbours. {#tbl-tent}
+
+Read the last two rows. The one-hot entry is a *box*: 1 inside the cell, 0 outside, with a jump at each
+wall. The triangle entry rises to a peak *at its own centre* and falls away on both sides. Drawn as a
+graph, it is a tent, and that tent is the triangle the name refers to. In two dimensions the tent becomes
+roughly a cone with its tip on the centre. The tent does not stop at the cell walls: at $x=1$ and $x=5$
+the point is in a neighbouring cell, but the centre at 3 still scores. And it has no fixed width. How
+far it reaches depends on where the other centres are; on the side facing the edge of the data it may
+never come back down to 0 (here it is still 1.5 at $x=0$).
+
+The tent is also lopsided: it climbs by 0.5 per step on the left but falls by 1 per step on the right,
+because $\bar z$ moves too. Between 0 and 3 the point moves away from one centre and towards three, so
+$\bar z$ falls by $(1-3)/4=0.5$ per step, cancelling half of the gain from approaching the centre at 3.
+Between 3 and 6 it moves towards two centres and away from two, so $\bar z$ stays put. The exact shape
+does not matter for what follows.
+
+![The triangle code of one $k$-means with {{< var TriLineK >}} centres (black ticks), fitted to points spread evenly on a line. Entries are scaled so that the largest in the block is 1. (a) The one-hot entry of the third centre is a box; its triangle entry is a tent that peaks at that centre and reaches into the neighbouring cells. (b) All {{< var TriLineK >}} triangle entries; pink is the entry from (a). (c) The same ridge read-out fitted to noisy samples of a sine wave (grey dots), once from the one-hot code and once from the triangle code; $R^2$ is measured against the noise-free sine (dashed).](../paper/figures/fig_triangle){#fig-triangle width="100%"}
+
+@fig-triangle shows the same kind of curve for a real $k$-means with {{< var TriLineK >}} centres on
+$[0,1]$ (the vertical axis is rescaled, see below). In panel (a), notice that the pink tent peaks at its
+centre's tick and, to the left, never falls to 0. Panel (b) shows that the tents overlap heavily, so most
+points have several non-zero entries. The two outermost entries are ramps rather than tents, and they
+reach higher: a point near the edge of the data is far from most centres, so its $\bar z$ is large.
+
+**Why a linear read-out gains so much.** Recall the staircase for $y=x$ in the one-dimensional example
+of the previous section: flat inside every step. On a one-hot code the read-out is always like that, one
+constant per cell. On a triangle code it is
+$$
+f(\boldsymbol x)=\sum_{j=1}^k w_j\,t_j(\boldsymbol x)+b,
+$$
+a weighted sum of tents. In one dimension every tent is made of straight pieces, so the sum is too: a bent
+line that can *slope inside a cell*. Panel (c) of @fig-triangle shows the difference on a sine wave. Both
+read-outs use the same {{< var TriLineK >}} columns, the same ridge penalty and the same data. We score
+them with $R^2$, the share of the target's variation a prediction explains (1 is a perfect fit, 0 is no
+better than always predicting the mean). The staircase reaches $R^2$ = {{< var TriLineRTwoHard >}}; the
+bent line reaches {{< var TriLineRTwoTri >}}. The triangle code has no more weights than the one-hot code;
+it just gets more out of each one. In more dimensions the tents are roughly cones, and their weighted sum
+is a surface that can tilt inside every cell.
+
+Look at the two ends of panel (c), too: the bent line goes flat beyond the outermost centres, and that is
+most of its visible error. Far from the data every distance grows at the same rate, so $\bar z-z_j$
+stops changing and the code freezes. The same happens in any number of dimensions as a point moves far
+away in a straight line, so a read-out on triangle codes levels off outside the data rather than carrying
+on up or down.
+
+**Three properties worth remembering.**
+
+1. *Continuous.* When a point crosses a cell wall its one-hot code jumps. Its triangle code does not: on
+   the wall the two neighbouring centres are equally far away, so they have equal scores, and both scores
+   change gradually on either side.
+2. *No width to choose.* The yardstick is the point's own average distance. Compare a Gaussian bump,
+   $\exp(-z_j^2/2s^2)$, which needs a width $s$. If $s$ is too small, a point between centres scores
+   almost 0 everywhere; if it is too large, every centre scores about the same. The triangle code sets its
+   own scale, point by point, so there is no width to tune beyond $k$ itself (more centres, narrower
+   tents).
+3. *About half zeros.* The average distance sits in the middle of the $k$ distances, so roughly half the
+   centres are farther than average and score 0 ({{< var TriLineZeroPct >}}% of the entries on the
+   training points in @fig-triangle). That is far denser than one-hot, which has a single non-zero
+   entry: with $k=512$ centres, about 256 non-zeros per row instead of 1. That is the price of the extra
+   information.
+
+In the stack, $k$-means contributes both codes side by side: its one-hot block and its triangle block
+(@tbl-bank). Gaussian mixtures add another graded code, the probability of each cell ("70% cell 3, 30%
+cell 5"), which, unlike the triangle code, adds up to 1. With these graded blocks included,
+$\boldsymbol\Phi(\boldsymbol x)$ is no longer only 0s and 1s, but the read-out is still one linear model
+on one long vector. Because triangle entries are measured in units of distance (double every distance
+and the code doubles), we divide each triangle block by its largest value on the training data, so it
+sits on the same 0-to-about-1 scale as the one-hot blocks beside it. The distances are measured in the
+same standardised space the clusterings use (see the next section).
+
+**Where the idea comes from.** @coates2011analysis built image features this way: $k$-means on small
+patches of images, a triangle code for each patch, and a plain linear classifier on top. That simple
+recipe matched or beat more elaborate feature-learning methods of the time, and the triangle code did
+better than the one-hot code in their experiments. Turning clusterings into features for a classifier has
+also been studied on ordinary tables of data: @piernik2021study ask, on 16 datasets, when it improves
+classification. As we will see in @sec-works, the triangle code turns out to be the most important
+ingredient in our method too.
 
 ## The bank of clusterings
 
@@ -276,6 +390,12 @@ standardised and, if there are more than 64 of them, compressed to 64 by princip
 4. With one clustering of $k$ cells and no penalty, what does a squared-loss linear model predict in each cell?
 5. In the one-dimensional example above, how many distinct values can the sum of the three
    clusterings take, and how many weights does it use?
+6. With centres at 0, 3, 6 and 9 on a line, write the one-hot and the triangle code of the point
+   $x=4.5$, which sits exactly on a cell wall. What goes wrong with the one-hot code here, and what does
+   the triangle code do?
+7. Two points sit in the same $k$-means cell, one on its centre and one near the wall. Can a linear model
+   on the one-hot code score them differently? On the triangle code? Why can a weighted sum of triangle
+   entries slope inside a cell, when a weighted sum of one-hot entries cannot?
 :::
 
 # Linear probes and linear read-outs {#sec-probe}
@@ -309,7 +429,7 @@ prove little.)
 
 ::: {.callout-tip}
 ## Check your understanding
-6. In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?
+8. In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?
 :::
 
 # Why it works: kernels and random partitions {#sec-kernels}
@@ -392,7 +512,7 @@ tends to the Gaussian kernel when $\boldsymbol\omega$ is drawn from a Gaussian. 
 SVM itself both appear as baselines in our experiments. If learned clusterings were no better than random ones, we would expect
 stacked clustering to behave much like these kernel methods. @sec-random tests this directly.
 
-**Random triangle codes.** The same idea works for the triangle code of @sec-features. Pick $k$ random
+**Random triangle codes.** The same idea works for the triangle code of @sec-triangle. Pick $k$ random
 training points as centres, compute every point's triangle code around them, and repeat for $M$
 independent draws. The dot product of two points' stacked codes is an average over the draws, so as $M$ grows it
 settles to one fixed similarity, just as RFF settles to the Gaussian kernel. We call this *random triangle
@@ -418,10 +538,10 @@ We test both fixes, SCF-local in @sec-results and crossed cells in @sec-knobs.
 
 ::: {.callout-tip}
 ## Check your understanding
-7. Two points share a cell in 30 of 40 (hard) clusterings. What is $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$?
-8. Why do 64 re-seeded $k$-means runs give a less smooth kernel than 64 random Voronoi partitions?
-9. What happens to the width of the random-partition kernel as the number of cells $k$ grows from 16 to 256?
-10. The target is $y=x$ on $[0,1]$. Roughly how many cells does a single clustering need to get within 0.01
+9. Two points share a cell in 30 of 40 (hard) clusterings. What is $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$?
+10. Why do 64 re-seeded $k$-means runs give a less smooth kernel than 64 random Voronoi partitions?
+11. What happens to the width of the random-partition kernel as the number of cells $k$ grows from 16 to 256?
+12. The target is $y=x$ on $[0,1]$. Roughly how many cells does a single clustering need to get within 0.01
     of it everywhere, and what does SCF-local add?
 :::
 
@@ -504,7 +624,7 @@ except the final score.
 
 ::: {.callout-tip}
 ## Check your understanding
-11. Why do we score the bankruptcy datasets with AUC rather than accuracy?
+13. Why do we score the bankruptcy datasets with AUC rather than accuracy?
 :::
 
 # What we found {#sec-results}
@@ -634,7 +754,7 @@ better. [The optional appendix on Nyström](#sec-nystrom) (a short read) explain
 
 ::: {.callout-tip}
 ## Check your understanding
-12. You have 2,720 random centres to spend on triangle codes. Should you use them as about 5 draws of 512 or
+14. You have 2,720 random centres to spend on triangle codes. Should you use them as about 5 draws of 512 or
     340 draws of 8? What does the experiment say, and why?
 :::
 
@@ -730,11 +850,11 @@ weight per input feature; and these classes are not separated by empty gaps in t
 
 ::: {.callout-tip}
 ## Check your understanding
-13. One 2,048-cell $k$-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things
+15. One 2,048-cell $k$-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things
     the bank has that one hard $k$-means does not.
-14. Why can per-feature bins alone not separate the two spirals?
-15. Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?
-16. With 0.5% of the labels, why can a plain linear model beat stacked clusters?
+16. Why can per-feature bins alone not separate the two spirals?
+17. Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?
+18. With 0.5% of the labels, why can a plain linear model beat stacked clusters?
 :::
 
 # Using it yourself {#sec-use}
@@ -842,7 +962,7 @@ applies to them [@rudi2017generalization]. No theorem says that random landmarks
 
 ::: {.callout-tip}
 ## Check your understanding
-17. In the worked example, what would the uncorrected estimate be with *three* copies of the landmark, and
+19. In the worked example, what would the uncorrected estimate be with *three* copies of the landmark, and
     what does the correction give?
 :::
 
@@ -855,33 +975,43 @@ applies to them [@rudi2017generalization]. No theorem says that random landmarks
 3. Each of the $M$ clusterings puts the point in exactly one cell, so each block contributes exactly one 1.
 4. The average label of the training points in that cell.
 5. Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.
-6. In a linear probe the representation is frozen and only the linear model is trained. In stacked
+6. The distances are 4.5, 1.5, 1.5 and 4.5, with average 3, so the triangle code is $(0,1.5,1.5,0)$. The
+   one-hot code has to break a tie: it is $(0,1,0,0)$ or $(0,0,1,0)$, and it jumps from one to the other
+   as the point crosses the wall. The triangle code gives the two neighbouring centres equal scores and
+   changes smoothly on either side.
+7. One-hot: no. Both points have the same code, so every linear model gives them the same score.
+   Triangle: yes. The centre's own entry is largest at the centre and falls towards the wall (@tbl-tent:
+   3 at $x=3$, 2 at $x=4$), while the neighbouring centre's entry rises, so the two codes differ and a
+   linear model can weigh the difference. Inside a cell each one-hot entry is a constant 0 or 1, so any
+   weighted sum of them is constant there; each triangle entry changes with the point's distances, so a
+   weighted sum of them can slope.
+8. In a linear probe the representation is frozen and only the linear model is trained. In stacked
    clustering only the linear read-out uses the labels; the clusterings never see them.
-7. 30, the number of clusterings in which the two points share a cell.
-8. Re-seeded $k$-means runs converge to nearly the same cells, so the partitions are highly correlated
+9. 30, the number of clusterings in which the two points share a cell.
+10. Re-seeded $k$-means runs converge to nearly the same cells, so the partitions are highly correlated
    and averaging them changes little. Random Voronoi partitions are independent, so their cell boundaries
    fall in different places and average out into a smooth similarity.
-9. It narrows: more cells means smaller cells, so only very close points share them. The number of cells
+11. It narrows: more cells means smaller cells, so only very close points share them. The number of cells
    plays the role of an inverse bandwidth.
-10. About 50: a staircase with $k$ equal steps is off by up to $1/(2k)$. SCF-local adds the raw input as a
+12. About 50: a staircase with $k$ equal steps is off by up to $1/(2k)$. SCF-local adds the raw input as a
     feature, so a single weight represents $y=x$ exactly.
-11. Only a few percent of firms go bankrupt, so "always no" is about {{< var AlwaysNoPolishBankruptcy >}}% accurate (Polish data) but has AUC 0.5: it
+13. Only a few percent of firms go bankrupt, so "always no" is about {{< var AlwaysNoPolishBankruptcy >}}% accurate (Polish data) but has AUC 0.5: it
     ranks no bankrupt firm above any healthy one.
-12. It hardly matters: the split changed the score by at most {{< var MechRandomSplitRange >}} points. A triangle code
+14. It hardly matters: the split changed the score by at most {{< var MechRandomSplitRange >}} points. A triangle code
     reaches every centre closer than the point's *mean* distance to the centres, and that mean is about
     the same for 8 or 512 random data points, so every split estimates the same similarity. What counts is
     the total number of independent centres.
-13. Many different clusterings, whose borders fall in different places, and triangle codes, which record how
+15. Many different clusterings, whose borders fall in different places, and triangle codes, which record how
     close a point is to each centre. (Not simply more columns: a half-size bank still wins.)
-14. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
+16. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
     depends on $x_1$ and $x_2$ *together*, an interaction that no such sum can express.
-15. AUC asks only whether rare cases are ranked above common ones. Re-weighting adds roughly the same
+17. AUC asks only whether rare cases are ranked above common ones. Re-weighting adds roughly the same
     amount to every point's log-odds (mainly through the intercept). That lowers the bar for saying
     "rare", so recall jumps, but leaves the order almost unchanged. Not exactly unchanged, because the
     slopes shift a little too.
-16. Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model
+18. Stacked clusters have thousands of weights and most cells contain no labelled point; a linear model
     has one weight per input feature, which a few labels can pin down.
-17. Uncorrected, $3\times0.4=1.2$. The pseudo-inverse of the $3\times3$ matrix of ones is the matrix of
+19. Uncorrected, $3\times0.4=1.2$. The pseudo-inverse of the $3\times3$ matrix of ones is the matrix of
     $1/9$s, so the corrected estimate is $\tfrac19\times(3\times0.8)\times(3\times0.5)=0.4$ again: the copies
     are merged.
 
