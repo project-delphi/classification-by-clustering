@@ -18,7 +18,8 @@ free (@sec-multitask), at some cost in accuracy against per-task trees; or (iii)
 diagnostic of a fitted bank. The $\ell_1$ attribution
 says whether a problem rewards coarse non-convex regions or fine resolution, and at which scale. We
 would not use it to chase the last point of accuracy on a single tabular task, where a modern tabular network or gradient boosting
-remains the better tool, nor, on our evidence, as a semi-supervised method on data without clear gaps.
+remains the better tool, nor, on our evidence, as a semi-supervised method on data without clear gaps, nor on
+tables with many uninformative columns unless they are screened first (@sec-noise).
 
 **Limitations.** Our benchmark has {{< var NDatasets >}} datasets and 3--5 seeds, and the RBF SVM sees at most
 {{< var SvmMaxN >}} training points. That is enough to separate the code-based methods from linear
@@ -30,8 +31,8 @@ a learned or task-appropriate metric (cosine for text, a CNN embedding for image
 picture, as it did for $k$-means features on images [@coates2011analysis]. The bank's granularities
 were set once; @sec-knobs shows that a finer bank is often slightly better, and that scale can be chosen on the inner split. Spectral clustering, Ward and HDBSCAN are fit on subsamples and
 extended by nearest neighbours, which blurs their cells. We did not tune RFF beyond three bandwidths,
-nor try group-lasso read-outs that would select whole partitions [@yuan2006model], deeper stacks
-(clustering the codes), or supervised cell refinement. Each of these is a natural next step.
+nor try deeper stacks (clustering the codes) or supervised cell refinement; read-outs that select whole
+partitions keep nearly all of them (@sec-readouts). Each of these is a natural next step.
 
 **Reproducibility.** The repository holds the code, configuration, data fingerprints and raw per-task
 results. `make all` reruns everything (about 10 h on a 10-core laptop, resumable); `make verify` checks

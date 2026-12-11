@@ -10,6 +10,8 @@ probe   The same linear read-out ("linear probe") on two representations of two 
 helix   Two interleaved noisy helices in 3-D, four cells per family: which families' cells follow the coils
         (graph, density) and which cut across them (centroid, hierarchical); plus one fine k-means.
 kernel_check  Ridge on the hard cluster code against kernel ridge with the shared-cell count: same predictions.
+triangle  One k-means on a line: each centre's one-hot and triangle score along the line, and ridge read-outs
+        of a sine wave from the one-hot code (a staircase) and from the triangle code (a bent line).
 
 Writes ``results/arrays/illus_<scene>.npz``; ``cbc report`` turns them into figures and site data.
 """
@@ -37,7 +39,7 @@ MS = [1, 4, 16, 64, 256]
 
 
 def tasks(cfg):
-    return [{"scene": "kernel"}, {"scene": "probe"}, {"scene": "helix"}, {"scene": "kernel_check"}]
+    return [{"scene": "kernel"}, {"scene": "probe"}, {"scene": "helix"}, {"scene": "kernel_check"}, {"scene": "triangle"}]
 
 
 HELIX_BANK = {"kmeans": {"ks": [4, 48]}, "gmm": {"ks": [4]}, "ward": {"ks": [4]}, "birch": {"ks": [4]},
@@ -123,6 +125,38 @@ def _kernel_check(out):
     return [{"scene": "kernel_check", "max_abs_diff": float(np.abs(a - b).max())}]
 
 
+TRI_K = 6
+
+
+def _triangle_line(out):
+    """One- and triangle codes of a single k-means on [0, 1], and what a linear read-out can build from each.
+
+    The same k columns, the same ridge: the one-hot read-out is one constant per cell, the triangle read-out
+    a sum of tents, so it can slope inside a cell. R^2 is measured on a fine grid against the noise-free target.
+    """
+    from sklearn.linear_model import Ridge
+
+    rng = np.random.default_rng(0)
+    x = rng.uniform(0, 1, 600).astype(np.float32)[:, None]
+    g = np.linspace(0, 1, 801, dtype=np.float32)[:, None]
+    target = lambda z: np.sin(2 * np.pi * z[:, 0])  # noqa: E731
+    y = target(x) + rng.normal(0, 0.1, len(x))
+    enc = KMeansEncoder([TRI_K], encoding="both").fit(x, np.random.default_rng(1))
+    dense = lambda b: np.asarray(sp.csr_matrix(b.matrix).todense())  # noqa: E731
+    (h_tr, t_tr), (h_g, t_g) = [[dense(b) for b in enc.transform(z)] for z in (x, g)]
+    order = np.argsort(enc.models[0][2].cluster_centers_.ravel())  # left to right along the line
+    res = {}
+    for name, A, B in (("hard", h_tr, h_g), ("tri", t_tr, t_g)):
+        p = Ridge(alpha=1e-3).fit(A, y).predict(B)
+        t = target(g)
+        res[f"pred_{name}"] = p
+        res[f"r2_{name}"] = float(1 - ((p - t) ** 2).sum() / ((t - t.mean()) ** 2).sum())
+    np.savez_compressed(out / "illus_triangle.npz", grid=g[:, 0], x=x[:, 0], y=y, target=target(g), k=TRI_K,
+                        centres=enc.models[0][2].cluster_centers_.ravel()[order],
+                        hard=h_g[:, order], tri=t_g[:, order], zero_frac=float((t_tr == 0).mean()), **res)
+    return [{"scene": "triangle", "r2_hard": res["r2_hard"], "r2_tri": res["r2_tri"]}]
+
+
 def _grid(X, n=GRID, pad=0.35):
     lo, hi = X.min(0) - pad, X.max(0) + pad
     gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], n), np.linspace(lo[1], hi[1], n))
@@ -146,6 +180,8 @@ def run(task, cfg):
         return _helix(out)
     if task["scene"] == "kernel_check":
         return _kernel_check(out)
+    if task["scene"] == "triangle":
+        return _triangle_line(out)
     if task["scene"] == "kernel":
         X, y = make_moons(1500, noise=0.12, random_state=0)
         X = StandardScaler().fit_transform(X).astype(np.float32)

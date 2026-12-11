@@ -171,4 +171,8 @@ removing it by {{< var AblDropKmeansTri >}}, while dropping any other single fam
 (@sec-random), merging the stack into one consensus partition loses on all of them ({{< var CombConsensus >}} points
 on average), as the identity of @sec-theory suggests. Granularity,
 per-feature families, the $\ell_1$ read-out's attribution and a label-efficiency study, in which clusterings fit on
-all unlabelled inputs gave no clear gain, are in @sec-knobs, @sec-sparsity and @sec-label.
+all unlabelled inputs gave no clear gain, are in @sec-knobs, @sec-sparsity and @sec-label. Because clusterings weigh every input equally,
+one noise column per real input changes SCF+L2 by a median {{< var NoiseScfLTwoROne >}} points against {{< var NoiseHgbROne >}}
+for boosting; appended to raw inputs, codes help a linear model ({{< var AppLinearLTwoCode >}}) but not boosting or kNN
+(@sec-noise). A group-lasso read-out changes the median score by {{< var RoGl >}} points and keeps a median
+{{< var RoGlKeptMedian >}}% of the partitions (@sec-readouts).

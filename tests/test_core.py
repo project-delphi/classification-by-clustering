@@ -443,3 +443,61 @@ def test_learned_triangle_bank_and_multitask_parts():
     assert km["ks"] == rv["ks"] and len(km["seeds"]) == rv["n_draws"] and km["encoding"] == "triangle"
     cfg = {"multitask": {"datasets": ["letter"], "seeds": [0], "parts": ["main", "kernels"]}}
     assert multitask.tasks(cfg) == [{"dataset": "letter", "seed": 0}, {"dataset": "letter", "seed": 0, "part": "kernels"}]
+
+
+def test_group_lasso_selects_whole_blocks():
+    """The group lasso keeps the informative blocks whole, drops the rest, and drops everything at lam_max."""
+    from cbc.heads import GroupLasso
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(1500, 60))
+    groups = [{"start": 10 * i, "stop": 10 * i + 10} for i in range(6)]
+    w = np.zeros(60)
+    w[10:20] = rng.normal(size=10)
+    y = X @ w + 0.1 * rng.normal(size=1500)
+    m = GroupLasso(groups, "regression", 0.1).fit(X, y)
+    assert set(np.flatnonzero(m.group_norms_ > 0)) == {1}
+    assert np.all(m.W_[10:20] != 0)
+    assert np.all(GroupLasso(groups, "regression", 1.0).fit(X, y).group_norms_ == 0)
+    yc = (X @ w > 0).astype(int)
+    c = GroupLasso(groups, "classification", 0.1).fit(X, yc)
+    assert c.coef_.shape == (2, 60) and c.predict_proba(X).shape == (1500, 2)
+    assert np.allclose(c.predict_proba(X).sum(1), 1) and (c.predict(X) == yc).mean() > 0.9
+    assert set(np.flatnonzero(c.group_norms_ > 0)) == {1}
+
+
+def test_v5_experiment_tasks_and_noise_columns():
+    from cbc.experiments import append, noise, readouts
+
+    cfg = {"noise": {"datasets": ["letter"], "seeds": [0, 1], "ratios": [0, 4]},
+           "append": {"datasets": ["letter"], "seeds": [0]}, "readouts": {"datasets": ["kin8nm"], "seeds": [2]}}
+    assert {task_key(t) for t in noise.tasks(cfg)} == {f"dataset=letter__ratio={r}__seed={s}" for r in (0, 4)
+                                                        for s in (0, 1)}
+    assert len(append.tasks(cfg)) == 1 and len(readouts.tasks(cfg)) == 1
+    X = np.ones((10, 3), np.float32)
+    split = data.Split(X_train=X, y_train=np.zeros(10), X_test=X[:4], y_test=np.zeros(4), task="regression",
+                       metric="r2")
+    noisy = noise.add_noise(split, 4, 0)
+    assert noisy.X_train.shape == (10, 15) and noisy.X_test.shape == (4, 15)
+    assert np.array_equal(noisy.X_train[:, :3], X) and noise.add_noise(split, 0, 0) is split
+
+
+def test_elastic_net_mode_matches_sklearn_and_warm_starts_change_nothing():
+    """groups="elementwise" is the elastic net: the same solution as scikit-learn's ElasticNet (same objective), and a
+    warm-started grid reaches the same fits as cold starts."""
+    from sklearn.linear_model import ElasticNet
+
+    from cbc.heads import GroupLasso
+
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(800, 30))
+    y = X[:, :5] @ rng.normal(size=5) + 0.3 * rng.normal(size=800)
+    m = GroupLasso("elementwise", "regression", 0.05, l1_ratio=0.5, tol=1e-10, max_iter=20000).fit(X, y)
+    ref = ElasticNet(alpha=0.05 * m.lam_max_, l1_ratio=0.5, tol=1e-12, max_iter=100000).fit(X, y)
+    assert np.allclose(m.W_.ravel(), ref.coef_, atol=1e-5) and abs(m.intercept_[0] - ref.intercept_) < 1e-5
+    warm: dict = {}
+    groups = [{"start": 5 * i, "stop": 5 * i + 5} for i in range(6)]
+    for r in (0.3, 0.1, 0.01):
+        a = GroupLasso(groups, "regression", r, tol=1e-10, max_iter=20000, warm=warm).fit(X, y)
+        b = GroupLasso(groups, "regression", r, tol=1e-10, max_iter=20000).fit(X, y)
+        assert a.converged_ and np.allclose(a.W_, b.W_, atol=1e-6)

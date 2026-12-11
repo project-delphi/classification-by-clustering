@@ -10,7 +10,7 @@ serve nearly as well as learned ones was observed for image features by @coates2
 modestly *better* (median {{< var PairRscLTwoVsKmtriLTwoMedian >}} points). How graded codes are normalised was
 studied for visual words, where soft assignment helped over hard [@vangemert2010visual; @liu2011defense;
 @wang2010locality]; we find that normalising to sum to one hurts a linear read-out. @trivedi2015utility found cluster-then-predict gains on tabular data to come mostly from
-ensembling over clusterings. Features that measure similarity to random landmarks [@balcan2008theory] and
+ensembling over clusterings. @piernik2021study ask, on 16 tabular datasets, when clustering-based features improve a classifier. Features that measure similarity to random landmarks [@balcan2008theory] and
 random hidden layers with a fitted linear output [@huang2006extreme] are close relatives of our random codes;
 the triangle code is a rectified centred distance, akin to the ReLU features of arc-cosine kernels
 [@cho2009kernel].

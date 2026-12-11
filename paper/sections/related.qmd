@@ -22,7 +22,7 @@ fit a linear output layer [@broomhead1988radial; @moody1989fast]; bag-of-visual-
 descriptors with $k$-means [@csurka2004visual]; and @coates2011analysis and @coates2012learning showed that one
 layer of $k$-means features with a "triangle" activation rivalled deeper unsupervised models on images.
 @trivedi2015utility found cluster-then-predict gains on tabular data to come mostly from ensembling over
-clusterings. We use a *heterogeneous* bank at many granularities and study sparse read-outs over it.
+clusterings. @piernik2021study ask, on 16 tabular datasets, when clustering-based features improve a classifier. We use a *heterogeneous* bank at many granularities and study sparse read-outs over it.
 
 **Partitions from trees and random partitions.** The supervised counterpart encodes an example by the
 leaves it reaches in a tree ensemble [@moosmann2007fast; @vens2011random; @he2014practical]; totally random
