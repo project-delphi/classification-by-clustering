@@ -156,7 +156,8 @@ make a *linear* model nonlinear; a learner that is already nonlinear gains littl
 
 Read-outs of one stacked code on {{< var NRoDatasets >}} datasets (training sets capped at 20,000 rows; mean over three
 seeds). L2: test score of the ridge read-out. L1, EN, GL: change ($\times100$) for the lasso, the elastic net and the
-group lasso. Last column: blocks of the code the group lasso keeps (mean over seeds).
+group lasso. GL blocks: the blocks of the code the group lasso keeps; GL cols: the share of the code's columns in them
+(means over seeds).
 :::
 
 Ridge is the paper's read-out because it makes the method a kernel machine (@prp-kernel), but the code's block
@@ -178,8 +179,10 @@ Selection changes little (@tbl-readouts). Against ridge, the median change is {{
 (better on {{< var RoLOneWins >}} of {{< var NRoDatasets >}}), {{< var RoEn >}} for the elastic net
 ({{< var RoEnWins >}}) and {{< var RoGl >}} for the group lasso ({{< var RoGlWins >}}; worst {{< var RoGlMin >}}, on loss
 reserving). The group lasso keeps a median {{< var RoGlKeptMedian >}}% of the {{< var RoGlBlocks >}} blocks (at least
-{{< var RoGlKeptMin >}}%), and the families it keeps account for at least {{< var RoGlTimeShareMin >}}% of the bank's
-fitting time, so pruning saves almost nothing at prediction time: the data want nearly every partition. On
+{{< var RoGlKeptMin >}}%), holding a median {{< var RoGlColsMedian >}}% of the code's columns, so on most sets the data want
+nearly every partition and pruning shrinks the code little. The exception is {{< var RoGlColsMinSet >}}, where it drops the
+finest partitions and keeps only {{< var RoGlColsMin >}}% of the columns, a much smaller code to compute at prediction
+time. On
 {{< var RoEdgeSets >}}, the sets that need the finest cells, both sparse read-outs chose the weakest penalty in the grid
 ({{< var RoEdgeFits >}} of {{< var RoProxFits >}} fits in all), and {{< var RoNotConverged >}} group-lasso fits there
 ({{< var RoNotConvergedSets >}}) stopped at 10,000 iterations, so the grid may understate them on those sets. Either way

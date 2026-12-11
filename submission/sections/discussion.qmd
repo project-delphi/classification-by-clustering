@@ -30,7 +30,7 @@ The Wilcoxon test ranks differences across accuracy, $R^2$ and AUC; the sign tes
 standardised inputs, PCA-reduced to 64 dimensions; a learned or task-specific metric could change the picture,
 as it did for $k$-means features on images [@coates2011analysis]. The modern baselines run at their published
 defaults, not tuned or ensembled. We did not try deeper stacks or supervised refinement
-of cells; read-outs that select whole partitions keep nearly all of them (@sec-readouts).
+of cells; read-outs that select whole partitions keep most of them (@sec-readouts).
 
 # Conclusion {#sec-conclusion}
 

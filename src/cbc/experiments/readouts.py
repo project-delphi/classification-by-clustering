@@ -37,7 +37,7 @@ def run(task, cfg):
     ds = data.load(task["dataset"], cfg.get("max_n", "default"))
     seed = task["seed"]
     split = cap_split(data.split_dataset(ds, seed), seed)
-    f, Ftr, Fte, _, groups = FeatureCache(pca_dim=cfg.get("pca_dim", 64)).scf(split, seed)
+    _, Ftr, Fte, _, groups = FeatureCache(pca_dim=cfg.get("pca_dim", 64)).scf(split, seed)
     rows = []
     for pen in cfg["readouts"].get("penalties", PENALTIES):
         if pen in ("l2", "l1"):
@@ -54,11 +54,9 @@ def run(task, cfg):
         if pen == "gl":
             kept = sel.model.group_norms_ > 0
             fams = sorted({_base_family(g["family"]) for g, k in zip(groups, kept, strict=True) if k})
-            secs = f.fit_seconds_
             row.update(groups_kept=int(kept.sum()), groups=len(groups),
                        cols_kept=int(sum(g["stop"] - g["start"] for g, k in zip(groups, kept, strict=True) if k)),
-                       families_kept=fams, kept_tags=[g["tag"] for g, k in zip(groups, kept, strict=True) if k],
-                       fit_seconds_kept_share=float(sum(secs.get(fm, 0.0) for fm in fams) / max(sum(secs.values()), 1e-9)))
+                       families_kept=fams, kept_tags=[g["tag"] for g, k in zip(groups, kept, strict=True) if k])
         rows.append(row)
     for r in rows:
         r.update(dataset=ds.name, task=ds.task, seed=seed, n_train=len(split.y_train))

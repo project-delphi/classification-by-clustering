@@ -1206,10 +1206,11 @@ def v5_results(results_dir: Path, out: dict):
         share = edge.groupby("dataset").size() / prox.groupby("dataset").size()
         out["ro_edge"] = (len(edge), [d for d in dsorder(share.index) if share.get(d, 0) >= 0.5])
         G = R[R.penalty == "gl"]
-        out["ro_gl"] = G.assign(kept=G.groups_kept / G.groups).groupby("dataset")[
-            ["kept", "groups_kept", "groups", "fit_seconds_kept_share", "param"]].agg(
-            {"kept": "mean", "groups_kept": "mean", "groups": "first", "fit_seconds_kept_share": "mean",
-             "param": "median"})
+        # Share of blocks kept, and of the code's columns in them: a block's columns are its cells, so dropping one
+        # fine partition (k = 512) removes far more of the code than dropping a coarse one (k = 8).
+        out["ro_gl"] = G.assign(kept=G.groups_kept / G.groups, cols=G.cols_kept / G.n_features).groupby("dataset")[
+            ["kept", "cols", "groups_kept", "groups", "param"]].agg(
+            {"kept": "mean", "cols": "mean", "groups_kept": "mean", "groups": "first", "param": "median"})
         readouts_table(out)
     if "noise" in out or "append" in out:
         fig_v5(out)
@@ -1277,19 +1278,20 @@ def fig_v5(out: dict):
 
 
 def readouts_table(out: dict):
-    """Per dataset: the L2 score, the change (x100) for L1, elastic net and group lasso, and the blocks GL keeps."""
+    """Per dataset: the L2 score, the change (x100) for L1, elastic net and group lasso, and the blocks GL keeps
+    with the share of the code's columns in them."""
     R, G = out["ro"], out["ro_gl"]
     names = dsorder(R.index)
-    head = ["Dataset", "L2", "L1", "EN", "GL", "GL blocks kept"]
-    tex = [r"\begin{tabular}{@{}lrrrrr@{}}", r"\toprule", " & ".join(head) + r" \\", r"\midrule"]
-    md = ["| " + " | ".join(head) + " |", "|:--|--:|--:|--:|--:|--:|"]
+    head = ["Dataset", "L2", "L1", "EN", "GL", "GL blocks", "GL cols"]
+    tex = [r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule", " & ".join(head) + r" \\", r"\midrule"]
+    md = ["| " + " | ".join(head) + " |", "|:--|--:|--:|--:|--:|--:|--:|"]
     for d in names:
         cells = [f"{R.loc[d, 'l2']:.3f}"]
         for p in ("l1", "en", "gl"):
             cells.append(f"{(R.loc[d, p] - R.loc[d, 'l2']) * 100:+.1f}" if p in R and pd.notna(R.loc[d, p]) else "--")
         g = G.loc[d] if d in G.index else None
-        cells.append(f"{g.groups_kept:.0f}/{g.groups:.0f}" if g is not None else "--")
-        tex.append(" & ".join([DS_SHORT.get(d, d)] + cells) + r" \\")
+        cells += [f"{g.groups_kept:.0f}/{g.groups:.0f}", f"{100 * g.cols:.0f}%"] if g is not None else ["--", "--"]
+        tex.append(" & ".join([DS_SHORT.get(d, d)] + cells).replace("%", r"\%") + r" \\")
         md.append("| " + " | ".join([DS_SHORT.get(d, d)] + cells) + " |")
     tex += [r"\bottomrule", r"\end{tabular}"]
     TAB.mkdir(parents=True, exist_ok=True)
@@ -1346,8 +1348,9 @@ def v5_numbers(out: dict, cmd, pct):
         cmd("RoGlKeptMedian", f"{100 * G['kept'].median():.0f}")
         cmd("RoGlKeptMin", f"{100 * G['kept'].min():.0f}")
         cmd("RoGlBlocks", int(G["groups"].max()))
-        cmd("RoGlTimeShareMin", f"{100 * G['fit_seconds_kept_share'].min():.0f}")
-        cmd("RoGlTimeShareMedian", f"{100 * G['fit_seconds_kept_share'].median():.0f}")
+        cmd("RoGlColsMedian", f"{100 * G['cols'].median():.0f}")
+        cmd("RoGlColsMin", f"{100 * G['cols'].min():.0f}")
+        cmd("RoGlColsMinSet", DS_SHORT.get(G["cols"].idxmin(), G["cols"].idxmin()))
 
 
 def fig_random_kernel(results_dir: Path, out: dict):
