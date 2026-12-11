@@ -1198,8 +1198,11 @@ def v5_results(results_dir: Path, out: dict):
         R = pd.DataFrame(r)
         out["ro"] = R.groupby(["dataset", "penalty"])["score"].mean().unstack()
         prox = R[R.penalty.isin(["en", "gl"])]
-        out["ro_conv"] = (int((~prox["converged"].astype(bool)).sum()), len(prox))
-        out["ro_nc_sets"] = list(prox.loc[~prox["converged"].astype(bool), "dataset"].unique())
+        # The paper counts unconverged *group-lasso* fits, so count those alone; RoProxFits stays EN + GL, the fits
+        # behind the "weakest penalty" count.
+        gl_nc = R[(R.penalty == "gl") & ~R["converged"].astype(bool)]
+        out["ro_conv"] = (len(gl_nc), len(prox))
+        out["ro_nc_sets"] = list(gl_nc["dataset"].unique())
         from .heads import GL_GRID
 
         edge = prox[prox["param"].astype(float) <= min(GL_GRID)]  # selected the weakest penalty in the grid
