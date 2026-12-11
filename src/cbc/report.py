@@ -98,7 +98,9 @@ def load_rows(results_dir: Path, exp: str) -> list[dict]:
 def save(fig, name: str):
     FIG_PDF.mkdir(parents=True, exist_ok=True)
     FIG_PNG.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIG_PDF / f"{name}.pdf")
+    # Keep the PDFs reproducible: matplotlib otherwise stamps the current time, so every
+    # `make report` dirties all 23 figures in git even when nothing but the timestamp changed.
+    fig.savefig(FIG_PDF / f"{name}.pdf", metadata={"CreationDate": None})
     fig.savefig(FIG_PDF / f"{name}.png", dpi=200)
     fig.savefig(FIG_PNG / f"{name}.png", dpi=200)
     plt.close(fig)
