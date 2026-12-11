@@ -863,7 +863,7 @@ The method is available as a scikit-learn estimator. Install it from GitHub and 
 classifier or regressor:
 
 ```python
-# pip install "git+https://github.com/project-delphi/classification-by-clustering"
+# pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
 from cbc import StackedClusterClassifier
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split

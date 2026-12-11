@@ -209,6 +209,7 @@ export async function probe() {
   const renderer = makeRenderer(canvas), scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100); camera.position.set(9, 6.5, 9);
   const controls = orbit(camera, canvas, 0.7); fit(renderer, camera, el); lights(scene);
+  canvas.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight");
   const S = 7, H = 2.2, G = P.grid;
   const X = (x) => ((x - P.extent[0]) / (P.extent[1] - P.extent[0]) - 0.5) * S;
   const Z = (y) => -((y - P.extent[2]) / (P.extent[3] - P.extent[2]) - 0.5) * S;
@@ -274,6 +275,17 @@ export async function probe() {
   $("prlift").addEventListener("input", (e) => { lift = +e.target.value; e.target.style.setProperty("--fill", lift * 100 + "%"); apply(); });
   $("prlift").style.setProperty("--fill", "100%");
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  // Keyboard alternative to hovering: walk the points around the rings, in angle order.
+  const cx = (P.extent[0] + P.extent[1]) / 2, cy = (P.extent[2] + P.extent[3]) / 2;
+  const ringOrder = Array.from({ length: n }, (_, i) => i)
+    .sort((a, b) => Math.atan2(P.points[a][1] - cy, P.points[a][0] - cx) - Math.atan2(P.points[b][1] - cy, P.points[b][0] - cx));
+  let ringAt = -1;
+  canvas.addEventListener("keydown", (e) => {
+    if (!e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    ringAt = (ringAt + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
+    explain(ringOrder[ringAt]);
+  });
   const hover = (e) => {
     const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, camera);
@@ -401,7 +413,7 @@ export async function families(R) {
     for (let i = 0; i < n; i++) f(i).toArray(col, 3 * i);
     g.attributes.color.needsUpdate = true; anim = reduce ? 1 : 0; planeMesh.material.opacity = target === base ? 0 : 0.06;
     box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === k)));
-    $("hxacc").textContent = modes[k][2](); $("hxleg").innerHTML = modes[k][3] + "<span>drag to orbit</span>";
+    $("hxacc").textContent = modes[k][2](); $("hxleg").innerHTML = modes[k][3] + "<span>drag or arrow keys to orbit</span>";
   };
   box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; paint(+b.dataset.i); if (+b.dataset.i > 1) $("hxbars").hidden = false; });
   $("hxbars").hidden = true; // revealed after the first clustering is clicked: predict first
@@ -439,6 +451,7 @@ export async function kernel() {
   const renderer = makeRenderer(canvas), scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100); camera.position.set(8.5, 7.5, 8.5);
   const controls = orbit(camera, canvas, 0.45); fit(renderer, camera, el); lights(scene);
+  canvas.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown");
   const S = 7, H = 3, G = K.grid, ex = K.extent;
   const gx = (k) => ex[0] + (k / (G - 1)) * (ex[1] - ex[0]), gy = (g) => ex[3] - (g / (G - 1)) * (ex[3] - ex[2]);
   const toX = (x) => ((x - ex[0]) / (ex[1] - ex[0]) - 0.5) * S, toZ = (y) => -((y - ex[2]) / (ex[3] - ex[2]) - 0.5) * S;
@@ -494,6 +507,15 @@ export async function kernel() {
   $("kroll").addEventListener("click", () => { draw(); update(); });
   $("kexact").addEventListener("click", (e) => { showExact = !showExact; e.currentTarget.setAttribute("aria-pressed", String(showExact)); update(); });
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
+  // Keyboard alternative to clicking: Shift + arrows move the reference point.
+  canvas.addEventListener("keydown", (e) => {
+    if (!e.shiftKey) return;
+    const st = 0.12, m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[e.key];
+    if (!m) return;
+    e.preventDefault();
+    anchor = [Math.max(ex[0], Math.min(ex[1], anchor[0] + m[0])), Math.max(ex[2], Math.min(ex[3], anchor[1] + m[1]))];
+    update();
+  });
   canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
   canvas.addEventListener("pointerup", (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;

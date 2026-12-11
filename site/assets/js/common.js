@@ -20,7 +20,11 @@ export const nice = (t) => { // "kmeans:k=32:s=0" -> "k-means, 32 cells"
   const [f, ...r] = t.split(":"), get = (p) => (r.find((x) => x.startsWith(p)) || "").slice(p.length);
   return (FAM[f] || f) + (get("k=") ? `, ${get("k=")} cells` : get("mcs=") ? `, min. cluster size ${get("mcs=")}` : "") + (get("m=") ? ` #${+get("m=") + 1}` : "");
 };
-export const onFirstView = (el, fn) => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); fn(); } }, { threshold: 0.35 }); io.observe(el); };
+export const onFirstView = (el, fn, { threshold = 0.35, rootMargin = "0px" } = {}) => {
+  if (!("IntersectionObserver" in window)) { fn(); return; }
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); fn(); } }, { threshold, rootMargin });
+  io.observe(el);
+};
 
 export function visibleLoop(el, tick) {
   let on = false, raf = 0;
@@ -43,6 +47,24 @@ export function fit(renderer, camera, el) {
 export function orbit(camera, canvas, speed) {
   const c = new OrbitControls(camera, canvas);
   c.enableDamping = true; c.enableZoom = false; c.enablePan = false; c.autoRotate = !reduce; c.autoRotateSpeed = speed;
+  // Keyboard orbit, so the WebGL scenes are not pointer-only. Shift is left to the scenes that use it
+  // (choosing a point in the probe, moving the kernel's reference point).
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown");
+  canvas.addEventListener("keydown", (e) => {
+    if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+    const step = 0.12;
+    const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const off = camera.position.clone().sub(c.target);
+    const sph = new THREE.Spherical().setFromVector3(off);
+    sph.theta += d[0];
+    sph.phi = Math.max(0.12, Math.min(Math.PI - 0.12, sph.phi + d[1]));
+    camera.position.copy(c.target).add(off.setFromSpherical(sph));
+    camera.lookAt(c.target);
+    c.update();
+  });
   return c;
 }
 export const lights = (scene) => { scene.add(new THREE.HemisphereLight(0xffffff, 0x8fb6c4, 2.2)); const s = new THREE.DirectionalLight(0xffffff, 1.6); s.position.set(6, 14, 8); scene.add(s); };

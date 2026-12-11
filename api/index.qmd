@@ -35,8 +35,10 @@ the model that sees the labels.
 
 ## Installation
 
+There is no PyPI release yet; install the latest `main` from GitHub:
+
 ```bash
-pip install "git+https://github.com/project-delphi/classification-by-clustering"
+pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
 ```
 
 The estimators need only numpy, scipy, scikit-learn, joblib and threadpoolctl. The public names are

@@ -8,6 +8,21 @@ format:
     css: site/assets/css/site.css
     include-in-header:
       text: |
+        <link rel="canonical" href="https://project-delphi.github.io/classification-by-clustering/">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Partitions All the Way Down">
+        <meta property="og:title" content="Stacked Clustering: many clusterings, one linear model">
+        <meta property="og:description" content="Classification and regression by stacking many clusterings and reading them out with one linear model. An interactive explainer, results on scientific and business datasets, and a Python library.">
+        <meta property="og:url" content="https://project-delphi.github.io/classification-by-clustering/">
+        <meta property="og:image" content="https://project-delphi.github.io/classification-by-clustering/site/assets/img/fig_hero.png">
+        <meta property="og:image:width" content="1260">
+        <meta property="og:image:height" content="520">
+        <meta property="og:image:alt" content="One linear model on the two-spirals data: on raw inputs it draws one straight boundary, on one clustering it paints flat cells, and on stacked cluster codes it follows both spiral arms.">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="Stacked Clustering: many clusterings, one linear model">
+        <meta name="twitter:description" content="An interactive explainer: one linear model on many clusterings bends to curved data, and random centres work as well as learned ones.">
+        <meta name="twitter:image" content="https://project-delphi.github.io/classification-by-clustering/site/assets/img/fig_hero.png">
+        <meta name="twitter:image:alt" content="One linear model on the two-spirals data: on raw inputs it draws one straight boundary, on one clustering it paints flat cells, and on stacked cluster codes it follows both spiral arms.">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -17,11 +32,24 @@ format:
 
 ```{=html}
 <div class="progress" id="progress" aria-hidden="true"></div>
+<noscript>
+<style>
+  .navbtn{display:none!important}
+  @media(max-width:1359px){
+    html{scroll-padding-top:290px}
+    .sitenav>.wrap{height:auto;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+    .navpanel{display:contents!important}
+    .navdoc{order:2;margin-left:auto;border-left:0;padding-left:0}
+    .navsec{order:3;display:grid!important;position:static;flex:1 1 100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px;padding:6px 0 0;border:0;box-shadow:none;background:none;white-space:normal}
+  }
+</style>
+<div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The 3-D scenes and the live result cards on this page need it. The full numbers, tables and static figures are in the <a href="paper/stacked-clustering-journal.pdf">paper PDF</a> and the <a href="paper/">HTML paper</a>.</div></div>
+</noscript>
 <nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
   <a class="brand" href="#"><span>Partitions all the way down</span></a>
   <button class="navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="navsec">Contents</button>
   <div class="navpanel" id="navpanel">
-    <div class="navsec" id="navsec"><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels</a><a href="#results">Results</a><a href="#works">What works</a><a href="#use">Use it</a></div>
+    <div class="navsec" id="navsec"><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels</a><a href="#results">Results</a><a href="#who">Winners</a><a href="#realdata">Real data</a><a href="#works">What works</a><a href="#knobs">Knobs</a><a href="#findings">Take-aways</a><a href="#use">Use it</a><a href="#read">Read more</a></div>
     <div class="navdoc"><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
   </div>
 </div></nav>
@@ -31,13 +59,20 @@ format:
     <div>
       <p class="kicker">An interactive explainer</p>
       <h1>Many clusterings, one linear model</h1>
-      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. If we group the same data in many different ways, then describe each point by which groups it belongs to, a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> on that description can learn curved, complicated patterns. This page shows how, and how well it works on <span data-n="datasets">30</span> datasets.</p>
+      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. If we group the same data in many different ways, then describe each point by which groups it belongs to, a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> on that description can learn curved, complicated patterns. This page shows how, and how well it works on <span data-n="datasets">many</span> datasets.</p>
+      <p class="spoiler"><b>The short version:</b> most of the gain comes from scoring a point smoothly inside its cluster, not from learning the clusters. Centres picked at random from the training data work as well, or better. <a href="#findings">Skip to the findings ↓</a></p>
       <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a></div>
     </div>
-    <div class="figs" id="figs">
-      <div><strong data-count="datasets">–</strong><span>datasets<span data-needs="business">, including <span data-n="business">8</span> from business and finance</span></span></div>
-      <div><strong data-count="families">8</strong><span>clustering algorithms stacked</span></div>
-      <div><strong data-count="methods">–</strong><span>methods compared, from linear models to neural networks</span></div>
+    <div class="heroright">
+      <figure class="herofig">
+        <img src="site/assets/img/fig_hero.png" width="1260" height="520" alt="Three panels on the same two-spirals data. A linear model on the raw inputs cuts the plane with one straight line. A linear model on one clustering paints flat cells. The same linear model on stacked cluster codes follows both spiral arms. Held-out accuracy is printed in each panel.">
+        <figcaption>One linear model, three descriptions of the same two spirals. Only the right-hand model sees the stacked cluster codes. Numbers are held-out accuracy.</figcaption>
+      </figure>
+      <div class="figs" id="figs">
+        <div><strong data-count="datasets">–</strong><span>datasets<span data-needs="business">, including <span data-n="business">several</span> from business and finance</span></span></div>
+        <div><strong data-count="families">8</strong><span>clustering algorithms stacked</span></div>
+        <div><strong data-count="methods">–</strong><span>methods compared, from linear models to neural networks</span></div>
+      </div>
     </div>
   </div>
   <div class="goals reveal"><b>By the end of this page you will be able to</b>
@@ -114,9 +149,9 @@ format:
   <p>Two interleaved spirals: a <b style="color:var(--teal)">teal class</b> and a <b style="color:var(--pink)">pink class</b>. Each sheet floating above is one clustering of the plane, with its cells in different (meaningless) colours. The terrain below is the model's predicted probability of the pink class: high and pink where it expects pink, low and teal where it expects teal. Sheets are added from coarsest to finest, and the linear model is refitted each time.</p>
   <p class="try" id="twtry">Try this: start at 1 sheet, then drag the slider.</p>
   <div class="stage" id="stage">
-    <canvas id="tw" aria-label="Three-dimensional stack of clustering partitions above the decision surface they produce"></canvas>
+    <canvas id="tw" aria-label="Three-dimensional stack of clustering partitions above the decision surface they produce. Use the arrow keys to rotate."></canvas>
     <div class="hud"><span>test accuracy, two spirals</span><strong id="acc">–</strong><span id="blk">loading scene…</span></div>
-    <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>teal class</span><span><i class="sw" style="background:var(--pink)"></i>pink class</span><span>terrain height = predicted probability of pink</span><span>drag to orbit</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>teal class</span><span><i class="sw" style="background:var(--pink)"></i>pink class</span><span>terrain height = predicted probability of pink</span><span>drag or arrow keys to orbit</span></div>
   </div>
   <div class="controls">
     <label for="m">Clusterings stacked</label>
@@ -136,10 +171,10 @@ format:
     <div class="seg" id="prmode" role="group" aria-label="Representation"><button aria-pressed="true" data-m="raw">Raw inputs (x, y)</button><button aria-pressed="false" data-m="one">One clustering</button><button aria-pressed="false" data-m="code">Stacked code</button></div>
     <div class="controls"><label for="prlift">Lift (0 = flat input plane, 1 = height shows the score)</label><input id="prlift" type="range" min="0" max="1" step="0.01" value="1"></div>
     <p class="tag" id="pracc"></p>
-    <div class="sumbox" id="prsum" aria-live="polite"><span class="tag">Hover or tap a point to split its score into one term per clustering.</span></div>
+    <div class="sumbox" id="prsum" aria-live="polite"><span class="tag">Hover or tap a point, or hold Shift and press ← / →, to split its score into one term per clustering.</span></div>
     <p class="aside">Deep-learning researchers call this a <span class="term" data-def="Keep a description (representation) of the data fixed, fit only a linear model on top, and test it on held-out data. If it does well, the representation has made the problem easy for a straight-line model.">linear probe</span>. Here the linear model on the cluster code is also our final predictor, so we call it a <b>linear read-out</b>. Unlike a neural network's features, the description was built without labels.</p>
   </div>
-  <div class="stage dark tall"><canvas id="pr" aria-label="Two rings of points lifted to the height of a linear model's score, with a flat decision plane"></canvas><div class="legend" id="prleg"><span><i class="sw" style="background:var(--pink)"></i>inner ring</span><span><i class="sw" style="background:var(--teal)"></i>outer ring</span><span>grey sheet: score = 0</span><span>drag to orbit</span></div></div>
+  <div class="stage dark tall"><canvas id="pr" aria-label="Two rings of points lifted to the height of a linear model's score, with a flat decision plane. Use the arrow keys to rotate; hold Shift and press left or right to read a point's score."></canvas><div class="legend" id="prleg"><span><i class="sw" style="background:var(--pink)"></i>inner ring</span><span><i class="sw" style="background:var(--teal)"></i>outer ring</span><span>grey sheet: score = 0</span><span>drag or arrow keys to orbit</span></div></div>
 </div></section>
 
 <section class="band ink" id="families" style="border-top:1px solid #ffffff14"><div class="wrap">
@@ -153,7 +188,7 @@ format:
       <p class="tag" id="hxacc"></p>
       <div id="hxbars" class="bars" aria-label="Purity of each clustering's cells"></div>
     </div>
-    <div class="stage dark" style="margin-top:0"><canvas id="hx" aria-label="Rotating 3-D double helix point cloud"></canvas><div class="legend" id="hxleg"></div></div>
+    <div class="stage dark" style="margin-top:0"><canvas id="hx" aria-label="Rotating 3-D double helix point cloud. Use the arrow keys to rotate."></canvas><div class="legend" id="hxleg"></div></div>
   </div>
   <p class="aside" id="hxtake"></p>
   <h3 class="sub">The algorithms in the <span class="term" data-def="The bank: the fixed list of clusterings that SCF fits, each algorithm at several numbers of cells. The default bank has eight algorithms and about 20 clusterings in all.">bank</span>, and what each one looks for</h3>
@@ -194,7 +229,7 @@ format:
 
       <div class="seg" id="kmode" role="group" aria-label="Kind of random features"><button aria-pressed="true" data-m="grid">Random grids → Laplacian</button><button aria-pressed="false" data-m="wave">Random waves (RFF) → Gaussian</button><button aria-pressed="false" data-m="random">Random Voronoi centres</button><button aria-pressed="false" data-m="kmeans">Re-seeded k-means</button></div>
       <div class="controls"><label for="kM">Number of partitions or waves, M (doubles each step, 1 to 256)</label><input id="kM" type="range" min="0" max="8" step="1" value="0"><strong id="kMv" class="num">1</strong><button id="kroll">New random draw</button><button id="kexact" aria-pressed="true">Exact kernel</button></div>
-      <div class="stage" style="margin-top:8px"><canvas id="kr" aria-label="Similarity surface around a chosen point, built from random partitions or random waves"></canvas><div class="hud small"><span id="khud">loading…</span></div><div class="legend"><span><i class="sw" style="background:var(--pink)"></i>reference point</span><span><i class="sw" style="background:#9aa9b0"></i>data (labels not used)</span><span>wire mesh: exact kernel</span><span>drag to orbit, click to move</span></div></div>
+      <div class="stage" style="margin-top:8px"><canvas id="kr" aria-label="Similarity surface around a chosen point, built from random partitions or random waves. Use the arrow keys to rotate; hold Shift and use the arrow keys to move the reference point."></canvas><div class="hud small"><span id="khud">loading…</span></div><div class="legend"><span><i class="sw" style="background:var(--pink)"></i>reference point</span><span><i class="sw" style="background:#9aa9b0"></i>data (labels not used)</span><span>wire mesh: exact kernel</span><span>drag or arrow keys to orbit; Shift + arrows move the point</span></div></div>
       <p class="tag" id="kinfo"></p>
     </div>
   </div>
@@ -205,7 +240,7 @@ format:
 </div></section>
 
 <section class="band" id="results"><div class="wrap">
-  <p class="kicker">7 · Results on <span data-n="datasets">25</span> datasets</p>
+  <p class="kicker">7 · Results on <span data-n="datasets">many</span> datasets</p>
   <h2 id="resh">How much of the gap to the best trees does each method close?</h2>
   <p>Datasets use different scores, so we put them on one scale: <b>gap closed = (method − linear) ÷ (best tree ensemble − linear)</b>, all measured on held-out test data. <b>0</b> means "as good as a linear model on the raw inputs", <b>1</b> means "as good as the better of random forest and gradient boosting" (the usual champions on tables of data), above 1 beats them, and below 0 is worse than linear. Example: linear 0.80, best tree 0.90 and a method at 0.85 gives 0.5.</p>
   <p class="tag" id="gapnote"></p>
@@ -262,7 +297,7 @@ format:
   <h2>Business and finance, and five large public datasets</h2>
   <div id="business" data-needs="business">
   <h3 class="sub">Marketing, insurance, bankruptcy, credit, audit and stocks</h3>
-  <p><span data-n="business">Eight</span> real, public datasets. Several are <b>imbalanced</b>: for example, only a few percent of firms go bankrupt, so a model that always predicts "fine" would score a high accuracy and be useless. For those we use <span class="term" data-def="Area under the ROC curve: the probability that the model ranks a random positive case above a random negative one. 0.5 = guessing, 1 = perfect ranking.">ROC-AUC</span> instead.</p>
+  <p><span data-n="business">Several</span> real, public datasets. Some are <b>imbalanced</b>: for example, only a few percent of firms go bankrupt, so a model that always predicts "fine" would score a high accuracy and be useless. For those we use <span class="term" data-def="Area under the ROC curve: the probability that the model ranks a random positive case above a random negative one. 0.5 = guessing, 1 = perfect ranking.">ROC-AUC</span> instead.</p>
   <div class="cards" id="cards"></div>
   <details class="check"><summary>Check yourself</summary>
     <p><b>Q.</b> 3% of firms go bankrupt. A model gives every firm the same score and answers "not bankrupt". What are its accuracy and its AUC?</p>
@@ -314,7 +349,7 @@ format:
       <tr><td>Then</td><td colspan="2">The same step 3: one penalised linear model on the code, fitted with the labels.</td></tr>
     </tbody>
   </table></div>
-  <details class="check"><summary>Predict before you read on: on how many of the <span data-n="datasets">30</span> datasets will random codewords beat the fitted bank? Fewer than a third, about half, or more than two thirds? Then open.</summary>
+  <details class="check"><summary>Predict before you read on: on how many datasets will random codewords beat the fitted bank? Fewer than a third, about half, or more than two thirds? Then open.</summary>
     <p>Hint: in the section 6 scene, <i>Random Voronoi centres</i> averaged into a smooth bump, while <i>Re-seeded k-means</i> barely blurred.</p>
     <p class="ans" id="rtcres">The results are loading.</p>
   </details>
@@ -391,19 +426,21 @@ format:
 </div></section>
 
 <section class="band ink" id="findings"><div class="wrap">
-  <p class="kicker">Take-aways</p>
+  <p class="kicker">12 · Take-aways</p>
   <h2>What we found</h2>
   <ul class="find" id="find"></ul>
   <div class="aside" style="margin-top:28px"><b>So when would you use this?</b> For the best score on one table of data, use gradient boosting. Consider stacked clustering when (1) you must deploy a <i>linear</i> model, for example for a regulator, a scorecard or very fast scoring, but the pattern is nonlinear; (2) many prediction tasks share the same inputs, because the clusterings are fitted once without labels and each new task needs only a cheap linear fit; or (3) you want to know at which scale the structure lives: <code>attribution()</code> reports how much weight each clustering and cell size gets.</div>
 </div></section>
 
 <section class="band" id="use"><div class="wrap">
-  <p class="kicker">12 · Use it</p>
-  <h2>A scikit-learn estimator you can pip install</h2>
+  <p class="kicker">13 · Use it</p>
+  <h2>A scikit-learn estimator you can install from GitHub</h2>
   <div class="usegrid">
     <div class="usecopy">
       <p><code>StackedClusterClassifier</code> and <code>StackedClusterRegressor</code> follow the scikit-learn API: <code>fit</code>, <code>predict</code>, <code>predict_proba</code>, <code>score</code>, <code>get_params</code>. They work in pipelines, cross-validation and grid search.</p>
-      <div class="install"><span class="tag">Install</span><pre><button class="copy" data-copy>Copy</button><code>pip install "git+https://github.com/project-delphi/classification-by-clustering"</code></pre></div>
+      <div class="install"><span class="tag">Install — from GitHub, not PyPI; this gets the latest <code>main</code></span><pre><button class="copy" data-copy>Copy</button><code>pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
+# or, inside a uv project:
+uv add "git+https://github.com/project-delphi/classification-by-clustering.git@main"</code></pre></div>
       <a class="btn primary" href="api/">Full API reference →</a>
       <p class="tag">Every parameter, its default, fitted attributes, methods and a table of the clustering algorithms.</p>
     </div>

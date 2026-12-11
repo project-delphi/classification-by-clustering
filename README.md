@@ -30,9 +30,10 @@ unsupervised representation. This repository holds
 ## Use it
 
 ```bash
-pip install "git+https://github.com/project-delphi/classification-by-clustering"
+# from GitHub (there is no PyPI release), latest main:
+pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
 # the experiment pipeline needs the research extra:
-pip install "cbc[research] @ git+https://github.com/project-delphi/classification-by-clustering"
+pip install "cbc[research] @ git+https://github.com/project-delphi/classification-by-clustering.git@main"
 ```
 
 ```python

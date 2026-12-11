@@ -607,6 +607,45 @@ def fig_toy(results_dir: Path, rows, out):
     out["toy_arrays"] = arr
 
 
+def fig_hero(results_dir: Path, rows):
+    """The site's above-the-fold figure: one linear model on three descriptions of the two spirals.
+
+    Three panels rather than the 4 x 5 grid of ``fig_toy``: at hero size the full grid is unreadable,
+    while raw inputs / one clustering / stacked codes tells the method's story in one glance.
+    """
+    path = results_dir / "arrays" / "toy_spirals.npz"
+    if not path.exists():
+        return
+    z = np.load(path)
+    n = z["gx"].shape[0]
+    acc = pd.DataFrame(rows).set_index(["toy", "method"])["accuracy"] if rows else None
+    cols = [("p_linear", "Raw inputs", "linear_l2"), ("p_kmeans32", "One clustering", "kmeans32_l2"),
+            ("p_scf", "Stacked codes (ours)", "scf_l2")]
+    fig, axes = plt.subplots(1, len(cols), figsize=(6.3, 2.6))
+    cm = style.diverging_cmap()
+    sub = np.random.default_rng(0).choice(len(z["ytr"]), 420, replace=False)
+    for j, (key, title, mkey) in enumerate(cols):
+        ax = axes[j]
+        P = z[key].reshape(n, n)
+        ax.contourf(z["gx"], z["gy"], P, levels=np.linspace(0, 1, 11), cmap=cm, alpha=0.9)
+        ax.contour(z["gx"], z["gy"], P, levels=[0.5], colors=style.INK, linewidths=0.8)
+        ax.scatter(z["Xtr"][sub, 0], z["Xtr"][sub, 1], c=np.where(z["ytr"][sub] == 1, style.BLUE, style.RED),
+                   s=4.5, lw=0, alpha=0.85)
+        a = float(acc.get(("spirals", mkey), np.nan)) if acc is not None else np.nan
+        ax.set_title(title, fontsize=14, color=style.INK, pad=5)
+        ax.text(0.04, 0.05, "–" if np.isnan(a) else f"{100 * a:.1f}% held-out", transform=ax.transAxes,
+                fontsize=13.5, color=style.INK, bbox=dict(fc="white", ec="none", alpha=0.82, pad=1.6))
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+        for sp in ax.spines.values():
+            sp.set_visible(j == len(cols) - 1)
+            sp.set_color(style.BLUE)
+            sp.set_linewidth(2.0)
+    fig.tight_layout(pad=0.25, w_pad=0.45)
+    save(fig, "fig_hero")
+
+
 # ----------------------------------------------------------------- v2 analyses
 
 
@@ -1954,6 +1993,7 @@ def build_report(cfg: dict):
         out["std"].to_csv(results_dir / "benchmark_std.csv")
         df.drop(columns=["attribution", "family_seconds"], errors="ignore").to_csv(results_dir / "benchmark_rows.csv", index=False)
     fig_toy(results_dir, load_rows(results_dir, "toy"), out)
+    fig_hero(results_dir, load_rows(results_dir, "toy"))
     fig_ablation(load_rows(results_dir, "ablation"), out)
     fig_scaling(load_rows(results_dir, "scaling"), out, load_rows(results_dir, "ablation"))
     fig_label_eff(load_rows(results_dir, "label_efficiency"), out)

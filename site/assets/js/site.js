@@ -26,7 +26,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     let ticking = false;
     const spy = () => {
       ticking = false;
-      const line = 90; // just under the sticky nav
+      const line = nav.getBoundingClientRect().height + 16; // just under the sticky nav, which can be two rows on wide screens
       let cur = -1;
       targets.forEach((t, i) => { if (t && !t.hidden && t.getBoundingClientRect().top <= line) cur = i; });
       links.forEach((a, i) => { a.classList.toggle("on", i === cur); if (i === cur) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
@@ -480,13 +480,16 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     $("find").innerHTML = F.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join("");
   }
 
-  tower().catch((e) => { $("blk").textContent = "3-D scene unavailable: " + e.message; });
+  // Start a WebGL scene a little before it scrolls in, so it is ready when it arrives, but never on page load.
+  const near = (el, fn) => onFirstView(el, fn, { threshold: 0, rootMargin: "700px 0px" });
+  near($("stage"), () => tower().catch((e) => { $("blk").textContent = "3-D scene unavailable: " + e.message; }));
   codebook().catch((e) => { $("vqread").textContent = "Scene unavailable: " + e.message; });
   try { softcodes(); } catch (e) { $("scread").textContent = "Scene unavailable: " + e.message; }
-  probe().catch((e) => { $("pracc").textContent = "3-D scene unavailable: " + e.message; });
-  kernel().catch((e) => { $("kinfo").textContent = "3-D scene unavailable: " + e.message; });
+  near($("pr").parentElement, () => probe().catch((e) => { $("pracc").textContent = "3-D scene unavailable: " + e.message; }));
+  near($("kr").parentElement, () => kernel().catch((e) => { $("kinfo").textContent = "3-D scene unavailable: " + e.message; }));
   // the helix and the cards need only parts of results.json: run them even if it is missing or results() throws
-  getJSON("site/data/results.json").catch(() => ({})).then((R) => families(R)).catch((e) => { $("hxacc").textContent = "3-D scene unavailable: " + e.message; });
-  getJSON("site/data/results.json").then((R) => { results(R); })
+  const resultsReady = getJSON("site/data/results.json");
+  resultsReady.catch(() => ({})).then((R) => near(document.getElementById("families"), () => families(R).catch((e) => { $("hxacc").textContent = "3-D scene unavailable: " + e.message; })));
+  resultsReady.then((R) => { results(R); })
     .catch((e) => { $("resh").textContent = "Results not built yet: run make report"; console.warn(e); });
 }
