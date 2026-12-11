@@ -26,7 +26,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     let ticking = false;
     const spy = () => {
       ticking = false;
-      const line = 90; // just under the sticky nav
+      const line = nav.getBoundingClientRect().height + 16; // just under the sticky nav, which can be two rows on wide screens
       let cur = -1;
       targets.forEach((t, i) => { if (t && !t.hidden && t.getBoundingClientRect().top <= line) cur = i; });
       links.forEach((a, i) => { a.classList.toggle("on", i === cur); if (i === cur) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
@@ -175,7 +175,11 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       granularity: !!R.granularity, extensions: !!R.extensions,
       knobs: !!(R.granularity || R.extensions || R.combine || R.label_eff) };
     document.querySelectorAll("[data-bank]").forEach((e) => { const [f, k] = e.dataset.bank.split("."), v = R.bank?.[f]?.[k]; if (v != null) e.textContent = v; });
-    document.querySelectorAll("[data-needs]").forEach((e) => { if (!have[e.dataset.needs]) e.hidden = true; });
+    document.querySelectorAll("[data-needs]").forEach((e) => {
+      if (have[e.dataset.needs]) return;
+      e.hidden = true;
+      if (e.id) document.querySelectorAll(`.sitenav a[href="#${e.id}"]`).forEach((a) => (a.hidden = true));
+    });
     if (R.activation && $("scres")) {
       const A = R.activation, sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
       $("scres").textContent = `Is it the bump shape? On the same random codewords, swapping the triangle code for a Gaussian bump changed the score by ${sg(A.gaussian)} points on average (softmax ${sg(A.softmax)}, a triangle code scaled to add up to 1 ${sg(A["triangle-norm"])}).` +
@@ -436,6 +440,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     const codeLin = versus("scf_l2", "linear_l2"), locLin = versus("scf_local_l2", "linear_l2"), stackKm = versus("scf_l2", "kmeans_l2"), rff = versus("scf_local_l2", "rff_l2");
     const winners = Object.values(R.winners || {}), treeWins = winners.filter((m) => (R.kinds || {})[m] === "trees").length, netWins = winners.filter((m) => (R.kinds || {})[m] === "neural network").length;
     const tieTxt = (v) => (v.tie ? `, tied on ${v.tie}` : "");
+    const spoil = []; // the hero's one-line summary, from the same numbers as the findings below
     const F = [
       [`${codeLin.win} of ${codeLin.n} datasets`, `where SCF + L2, which sees only the cluster code, beats a tuned linear model on the raw inputs${tieTxt(codeLin)}. SCF-local, which also sees the raw inputs, beats it on ${locLin.win}. The clusterings never see the labels; only the read-out does.`],
       [`${stackKm.win} of ${stackKm.n} vs one big clustering`, `datasets where stacking many clusterings beats a single 512-cell k-means with the same read-out, by ${(100 * stackKm.mean).toFixed(1)} percentage points on average. On real data the stack matters, even though one fine clustering is enough on the easy toy shapes above.`],
@@ -446,6 +451,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       if ($("ablres")) $("ablres").innerHTML = `<b>The result${nAbl}.</b> Leaving out any one of the eight algorithms changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points. One ingredient was different: k-means' <i>graded</i> code.` +
         (dt !== undefined ? ` Taking it out ${dt < 0 ? "cost" : "added"} ${(100 * Math.abs(dt)).toFixed(1)} points,` : "") +
         ` and used on its own, at four sizes, it scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} than the whole bank. So what is a graded code?`;
+      if (x >= 0) spoil.push("most of the gain comes from scoring a point smoothly inside its cluster, not from stacking many algorithms.");
       F.push(["A graded code, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. The graded code matters more than the variety of algorithms.`]);
     }
     if (both("rsc_l2", "scf_l2").length) {
@@ -454,6 +460,8 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       const lt = both("rsc_l2", "kmtri_l2").length ? versus("rsc_l2", "kmtri_l2") : null;
       const fair = lt ? ` The bank also has one-hot columns, so in a fairer test the same number of triangle columns sat around k-means centres instead: random ${lt.win > lt.n / 2 ? "still won" : "won only"} on ${lt.win} of ${lt.n}, ${avg(lt.mean)}.` : "";
       if ($("rtcres")) $("rtcres").textContent = `${rWon ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, ${avg(rs.mean)}.` + fair;
+      spoil.push(rWon ? `Centres picked at random from the training data beat fitted clusterings on ${rs.win} of ${rs.n} datasets.`
+        : `Fitted clusterings held their own against centres picked at random (random won on ${rs.win} of ${rs.n} datasets).`);
       F.push([`${rs.win} of ${rs.n}: random ${rWon ? "beats" : "against"} fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, ${avg(rs.mean)}.${fair}${rWon ? " Fitting the clusterings is not what makes the method work." : ""}`]);
     }
     if (R.mechanism) {
@@ -477,16 +485,21 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       }
     }
     F.push(["Unlabelled inputs gave no clear head start", "With the clusterings fitted on all training inputs, the stacked read-out did not overtake the baselines at small label budgets."]);
+    if (spoil.length && $("spoiler")) $("spoiler").textContent = (([h, ...t]) => h.toLowerCase() + t.join(""))(spoil.join(" "));
     $("find").innerHTML = F.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join("");
   }
 
-  tower().catch((e) => { $("blk").textContent = "3-D scene unavailable: " + e.message; });
+  // Start a WebGL scene a little before it scrolls in, so it is ready when it arrives, but never on page load.
+  const near = (el, fn) => onFirstView(el, fn, { threshold: 0, rootMargin: "700px 0px" });
+  near($("stage"), () => tower().catch((e) => { $("blk").textContent = "3-D scene unavailable: " + e.message; }));
   codebook().catch((e) => { $("vqread").textContent = "Scene unavailable: " + e.message; });
   try { softcodes(); } catch (e) { $("scread").textContent = "Scene unavailable: " + e.message; }
-  probe().catch((e) => { $("pracc").textContent = "3-D scene unavailable: " + e.message; });
-  kernel().catch((e) => { $("kinfo").textContent = "3-D scene unavailable: " + e.message; });
+  near($("pr").parentElement, () => probe().catch((e) => { $("pracc").textContent = "3-D scene unavailable: " + e.message; }));
+  near($("kr").parentElement, () => kernel().catch((e) => { $("kinfo").textContent = "3-D scene unavailable: " + e.message; }));
   // the helix and the cards need only parts of results.json: run them even if it is missing or results() throws
-  getJSON("site/data/results.json").catch(() => ({})).then((R) => families(R)).catch((e) => { $("hxacc").textContent = "3-D scene unavailable: " + e.message; });
-  getJSON("site/data/results.json").then((R) => { results(R); })
+  const resultsReady = getJSON("site/data/results.json");
+  const hxNear = new Promise((go) => near($("hx").parentElement, go));
+  resultsReady.catch(() => ({})).then((R) => families(R, hxNear)).catch((e) => { $("hxacc").textContent = "3-D scene unavailable: " + e.message; });
+  resultsReady.then((R) => { results(R); })
     .catch((e) => { $("resh").textContent = "Results not built yet: run make report"; console.warn(e); });
 }

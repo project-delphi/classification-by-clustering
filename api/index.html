@@ -71,6 +71,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
+<link href="../site/assets/favicon.svg" rel="icon" type="image/svg+xml">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -246,7 +247,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Terms used below. A <em>clustering</em> splits the input space into groups called <em>cells</em>; one fitted clustering is a <em>partition</em>. A <em>hard</em> partition puts each point in exactly one cell and is encoded as one-hot columns; a <em>graded</em> one gives each point a score for every cell. A point’s <em>code</em> is the columns of all partitions side by side. The <em>bank</em> is the set of clusterings that get fit, written as a dict <code>{family: settings}</code>, and the <em>read-out</em> is the penalised linear model fit on the code: the only part of the model that sees the labels.</p>
 <section id="installation" class="level2">
 <h2 class="anchored" data-anchor-id="installation">Installation</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">"git+https://github.com/project-delphi/classification-by-clustering"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>There is no PyPI release yet; install the latest <code>main</code> from GitHub:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">"git+https://github.com/project-delphi/classification-by-clustering.git@main"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The estimators need only numpy, scipy, scikit-learn, joblib and threadpoolctl. The public names are</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python signature code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier, StackedClusterRegressor, ClusterStackFeaturizer, DEFAULT_BANK</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc.stack <span class="im">import</span> EXTENDED_BANK, scale_bank</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>

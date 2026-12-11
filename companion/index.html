@@ -91,6 +91,7 @@ div.csl-indent {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
+<link href="../site/assets/favicon.svg" rel="icon" type="image/svg+xml">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -239,7 +240,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#one-clustering-a-lookup-table" id="toc-one-clustering-a-lookup-table" class="nav-link" data-scroll-target="#one-clustering-a-lookup-table"><span class="header-section-number">3.1</span> One clustering: a lookup table</a></li>
   <li><a href="#many-clusterings-the-stacked-cluster-code" id="toc-many-clusterings-the-stacked-cluster-code" class="nav-link" data-scroll-target="#many-clusterings-the-stacked-cluster-code"><span class="header-section-number">3.2</span> Many clusterings: the stacked cluster code</a></li>
-  <li><a href="#triangle-codes" id="toc-triangle-codes" class="nav-link" data-scroll-target="#triangle-codes"><span class="header-section-number">3.3</span> Triangle codes</a></li>
+  <li><a href="#sec-triangle" id="toc-sec-triangle" class="nav-link" data-scroll-target="#sec-triangle"><span class="header-section-number">3.3</span> Triangle codes</a></li>
   <li><a href="#the-bank-of-clusterings" id="toc-the-bank-of-clusterings" class="nav-link" data-scroll-target="#the-bank-of-clusterings"><span class="header-section-number">3.4</span> The bank of clusterings</a></li>
   </ul></li>
   <li><a href="#sec-probe" id="toc-sec-probe" class="nav-link" data-scroll-target="#sec-probe"><span class="header-section-number">4</span> Linear probes and linear read-outs</a></li>
@@ -401,7 +402,8 @@ Figure&nbsp;1: Decision boundaries on four small two-dimensional problems. Each 
 \]</span> A linear model on this feature has one weight per cell, and since exactly one feature is 1, its prediction is simply the weight of the cell the point falls in: <span class="math display">\[
 \boldsymbol w^\top\boldsymbol\phi_\pi(\boldsymbol x) = w_{\pi(\boldsymbol x)} .
 \]</span> In other words, the model is a <em>lookup table</em>: one number per cell. It is <em>piecewise constant</em>. With squared loss and no penalty, the best value for each cell is the average label of the training points in it.</p>
-<p>This is already nonlinear in <span class="math inline">\(\boldsymbol x\)</span>, but it is crude. With <span class="math inline">\(k=32\)</span> cells the decision boundary can only follow the edges of 32 Voronoi polygons. With <span class="math inline">\(k=5000\)</span> cells it could follow almost anything, but each cell would contain only a handful of training points, and the averages would be noise. This is the familiar trade-off between flexibility and overfitting, controlled here by the number of cells. In <a href="#fig-toy" class="quarto-xref">Figure&nbsp;1</a> the second column shows a single 32-cell <span class="math inline">\(k\)</span>-means partition. It reaches 68.7% on the spirals, against 60.4% for a linear model.</p>
+<p>Why one-hot, and not simply the cell number as one feature? Because cell numbers are names, not amounts: cell 7 is not “more” than cell 3, and the numbering is arbitrary. A linear model on the cell number would be forced to change its score in equal steps from cell 1 to cell 2 to cell 3, in whatever order the algorithm happened to number them. The one-hot code gives every cell its own weight instead, for the same reason you one-hot encode a categorical feature such as colour.</p>
+<p>The lookup table is already nonlinear in <span class="math inline">\(\boldsymbol x\)</span>, but it is crude. With <span class="math inline">\(k=32\)</span> cells the decision boundary can only follow the edges of 32 Voronoi polygons. With <span class="math inline">\(k=5000\)</span> cells it could follow almost anything, but each cell would contain only a handful of training points, and the averages would be noise. This is the familiar trade-off between flexibility and overfitting, controlled here by the number of cells. In <a href="#fig-toy" class="quarto-xref">Figure&nbsp;1</a> the second column shows a single 32-cell <span class="math inline">\(k\)</span>-means partition. It reaches 68.7% on the spirals, against 60.4% for a linear model.</p>
 </section>
 <section id="many-clusterings-the-stacked-cluster-code" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="many-clusterings-the-stacked-cluster-code"><span class="header-section-number">3.2</span> Many clusterings: the stacked cluster code</h2>
@@ -428,19 +430,124 @@ Figure&nbsp;2: The method built step by step on the spirals. Top: six of the clu
 </div>
 <p><a href="#fig-anatomy" class="quarto-xref">Figure&nbsp;2</a> shows the method at work, and it teaches a second lesson. Watch the accuracy curve. The first 4 clusterings, all coarse, take accuracy only from about 64% to 72%. The next one, spectral clustering, jumps it to 99.7%, because its cells already follow the arms. On this toy problem one shape-aware clustering does most of the work, and none of them ever sees the labels. On real data the story is different: there, many clusterings beat one (<a href="#sec-results" class="quarto-xref">Section&nbsp;7</a>).</p>
 </section>
-<section id="triangle-codes" class="level2" data-number="3.3">
-<h2 data-number="3.3" class="anchored" data-anchor-id="triangle-codes"><span class="header-section-number">3.3</span> Triangle codes</h2>
-<p>Some clusterings say <em>how strongly</em> a point belongs to each cell instead of picking one. A Gaussian mixture model gives probabilities (“this point is 70% cell 3, 30% cell 5”). For <span class="math inline">\(k\)</span>-means, <span class="citation" data-cites="coates2011analysis">Coates et al. (<a href="#ref-coates2011analysis" role="doc-biblioref">2011</a>)</span> proposed the <em>triangle</em> code: with <span class="math inline">\(z_j\)</span> the distance from <span class="math inline">\(\boldsymbol x\)</span> to centre <span class="math inline">\(j\)</span> and <span class="math inline">\(\bar z\)</span> the mean of these distances, <span class="math display">\[
+<section id="sec-triangle" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="sec-triangle"><span class="header-section-number">3.3</span> Triangle codes</h2>
+<p>A one-hot code throws information away. It records <em>which</em> centre is nearest, but not <em>how</em> near, and not whether a second centre was almost as close. Take two points in the same <span class="math inline">\(k\)</span>-means cell, one sitting on the centre and one right next to the cell wall. They get the same code, so the linear model on top (the <em>read-out</em>) must give them the same score. Inside a cell the read-out is blind.</p>
+<p>A <em>graded</em> code keeps some of what the one-hot code throws away. For <span class="math inline">\(k\)</span>-means, <span class="citation" data-cites="coates2011analysis">Coates et al. (<a href="#ref-coates2011analysis" role="doc-biblioref">2011</a>)</span> proposed a simple one, the <strong>triangle code</strong>. It has one entry per centre, just as the one-hot code does. Write <span class="math inline">\(z_j=\lVert\boldsymbol x-\boldsymbol\mu_j\rVert\)</span> for the distance from <span class="math inline">\(\boldsymbol x\)</span> to centre <span class="math inline">\(j\)</span>, and <span class="math inline">\(\bar z=\frac1k\sum_{j=1}^k z_j\)</span> for the point’s <em>average</em> distance to all <span class="math inline">\(k\)</span> centres. Then <span class="math display">\[
 t_j(\boldsymbol x)=\max\{0,\ \bar z-z_j\}.
-\]</span> Unlike the mixture’s probabilities, these scores do not add up to 1: the triangle code is graded, but it is not a soft clustering in the usual sense. A centre gets a positive value only if it is closer than average, so roughly half the entries are zero, and the code varies smoothly as the point moves instead of jumping at cell walls. As we will see in <a href="#sec-works" class="quarto-xref">Section&nbsp;8</a>, this small change matters a lot.</p>
+\]</span> In words: centre <span class="math inline">\(j\)</span> scores only if the point’s distance to it is <em>smaller than the point’s average distance to all the centres</em>, and it scores more the closer the point is. Centres farther away than that average score exactly 0. The nearest centre has the largest score (ties aside), so the triangle code still tells you the cell; it just tells you more as well.</p>
+<p><strong>A worked example.</strong> Put <span class="math inline">\(k=4\)</span> centres on a line at positions 0, 3, 6 and 9, and take the point <span class="math inline">\(x=2\)</span>. Its distances to the four centres are 2, 1, 4 and 7, and their average is <span class="math inline">\(\bar z=14/4=3.5\)</span>. So <span class="math display">\[
+\boldsymbol t(2)=(3.5-2,\ \ 3.5-1,\ \ 0,\ \ 0)=(1.5,\ 2.5,\ 0,\ 0),
+\]</span> where the last two entries are 0 because <span class="math inline">\(3.5-4\)</span> and <span class="math inline">\(3.5-7\)</span> are negative. The one-hot code is <span class="math inline">\((0,1,0,0)\)</span>: the centre at 3 is nearest. The triangle code agrees (its largest entry is the second) but adds two facts: the centre at 0 is also fairly close, and the centres at 6 and 9 are not.</p>
+<p>Now follow <em>one</em> entry, the score of the centre at 3, as the point slides along the line (<a href="#tbl-tent" class="quarto-xref">Table&nbsp;1</a>).</p>
+<div id="tbl-tent" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-tent-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: One entry of the code as the point moves along a line with centres at 0, 3, 6 and 9. The cell of the centre at 3 runs from 1.5 to 4.5, halfway to its neighbours.
+</figcaption>
+<div aria-describedby="tbl-tent-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 57%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 6%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Position of the point, <span class="math inline">\(x\)</span></th>
+<th style="text-align: right;">0</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">2</th>
+<th style="text-align: right;">3</th>
+<th style="text-align: right;">4</th>
+<th style="text-align: right;">5</th>
+<th style="text-align: right;">6</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Distance to the centre at 3, <span class="math inline">\(z_2\)</span></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Average distance to all centres, <span class="math inline">\(\bar z\)</span></td>
+<td style="text-align: right;">4.5</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3.5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">One-hot entry of the centre at 3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Triangle entry <span class="math inline">\(t_2=\max\{0,\ \bar z-z_2\}\)</span></td>
+<td style="text-align: right;">1.5</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2.5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Read the last two rows. The one-hot entry is a <em>box</em>: 1 inside the cell, 0 outside, with a jump at each wall. The triangle entry rises to a peak <em>at its own centre</em> and falls away on both sides. Drawn as a graph, it is a tent, and that tent is the triangle the name refers to. In two dimensions the tent becomes roughly a cone with its tip on the centre. The tent does not stop at the cell walls: at <span class="math inline">\(x=1\)</span> and <span class="math inline">\(x=5\)</span> the point is in a neighbouring cell, but the centre at 3 still scores. And it has no fixed width. How far it reaches depends on where the other centres are; on the side facing the edge of the data it may never come back down to 0 (here it is still 1.5 at <span class="math inline">\(x=0\)</span>).</p>
+<p>The tent is also lopsided: it climbs by 0.5 per step on the left but falls by 1 per step on the right, because <span class="math inline">\(\bar z\)</span> moves too. Between 0 and 3 the point moves away from one centre and towards three, so <span class="math inline">\(\bar z\)</span> falls by <span class="math inline">\((1-3)/4=0.5\)</span> per step, cancelling half of the gain from approaching the centre at 3. Between 3 and 6 it moves towards two centres and away from two, so <span class="math inline">\(\bar z\)</span> stays put. The exact shape does not matter for what follows.</p>
+<div id="fig-triangle" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-triangle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../paper/figures/fig_triangle.png" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-triangle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: The triangle code of one <span class="math inline">\(k\)</span>-means with 6 centres (black ticks), fitted to points spread evenly on a line. Entries are scaled so that the largest in the block is 1. (a) The one-hot entry of the third centre is a box; its triangle entry is a tent that peaks at that centre and reaches into the neighbouring cells. (b) All 6 triangle entries; pink is the entry from (a). (c) The same ridge read-out fitted to noisy samples of a sine wave (grey dots), once from the one-hot code and once from the triangle code; <span class="math inline">\(R^2\)</span> is measured against the noise-free sine (dashed).
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-triangle" class="quarto-xref">Figure&nbsp;3</a> shows the same kind of curve for a real <span class="math inline">\(k\)</span>-means with 6 centres on <span class="math inline">\([0,1]\)</span> (the vertical axis is rescaled, see below). In panel (a), notice that the pink tent peaks at its centre’s tick and, to the left, never falls to 0. Panel (b) shows that the tents overlap heavily, so most points have several non-zero entries. The two outermost entries are ramps rather than tents, and they reach higher: a point near the edge of the data is far from most centres, so its <span class="math inline">\(\bar z\)</span> is large.</p>
+<p><strong>Why a linear read-out gains so much.</strong> Recall the staircase for <span class="math inline">\(y=x\)</span> in the one-dimensional example of the previous section: flat inside every step. On a one-hot code the read-out is always like that, one constant per cell. On a triangle code it is <span class="math display">\[
+f(\boldsymbol x)=\sum_{j=1}^k w_j\,t_j(\boldsymbol x)+b,
+\]</span> a weighted sum of tents. In one dimension every tent is made of straight pieces, so the sum is too: a bent line that can <em>slope inside a cell</em>. Panel (c) of <a href="#fig-triangle" class="quarto-xref">Figure&nbsp;3</a> shows the difference on a sine wave. Both read-outs use the same 6 columns, the same ridge penalty and the same data. We score them with <span class="math inline">\(R^2\)</span>, the share of the target’s variation a prediction explains (1 is a perfect fit, 0 is no better than always predicting the mean). The staircase reaches <span class="math inline">\(R^2\)</span> = 0.91; the bent line reaches 0.98. The triangle code has no more weights than the one-hot code; it just gets more out of each one. In more dimensions the tents are roughly cones, and their weighted sum is a surface that can tilt inside every cell.</p>
+<p>Look at the two ends of panel (c), too: the bent line goes flat beyond the outermost centres, and that is most of its visible error. Far from the data every distance grows at the same rate, so <span class="math inline">\(\bar z-z_j\)</span> stops changing and the code freezes. The same happens in any number of dimensions as a point moves far away in a straight line, so a read-out on triangle codes levels off outside the data rather than carrying on up or down.</p>
+<p><strong>Three properties worth remembering.</strong></p>
+<ol type="1">
+<li><em>Continuous.</em> When a point crosses a cell wall its one-hot code jumps. Its triangle code does not: on the wall the two neighbouring centres are equally far away, so they have equal scores, and both scores change gradually on either side.</li>
+<li><em>No width to choose.</em> The yardstick is the point’s own average distance. Compare a Gaussian bump, <span class="math inline">\(\exp(-z_j^2/2s^2)\)</span>, which needs a width <span class="math inline">\(s\)</span>. If <span class="math inline">\(s\)</span> is too small, a point between centres scores almost 0 everywhere; if it is too large, every centre scores about the same. The triangle code sets its own scale, point by point, so there is no width to tune beyond <span class="math inline">\(k\)</span> itself (more centres, narrower tents).</li>
+<li><em>About half zeros.</em> The average distance sits in the middle of the <span class="math inline">\(k\)</span> distances, so roughly half the centres are farther than average and score 0 (48% of the entries on the training points in <a href="#fig-triangle" class="quarto-xref">Figure&nbsp;3</a>). That is far denser than one-hot, which has a single non-zero entry: with <span class="math inline">\(k=512\)</span> centres, about 256 non-zeros per row instead of 1. That is the price of the extra information.</li>
+</ol>
+<p>In the stack, <span class="math inline">\(k\)</span>-means contributes both codes side by side: its one-hot block and its triangle block (<a href="#tbl-bank" class="quarto-xref">Table&nbsp;2</a>). Gaussian mixtures add another graded code, the probability of each cell (“70% cell 3, 30% cell 5”), which, unlike the triangle code, adds up to 1. With these graded blocks included, <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)\)</span> is no longer only 0s and 1s, but the read-out is still one linear model on one long vector. Because triangle entries are measured in units of distance (double every distance and the code doubles), we divide each triangle block by its largest value on the training data, so it sits on the same 0-to-about-1 scale as the one-hot blocks beside it. The distances are measured in the same standardised space the clusterings use (see the next section).</p>
+<p><strong>Where the idea comes from.</strong> <span class="citation" data-cites="coates2011analysis">Coates et al. (<a href="#ref-coates2011analysis" role="doc-biblioref">2011</a>)</span> built image features this way: <span class="math inline">\(k\)</span>-means on small patches of images, a triangle code for each patch, and a plain linear classifier on top. That simple recipe matched or beat more elaborate feature-learning methods of the time, and the triangle code did better than the one-hot code in their experiments. Turning clusterings into features for a classifier has also been studied on ordinary tables of data: <span class="citation" data-cites="piernik2021study">Piernik and Morzy (<a href="#ref-piernik2021study" role="doc-biblioref">2021</a>)</span> ask, on 16 datasets, when it improves classification. As we will see in <a href="#sec-works" class="quarto-xref">Section&nbsp;8</a>, the triangle code turns out to be the most important ingredient in our method too.</p>
 </section>
 <section id="the-bank-of-clusterings" class="level2" data-number="3.4">
 <h2 data-number="3.4" class="anchored" data-anchor-id="the-bank-of-clusterings"><span class="header-section-number">3.4</span> The bank of clusterings</h2>
-<p>Different algorithms have different ideas of what a cell should look like. Our default <em>bank</em> uses eight families, each at several granularities (<a href="#tbl-bank" class="quarto-xref">Table&nbsp;1</a>). We cluster in a reduced space: the inputs are standardised and, if there are more than 64 of them, compressed to 64 by principal component analysis (PCA), which keeps the 64 directions along which the data vary most.</p>
+<p>Different algorithms have different ideas of what a cell should look like. Our default <em>bank</em> uses eight families, each at several granularities (<a href="#tbl-bank" class="quarto-xref">Table&nbsp;2</a>). We cluster in a reduced space: the inputs are standardised and, if there are more than 64 of them, compressed to 64 by principal component analysis (PCA), which keeps the 64 directions along which the data vary most.</p>
 <div id="tbl-bank" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bank-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;1: The default bank of clusterings. Ward, spectral and HDBSCAN cannot label a new point by themselves and are slow on big data, so they are fitted on a sample of a few thousand points, and a new point gets the most common cell among its 5 nearest sampled neighbours.
+Table&nbsp;2: The default bank of clusterings. Ward, spectral and HDBSCAN cannot label a new point by themselves and are slow on big data, so they are fitted on a sample of a few thousand points, and a new point gets the most common cell among its 5 nearest sampled neighbours.
 </figcaption>
 <div aria-describedby="tbl-bank-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -516,6 +623,8 @@ Table&nbsp;1: The default bank of clusterings. Ward, spectral and HDBSCAN cannot
 <li>A point’s stacked hard code has exactly <span class="math inline">\(M\)</span> ones. Why exactly <span class="math inline">\(M\)</span>?</li>
 <li>With one clustering of <span class="math inline">\(k\)</span> cells and no penalty, what does a squared-loss linear model predict in each cell?</li>
 <li>In the one-dimensional example above, how many distinct values can the sum of the three clusterings take, and how many weights does it use?</li>
+<li>With centres at 0, 3, 6 and 9 on a line, write the one-hot and the triangle code of the point <span class="math inline">\(x=4.5\)</span>, which sits exactly on a cell wall. What goes wrong with the one-hot code here, and what does the triangle code do?</li>
+<li>Two points sit in the same <span class="math inline">\(k\)</span>-means cell, one on its centre and one near the wall. Can a linear model on the one-hot code score them differently? On the triangle code? Why can a weighted sum of triangle entries slope inside a cell, when a weighted sum of one-hot entries cannot?</li>
 </ol>
 </div>
 </div>
@@ -525,14 +634,14 @@ Table&nbsp;1: The default bank of clusterings. Ward, spectral and HDBSCAN cannot
 <h1 data-number="4"><span class="header-section-number">4</span> Linear probes and linear read-outs</h1>
 <p>In deep learning, a network is often described as two parts: a <em>representation</em> (all the layers but the last), which turns the input into a vector of features, and a <em>read-out</em> (the last layer), which is a linear model on those features. To test how good a representation is, researchers freeze it and train only a new linear model on top. This is called a <strong>linear probe</strong> <span class="citation" data-cites="alain2016understanding">(<a href="#ref-alain2016understanding" role="doc-biblioref">Alain and Bengio 2016</a>)</span>. If a linear probe does well, the representation has made the task <em>linearly easy</em>: the hard, nonlinear work has already been done.</p>
 <p>Stacked clustering fits exactly this picture. The cluster code <span class="math inline">\(\boldsymbol\Phi\)</span> is the representation, built without labels. The penalised linear model is the read-out, and the only part that sees labels. The whole method is a linear probe on an unsupervised representation. The difference from a neural network is where the representation comes from. A neural network learns its features <em>using</em> the labels, by gradient descent through all its layers <span class="citation" data-cites="rumelhart1986learning">(<a href="#ref-rumelhart1986learning" role="doc-biblioref">Rumelhart et al. 1986</a>)</span>. Here the features come from clustering alone.</p>
-<p><a href="#fig-probe" class="quarto-xref">Figure&nbsp;3</a> makes this concrete on two concentric rings, a problem no line can solve. The colour shows the linear model’s score at each location, and the black line is where the score is zero: the decision boundary. On the raw coordinates <span class="math inline">\((x_1,x_2)\)</span> the score changes steadily in one direction, so the zero line is straight and cuts both rings: accuracy on held-out points is 50.8%. The same kind of linear model on the cluster code (499 columns) scores the inner ring positive and the outer ring negative, so the zero line wraps around the inner ring: held-out accuracy 100.0%. (On the project site you can see the scores as heights in 3-D.) The model did not change. The representation did. (We quote held-out accuracy on purpose: with hundreds of columns and a thousand points, a linear model could fit the training set by memorising it, so training accuracy alone would prove little.)</p>
+<p><a href="#fig-probe" class="quarto-xref">Figure&nbsp;4</a> makes this concrete on two concentric rings, a problem no line can solve. The colour shows the linear model’s score at each location, and the black line is where the score is zero: the decision boundary. On the raw coordinates <span class="math inline">\((x_1,x_2)\)</span> the score changes steadily in one direction, so the zero line is straight and cuts both rings: accuracy on held-out points is 50.8%. The same kind of linear model on the cluster code (499 columns) scores the inner ring positive and the outer ring negative, so the zero line wraps around the inner ring: held-out accuracy 100.0%. (On the project site you can see the scores as heights in 3-D.) The model did not change. The representation did. (We quote held-out accuracy on purpose: with hundreds of columns and a thousand points, a linear model could fit the training set by memorising it, so training accuracy alone would prove little.)</p>
 <div id="fig-probe" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-probe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../paper/figures/fig_probe.png" class="img-fluid figure-img" style="width:80.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-probe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3: A linear probe on two representations of two concentric rings. Colour is the linear score, the black line is where it is zero, and the title gives held-out accuracy. Left: on the raw inputs the zero line is straight. Right: on the cluster code it wraps around the inner ring.
+Figure&nbsp;4: A linear probe on two representations of two concentric rings. Colour is the linear score, the black line is where it is zero, and the title gives held-out accuracy. Left: on the raw inputs the zero line is straight. Right: on the cluster code it wraps around the inner ring.
 </figcaption>
 </figure>
 </div>
@@ -546,7 +655,7 @@ Figure&nbsp;3: A linear probe on two representations of two concentric rings. Co
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="6" type="1">
+<ol start="8" type="1">
 <li>In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses the labels?</li>
 </ol>
 </div>
@@ -571,19 +680,19 @@ f(\boldsymbol x)=\sum_{i=1}^n \alpha_i\, k(\boldsymbol x,\boldsymbol x^{(i)}) ,
 <p>The most common kernel in practice is the Gaussian or <em>RBF</em> kernel, <span class="math inline">\(k(\boldsymbol x,\boldsymbol x')=\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert^2/2s^2)\)</span>: similarity decays smoothly with distance. How does our counting kernel compare?</p>
 <p>Here is a thought experiment. Instead of carefully fitted clusterings, use <em>random</em> ones. Pick <span class="math inline">\(k\)</span> training points at random as centres and assign every point to its nearest centre. This is <span class="math inline">\(k\)</span>-means with no iterations; we call it a <em>random Voronoi</em> partition. One random partition gives a crude similarity: 1 inside the reference point’s cell and 0 outside. Now average over <span class="math inline">\(M\)</span> independent random partitions. Two points that are very close almost always share a cell. Two points that are far apart almost never do. In between, the fraction of shared cells falls off gradually. As <span class="math inline">\(M\)</span> grows, this average converges to a <em>random-partition kernel</em> <span class="citation" data-cites="davies2014random">(<a href="#ref-davies2014random" role="doc-biblioref">Davies and Ghahramani 2014</a>)</span>. It falls off smoothly with distance, like the RBF kernel, though it peaks more sharply at zero distance, like the Laplacian kernel <span class="math inline">\(\exp(-\lVert\boldsymbol x-\boldsymbol x'\rVert_1/s)\)</span> <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>. The number of cells <span class="math inline">\(k\)</span> sets its width: more cells, smaller cells, narrower bump. Because the centres are data points, it is also <em>adaptive</em>: the bump is wider where the data are sparse. Random trees give a related kernel, the Mondrian kernel <span class="citation" data-cites="balog2016mondrian">(<a href="#ref-balog2016mondrian" role="doc-biblioref">Balog et al. 2016</a>)</span>.</p>
 <p>For the simplest random partition, a grid, this can be worked out exactly. In one dimension, lay a grid of spacing <span class="math inline">\(\delta\)</span> at a random offset. Two points a distance <span class="math inline">\(\Delta\)</span> apart land in the same cell with probability <span class="math inline">\(\max(0,\,1-\Delta/\delta)\)</span>: always when <span class="math inline">\(\Delta=0\)</span>, never when <span class="math inline">\(\Delta\ge\delta\)</span>. If the spacing <span class="math inline">\(\delta\)</span> is itself random, drawn from a Gamma distribution with shape 2 and scale <span class="math inline">\(s\)</span>, averaging over <span class="math inline">\(\delta\)</span> gives exactly <span class="math inline">\(e^{-\Delta/s}\)</span>. With an independent grid on every axis the probabilities multiply, giving the Laplacian kernel. This is the <em>random binning</em> construction of Rahimi and Recht, and here the grid spacing plays the role that the number of cells plays for random Voronoi partitions.</p>
-<p><a href="#fig-kernel" class="quarto-xref">Figure&nbsp;4</a> shows this. With one partition the similarity is a block. With 256 it is a smooth bump, comparable to the RBF kernel on the right. Re-running <span class="math inline">\(k\)</span>-means 64 times from different random starts does <em>not</em> smooth things out, because <span class="math inline">\(k\)</span>-means keeps finding nearly the same cells: the 64 partitions agree with each other too much. The heterogeneous bank (its hard clusterings only) gives a lumpier kernel whose shape depends on where the cells of its different algorithms fall.</p>
+<p><a href="#fig-kernel" class="quarto-xref">Figure&nbsp;5</a> shows this. With one partition the similarity is a block. With 256 it is a smooth bump, comparable to the RBF kernel on the right. Re-running <span class="math inline">\(k\)</span>-means 64 times from different random starts does <em>not</em> smooth things out, because <span class="math inline">\(k\)</span>-means keeps finding nearly the same cells: the 64 partitions agree with each other too much. The heterogeneous bank (its hard clusterings only) gives a lumpier kernel whose shape depends on where the cells of its different algorithms fall.</p>
 <div id="fig-kernel" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-kernel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../paper/figures/fig_random_kernel.png" class="img-fluid figure-img" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-kernel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4: The similarity <span class="math inline">\(k(\boldsymbol x_0,\boldsymbol x)/M\)</span> between the starred point <span class="math inline">\(\boldsymbol x_0\)</span> and every other location, for different banks of partitions. Darker means more similar. From left: one random Voronoi partition; averages over 4, 16 and 256 random partitions; 64 re-seeded <span class="math inline">\(k\)</span>-means runs; the heterogeneous bank; and an RBF kernel for comparison.
+Figure&nbsp;5: The similarity <span class="math inline">\(k(\boldsymbol x_0,\boldsymbol x)/M\)</span> between the starred point <span class="math inline">\(\boldsymbol x_0\)</span> and every other location, for different banks of partitions. Darker means more similar. From left: one random Voronoi partition; averages over 4, 16 and 256 random partitions; 64 re-seeded <span class="math inline">\(k\)</span>-means runs; the heterogeneous bank; and an RBF kernel for comparison.
 </figcaption>
 </figure>
 </div>
 <p>This connects our method to <em>random Fourier features</em> (RFF) <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008</a>)</span>. RFF draws random directions <span class="math inline">\(\boldsymbol\omega\)</span> and offsets <span class="math inline">\(b\)</span> and uses the features <span class="math inline">\(\cos(\boldsymbol\omega^\top\boldsymbol x+b)\)</span>: random <em>waves</em> rather than random <em>cells</em>. A linear model on enough of them approximates an RBF-kernel method: averaged over many random waves, <span class="math inline">\(2\cos(\boldsymbol\omega^\top\boldsymbol x+b)\cos(\boldsymbol\omega^\top\boldsymbol x'+b)\)</span> tends to the Gaussian kernel when <span class="math inline">\(\boldsymbol\omega\)</span> is drawn from a Gaussian. RFF and the RBF-kernel SVM itself both appear as baselines in our experiments. If learned clusterings were no better than random ones, we would expect stacked clustering to behave much like these kernel methods. <a href="#sec-random" class="quarto-xref">Section&nbsp;8.2</a> tests this directly.</p>
-<p><strong>Random triangle codes.</strong> The same idea works for the triangle code of <a href="#sec-features" class="quarto-xref">Section&nbsp;3</a>. Pick <span class="math inline">\(k\)</span> random training points as centres, compute every point’s triangle code around them, and repeat for <span class="math inline">\(M\)</span> independent draws. The dot product of two points’ stacked codes is an average over the draws, so as <span class="math inline">\(M\)</span> grows it settles to one fixed similarity, just as RFF settles to the Gaussian kernel. We call this <em>random triangle codes</em> (RTC). Unlike hard random cells, the number of centres <span class="math inline">\(k\)</span> barely changes this similarity: a triangle code reaches out to every centre closer than the <em>mean</em> distance, and the mean distance from a point to random data points hardly depends on how many of them there are. So <span class="math inline">\(k\)</span> is not a width here; what should matter is the total number of centres. Re-running <span class="math inline">\(k\)</span>-means from new random starts should help less, for the reason in the previous paragraph: the restarts find nearly the same centres.</p>
+<p><strong>Random triangle codes.</strong> The same idea works for the triangle code of <a href="#sec-triangle" class="quarto-xref">Section&nbsp;3.3</a>. Pick <span class="math inline">\(k\)</span> random training points as centres, compute every point’s triangle code around them, and repeat for <span class="math inline">\(M\)</span> independent draws. The dot product of two points’ stacked codes is an average over the draws, so as <span class="math inline">\(M\)</span> grows it settles to one fixed similarity, just as RFF settles to the Gaussian kernel. We call this <em>random triangle codes</em> (RTC). Unlike hard random cells, the number of centres <span class="math inline">\(k\)</span> barely changes this similarity: a triangle code reaches out to every centre closer than the <em>mean</em> distance, and the mean distance from a point to random data points hardly depends on how many of them there are. So <span class="math inline">\(k\)</span> is not a width here; what should matter is the total number of centres. Re-running <span class="math inline">\(k\)</span>-means from new random starts should help less, for the reason in the previous paragraph: the restarts find nearly the same centres.</p>
 </section>
 <section id="what-a-sum-over-partitions-cannot-do" class="level2" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="what-a-sum-over-partitions-cannot-do"><span class="header-section-number">5.3</span> What a sum over partitions cannot do</h2>
@@ -603,7 +712,7 @@ Figure&nbsp;4: The similarity <span class="math inline">\(k(\boldsymbol x_0,\bol
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="7" type="1">
+<ol start="9" type="1">
 <li>Two points share a cell in 30 of 40 (hard) clusterings. What is <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')\)</span>?</li>
 <li>Why do 64 re-seeded <span class="math inline">\(k\)</span>-means runs give a less smooth kernel than 64 random Voronoi partitions?</li>
 <li>What happens to the width of the random-partition kernel as the number of cells <span class="math inline">\(k\)</span> grows from 16 to 256?</li>
@@ -616,11 +725,11 @@ Figure&nbsp;4: The similarity <span class="math inline">\(k(\boldsymbol x_0,\bol
 <section id="sec-setup" class="level1" data-number="6">
 <h1 data-number="6"><span class="header-section-number">6</span> How we tested it</h1>
 <p>A method is only as convincing as the comparison behind it. This section describes the experiment in enough detail that you could repeat it, and the repository lets you do exactly that with one command.</p>
-<p><strong>Data.</strong> We use 30 public datasets: 20 standard scientific benchmarks (images, speech, physics, housing, ecology and more) and 10 from business and finance (<a href="#tbl-business" class="quarto-xref">Table&nbsp;2</a>). The largest are subsampled to 50,000 rows, except 5 large, messy real-world sets that we keep at up to 100,000 rows: neutrino identification (MiniBooNE) <span class="citation" data-cites="roe2005boosted">(<a href="#ref-roe2005boosted" role="doc-biblioref">Roe et al. 2005</a>)</span>, 30-day hospital readmission of diabetes patients <span class="citation" data-cites="strack2014impact">(<a href="#ref-strack2014impact" role="doc-biblioref">Strack et al. 2014</a>)</span>, flight delays <span class="citation" data-cites="ikonomovska2011learning">(<a href="#ref-ikonomovska2011learning" role="doc-biblioref">Ikonomovska et al. 2011</a>)</span>, Black Friday purchase amounts <span class="citation" data-cites="blackfriday2019">(<a href="#ref-blackfriday2019" role="doc-biblioref">Analytics Vidhya 2019</a>)</span> and GPU kernel run times <span class="citation" data-cites="nugteren2015cltune">(<a href="#ref-nugteren2015cltune" role="doc-biblioref">Nugteren and Codreanu 2015</a>)</span>. They answer the fair worry that small or synthetic datasets flatter a method.</p>
+<p><strong>Data.</strong> We use 30 public datasets: 20 standard scientific benchmarks (images, speech, physics, housing, ecology and more) and 10 from business and finance (<a href="#tbl-business" class="quarto-xref">Table&nbsp;3</a>). The largest are subsampled to 50,000 rows, except 5 large, messy real-world sets that we keep at up to 100,000 rows: neutrino identification (MiniBooNE) <span class="citation" data-cites="roe2005boosted">(<a href="#ref-roe2005boosted" role="doc-biblioref">Roe et al. 2005</a>)</span>, 30-day hospital readmission of diabetes patients <span class="citation" data-cites="strack2014impact">(<a href="#ref-strack2014impact" role="doc-biblioref">Strack et al. 2014</a>)</span>, flight delays <span class="citation" data-cites="ikonomovska2011learning">(<a href="#ref-ikonomovska2011learning" role="doc-biblioref">Ikonomovska et al. 2011</a>)</span>, Black Friday purchase amounts <span class="citation" data-cites="blackfriday2019">(<a href="#ref-blackfriday2019" role="doc-biblioref">Analytics Vidhya 2019</a>)</span> and GPU kernel run times <span class="citation" data-cites="nugteren2015cltune">(<a href="#ref-nugteren2015cltune" role="doc-biblioref">Nugteren and Codreanu 2015</a>)</span>. They answer the fair worry that small or synthetic datasets flatter a method.</p>
 <div id="tbl-business" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-business-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;2: The business and finance datasets. Columns that are only known after the outcome, or that were used to construct the label, are removed.
+Table&nbsp;3: The business and finance datasets. Columns that are only known after the outcome, or that were used to construct the label, are removed.
 </figcaption>
 <div aria-describedby="tbl-business-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -699,7 +808,7 @@ Table&nbsp;2: The business and finance datasets. Columns that are only known aft
 <div id="tbl-methods" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;3: The methods compared. The first five rows are ours; the rest are baselines run under the same protocol.
+Table&nbsp;4: The methods compared. The first five rows are ours; the rest are baselines run under the same protocol.
 </figcaption>
 <div aria-describedby="tbl-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -793,7 +902,7 @@ Table&nbsp;3: The methods compared. The first five rows are ours; the rest are b
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="11" type="1">
+<ol start="13" type="1">
 <li>Why do we score the bankruptcy datasets with AUC rather than accuracy?</li>
 </ol>
 </div>
@@ -811,7 +920,7 @@ Table&nbsp;3: The methods compared. The first five rows are ours; the rest are b
 </section>
 <section id="which-method-wins-where" class="level2" data-number="7.3">
 <h2 data-number="7.3" class="anchored" data-anchor-id="which-method-wins-where"><span class="header-section-number">7.3</span> Which method wins where</h2>
-<p><a href="#fig-winners" class="quarto-xref">Figure&nbsp;5</a> ranks every method on every dataset. Read across a row to see who wins a dataset, and down a column to see whether a method is consistently good. The wins, by kind of method:</p>
+<p><a href="#fig-winners" class="quarto-xref">Figure&nbsp;6</a> ranks every method on every dataset. Read across a row to see who wins a dataset, and down a column to see whether a method is consistently good. The wins, by kind of method:</p>
 <ul>
 <li><strong>Neural networks:</strong> 14 of 30 datasets, almost all through two networks designed for tables, RealMLP and TabM, run at their authors’ recommended settings. They win the image-like and physics data, most large sets, and smooth targets such as the synthetic Friedman function, the robot-arm data kin8nm, and GPU run times (SGEMM).</li>
 <li><strong>Tree ensembles</strong> (random forest, gradient boosting, CatBoost): 11, including 6 of the 10 business sets. If you have one tabular problem and want the best score, try gradient boosting (CatBoost) and a tabular network such as RealMLP.</li>
@@ -827,7 +936,7 @@ Table&nbsp;3: The methods compared. The first five rows are ours; the rest are b
 <img src="../paper/figures/fig_winners.png" class="img-fluid figure-img" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-winners-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner. SCF+raw is the code plus the raw inputs; SCF-local adds per-cell slopes.
+Figure&nbsp;6: Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner. SCF+raw is the code plus the raw inputs; SCF-local adds per-cell slopes.
 </figcaption>
 </figure>
 </div>
@@ -861,7 +970,7 @@ Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="12" type="1">
+<ol start="14" type="1">
 <li>You have 2,720 random centres to spend on triangle codes. Should you use them as about 5 draws of 512 or 340 draws of 8? What does the experiment say, and why?</li>
 </ol>
 </div>
@@ -909,7 +1018,7 @@ Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="13" type="1">
+<ol start="15" type="1">
 <li>One 2,048-cell <span class="math inline">\(k\)</span>-means nearly matches the bank on Letter but is far worse on kin8nm. Name two things the bank has that one hard <span class="math inline">\(k\)</span>-means does not.</li>
 <li>Why can per-feature bins alone not separate the two spirals?</li>
 <li>Class re-weighting raised recall on the rare class a lot but barely changed AUC. Why?</li>
@@ -922,7 +1031,7 @@ Figure&nbsp;5: Rank of every method on every dataset (1 = best, darker is better
 <section id="sec-use" class="level1" data-number="10">
 <h1 data-number="10"><span class="header-section-number">10</span> Using it yourself</h1>
 <p>The method is available as a scikit-learn estimator. Install it from GitHub and use it like any other classifier or regressor:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pip install "git+https://github.com/project-delphi/classification-by-clustering"</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cbc <span class="im">import</span> StackedClusterClassifier</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> load_breast_cancer</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
@@ -969,7 +1078,7 @@ k(\boldsymbol x,\boldsymbol x')\approx\boldsymbol s(\boldsymbol x)^\top\boldsymb
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<ol start="17" type="1">
+<ol start="19" type="1">
 <li>In the worked example, what would the uncorrected estimate be with <em>three</em> copies of the landmark, and what does the correction give?</li>
 </ol>
 </div>
@@ -983,6 +1092,8 @@ k(\boldsymbol x,\boldsymbol x')\approx\boldsymbol s(\boldsymbol x)^\top\boldsymb
 <li>Each of the <span class="math inline">\(M\)</span> clusterings puts the point in exactly one cell, so each block contributes exactly one 1.</li>
 <li>The average label of the training points in that cell.</li>
 <li>Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.</li>
+<li>The distances are 4.5, 1.5, 1.5 and 4.5, with average 3, so the triangle code is <span class="math inline">\((0,1.5,1.5,0)\)</span>. The one-hot code has to break a tie: it is <span class="math inline">\((0,1,0,0)\)</span> or <span class="math inline">\((0,0,1,0)\)</span>, and it jumps from one to the other as the point crosses the wall. The triangle code gives the two neighbouring centres equal scores and changes smoothly on either side.</li>
+<li>One-hot: no. Both points have the same code, so every linear model gives them the same score. Triangle: yes. The centre’s own entry is largest at the centre and falls towards the wall (<a href="#tbl-tent" class="quarto-xref">Table&nbsp;1</a>: 3 at <span class="math inline">\(x=3\)</span>, 2 at <span class="math inline">\(x=4\)</span>), while the neighbouring centre’s entry rises, so the two codes differ and a linear model can weigh the difference. Inside a cell each one-hot entry is a constant 0 or 1, so any weighted sum of them is constant there; each triangle entry changes with the point’s distances, so a weighted sum of them can slope.</li>
 <li>In a linear probe the representation is frozen and only the linear model is trained. In stacked clustering only the linear read-out uses the labels; the clusterings never see them.</li>
 <li>30, the number of clusterings in which the two points share a cell.</li>
 <li>Re-seeded <span class="math inline">\(k\)</span>-means runs converge to nearly the same cells, so the partitions are highly correlated and averaging them changes little. Random Voronoi partitions are independent, so their cell boundaries fall in different places and average out into a smooth similarity.</li>
@@ -1099,6 +1210,9 @@ Noll, Alexander, Robert Salzmann, and Mario V. Wüthrich. 2018. <em>Case Study: 
 </div>
 <div id="ref-nugteren2015cltune" class="csl-entry" role="listitem">
 Nugteren, Cedric, and Valeriu Codreanu. 2015. <span>“<span>CLTune</span>: A Generic Auto-Tuner for <span>OpenCL</span> Kernels.”</span> <em>IEEE International Symposium on Embedded Multicore/Many-Core Systems-on-Chip (MCSoC)</em>, 195–202.
+</div>
+<div id="ref-piernik2021study" class="csl-entry" role="listitem">
+Piernik, Maciej, and Tadeusz Morzy. 2021. <span>“A Study on Using Data Clustering for Feature Extraction to Improve the Quality of Classification.”</span> <em>Knowledge and Information Systems</em> 63: 1771–805. <a href="https://doi.org/10.1007/s10115-021-01572-6">https://doi.org/10.1007/s10115-021-01572-6</a>.
 </div>
 <div id="ref-prokhorenkova2018catboost" class="csl-entry" role="listitem">
 Prokhorenkova, Liudmila, Gleb Gusev, Aleksandr Vorobev, Anna Veronika Dorogush, and Andrey Gulin. 2018. <span>“<span>CatBoost</span>: Unbiased Boosting with Categorical Features.”</span> <em>Advances in Neural Information Processing Systems</em> 31.
