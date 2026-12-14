@@ -1,0 +1,691 @@
+"""v6 (review round) reporting: what the reviews asked of the evidence.
+
+* the wide protocol replaces the v5 rows of every method it reran (the v5 rows stay for a grid-sensitivity table);
+* the planned comparisons as a confirmatory family on the 22 datasets no exploratory study touched, with
+  Hodges-Lehmann intervals, sign and Wilcoxon tests (Holm), and the 30-dataset family as "planned after exploration";
+* Bayesian signed-rank and random-effects summaries, wins beyond two seed-level standard errors, sensitivity to the
+  grid and to three sets whose random split ignores time or groups;
+* grid-edge rates, calibration (log-loss, Brier, ECE), seed standard deviations;
+* the landmarks study's centre-law (q^alpha) and whitened-triangle arms, its held-out check, and the simulation.
+
+Kept apart from report.py so the v1-v5 report code stays as it was; ``report.build_report`` calls in here.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from matplotlib import pyplot as plt
+from scipy.stats import wilcoxon
+
+from . import stats, style
+from .heads import C_GRID, RIDGE_GRID, WIDE_C_GRID, WIDE_RIDGE_GRID
+from .methods import PRETTY
+
+# the eight datasets of the exploratory studies (soft_random, soft_activation, landmarks, random partitions)
+EXPLORATION = ["phoneme", "letter", "covertype", "higgs", "kin8nm", "california", "credit_default", "cas_reserving"]
+# sets whose random train/test split ignores time or groups (Dow Jones: weeks; loss reserving: accident years and
+# companies; airlines: dates) -- the sensitivity analysis drops them
+SPLIT_SENSITIVE = ["dow_jones", "cas_reserving", "airlines"]
+# methods run at their published defaults (every other method is grid-searched on the inner split)
+DEFAULT_PROTOCOL = {"realmlp", "tabm", "catboost", "tabpfn", "tabicl"}
+ROPE = 0.5  # points of the primary metric: the region of practical equivalence of the Bayesian signed-rank test
+SHORT = {"rsc_l2": "RTC", "kmtri_l2": "LTC", "scf_l2": "SCF", "rsc_local_l2": "RTC-local", "scf_local_l2": "SCF-local",
+         "nystrom_l2": "Nyström", "linear_pca_l2": "Linear (PCA)", "linear_l2": "Linear", "rff_l2": "RFF",
+         "rsc_l2_std": "RTC (col. std.)", "rsc_l2_fro": "RTC (block norm)", "kmtri_l2_std": "LTC (col. std.)",
+         "kmtri_l2_fro": "LTC (block norm)", "tabpfn": "TabPFN v2", "tabicl": "TabICL", "hgb": "Grad. boosting",
+         "catboost": "CatBoost", "realmlp": "RealMLP", "tabm": "TabM", "scf_raw_l2": "SCF + raw",
+         "kmeans_l2": "k-means (512)", "rf": "Random forest", "mlp": "MLP", "svm_rbf": "RBF SVM", "knn": "kNN"}
+WIDE_METHODS = ["rsc_l2", "rsc_local_l2", "kmtri_l2", "scf_l2", "scf_raw_l2", "scf_local_l2", "linear_l2",
+                "linear_pca_l2", "kmeans_l2", "rff_l2", "nystrom_l2"]
+KERNEL = {"rff_l2", "nystrom_l2"}
+
+
+def _fmt_p(p: float) -> str:
+    return f"{p:.2g}" if p >= 1e-4 else f"{p:.0e}"
+
+
+def _write(name: str, tex: list[str], md: list[str], tab_dir):
+    tab_dir.mkdir(parents=True, exist_ok=True)
+    (tab_dir / f"{name}.tex").write_text("\n".join(tex) + "\n")
+    (tab_dir / f"{name}.md").write_text("\n".join(md) + "\n")
+
+
+def _md(c: str) -> str:
+    """A LaTeX cell as Markdown: math stays in $...$ (MathJax renders it), text-mode macros become characters."""
+    for a, b in ((r'\"o', "ö"), (r"\%", "%"), (r"\,", " "), ("--", "–"), (r"$^\dagger$", "†")):
+        c = c.replace(a, b)
+    return c
+
+
+def _table(name, header, rows, align, tab_dir):
+    """A booktabs tabular (PDF) and a pipe table (HTML) from the same cells."""
+    tex = [r"\begin{tabular}{@{}" + align + "@{}}", r"\toprule", " & ".join(header) + r" \\", r"\midrule"]
+    md = ["| " + " | ".join(_md(h) for h in header) + " |",
+          "|" + "|".join(":--" if a == "l" else ":-:" for a in align) + "|"]
+    for r in rows:
+        if r == "mid":
+            tex.append(r"\midrule")
+            continue
+        tex.append(" & ".join(r) + r" \\")
+        md.append("| " + " | ".join(_md(c) for c in r) + " |")
+    tex += [r"\bottomrule", r"\end{tabular}"]
+    _write(name, tex, md, tab_dir)
+
+
+# ------------------------------------------------------------------------------------------- wide substitution
+
+
+def split_wide(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(rows the report uses, v5 rows the wide protocol replaced). A (dataset, seed, method) rerun under the wide
+    protocol uses the wide row; methods the wide parts did not rerun keep their v5 rows."""
+    if "grid" not in df:
+        return df, df.iloc[0:0]
+    wide = df["grid"] == "wide"
+    keys = set(zip(df.loc[wide, "dataset"], df.loc[wide, "seed"], df.loc[wide, "method"]))
+    k = pd.Series(list(zip(df["dataset"], df["seed"], df["method"])), index=df.index)
+    replaced = (~wide) & k.isin(keys)
+    return df[~replaced].copy(), df[replaced].copy()
+
+
+# ------------------------------------------------------------------------------------------------ pair statistics
+
+
+def pair_stats(mean: pd.DataFrame, seeds: pd.DataFrame | None, a: str, b: str, datasets) -> dict | None:
+    """Everything the tables report for 'a vs b' on ``datasets``; differences in points (x100)."""
+    cols = [c for c in (a, b) if c in mean]
+    if len(cols) < 2:
+        return None
+    pr = mean.loc[[d for d in datasets if d in mean.index], [a, b]].dropna()
+    if len(pr) < 5:
+        return None
+    d = 100 * (pr[a] - pr[b])
+    w, t, lo = int((d > 1e-9).sum()), int((d.abs() <= 1e-9).sum()), int((d < -1e-9).sum())
+    # zeros split between the two signs, as in v1-v5 (the PCA leaves sets with d <= 64 unchanged: many exact ties)
+    p_w = float(wilcoxon(d, zero_method="zsplit").pvalue) if (d.abs() > 1e-9).any() else 1.0
+    hl, hl_lo, hl_hi = stats.hodges_lehmann(d.to_numpy())
+    out = {"n": len(d), "w": w, "t": t, "l": lo, "wtl": f"{w}/{t}/{lo}", "mean": float(d.mean()),
+           "median": float(d.median()), "hl": hl, "hl_lo": hl_lo, "hl_hi": hl_hi, "p_wilcoxon": p_w,
+           "p_sign": stats.sign_test(d.to_numpy()), "bayes": stats.bayes_signed_rank(d.to_numpy(), ROPE), "d": d}
+    if seeds is not None and {a, b} <= set(seeds.columns):
+        sd = 100 * (seeds[a] - seeds[b])
+        g = sd.groupby(level="dataset")
+        se = (g.std() / np.sqrt(g.count())).reindex(d.index)
+        ns = g.count().reindex(d.index)
+        se = se.where(ns > 1)
+        ok = se.notna()
+        if ok.sum() >= 5:
+            re = stats.random_effects(d[ok].to_numpy(), se[ok].to_numpy())
+            out["re"] = re
+            out["beyond_2se"] = (int((d[ok] > 2 * se[ok]).sum()), int((d[ok] < -2 * se[ok]).sum()))
+        out["se"] = se
+    return out
+
+
+def _hl_cell(s: dict) -> str:
+    return f"{s['hl']:+.2f} [{s['hl_lo']:+.2f}, {s['hl_hi']:+.2f}]"
+
+
+def planned_family(mean, seeds, pairs, datasets) -> dict:
+    """One family of planned comparisons on ``datasets``: Holm over the pairs, for the sign and the Wilcoxon test."""
+    res = {}
+    for a, b in pairs:
+        s = pair_stats(mean, seeds, a, b, datasets)
+        if s is not None:
+            res[(a, b)] = s
+    if res:
+        hw = stats.holm({k: v["p_wilcoxon"] for k, v in res.items()})
+        hs = stats.holm({k: v["p_sign"] for k, v in res.items()})
+        for k in res:
+            res[k]["p_wilcoxon_holm"], res[k]["p_sign_holm"] = hw[k], hs[k]
+    return res
+
+
+def planned_tables(fam_ho: dict, fam_all: dict, fam_narrow: dict, fam_sens: dict, what: dict, tab_dir):
+    """tbl-planned (held-out, confirmatory), and the appendix tables: all 30, Bayesian / random effects, sensitivity."""
+    head = ["Comparison", "What differs", "W/T/L", r"HL median [95\% CI]", r"Sign $p$", r"Wilcoxon $p$"]
+
+    def rows(fam):
+        return [[f"{SHORT[a]} vs {SHORT[b]}", what.get((a, b), ""), s["wtl"], _hl_cell(s), _fmt_p(s["p_sign_holm"]),
+                 _fmt_p(s["p_wilcoxon_holm"])] for (a, b), s in fam.items()]
+
+    _table("planned", head, rows(fam_ho), "llcccc", tab_dir)
+    _table("planned_all", head, rows(fam_all), "llcccc", tab_dir)
+    brows = []
+    for (a, b), s in fam_ho.items():
+        sa = fam_all.get((a, b))
+        bz, ba = s["bayes"], (sa or {}).get("bayes")
+        re = (sa or {}).get("re")
+        b2 = (sa or {}).get("beyond_2se")
+        brows.append([f"{SHORT[a]} vs {SHORT[b]}",
+                      f"{bz['better']:.2f} / {bz['rope']:.2f} / {bz['worse']:.2f}",
+                      f"{ba['better']:.2f} / {ba['rope']:.2f} / {ba['worse']:.2f}" if ba else "--",
+                      f"{re['mu']:+.2f} [{re['lo']:+.2f}, {re['hi']:+.2f}]" if re else "--",
+                      f"{re['tau']:.2f}" if re else "--",
+                      f"{b2[0]} / {b2[1]}" if b2 else "--"])
+    _table("planned_bayes", ["Comparison", "P(better / equiv. / worse), held out", "the same, all sets",
+                             r"Random effects $\mu$ [95\% CI]",
+                             r"$\tau$", r"Beyond 2 SE (W / L)"], brows, "lccccc", tab_dir)
+    srows = []
+    for a, b in fam_ho:
+        cells = [f"{SHORT[a]} vs {SHORT[b]}"]
+        for fam in (fam_narrow, fam_sens):
+            x = fam.get((a, b))
+            cells += [x["wtl"], _hl_cell(x), _fmt_p(x["p_sign_holm"])] if x else ["--"] * 3
+        srows.append(cells)
+    _table("planned_sens", ["Comparison", "W/T/L", r"HL [95\% CI]", r"Sign $p$", "W/T/L", r"HL [95\% CI]", r"Sign $p$"],
+           srows, "lcccccc", tab_dir)
+
+
+SCALING_PAIRS = (("rsc_l2", "kmtri_l2", "maximum on 5,000 rows (default)"),
+                 ("rsc_l2_std", "kmtri_l2_std", "unit standard deviation per column"),
+                 ("rsc_l2_fro", "kmtri_l2_fro", "unit mean squared norm per block"))
+
+
+def scaling_table(mean_all: pd.DataFrame, seeds, heldout, alls, tab_dir, out: dict):
+    """RTC vs LTC under three column scalings: does the max-based block scale make the gap?"""
+    rows, res = [], {}
+    for a, b, what in SCALING_PAIRS:
+        cells = [what]
+        for key, ds in (("ho", heldout), ("all", alls)):
+            s = pair_stats(mean_all, seeds, a, b, ds)
+            res[(a, b, key)] = s
+            cells += [s["wtl"], _hl_cell(s), _fmt_p(s["p_sign"])] if s else ["--"] * 3
+        rows.append(cells)
+    out["scaling_ctl"] = res
+    _table("scaling_controls", ["Column scaling of both codes", "W/T/L", r"HL [95\% CI]", r"Sign $p$", "W/T/L",
+                                r"HL [95\% CI]", r"Sign $p$"], rows, "lcccccc", tab_dir)
+
+
+# ------------------------------------------------------------------------------------------------ grid edges
+
+
+def _edge_row(r) -> dict:
+    """Where a selected value sits in its grid: penalty 'weak' / 'strong' / None and bandwidth edge True / False."""
+    task, wide, m, p = r["task"], r.get("grid") == "wide", r["method"], r["param"]
+    clf = task == "classification"
+    pen_grid = (WIDE_C_GRID if clf else WIDE_RIDGE_GRID) if wide else (C_GRID if clf else RIDGE_GRID)
+    bw = None
+    if m in KERNEL:
+        g, p = p
+        if not wide:
+            pen_grid = pen_grid[1:4]
+            bw = bool(np.isclose(g, 0.25) or np.isclose(g, 4.0))
+        else:
+            gi, ng = r.get("gamma_index"), r.get("n_gammas")
+            bw = bool(gi in (0, ng - 1)) if gi is not None and pd.notna(gi) else None
+    if not isinstance(p, (int, float)):
+        return {"pen": None, "bw": bw}
+    lo, hi = np.isclose(p, pen_grid[0]), np.isclose(p, pen_grid[-1])
+    # a large C (classification) or a small alpha (ridge) is the weak-penalty end
+    weak = hi if clf else lo
+    strong = lo if clf else hi
+    return {"pen": "weak" if weak else "strong" if strong else None, "bw": bw}
+
+
+def edge_rates(df_main: pd.DataFrame, df_narrow: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for tag, D in (("narrow", df_narrow), ("wide", df_main[df_main.get("grid", pd.Series(index=df_main.index)) == "wide"])):
+        for _, r in D[D.method.isin(WIDE_METHODS + ["rsc_l2_std", "rsc_l2_fro", "kmtri_l2_std", "kmtri_l2_fro"])].iterrows():
+            e = _edge_row(r)
+            rows.append({"grid": tag, "method": r["method"], "weak": e["pen"] == "weak", "strong": e["pen"] == "strong",
+                         "bw": bool(e["bw"]) if e["bw"] is not None else False,
+                         "any": e["pen"] is not None or bool(e["bw"])})
+    if not rows:
+        return pd.DataFrame()
+    E = pd.DataFrame(rows)
+    return E.groupby(["method", "grid"])[["weak", "strong", "bw", "any"]].mean().unstack("grid") * 100
+
+
+def edges_table(E: pd.DataFrame, tab_dir):
+    if E.empty:
+        return
+    order = [m for m in WIDE_METHODS + ["rsc_l2_std", "rsc_l2_fro", "kmtri_l2_std", "kmtri_l2_fro"] if m in E.index]
+    rows = []
+    for m in order:
+        r = E.loc[m]
+
+        def c(col, g):
+            v = r.get((col, g))
+            return "--" if v is None or pd.isna(v) else f"{v:.0f}"
+
+        bw = (lambda g: c("bw", g)) if m in KERNEL else (lambda g: "")
+        rows.append([SHORT.get(m, m), c("any", "narrow"), c("weak", "narrow"), bw("narrow"),
+                     c("any", "wide"), c("weak", "wide"), c("strong", "wide"), bw("wide")])
+    _table("edges", ["Method", r"v5: any edge \%", r"weak pen. \%", r"bandwidth \%", r"v6: any edge \%",
+                     r"weak pen. \%", r"strong pen. \%", r"bandwidth \%"], rows, "lccccccc", tab_dir)
+
+
+# -------------------------------------------------------------------------------------------------- calibration
+
+
+CAL_METHODS = ["rsc_l2", "kmtri_l2", "scf_l2", "rsc_local_l2", "nystrom_l2", "rff_l2", "linear_l2", "mlp", "hgb",
+               "catboost", "realmlp", "tabm", "tabpfn", "tabicl"]
+
+
+def calibration(df_main: pd.DataFrame, tab_dir) -> dict:
+    """Proper scores on the classification sets: median log-loss, Brier and ECE per method, and RTC vs LTC on each."""
+    C = df_main[(df_main.task == "classification") & df_main.method.isin(CAL_METHODS)]
+    if C.empty or "log_loss" not in C:
+        return {}
+    cols = [c for c in ("log_loss", "brier", "ece") if c in C]
+    M = C.groupby(["dataset", "method"])[cols].mean()
+    out = {"cal": M}
+    sets = sorted(M.index.get_level_values(0).unique())
+    ll = M["log_loss"].unstack()
+    full = [m for m in CAL_METHODS if m in ll and ll[m].notna().sum() >= 0.8 * len(sets)]
+    rank = ll[full].dropna().rank(axis=1).mean()
+    rows = []
+    for m in full:
+        sub = M.xs(m, level="method")
+        cells = [SHORT.get(m, PRETTY.get(m, m)) + (r"$^\dagger$" if m in DEFAULT_PROTOCOL else ""),
+                 str(int(sub["log_loss"].notna().sum()))]
+        for c in ("log_loss", "brier", "ece"):
+            v = sub[c].dropna() if c in sub else pd.Series(dtype=float)
+            cells.append(f"{v.median():.3f}" if len(v) >= 0.8 * len(sets) else "--")
+        cells.append(f"{rank.get(m, np.nan):.1f}")
+        rows.append(cells)
+    _table("calibration", ["Method", "Sets", "Log-loss", "Brier", "ECE", "Mean rank (log-loss)"], rows, "lccccc",
+           tab_dir)
+    for c in cols:
+        W = M[c].unstack()
+        if {"rsc_l2", "kmtri_l2"} <= set(W.columns):
+            d = (W["kmtri_l2"] - W["rsc_l2"]).dropna()  # positive = RTC has the lower (better) score
+            out[f"rtc_ltc_{c}"] = {"n": len(d), "w": int((d > 1e-12).sum()), "l": int((d < -1e-12).sum()),
+                                   "p_sign": stats.sign_test(d.to_numpy()), "median": float(d.median())}
+    out["n_sets"] = len(sets)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- seed SDs
+
+
+SD_METHODS = ["rsc_l2", "kmtri_l2", "nystrom_l2", "scf_l2", "linear_l2"]
+
+
+def seed_sd_table(df_main: pd.DataFrame, order, tab_dir, ds_short):
+    g = df_main[df_main.method.isin(SD_METHODS)].groupby(["dataset", "method"])["score"]
+    mean, sd, n = g.mean().unstack(), g.std().unstack(), g.count().unstack()
+    P = df_main[df_main.method.isin(["rsc_l2", "kmtri_l2"])].pivot_table(index=["dataset", "seed"], columns="method",
+                                                                         values="score")
+    rows = []
+    for d in order:
+        if d not in mean.index:
+            continue
+        cells = [ds_short[d], str(int(n.loc[d].max()))]
+        for m in SD_METHODS:
+            v, s = mean.loc[d].get(m), sd.loc[d].get(m)
+            cells.append("--" if pd.isna(v) else f"{100 * v:.1f} ({100 * s:.1f})" if pd.notna(s) else f"{100 * v:.1f}")
+        if d in P.index.get_level_values(0) and {"rsc_l2", "kmtri_l2"} <= set(P.columns):
+            x = 100 * (P.loc[d, "rsc_l2"] - P.loc[d, "kmtri_l2"]).dropna()
+            cells.append(f"{x.mean():+.1f} ({x.std() / np.sqrt(len(x)):.1f})" if len(x) > 1 else f"{x.mean():+.1f}")
+        else:
+            cells.append("--")
+        rows.append(cells)
+    _table("benchmark_sd", ["Dataset", "Seeds"] + [SHORT[m] for m in SD_METHODS] + ["RTC $-$ LTC (SE)"], rows,
+           "lc" + "c" * (len(SD_METHODS) + 1), tab_dir)
+
+
+# --------------------------------------------------------------------------------------- landmarks: q^alpha, ntri
+
+
+LM_HO_PAIRS = (("tri-random", "tri-learned"), ("tri-random", "tri-akm"), ("tri-random", "tri-a0"),
+               ("ntri-random", "ntri-learned"), ("nys-random", "nys-learned"), ("ntri-random", "tri-random"),
+               ("nys-random", "rbf-random"))
+LM_NAME = {"tri": "triangle", "ntri": "triangle, whitened", "rbf": "Gaussian", "nys": "Gaussian, whitened",
+           "random": "random", "learned": "k-means", "akm": "$q^{d/(d+2)}$", "a0": "$q^0$", "a05": "$q^{1/2}$",
+           "a2": "$q^2$", "box": "box", "moments": "moments"}
+
+
+def _lm_name(v: str) -> str:
+    code, src = v.split("-", 1)
+    return f"{LM_NAME[code]}, {LM_NAME[src]}"
+
+
+def landmarks_v6(lm_rows: list[dict], tab_dir, out: dict):
+    """Split the landmarks study into the exploration sets (3 seeds) and the held-out sets (1 seed); test the held-out
+    family; tabulate the centre diagnostics."""
+    L = pd.DataFrame([r for r in lm_rows if r.get("variant") != "_diagnostics"])
+    if L.empty:
+        return
+    S = L.groupby(["dataset", "variant"])["score"].mean().unstack()
+    out["lm"] = S.loc[[d for d in S.index if d in EXPLORATION]]
+    ho = S.loc[[d for d in S.index if d not in EXPLORATION]]
+    out["lm_ho"] = ho
+    if len(ho) >= 5:
+        fam = planned_family(ho, None, [p for p in LM_HO_PAIRS if set(p) <= set(ho.columns)], list(ho.index))
+        out["lm_ho_fam"] = fam
+        rows = [[_lm_name(a) + " vs " + _lm_name(b), s["wtl"], _hl_cell(s), _fmt_p(s["p_sign_holm"]),
+                 _fmt_p(s["p_wilcoxon_holm"])] for (a, b), s in fam.items()]
+        _table("landmarks_heldout", ["Comparison", "W/T/L", r"HL median [95\% CI]", r"Sign $p$", r"Wilcoxon $p$"], rows,
+               "lcccc", tab_dir)
+    diags = [r for r in lm_rows if r.get("variant") == "_diagnostics"]
+    if diags:
+        rows = []
+        for r in diags:
+            for dd in r["diagnostics"]:
+                rows.append({"dataset": r["dataset"], "seed": r["seed"], "d_int": r["d_int"], **dd})
+        G = pd.DataFrame(rows).rename(columns={"source": "centres"})
+        out["lm_diag"] = G
+        out["lm_dint"] = G.groupby("dataset")["d_int"].first()
+        agg = G.groupby(["centres", "dataset"])[["rel_log_density", "peripheral", "spacing"]].mean()
+        # spacing (median nearest-centre distance) relative to random centres on the same set: scale-free
+        agg["spacing"] = agg["spacing"] / agg.xs("random", level="centres")["spacing"].reindex(
+            agg.index.get_level_values("dataset")).to_numpy()
+        med = agg.groupby(level="centres").median()
+        frac = agg.groupby(level="centres").apply(lambda x: (x["rel_log_density"] < 0).mean())
+        out["lm_diag_med"], out["lm_diag_sparser"] = med, frac
+        order = [c for c in ("random", "learned", "akm", "a0", "a05", "a2", "box", "moments") if c in med.index]
+        trows = [[LM_NAME[c], f"{med.loc[c, 'rel_log_density']:+.2f}", f"{100 * med.loc[c, 'peripheral']:.1f}",
+                  f"{med.loc[c, 'spacing']:.2f}", f"{int(round(frac[c] * agg.loc[c].shape[0]))}/{agg.loc[c].shape[0]}"]
+                 for c in order]
+        _table("landmarks_diag", ["Centres", "Rel. log density", r"Peripheral \%", "Spacing (vs random)",
+                                  "Sparser than data"],
+               trows, "lcccc", tab_dir)
+
+
+SIM_DENS = {"homogeneous": "one Gaussian", "heterogeneous": "core + halo"}
+SIM_SIG = {"core": "the core", "tail": "the tails"}
+
+
+def fig_alpha(out: dict, save):
+    """Score against the centre-law exponent alpha: real data (left) and the designed simulation (right)."""
+    have_lm = "lm" in out and any(c.startswith("tri-a") for c in out["lm"].columns)
+    have_sim = "sim" in out
+    if not (have_lm or have_sim):
+        return
+    fig, axes = plt.subplots(1, 2 if have_lm and have_sim else 1, figsize=(7.0, 2.9), squeeze=False)
+    axes = axes[0]
+    i = 0
+    if have_lm:
+        ax = axes[i]
+        i += 1
+        dint = out.get("lm_dint", pd.Series(dtype=float))
+        for tag, S, c, mk_ in (("exploration sets ({n}, 3 seeds)", out["lm"], style.MAGENTA, "o"),
+                               ("held-out sets ({n}, 1 seed)", out.get("lm_ho"), style.BLUE, "s")):
+            if S is None or S.empty:
+                continue
+            tag = tag.format(n=len(S))
+            xs, ys, lo, hi = [], [], [], []
+            for v, a in (("tri-a0", 0.0), ("tri-a05", 0.5), ("tri-random", 1.0), ("tri-a2", 2.0)):
+                if v in S:
+                    d = 100 * (S[v] - S["tri-random"]).dropna()
+                    hl = stats.hodges_lehmann(d.to_numpy()) if (d.abs() > 0).any() else (0.0, 0.0, 0.0)
+                    xs.append(a)
+                    ys.append(hl[0])
+                    lo.append(hl[0] - hl[1])
+                    hi.append(hl[2] - hl[0])
+            ax.errorbar(xs, ys, yerr=[lo, hi], color=c, marker=mk_, ms=4, lw=1.4, capsize=2, label=tag)
+            if "tri-akm" in S:
+                d = 100 * (S["tri-akm"] - S["tri-random"]).dropna()
+                x = float((dint.reindex(d.index) / (dint.reindex(d.index) + 2)).median()) if len(dint) else 0.7
+                ax.scatter([x], [d.median()], color=c, marker="*", s=70, zorder=4, edgecolor="white", lw=0.6)
+            if "tri-learned" in S:
+                d = 100 * (S["tri-learned"] - S["tri-random"]).dropna()
+                ax.axhline(d.median(), color=c, lw=0.9, ls=(0, (3, 2)))
+        ax.axhline(0, color=style.AXIS, lw=0.8)
+        ax.set_xlabel(r"centre law $q^\alpha$:  exponent $\alpha$  (1 = random training points)")
+        ax.set_ylabel("vs random centres (×100), HL median")
+        ax.set_title("a · real data   (stars: α = d/(d+2);  dashed: k-means)", loc="left", fontsize=8)
+        ax.legend(fontsize=7, frameon=False, loc="lower center")
+    if have_sim:
+        ax = axes[i]
+        sim = out["sim"]
+        cols = {("homogeneous", "core"): (style.GRAY, "o"), ("homogeneous", "tail"): ("#c9c9c9", "s"),
+                ("heterogeneous", "core"): (style.MAGENTA, "o"), ("heterogeneous", "tail"): (style.BLUE, "s")}
+        for (dens, sig), (c, mk_) in cols.items():
+            for d_, ls in ((2, "-"), (8, ":")):
+                sub = sim[(sim.density == dens) & (sim.signal == sig) & (sim.d == d_) & sim.variant.str.match(r"tri-a")]
+                if sub.empty:
+                    continue
+                g = sub.groupby("alpha")["delta"].agg(["mean", "sem"])
+                ax.errorbar(g.index, g["mean"], yerr=1.96 * g["sem"].fillna(0), color=c, marker=mk_, ms=3.5, lw=1.3,
+                            ls=ls, capsize=1.5,
+                            label=f"{SIM_DENS[dens]}, signal in {SIM_SIG[sig]}" if d_ == 2 else None)
+        ax.axhline(0, color=style.AXIS, lw=0.8)
+        ax.set_xlabel(r"exponent $\alpha$ (true density)")
+        ax.set_ylabel(r"test $R^2$ vs $\alpha$ = 1 (×100)")
+        ax.set_title("b · simulation   (solid d = 2, dotted d = 8)", loc="left", fontsize=8)
+        ax.legend(fontsize=6.5, frameon=False, loc="lower left", ncol=1)
+    fig.tight_layout()
+    save(fig, "fig_alpha")
+
+
+# --------------------------------------------------------------------------------------------------- simulation
+
+
+def simulation(rows: list[dict], tab_dir, out: dict):
+    if not rows:
+        return
+    S = pd.DataFrame(rows)
+    S["alpha"] = S["variant"].str.extract(r"tri-a([0-9.]+)$")[0].astype(float)
+    ref = S[S.variant == "tri-a1"].set_index(["d", "density", "signal", "seed"])["score"]
+    S["delta"] = 100 * (S["score"] - S.set_index(["d", "density", "signal", "seed"]).index.map(ref).to_numpy())
+    out["sim"] = S
+    cells = []
+    for (d_, dens, sig), sub in S.groupby(["d", "density", "signal"]):
+        P = sub.pivot_table(index="seed", columns="variant", values="score") * 100
+        tri = [c for c in P.columns if c.startswith("tri-a")]
+        best = max(tri, key=lambda c: P[c].mean())
+
+        def diff(a, b):
+            if a not in P or b not in P:
+                return "--"
+            x = (P[a] - P[b]).dropna()
+            return f"{x.mean():+.1f} ({x.std() / np.sqrt(len(x)):.1f})" if len(x) > 1 else f"{x.mean():+.1f}"
+
+        cells.append([str(d_), dens, sig, f"{P['tri-a1'].mean():.1f}", best.replace("tri-a", ""),
+                      diff("tri-a1", "tri-learned"), diff("tri-a1", "tri-a0"), diff("ntri-a1", "ntri-learned"),
+                      diff("ntri-a1", "tri-a1"), diff("nys-a1", "nys-learned")])
+    out["sim_cells"] = cells
+    _table("simulation", ["$d$", "Density", "Signal", r"$R^2$, $\alpha$=1", r"Best $\alpha$",
+                          "random $-$ k-means", r"$\alpha$=1 $-$ $\alpha$=0", "whitened: random $-$ k-means",
+                          "whitening gain", r"Nystr\"om: random $-$ k-means"],
+           cells, "lllccccccc", tab_dir)
+
+
+# ---------------------------------------------------------------------------------------------- kernel bias
+
+
+def kernel_bias(rows: list[dict], out: dict, save):
+    """Proposition 2(iii) checked: relative bias of the k-cell triangle kernel against k, log-log, per dataset; the
+    slope is fitted where the bias exceeds the Monte Carlo noise."""
+    if not rows:
+        return
+    B = pd.DataFrame(rows)
+    slopes = {}
+    fig, ax = plt.subplots(figsize=(3.4, 2.6))
+    for d, g in B.groupby("dataset"):
+        g = g.sort_values("k")
+        ok = (g["bias_rel"] > g["noise_rel"]) & (g["k"] >= 8)
+        if ok.sum() >= 3:
+            slopes[d] = float(np.polyfit(np.log(g.loc[ok, "k"]), np.log(g.loc[ok, "bias_rel"]), 1)[0])
+        ax.plot(g["k"], g["bias_rel"], marker="o", ms=3, lw=1.1, color=style.MAGENTA, alpha=0.65)
+    ks = np.array(sorted(B["k"].unique()), dtype=float)
+    ref = B[B.k == 8]["bias_rel"].median()
+    ax.plot(ks, ref * 8 / ks, color=style.INK, lw=1, ls=(0, (3, 2)), label="slope $-1$")
+    ax.plot(ks, ref * np.sqrt(8 / ks), color=style.INK2, lw=1, ls=":", label="slope $-1/2$")
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log")
+    ax.set_xlabel("cells per draw $k$")
+    ax.set_ylabel(r"$\|\mathbb{E}K_k-K_Q\|_F\,/\,\|K_Q\|_F$")
+    ax.legend(fontsize=7, frameon=False)
+    fig.tight_layout()
+    save(fig, "fig_kernel_bias")
+    out["kbias"] = B
+    out["kbias_slopes"] = pd.Series(slopes)
+
+
+# ------------------------------------------------------------------------------------------------------ numbers
+
+
+def v6_numbers(out: dict, cmd):
+    """Quarto variables for the v6 evidence (prefixes: Ho = held-out family, All = 30 sets, Nar = v5 grid,
+    Sens = without the split-sensitive sets, Edge, Cal, Lm*, Sim*)."""
+    from .report import mk
+
+    for fam_key, pre in (("fam_ho", "Ho"), ("fam_all", "All"), ("fam_narrow", "Nar"), ("fam_sens", "Sens")):
+        for (a, b), s in out.get(fam_key, {}).items():
+            k = f"{pre}{mk(a)}Vs{mk(b)}"
+            cmd(f"{k}N", s["n"])
+            cmd(f"{k}WL", s["wtl"])
+            cmd(f"{k}Wins", s["w"])
+            cmd(f"{k}Losses", s["l"])
+            cmd(f"{k}Mean", f"{s['mean']:+.1f}")
+            cmd(f"{k}Median", f"{s['median']:+.1f}")
+            cmd(f"{k}HL", f"{s['hl']:+.2f}")
+            cmd(f"{k}HLLo", f"{s['hl_lo']:+.2f}")
+            cmd(f"{k}HLHi", f"{s['hl_hi']:+.2f}")
+            cmd(f"{k}SignP", _fmt_p(s["p_sign_holm"]))
+            cmd(f"{k}P", _fmt_p(s["p_wilcoxon_holm"]))
+            cmd(f"{k}SignPRaw", _fmt_p(s["p_sign"]))
+            cmd(f"{k}PRaw", _fmt_p(s["p_wilcoxon"]))
+            bz = s["bayes"]
+            cmd(f"{k}BayesBetter", f"{bz['better']:.2f}")
+            cmd(f"{k}BayesRope", f"{bz['rope']:.2f}")
+            cmd(f"{k}BayesWorse", f"{bz['worse']:.2f}")
+            if "re" in s:
+                re = s["re"]
+                cmd(f"{k}ReMu", f"{re['mu']:+.2f}")
+                cmd(f"{k}ReLo", f"{re['lo']:+.2f}")
+                cmd(f"{k}ReHi", f"{re['hi']:+.2f}")
+                cmd(f"{k}ReTau", f"{re['tau']:.2f}")
+                cmd(f"{k}BeyondWins", s["beyond_2se"][0])
+                cmd(f"{k}BeyondLosses", s["beyond_2se"][1])
+    for (a, b, key), s in out.get("scaling_ctl", {}).items():
+        if s:
+            k = f"Scl{mk(key)}{mk(a)}Vs{mk(b)}"
+            cmd(f"{k}WL", s["wtl"])
+            cmd(f"{k}HL", f"{s['hl']:+.2f}")
+            cmd(f"{k}HLLo", f"{s['hl_lo']:+.2f}")
+            cmd(f"{k}HLHi", f"{s['hl_hi']:+.2f}")
+            cmd(f"{k}SignP", _fmt_p(s["p_sign"]))
+    cmd("NHeldOut", out.get("n_heldout", 0))
+    cmd("NExploration", len(EXPLORATION))
+    cmd("ExplorationSets", ", ".join(out.get("exploration_pretty", [])))
+    cmd("Rope", f"{ROPE:.1f}")
+    E = out.get("edges")
+    if E is not None and not E.empty:
+        for m in E.index:
+            for col in ("any", "weak", "strong", "bw"):
+                for g in ("narrow", "wide"):
+                    v = E.loc[m].get((col, g))
+                    if v is not None and pd.notna(v):
+                        cmd(f"Edge{mk(m)}{mk(col)}{mk(g)}", f"{v:.0f}")
+        wide_any = E[("any", "wide")].dropna() if ("any", "wide") in E else pd.Series(dtype=float)
+        if len(wide_any):
+            cmd("EdgeWideMax", f"{wide_any.max():.0f}")
+            cmd("EdgeWideMaxMethod", SHORT.get(wide_any.idxmax(), wide_any.idxmax()))
+    cal = out.get("calib", {})
+    if cal:
+        cmd("NCalSets", cal["n_sets"])
+        M = cal["cal"]
+        for m in M.index.get_level_values(1).unique():
+            sub = M.xs(m, level="method")
+            for c in ("log_loss", "brier", "ece"):
+                if c in sub and sub[c].notna().any():
+                    cmd(f"Cal{mk(m)}{mk(c)}", f"{sub[c].median():.3f}")
+        for c in ("log_loss", "brier", "ece"):
+            x = cal.get(f"rtc_ltc_{c}")
+            if x:
+                cmd(f"CalRtcLtc{mk(c)}WL", f"{x['w']}/{x['l']}")
+                cmd(f"CalRtcLtc{mk(c)}N", x["n"])
+                cmd(f"CalRtcLtc{mk(c)}SignP", _fmt_p(x["p_sign"]))
+    if "gap_ci" in out:
+        for m, (lo, hi) in out["gap_ci"].items():
+            cmd(f"Gap{mk(m)}Lo", f"{100 * lo:.1f}")
+            cmd(f"Gap{mk(m)}Hi", f"{100 * hi:.1f}")
+    for (a, b), s in out.get("lm_ho_fam", {}).items():
+        k = f"LmHo{mk(a)}Vs{mk(b)}"
+        cmd(f"{k}WL", s["wtl"])
+        cmd(f"{k}HL", f"{s['hl']:+.2f}")
+        cmd(f"{k}HLLo", f"{s['hl_lo']:+.2f}")
+        cmd(f"{k}HLHi", f"{s['hl_hi']:+.2f}")
+        cmd(f"{k}SignP", _fmt_p(s["p_sign_holm"]))
+        cmd(f"{k}P", _fmt_p(s["p_wilcoxon_holm"]))
+    if "lm_ho" in out:
+        cmd("NLmHeldOut", len(out["lm_ho"]))
+    if "lm" in out:
+        L = out["lm"]
+        for a, b in LM_HO_PAIRS:
+            if a in L and b in L:
+                d = 100 * (L[a] - L[b])
+                hl = stats.hodges_lehmann(d.to_numpy())
+                k = f"LmEx{mk(a)}Vs{mk(b)}"
+                cmd(f"{k}WL", f"{int((d > 1e-9).sum())}/{int((d.abs() <= 1e-9).sum())}/{int((d < -1e-9).sum())}")
+                cmd(f"{k}HL", f"{hl[0]:+.2f}")
+                cmd(f"{k}HLLo", f"{hl[1]:+.2f}")
+                cmd(f"{k}HLHi", f"{hl[2]:+.2f}")
+    if "lm_diag_med" in out:
+        med, frac = out["lm_diag_med"], out["lm_diag_sparser"]
+        for c in med.index:
+            cmd(f"LmDiag{mk(c)}RelLogDensity", f"{med.loc[c, 'rel_log_density']:+.2f}")
+            cmd(f"LmDiag{mk(c)}Peripheral", f"{100 * med.loc[c, 'peripheral']:.1f}")
+            cmd(f"LmDiag{mk(c)}SparserShare", f"{100 * frac[c]:.0f}")
+        dint = out["lm_dint"]
+        cmd("LmDintMin", f"{dint.min():.1f}")
+        cmd("LmDintMax", f"{dint.max():.1f}")
+        cmd("LmDintMedian", f"{dint.median():.1f}")
+        a = dint / (dint + 2)
+        cmd("LmAlphaKmMin", f"{a.min():.2f}")
+        cmd("LmAlphaKmMax", f"{a.max():.2f}")
+    if "mech" in out:  # intervals for the exploratory mechanism claims (equivalence needs a margin, non-support a size)
+        M = out["mech"]
+
+        def hl(a, b, key):
+            if a in M and b in M:
+                d = (100 * (M[a] - M[b])).dropna()
+                if len(d) >= 5:
+                    e, lo, hi = stats.hodges_lehmann(d.to_numpy())
+                    cmd(f"{key}HL", f"{e:+.1f}")
+                    cmd(f"{key}Lo", f"{lo:+.1f}")
+                    cmd(f"{key}Hi", f"{hi:+.1f}")
+                    return lo, hi
+            return None
+
+        bounds = [hl(f"random-k={k}", "random@4", f"MechCi{mk(f'k{k}')}") for k in (8, 32, 128, 512)]
+        bounds = [b for b in bounds if b]
+        if bounds:  # H3: every split of the same budget, against the default stack of all four k
+            cmd("MechSplitCiLo", f"{min(b[0] for b in bounds):+.1f}")
+            cmd("MechSplitCiHi", f"{max(b[1] for b in bounds):+.1f}")
+        hl("learned@1", "random@1", "MechCiLearnedVsRandomMOne")      # H5
+        hl("bagged@4", "learned@4", "MechCiBaggedVsLearned")           # H6
+        hl("bagged@4", "random@4", "MechCiBaggedVsRandom")
+        hl("random@8", "learned@8", "MechCiRandomVsLearnedMEight")     # H4 (accuracy side)
+        hl("kpp@4", "learned@4", "MechCiKppVsLearned")
+    if "act" in out:
+        A = out["act"]
+        for v in ("triangle-norm", "gaussian", "softmax"):
+            if v in A and "triangle" in A:
+                d = (100 * (A[v] - A["triangle"])).dropna()
+                if len(d) >= 5:
+                    e, lo, hi = stats.hodges_lehmann(d.to_numpy())
+                    k = mk(v.replace("-", "_"))
+                    cmd(f"ActCi{k}HL", f"{e:+.1f}")
+                    cmd(f"ActCi{k}Lo", f"{lo:+.1f}")
+                    cmd(f"ActCi{k}Hi", f"{hi:+.1f}")
+    if "kbias_slopes" in out and len(out["kbias_slopes"]):
+        sl, B = out["kbias_slopes"], out["kbias"]
+        cmd("NKBiasDatasets", len(sl))
+        cmd("KBiasSlopeMedian", f"{sl.median():.2f}")
+        cmd("KBiasSlopeMin", f"{sl.min():.2f}")
+        cmd("KBiasSlopeMax", f"{sl.max():.2f}")
+        for k in (8, 512):
+            v = B[B.k == k]["bias_rel"]
+            if len(v):
+                cmd(f"KBiasRelK{mk(str(k))}", f"{100 * v.median():.1f}")
+    if "sim" in out:
+        S = out["sim"]
+        cmd("NSimSeeds", S["seed"].nunique())
+        cmd("NSimSettings", S.groupby(["d", "density", "signal"]).ngroups)
+        for (d_, dens, sig), sub in S.groupby(["d", "density", "signal"]):
+            P = sub.pivot_table(index="seed", columns="variant", values="score") * 100
+            k = f"Sim{mk(f'd{d_}')}{mk(dens)}{mk(sig)}"
+            for a, b in (("tri-a1", "tri-learned"), ("tri-a1", "tri-a0"), ("ntri-a1", "ntri-learned"),
+                         ("ntri-a1", "tri-a1"), ("nys-a1", "nys-learned"), ("tri-a2", "tri-a1"), ("tri-a0.5", "tri-a1")):
+                if a in P and b in P:
+                    x = (P[a] - P[b]).dropna()
+                    cmd(f"{k}{mk(a)}Vs{mk(b)}", f"{x.mean():+.1f}")
+            tri = [c for c in P.columns if c.startswith("tri-a")]
+            cmd(f"{k}BestAlpha", max(tri, key=lambda c: P[c].mean()).replace("tri-a", ""))
+            cmd(f"{k}RTwo", f"{P['tri-a1'].mean():.1f}")

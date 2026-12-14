@@ -25,7 +25,9 @@ METHOD_COLOR = {
     # v4: random triangle codes get their own role colour; the Nystrom control is a kernel method like RFF
     "rsc_l2": MAGENTA, "rsc_local_l2": MAGENTA, "nystrom_l2": ORANGE,
     "kmtri_l2": BLUE, "linear_pca_l2": GRAY,
-    "catboost": AQUA, "realmlp": VIOLET, "tabm": VIOLET, "tabpfn": GREEN,
+    "catboost": AQUA, "realmlp": VIOLET, "tabm": VIOLET, "tabpfn": GREEN, "tabicl": GREEN,
+    # v6: RTC / LTC under other column scalings (controls, not in the main ranking)
+    "rsc_l2_std": MAGENTA, "rsc_l2_fro": MAGENTA, "kmtri_l2_std": BLUE, "kmtri_l2_fro": BLUE,
 }
 METHOD_MARKER = {
     "scf_l2": "o", "scf_l1": "o", "scf_raw_l2": "D", "scf_local_l2": "D",
@@ -34,7 +36,8 @@ METHOD_MARKER = {
     "scf_svm": "p", "svm_rbf": "h", "mlp": "X",
     "rsc_l2": "o", "rsc_local_l2": "D", "nystrom_l2": "d",
     "kmtri_l2": "s", "linear_pca_l2": "1",
-    "catboost": "v", "realmlp": "P", "tabm": "<", "tabpfn": "*",
+    "catboost": "v", "realmlp": "P", "tabm": "<", "tabpfn": "*", "tabicl": "8",
+    "rsc_l2_std": "^", "rsc_l2_fro": "v", "kmtri_l2_std": "^", "kmtri_l2_fro": "v",
 }
 
 FAMILY_GROUP = {

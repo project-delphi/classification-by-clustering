@@ -1,29 +1,88 @@
 # Proofs {#sec-app-proofs}
 
-**Proof of @prp-kernel.** Each hard block of $\boldsymbol\Phi(\boldsymbol x)$ is one-hot, so the inner product of
-two codes counts the blocks whose ones coincide, which is $\kappa_\Pi$. Write
-$\boldsymbol w=\boldsymbol\Phi_n^\top\boldsymbol\alpha+\boldsymbol w_\perp$ with $\boldsymbol w_\perp$ orthogonal to every
-training code; $\boldsymbol w_\perp$ leaves every fitted value unchanged and only adds
-$\lambda\lVert\boldsymbol w_\perp\rVert^2$, so the minimiser has $\boldsymbol w_\perp=0$. Then
-$\hat f(\boldsymbol x)=\sum_i\alpha_i \kappa_\Pi(\boldsymbol x_i,\boldsymbol x)$ with
-$\boldsymbol\alpha=(\boldsymbol K+\lambda\boldsymbol I)^{-1}\boldsymbol y$ [@scholkopf2002learning]. $\boldsymbol K$ is a sum of
-$P$ block-diagonal 0/1 Gram matrices, each PSD. Numerically, on two rings with {{< var KCheckParts >}} hard
-partitions, the two predictors agree to {{< var KCheckDiff >}}. $\square$
+**Proof of @prp-kernel.** Let $\boldsymbol\Phi_n$ be the $n\times K$ matrix of training codes and write
+$\boldsymbol w=\boldsymbol\Phi_n^\top\boldsymbol\alpha+\boldsymbol w_\perp$ with $\boldsymbol\Phi_n\boldsymbol w_\perp=\boldsymbol 0$. The component
+$\boldsymbol w_\perp$ leaves every training prediction $\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x_i)+b$ unchanged and adds
+$\lambda\lVert\boldsymbol w_\perp\rVert^2$ to the objective, so every minimiser has $\boldsymbol w_\perp=\boldsymbol 0$; this holds for any
+loss and with an unpenalised intercept [@scholkopf2001generalized]. Then
+$\hat{\boldsymbol w}^\top\boldsymbol\Phi(\boldsymbol x)=\sum_i\alpha_i\boldsymbol\Phi(\boldsymbol x_i)^\top\boldsymbol\Phi(\boldsymbol x)$, and the inner product of
+two concatenated codes is the sum of the blocks' inner products. Each block's term is a Gram kernel, hence
+positive semi-definite; for a one-hot block it is $1$ when the two points share the cell and $0$ otherwise.
+Numerically, on two rings with {{< var KCheckParts >}} hard partitions, ridge on the codes and kernel ridge with
+$\kappa$ agree to {{< var KCheckDiff >}}. For the nested case, ridge with penalty $\lambda$ is the posterior mean under
+$\boldsymbol w\sim N(\boldsymbol 0,\sigma^2\lambda^{-1}\boldsymbol I)$ [@kimeldorf1970correspondence], and for one-hot blocks
+$\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x)=\sum_\ell w_{\ell,\pi_\ell(\boldsymbol x)}$ is a sum of independent Gaussian cell effects,
+one per level. $\square$
 
-**Proof of @prp-random.** *Bounds.* By the triangle inequality
-$\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D$, so
-$0\le t_j(\boldsymbol x;C)\le D$ and likewise $0\le s(\boldsymbol x,\boldsymbol c)\le D$ for every $\boldsymbol x$. Both kernels are
-expectations of Gram kernels, hence PSD. (i) $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a function of
-$Mk$ independent centres with mean $\kappa_k$. Replacing one centre of draw $r$ changes its own product
-$t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$; since $a\mapsto(a-b)_+$ is 1-Lipschitz, each
-of the other $k$ products in that draw changes by at most $2D^2/k$. After the $(Mk)^{-1}$ scaling the function
-changes by at most $3D^2/(Mk)$, and McDiarmid's inequality gives (i). (ii) Each $\boldsymbol c_j$ has law $q$, so
-$\kappa=k^{-1}\mathbb E\sum_j s(\boldsymbol x,\boldsymbol c_j)s(\boldsymbol x',\boldsymbol c_j)$. By the Lipschitz property
-$\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\bar d_C(\boldsymbol x)-\mu(\boldsymbol x)\rvert$, and with all factors in
-$[0,D]$,
-$\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\bar d_C(\boldsymbol x)-\mu(\boldsymbol x)\rvert+\lvert\bar d_C(\boldsymbol x')-\mu(\boldsymbol x')\rvert\big)$.
-The distances $\lVert\boldsymbol x-\boldsymbol c\rVert$ range over an interval of length at most $D$, so their variance is at
-most $D^2/4$ and $\mathbb E\lvert\bar d_C(\boldsymbol x)-\mu(\boldsymbol x)\rvert\le D/(2\sqrt k)$, which gives (ii). $\square$
+**Proof of @lem-scale.** Distances scale: $\lVert(a\boldsymbol R\boldsymbol x+\boldsymbol b)-(a\boldsymbol R\boldsymbol c+\boldsymbol b)\rVert=a\lVert\boldsymbol x-\boldsymbol c\rVert$,
+so $\bar d_C$ and every $d_j$ are multiplied by $a$, and $(a u)_+=a\,u_+$ for $a>0$. The same holds for $\mu_Q$ and
+$s_Q$ under the image law, which gives the factor $a^2$ for $\kappa_Q$. The maximum of a block over the training rows
+scales by the same $a$ when the training inputs are transformed with the rest, so the ratio is invariant. $\square$
+
+**Proof of @prp-random.** *Ranges.* By the triangle inequality
+$\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D$, so $0\le t_j(\boldsymbol x;C)\le D$;
+likewise $0\le s_Q(\boldsymbol x,\boldsymbol c)\le D$. Both kernels are expectations of Gram kernels, hence positive semi-definite.
+
+*(i)* $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a function of $Mk$ independent centres with mean $\kappa_k$. Replacing one
+centre of draw $r$ changes its own product $t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$. Since
+$u\mapsto(u-v)_+$ is 1-Lipschitz, each of the other $k$ products of that draw changes by at most $2D^2/k$. After the
+$(Mk)^{-1}$ scaling the function changes by at most $3D^2/(Mk)$, and McDiarmid's inequality gives (i).
+
+*(ii)* Let $\boldsymbol T_r\in\mathbb R^{n\times k}$ hold the codes of draw $r$ and $\boldsymbol G_r=\boldsymbol T_r\boldsymbol T_r^\top/k$, so
+$\hat{\boldsymbol K}=M^{-1}\sum_r\boldsymbol G_r$ with independent terms of mean $\boldsymbol K_k$. Each $\boldsymbol G_r$ is positive semi-definite with
+$\lVert\boldsymbol G_r\rVert\le\operatorname{tr}\boldsymbol G_r=k^{-1}\sum_i\lVert\boldsymbol t(\boldsymbol x_i;C_r)\rVert^2\le nD^2$, and so is $\boldsymbol K_k$. The centred
+summands $\boldsymbol X_r=(\boldsymbol G_r-\boldsymbol K_k)/M$ satisfy $\lVert\boldsymbol X_r\rVert\le nD^2/M$, and since
+$\mathbb E\boldsymbol G_r^2\preceq nD^2\,\mathbb E\boldsymbol G_r=nD^2\boldsymbol K_k$,
+$\lVert\sum_r\mathbb E\boldsymbol X_r^2\rVert\le n^2D^4/M$. The matrix Bernstein inequality [@tropp2015introduction, Thm. 6.1.1]
+gives, with probability at least $1-\delta$, $\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le\sqrt{2(n^2D^4/M)\ell}+\tfrac23(nD^2/M)\ell$
+with $\ell=\log(2n/\delta)$, which is the first claim. For the second, the in-sample ridge fit with Gram matrix
+$\boldsymbol K$ is $\hat{\boldsymbol y}_{\boldsymbol K}=\boldsymbol K(\boldsymbol K+n\lambda\boldsymbol I)^{-1}\boldsymbol y=\boldsymbol y-n\lambda(\boldsymbol K+n\lambda\boldsymbol I)^{-1}\boldsymbol y$ (an
+unpenalised intercept only centres $\boldsymbol K$ and $\boldsymbol y$, which does not increase the norms below). Hence
+$\hat{\boldsymbol y}_{\hat{\boldsymbol K}}-\hat{\boldsymbol y}_{\boldsymbol K_k}=n\lambda(\hat{\boldsymbol K}+n\lambda\boldsymbol I)^{-1}(\hat{\boldsymbol K}-\boldsymbol K_k)(\boldsymbol K_k+n\lambda\boldsymbol I)^{-1}\boldsymbol y$,
+and both resolvents have norm at most $(n\lambda)^{-1}$.
+
+*(iii)* By exchangeability $\kappa_k(\boldsymbol x,\boldsymbol x')=\mathbb E[t_1t_1']$ with $t_1=t_1(\boldsymbol x;C)$ and $t_1'=t_1(\boldsymbol x';C)$, and
+$\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E[s_1s_1']$ with $s_1=s_Q(\boldsymbol x,\boldsymbol c_1)$. Let
+$\varepsilon=\bar d_C(\boldsymbol x)-\mu_Q(\boldsymbol x)=\frac1k\sum_l(d_l-\mu_Q)$, so $\mathbb E\varepsilon^2=\sigma_{\boldsymbol x}^2/k$, and split
+$\varepsilon=A/k+\eta$ with $A=d_1-\mu_Q(\boldsymbol x)$ and $\eta$ independent of $\boldsymbol c_1$ with mean zero and
+$\mathbb E\eta^2\le\sigma_{\boldsymbol x}^2/k$. Since $t_1=(\mu_Q(\boldsymbol x)+\varepsilon-d_1)_+$, $s_1=(\mu_Q(\boldsymbol x)-d_1)_+$ and
+$u\mapsto u_+$ is 1-Lipschitz, $\lvert t_1-s_1\rvert\le\lvert\varepsilon\rvert$, and
+$$
+t_1t_1'-s_1s_1'=s_1(t_1'-s_1')+s_1'(t_1-s_1)+(t_1-s_1)(t_1'-s_1').
+$$
+The first claim follows from $\lvert t_1t_1'-s_1s_1'\rvert\le D(\lvert\varepsilon\rvert+\lvert\varepsilon'\rvert)$ and
+$\mathbb E\lvert\varepsilon\rvert\le\sigma_{\boldsymbol x}/\sqrt k$. For the second, the last term has mean at most
+$\sqrt{\mathbb E\varepsilon^2\,\mathbb E\varepsilon'^2}=\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}/k$. Away from the kink,
+$t_1'-s_1'=\varepsilon'I'$ with $I'=\mathbb 1[d_1'<\mu_Q(\boldsymbol x')]$; in general $t_1'-s_1'=\varepsilon'I'+R'$ with
+$\lvert R'\rvert\le\lvert\varepsilon'\rvert$, and $R'\ne0$ only if $\lvert d_1'-\mu_Q(\boldsymbol x')\rvert\le\lvert\varepsilon'\rvert$. Now
+$\mathbb E[s_1\varepsilon'I']=\mathbb E[s_1I'A']/k$ because $\eta'$ is independent of $\boldsymbol c_1$ with mean zero, and
+$\lvert\mathbb E[s_1I'A']\rvert\le\sqrt{\mathbb Es_1^2\,\mathbb EA'^2}\le\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}$ since $s_1\le\lvert d_1-\mu_Q(\boldsymbol x)\rvert$.
+For the remainder, $\lvert\varepsilon'\rvert\le D/k+\lvert\eta'\rvert$, and conditionally on $\eta'$ the density bound gives
+$\Pr(\lvert d_1'-\mu_Q(\boldsymbol x')\rvert\le r)\le2f_{\boldsymbol x'}r$, so
+$\mathbb E\lvert R'\rvert\le2f_{\boldsymbol x'}\mathbb E(D/k+\lvert\eta'\rvert)^2\le4f_{\boldsymbol x'}(D^2/k^2+\sigma_{\boldsymbol x'}^2/k)$ and
+$\lvert\mathbb E[s_1R']\rvert\le D\,\mathbb E\lvert R'\rvert$. Adding the symmetric terms,
+$\lvert\kappa_k-\kappa_Q\rvert\le3\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}/k+4D(f_{\boldsymbol x}\sigma_{\boldsymbol x}^2+f_{\boldsymbol x'}\sigma_{\boldsymbol x'}^2)/k+4D^3(f_{\boldsymbol x}+f_{\boldsymbol x'})/k^2$,
+which is at most the stated bound. $\square$
+
+**Proof of @lem-centre.** Write $\phi(\boldsymbol x)=s(\boldsymbol x,\cdot)\in L^2(Q)$, which is bounded because $\mu$ and the
+distances are. Then $\bar\kappa_Q(\boldsymbol x,\boldsymbol x')=\langle\phi(\boldsymbol x),\phi(\boldsymbol x')\rangle_{L^2(Q)}$, so $\phi$ is a
+feature map of $\bar\kappa_Q$. For a kernel with a feature map $\phi$ into a Hilbert space $\mathcal F$, the RKHS is
+$\{\langle g,\phi(\cdot)\rangle_{\mathcal F}:g\in\mathcal F\}$, and the norm of $f$ is the infimum of $\lVert g\rVert_{\mathcal F}$ over the $g$
+that represent it [@steinwart2008support, Thm. 4.21]. Here $\langle g,\phi(\boldsymbol x)\rangle_{L^2(Q)}=f_g(\boldsymbol x)$. The
+representers of $f$ form a closed affine subspace of $L^2(Q)$, so the infimum is attained, which gives the first
+claim. For the second, $f_g=\int s(\cdot,\boldsymbol c)\,(g/r)(\boldsymbol c)\,Q'(d\boldsymbol c)$: under $Q'$, $f_g$ is represented by
+$g/r$. Since $a\le r\le b$, $\int(g/r)^2dQ'=\int g^2/r\,dQ\le a^{-1}\int g^2dQ$ and $\int(hr)^2dQ=\int h^2r\,dQ'\le b\int h^2dQ'$,
+so $g\mapsto g/r$ is a bijection of $L^2(Q)$ onto $L^2(Q')$ that maps the $Q$-representers of each $f$ onto its
+$Q'$-representers. Hence $\mathcal H_{Q'}=\mathcal H_Q$, and minimising $\lVert g/r\rVert^2_{L^2(Q')}=\int g^2/r\,dQ$ over the
+representers gives the formula. $\square$
+
+**Proof of @prp-whiten.** Let $\mathcal V=\operatorname{span}\{\kappa_0(\cdot,\boldsymbol c_j)\}\subseteq\mathcal H$ and $\Pi$ the orthogonal
+projection onto $\mathcal V$. The reproducing property gives $\boldsymbol k_L(\boldsymbol x)=\boldsymbol K_{LL}\boldsymbol a(\boldsymbol x)$, where
+$\Pi\kappa_0(\cdot,\boldsymbol x)=\sum_ja_j(\boldsymbol x)\kappa_0(\cdot,\boldsymbol c_j)$, so $\boldsymbol z(\boldsymbol x)$ lies in the range of $\boldsymbol K_{LL}$, and a
+coefficient component outside that range changes no prediction and only adds penalty. On the range, the map
+$\boldsymbol\beta\mapsto f=\sum_ja_j\kappa_0(\cdot,\boldsymbol c_j)$ with $\boldsymbol a=(\boldsymbol K_{LL}^+)^{1/2}\boldsymbol\beta$ is a bijection onto $\mathcal V$ with
+$f(\boldsymbol x)=\boldsymbol\beta^\top\boldsymbol z(\boldsymbol x)$ and $\lVert f\rVert_{\mathcal H}^2=\boldsymbol a^\top\boldsymbol K_{LL}\boldsymbol a=\lVert\boldsymbol\beta\rVert^2$. The two problems
+therefore have the same objective on corresponding points, and both are determined by $\mathcal V$ alone. $\square$
 
 **Random partitions give smooth kernels.** For random Voronoi partitions with centres drawn from the data, the
 probability that two points share a cell decays with distance at a rate set by the local density of centres,
@@ -104,15 +163,42 @@ MiniBooNE [@roe2005boosted], 30-day hospital readmission [@strack2014impact], fl
 [@nugteren2015cltune]. Remote data come from OpenML [@vanschoren2014openml], UCI and the CAS; categoricals are
 one-hot encoded and missing values median-imputed.
 
-**Grids.** Read-outs: $C\in\{10^{-2},\dots,10^{2}\}$ (logistic), $\alpha\in\{10^{-1},\dots,10^{3}\}$ (ridge) or
-$\{10^{-4},\dots,3\cdot10^{-2}\}$ (lasso). RFF and Nyström: bandwidth $\gamma\in\{\tfrac14,1,4\}/d$ crossed with the middle three penalty values, where
-$d$ is the input dimension for RFF and the dimension of the 64-d code space for Nyström. RBF SVM: $\gamma\in\{\tfrac14,1,4\}/d$, $C\in\{1,10,100\}$. kNN: $k\in\{1,5,15,45\}$, distance weighted.
-MLP: one or two ReLU layers of 256 units, weight decay $\in\{10^{-4},10^{-2}\}$, Adam [@kingma2015adam] with early
-stopping. Random forest: 300 trees, min-leaf $\in\{1,5\}$. Gradient boosting: learning rate $\in\{0.05,0.2\}$, early
-stopping. CatBoost, RealMLP and TabM use the pre-tuned defaults of `pytabkit`, each holding out a fifth of the
-training split for early stopping. L1 logistic models are fit by LIBLINEAR [@fan2008liblinear].
+**Grids.** $\ell_2$ read-outs (all codes, linear, Linear (PCA), $k$-means(512)): $C\in\{10^{-4},10^{-3},\dots,10^{4}\}$
+(logistic) or $\alpha\in\{10^{-3},10^{-2},\dots,10^{5}\}$ (ridge, whose whole path comes from one eigendecomposition of
+the fit split's centred Gram matrix). $\ell_1$ read-outs keep the v5 grids, $C\in\{10^{-2},\dots,10^{2}\}$ (logistic)
+and $\{10^{-4},\dots,3\cdot10^{-2}\}$ (lasso). RFF and Nyström: $\gamma=m/\operatorname{med}\lVert\boldsymbol x-\boldsymbol x'\rVert^2$
+over 2,000 training pairs with $m\in\{\tfrac1{64},\tfrac1{16},\tfrac14,1,4,16,64\}$, crossed with the full penalty path.
+For each bandwidth one map is fit on the inner fit split and the whole path is fit on its features, and the
+winning pair is refit, map and head, on the whole training split. RBF SVM: $\gamma\in\{\tfrac14,1,4\}/d$,
+$C\in\{1,10,100\}$. kNN: $k\in\{1,5,15,45\}$, distance weighted. MLP: one or two ReLU layers of 256 units, weight
+decay $\in\{10^{-4},10^{-2}\}$, Adam [@kingma2015adam] with early stopping. Random forest: 300 trees, min-leaf
+$\in\{1,5\}$. Gradient boosting: learning rate $\in\{0.05,0.2\}$, early stopping. CatBoost, RealMLP and TabM use the
+pre-tuned defaults of `pytabkit`, each holding out a fifth of the training split for early stopping; TabPFN v2 and
+TabICL use their packages' defaults. Classification fits on a dense code use single precision, which gives the
+same solutions as double precision to the solver's tolerance at a twentieth of the cost; ridge fits use double
+precision. L1 logistic models are fit by LIBLINEAR [@fan2008liblinear]. In the wide protocol, equal validation
+scores (common for accuracy on small sets) are broken by validation log-loss.
+
+::: {#tbl-edges}
+```{=latex}
+\small
+{{< include tables/edges.tex >}}
+```
+
+How often the selected hyper-parameter sits at an end of its grid, as a share of all benchmark fits: any edge,
+the weak-penalty end, the strong-penalty end and (kernels) an extreme bandwidth. v5: the narrow grids of the
+earlier version; v6: the grids above.
+:::
 
 # Full benchmark {#sec-app-bench}
+
+@tbl-benchmark lists the primary test score of every method on every dataset, @tbl-benchmark-sd the spread over
+seeds for the methods of the confirmatory comparisons, @fig-benchmark the share of the linear-to-tree gap each
+method closes, and @fig-winners every method's rank on every dataset.
+
+```{=latex}
+\FloatBarrier
+```
 
 ::: {#tbl-benchmark}
 ```{=latex}
@@ -128,3 +214,114 @@ Primary test score, averaged over seeds: accuracy, $R^2$, or ROC-AUC (sets score
 ![Share of the linear-to-tree gap closed per dataset ($0$ = linear L2, $1$ = the better of RF and gradient boosting). Datasets where neither tree ensemble beats linear by more than half a point ({{< var GapOmitted >}}) are omitted; values are clipped to $[-0.6,1.25]$.](figures/fig_benchmark){#fig-benchmark width="75%"}
 
 ![Rank of every method on every dataset (1 = best), grouped into scientific classification, scientific regression and business. The right column names the winner.](figures/fig_winners){#fig-winners width="100%"}
+
+::: {#tbl-benchmark-sd}
+```{=latex}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{
+{{< include tables/benchmark_sd.tex >}}
+}
+```
+
+Mean test score ($\times100$) with the standard deviation over seeds in brackets, and the RTC $-$ LTC difference
+with its seed-level standard error.
+:::
+
+```{=latex}
+\FloatBarrier
+```
+
+# Statistical details and additional results {#sec-app-stats}
+
+**The planned family on all datasets.** @tbl-planned-all repeats @tbl-planned on all {{< var NDatasets >}} datasets,
+including the eight the exploration used. This family was planned after exploration, so we report it as
+supporting evidence, not as a confirmatory test.
+
+::: {#tbl-planned-all}
+```{=latex}
+\small
+{{< include tables/planned_all.tex >}}
+```
+
+The planned comparisons on all {{< var NDatasets >}} datasets; columns as in @tbl-planned.
+:::
+
+**Bayesian and random-effects summaries.** @tbl-planned-bayes gives, for each comparison, the posterior
+probabilities of the Bayesian signed-rank test [@benavoli2017time] that the first method is practically better,
+practically equivalent (within $\pm${{< var Rope >}} points) or practically worse, with a Dirichlet-process prior
+whose pseudo-observation at zero has weight $0.5$. It also gives a DerSimonian–Laird random-effects mean
+[@dersimonian1986meta] of the per-dataset differences, each weighted by the inverse of its seed-level variance
+plus the between-dataset variance $\tau^2$, and the number of datasets on which a difference exceeds two
+seed-level standard errors in either direction. Standard errors below $0.05$ points are raised to $0.05$.
+
+::: {#tbl-planned-bayes}
+```{=latex}
+\small
+\resizebox{\textwidth}{!}{
+{{< include tables/planned_bayes.tex >}}
+}
+```
+
+Bayesian signed-rank posteriors (practically better / equivalent / worse), random-effects mean difference in
+points with its 95% interval, between-dataset standard deviation $\tau$, and wins / losses beyond two standard
+errors (random effects and standard errors on all datasets with at least two seeds).
+:::
+
+**Sensitivity.** @tbl-planned-sens repeats the held-out family on the v5 results, whose grids were narrower, and
+on the held-out datasets without the two of the three split-sensitive sets that are held out (Dow Jones and
+airline delays; loss reserving was an exploration set).
+
+::: {#tbl-planned-sens}
+```{=latex}
+\small
+\resizebox{\textwidth}{!}{
+{{< include tables/planned_sens.tex >}}
+}
+```
+
+The held-out family under the v5 grids (left three columns) and without Dow Jones and airline delays (right
+three columns). Sign $p$ is Holm-corrected within each block.
+:::
+
+**Calibration.** @tbl-calibration summarises proper scores on the classification sets. Brier score and ECE were
+added in this version, so they exist only for the methods we reran; log-loss exists for all.
+
+::: {#tbl-calibration}
+```{=latex}
+\small
+{{< include tables/calibration.tex >}}
+```
+
+Median test log-loss, Brier score and expected calibration error over the classification datasets, and the mean
+rank by log-loss over the datasets every listed method has. $\dagger$: published defaults.
+:::
+
+# Landmarks, the simulation and the kernel bias {#sec-app-landmarks}
+
+::: {#tbl-landmarks-diag}
+```{=latex}
+\small
+{{< include tables/landmarks_diag.tex >}}
+```
+
+Where each centre law puts its centres, as medians over datasets: the mean log density at the centres minus that
+at the training points (a $k$-nearest-neighbour estimate in the intrinsic dimension; below zero, the centres sit
+in sparser regions than the data), the share of centres beyond the 95th percentile of the training points'
+distance to their mean, the median nearest-centre distance relative to random centres, and the number of
+datasets on which the centres sit in sparser regions than the data.
+:::
+
+::: {#tbl-simulation}
+```{=latex}
+\small
+\resizebox{\textwidth}{!}{
+{{< include tables/simulation.tex >}}
+}
+```
+
+The designed simulation (@sec-sim): test $R^2$ ($\times100$) of the triangle code with random centres
+($\alpha=1$), the best exponent, and differences ($\times100$, mean over {{< var NSimSeeds >}} seeds, standard error in
+brackets) between centre laws and codes.
+:::
+
+![Relative bias $\lVert\mathbb E\boldsymbol K_k-\boldsymbol K_Q\rVert_F/\lVert\boldsymbol K_Q\rVert_F$ of the $k$-cell triangle kernel on {{< var NKBiasDatasets >}} datasets (150 points each, $Q$ uniform on the training inputs, Monte Carlo noise removed), with reference slopes $-1$ and $-1/2$.](figures/fig_kernel_bias){#fig-kernel-bias width="48%"}

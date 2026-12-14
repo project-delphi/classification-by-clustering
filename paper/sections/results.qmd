@@ -116,7 +116,7 @@ stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% 
 
 ![Why random centres work, on {{< var NMechDatasets >}} datasets (training sets capped at 20,000 rows). All variants use triangle codes in the SCF space and the same ridge read-out unless stated, and are shown as the change in test score ($\times100$) against one $k$-means centre set at each $k\in\{8,32,128,512\}$. (a) $M$ centre sets per $k$: $k$-means restarts against independent random draws, with bagged $k$-means, $k$-means++ seeds without Lloyd steps and a Gaussian code on the random centres at $M=4$. (b) About 2,720 centres in total, all at one $k$. (c) Principal directions holding 99% of the stacked code's variance on 2,000 training points. (d) Four codes on the same random centres: triangle and Gaussian, each raw or normalised to sum to one (the softmax).](figures/fig_mechanism){#fig-mechanism fig-env="figure*" width="100%"}
 
-@fig-mechanism tests the predictions of @sec-theory on {{< var NMechDatasets >}} datasets.
+@fig-mechanism tests the hypotheses of @sec-theory on {{< var NMechDatasets >}} datasets.
 
 **Random centres lead at every $M$; restarts add few new directions** (panels a, c). A single random draw
 is already {{< var MechRandomAtOne >}} points ahead of a single $k$-means fit, and at $M=8$ random centres lead by
@@ -130,16 +130,16 @@ directions (99% of the variance), up from {{< var MechRankRandomMOne >}} for one
 restarts). Since most of the random advantage is present at $M=1$, where the centres sit matters at least
 as much as their independence.
 
-**Two other predictions fail.** One learned centre set is *not* the better estimate: a single random draw is
+**Two other hypotheses fail.** One learned centre set is *not* the better estimate: a single random draw is
 ahead by {{< var MechRandomAtOne >}} points on average, and $k$-means wins at $M=1$ on {{< var NMechLearnedWinsMOne >}} of
 {{< var NMechDatasets >}} datasets. Nor does bagging restore independence: $k$-means on random halves of the data is
 {{< var MechBaggedOverLearned >}} points from plain restarts and {{< var MechBaggedVsRandom >}} from random draws, so restarts are
 alike because the objective has similar optima on any large sample, not because they share the sample.
 $k$-means++ seeds without Lloyd steps, which are random but spread out (sampled in proportion to squared
 distance), fall {{< var MechKppVsRandom >}} points behind uniform draws. All three results point the same way:
-uniform samples of the training points make better centres here than optimised or spread-out ones, for
-reasons the asymptotic argument of @sec-theory does not settle (in 64 dimensions the Gersho exponent is
-close to one).
+uniform samples of the training points make better centres here than optimised or spread-out ones. This is the
+direction @sec-theory expects: $k$-means and $k$-means++ both spread centres more evenly than the data, which
+moves an unwhitened code's flexibility away from where test points are dense. The study below tests it directly.
 
 **The number of cells is not a scale** (panel b). With about 2,720 random centres in total, putting all of them at
 $k=8$ (340 draws) or at $k=512$ (5 draws) changes the mean score by at most {{< var MechRandomSplitRange >}} points

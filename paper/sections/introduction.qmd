@@ -21,10 +21,10 @@ against which baselines it should be judged, what it is equivalent to, and which
 
 The answer we arrive at is partly negative, and we think more useful for it. Most of the accuracy comes
 from one ingredient, the triangle code of $k$-means [@coates2011analysis], and that code works *better*
-around centres drawn at random from the data than around learned ones. We explain why: triangle codes around
-random centres are random features of one kernel, whatever the number of cells; $k$-means restarts span few
-new directions, so they do not catch up; and the advantage belongs to unwhitened codes, since with Nyström's
-whitening $k$-means landmarks are level with random ones.
+around centres drawn at random from the data than around learned ones. We offer a partial account:
+triangle codes around random centres estimate one kernel, up to a bias that falls as $1/k$ in the number of
+cells $k$; $k$-means restarts span few new directions, so they do not catch up; and the advantage belongs to
+unwhitened codes, since with Nyström's whitening $k$-means landmarks are level with random ones.
 The same reasoning places the method next to Nyström approximations, and a Gaussian Nyström map on its own
 random landmarks is more accurate on most datasets.
 
@@ -36,8 +36,8 @@ cluster-gated linear terms, and random triangle codes (RTC), which fit no cluste
 are released as scikit-learn estimators.
 - **Analysis.** The ridge read-out is a kernel machine whose kernel is the bank's co-association count;
 consensus clustering is $k$-means on the codes, as known for cluster ensembles [@topchy2005clustering]; and triangle codes around random centres estimate a single
-kernel whatever their number of cells, so learned and random centres differ as quadrature and Monte Carlo,
-with correlated restarts worth far fewer independent draws (@sec-theory).
+kernel, up to a bias that falls as $1/k$ in the number of cells $k$, while $k$-means restarts give correlated
+estimates worth fewer independent draws (@sec-theory).
 - **Evidence.** {{< var NDatasets >}} datasets, including {{< var NBusiness >}} business and finance problems scored by
 ROC-AUC where classes are imbalanced, against linear, random-feature, Nyström, RBF-SVM, kNN, MLP, random-forest,
 boosting baselines under one selection protocol, plus modern tabular learners at their published defaults

@@ -8,6 +8,11 @@ Each (dataset, seed) has two parts, run as separate tasks:
   modern v4: pre-tuned CatBoost, RealMLP and TabM (needs the "modern" dependency group)
   tabpfn v4: TabPFN (needs licensed weights, fetched once with scripts/fetch_tabpfn_weights.py)
   controls v4: learned triangle codes (LTC, the like-for-like control for RTC) and linear L2 on the PCA space
+  wide_*  v6 (review): every L2 read-out and kernel baseline again under the wide protocol (nine-value penalty paths,
+          data-scaled bandwidths), plus the scaling controls for RTC vs LTC. Split by code bank so that one worker
+          holds one code. Rows carry grid="wide"; the report uses them in place of the v4/v5 rows of the same method
+          and keeps those for the grid-sensitivity table.
+  tabicl  v6: TabICL, an open-weights in-context classifier (needs the "modern" dependency group)
 """
 
 from __future__ import annotations
@@ -22,13 +27,20 @@ from ..methods import (
     MODERN_METHODS,
     RSC_METHODS,
     SCF_METHODS,
+    TABICL_METHODS,
     TABPFN_METHODS,
     FeatureCache,
     run_method,
 )
 
+WIDE_PARTS = {
+    # the -local variant last: its (sparse) code joins the cache, and the scaling controls need a copy of the base code
+    "wide_rtc": ["rsc_l2", "rsc_l2_std", "rsc_l2_fro", "nystrom_l2", "rsc_local_l2"],
+    "wide_ltc": ["kmtri_l2", "kmtri_l2_std", "kmtri_l2_fro", "linear_pca_l2"],
+    "wide_scf": ["scf_l2", "scf_raw_l2", "scf_local_l2", "linear_l2", "kmeans_l2", "rff_l2"],
+}
 PARTS = {"main": SCF_METHODS + BASELINES, "extra": EXTRA_METHODS, "rsc": RSC_METHODS, "modern": MODERN_METHODS,
-         "tabpfn": TABPFN_METHODS, "controls": CONTROL_METHODS}
+         "tabpfn": TABPFN_METHODS, "controls": CONTROL_METHODS, "tabicl": TABICL_METHODS, **WIDE_PARTS}
 DEFAULT_PARTS = ["main", "extra"]  # the v4 parts are opt-in per config ("parts"), as they need extra dependencies
 
 
@@ -51,13 +63,16 @@ def run(task, cfg):
     c = cfg["benchmark"]
     ds = data.load(task["dataset"], cfg.get("max_n", "default"))
     sp = data.split_dataset(ds, task["seed"])
-    cache = FeatureCache(pca_dim=cfg.get("pca_dim", 64))
-    methods = [m for m in c.get("methods", PARTS[task.get("part", "main")]) if m in PARTS[task.get("part", "main")]]
+    part = task.get("part", "main")
+    methods = [m for m in c.get("methods", PARTS[part]) if m in PARTS[part]]
+    wide = part in WIDE_PARTS
+    cache = FeatureCache(pca_dim=cfg.get("pca_dim", 64), dense=wide)
     rows = []
     for m in methods:
         t = time.perf_counter()
-        r = run_method(m, sp, task["seed"], cache, rf_jobs=cfg.get("threads_per_worker", 2))
-        r.update(method=m, dataset=ds.name, task=ds.task, difficulty=ds.difficulty, seed=task["seed"],
+        r = run_method(m, sp, task["seed"], cache, rf_jobs=cfg.get("threads_per_worker", 2), wide=wide)
+        r.update(method=m, grid="wide" if wide else "narrow", part=part, dataset=ds.name, task=ds.task,
+                 difficulty=ds.difficulty, seed=task["seed"],
                  n_train=len(sp.y_train), n_test=len(sp.y_test), d=ds.X.shape[1],
                  n_classes=ds.n_classes, wall_seconds=time.perf_counter() - t, fingerprint=ds.fingerprint(),
                  domain=ds.domain)

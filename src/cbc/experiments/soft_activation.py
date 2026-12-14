@@ -24,6 +24,7 @@ from .soft_random import KS, MAX_TRAIN, _dist, _tri_code
 
 N_DRAWS = 4
 MULTS = [1 / 256, 1 / 64, 1 / 16, 1 / 4, 1.0]  # squared bandwidth as a multiple of the median squared distance
+MULTS_WIDE = [1 / 256, 1 / 64, 1 / 16, 1 / 4, 1.0, 4.0]  # v6
 
 
 def tasks(cfg):
@@ -74,9 +75,10 @@ def run(task, cfg):
     ks = cap_bank({"kmeans": {"ks": KS}}, n)["kmeans"]["ks"]
     sets = [[Ztr[rng.choice(n, min(k, n), replace=False)] for k in ks] for _ in range(N_DRAWS)]
     rows = []
+    wide = bool(cfg.get("soft_activation", {}).get("wide", False))
 
     def ev(name, A, B, **extra):
-        r = fit_eval_l2(A, split.y_train, B, split, seed)
+        r = fit_eval_l2(A, split.y_train, B, split, seed, wide=wide)
         rows.append({**r, "variant": name, **extra})
         return r
 
@@ -84,9 +86,9 @@ def run(task, cfg):
     ev("triangle-norm", *_codes(sets, _tri_norm_code, Ztr, Zte))
     for name, normalise in (("gaussian", False), ("softmax", True)):
         best = None
-        for mult in MULTS:  # bandwidth / temperature chosen on the inner validation split (test-clean)
+        for mult in (MULTS_WIDE if wide else MULTS):  # bandwidth / temperature chosen on the inner split (test-clean)
             A, B = _codes(sets, _gauss_code(mult, normalise), Ztr, Zte)
-            r = fit_eval_l2(A, split.y_train, B, split, seed)
+            r = fit_eval_l2(A, split.y_train, B, split, seed, wide=wide)
             if best is None or r["val_score"] > best[0]["val_score"]:
                 best = (r, mult)
         rows.append({**best[0], "variant": name, "mult": best[1]})

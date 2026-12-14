@@ -37,6 +37,7 @@ dev = [
 modern = [
     "catboost>=1.2.10",
     "pytabkit>=1.8.0",
+    "tabicl",
     "tabpfn>=10.3.0",
     "torch>=2.15.0",
 ]

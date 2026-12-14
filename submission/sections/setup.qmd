@@ -3,37 +3,74 @@
 **Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets, @sec-app-data).
 {{< var NScience >}} are scientific benchmarks ({{< var NEasy >}} deliberately easy, such as Iris and two spirals,
 and {{< var NHardScience >}} standard ones from physics, ecology, vision, speech, census, robotics, housing,
-materials, audio, medicine and GPU engineering), and {{< var NBusiness >}} are business and finance problems:
-bank telemarketing, motor-insurance claims, insurance loss reserving, two corporate-bankruptcy sets, credit
-default, audit risk, equity direction, airline delay and retail purchases. {{< var NLarge >}} sets are large, capped
-at {{< var LargeRows >}} rows. Columns known only after the outcome are removed, and every processed array is
-fingerprinted.
+materials, audio, medicine and GPU engineering). {{< var NBusiness >}} come from business and finance: bank
+telemarketing, motor-insurance claims, insurance loss reserving, two corporate-bankruptcy sets, credit default,
+audit risk, equity direction, airline delay and retail purchases. {{< var NLarge >}} sets are capped at
+{{< var LargeRows >}} rows. We use the business sets as generic tabular benchmarks, not as faithful versions of
+their applications. Three have a time or group structure that our random split ignores. Dow Jones rows are
+stock-weeks, so other stocks' moves in the same week sit in training, and every method scores at chance. A
+loss-reserving company's other accident years sit in training, although reserving is a forecasting problem usually
+evaluated on later periods against the chain ladder [@mack1993distribution], which we do not fit. Airline flights
+are split across dates. We repeat every confirmatory result without these three sets. Motor claims are reduced
+to whether a policy claims, with exposure as a covariate rather than an offset. Columns known only after the
+outcome are removed, and every processed array is fingerprinted. The datasets are a convenience collection, not a
+sample from a population we could describe, so we read tests across them as descriptive summaries of how
+consistently a difference appears, not as inference about tabular data in general.
 
 **Protocol.** For each dataset and seed (3 seeds, 5 for easy and small sets) we draw a stratified 80/20
-train/test split. Every method follows one rule: an inner 80/20 split of the training data picks the
-hyper-parameters from a fixed grid by the dataset's primary score, the winner is refit on the full training
-split, and it is scored once on the test split, which never touches clustering, scaling or selection. The
+train/test split. Every method follows one rule. An inner 80/20 split of the training data picks the
+hyper-parameters from a fixed grid by the dataset's primary score, the winner is refit on the full training split,
+and it is scored once on the test split. The test split never touches clustering, scaling or selection. The
 primary score is accuracy for classification, $R^2$ for regression and ROC-AUC for the six imbalanced binary
-sets. Read-out grids have five penalty values; methods with a bandwidth search it jointly.
+sets.
 
-**Baselines.** Linear L2/L1 on the inputs; $k$-means(512)+L2, the naive single-partition pipeline; RFF+L2
-[@rahimi2007random] with as many columns as SCF and bandwidth $\in\{\tfrac14,1,4\}/d$; Nyström+L2 as in
-@sec-method, with a nine-point grid (three bandwidths, three penalties) against RTC's five; an RBF SVM [@cortes1995support] on at most
-{{< var SvmMaxN >}} training points; kNN; an MLP with one or two ReLU layers of 256 units; random forest
-[@breiman2001random]; and histogram gradient boosting [@ke2017lightgbm], all from scikit-learn
-[@pedregosa2011scikit]. *Linear (PCA)* is linear L2 on the 64-d space every code is built in. We add current
-tabular learners at their authors' *pre-tuned defaults*, with no search, as @holzmuller2024better recommend:
-CatBoost [@prokhorenkova2018catboost], RealMLP [@holzmuller2024better] and TabM [@gorishniy2025tabm]. Defaults
-are a different protocol from our grid search, and tuning and ensembling would improve them
-[@erickson2025tabarena], so their scores are conservative. Grids are in @sec-app-data.
+**Grids that contain their optima.** An earlier version of this work used five penalty values per read-out and
+three bandwidths, set relative to the input dimension, for the kernel baselines. The selected values sat on a grid
+edge in up to {{< var EdgeNystromLTwoAnyNarrow >}}% of fits (@tbl-edges). Every $\ell_2$ read-out and kernel baseline
+is now rerun on wider grids. Penalty paths have nine values, two decades wider on each side:
+$C\in\{10^{-4},\dots,10^{4}\}$ for logistic and $\alpha\in\{10^{-3},\dots,10^{5}\}$ for ridge, whose whole path comes
+exactly from one eigendecomposition. Bandwidths are $\gamma=m/\operatorname{med}\lVert\boldsymbol x-\boldsymbol x'\rVert^2$, the
+median heuristic [@garreau2017large] over training pairs, with $m\in\{\tfrac1{64},\tfrac1{16},\tfrac14,1,4,16,64\}$,
+crossed with the full penalty path. That gives the kernel baselines 63 candidates against the triangle codes'
+nine, which can only favour the kernels. Equal validation scores are broken by validation log-loss. After the
+change, the most frequent edge hit is {{< var EdgeWideMax >}}% ({{< var EdgeWideMaxMethod >}}). The v5 results are
+kept as a sensitivity analysis.
 
-**Statistics.** Across datasets we report average ranks with the Friedman test and the Nemenyi critical
-difference [@demsar2006statistical]. Our confirmatory family has five comparisons (@tbl-planned): the
-RTC comparisons we started with (against the bank, its -local variant and Nyström) and two controls added
-later to isolate one factor each (LTC and the PCA projection). They are tested together on per-dataset means with
-Wilcoxon signed-rank tests (zero differences split between the signs) and, as a check that needs no common
-scale across metrics, sign tests, each Holm-corrected over the five. Comparisons of SCF-local with every other
-method form a separate Holm family. To put classification
-and regression on one scale we also report the *gap closed*,
-$(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is the better
-of random forest and boosting.
+**Baselines.** Linear L2 on the inputs; *Linear (PCA)*, linear L2 on the 64-d space every code is built in;
+$k$-means(512)+L2, the naive single-partition pipeline; RFF+L2 [@rahimi2007random] with as many columns as SCF;
+Nyström+L2 (@sec-method); an RBF SVM [@cortes1995support] on at most {{< var SvmMaxN >}} training points; kNN; an
+MLP with one or two ReLU layers of 256 units; random forest [@breiman2001random]; and histogram gradient boosting
+[@ke2017lightgbm], all from scikit-learn [@pedregosa2011scikit]. Current tabular learners run at their authors'
+defaults, with no search: CatBoost [@prokhorenkova2018catboost], RealMLP [@holzmuller2024better] and TabM
+[@gorishniy2025tabm], as @holzmuller2024better recommend, and the in-context foundation models TabPFN v2
+[@hollmann2025accurate] and TabICL [@qu2025tabicl], which see at most {{< var TabpfnMaxN >}} training rows (a
+stratified subsample on larger sets); TabPFN v2 handles at most ten classes and is missing on larger label sets. Defaults are a different protocol from our grid search, and tuning and
+ensembling would improve them [@erickson2025tabarena], so their scores are conservative. All grids are in
+@sec-app-data.
+
+**Calibration.** Besides the primary score we record the test log-loss and the Brier score [@brier1950verification],
+both strictly proper [@gneiting2007strictly], and the expected calibration error over 15 equal-width bins
+[@guo2017calibration].
+
+**Which datasets confirm.** RTC came out of an exploratory study of random partitions on eight datasets
+({{< var ExplorationSets >}}). Every mechanism study of @sec-mechanism also ran on those eight. The five planned
+comparisons (@tbl-planned) were fixed after that exploration, and two of them (LTC and the PCA control) were added
+later still. The confirmatory analysis is therefore the one on the {{< var NHeldOut >}} datasets that no
+exploratory study used. The same family on all {{< var NDatasets >}} datasets, which was planned after
+exploration, is in @sec-app-stats.
+
+**Statistics.** For each planned comparison we report wins, ties and losses over datasets (scores averaged over
+seeds), the Hodges–Lehmann median difference with its exact distribution-free 95% interval
+[@hodges1963estimates], and two tests, each Holm-corrected over the five comparisons. We lead with the sign
+test, which needs no common scale across accuracy, AUC and $R^2$. The Wilcoxon signed-rank test (zero
+differences split between the signs) also uses the sizes of the differences. In @sec-app-stats we add a
+Bayesian signed-rank test with a region of practical equivalence of $\pm${{< var Rope >}} points
+[@benavoli2017time], a DerSimonian–Laird random-effects mean of the per-dataset differences weighted by their
+seed-level standard errors [@dersimonian1986meta], as a simple stand-in for the hierarchical model of
+@corani2017statistical, and the number of datasets on which a difference exceeds two standard errors. Average
+ranks with the Friedman test and the Nemenyi critical difference [@demsar2006statistical] summarise the whole
+benchmark. We use them only as context: the Nemenyi test's outcome depends on which other methods are in the
+comparison [@benavoli2016should], and the ranking mixes grid-searched methods with untuned defaults. To put
+classification and regression on one scale we also report the *gap closed*,
+$(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, with $s_{\text{tree}}$ the better of random
+forest and boosting, as a median with a bootstrap 95% interval over datasets.

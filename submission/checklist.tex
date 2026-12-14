@@ -97,7 +97,7 @@
 \item {\bf Experiment statistical significance}
     \item[] Question: Does the paper report error bars suitably and correctly defined or other appropriate information about the statistical significance of the experiments?
     \item[] Answer: \answerYes{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
-    \item[] Justification: We test across datasets with the Friedman test and Nemenyi critical difference, and with one pre-specified family of Holm-corrected Wilcoxon signed-rank tests (Table~\ref{tbl-planned}); per-dataset differences are shown in Figure~\ref{fig-planned}.
+    \item[] Justification: The family of five planned comparisons was fixed after an exploratory study on eight of the datasets, so the confirmatory analysis uses only the datasets that study did not touch (Section~\ref{sec-setup}, Table~\ref{tbl-planned}): sign and Wilcoxon signed-rank tests, each Holm-corrected over the five, with Hodges--Lehmann median differences and exact distribution-free 95\% intervals. The same family on all datasets is reported as planned after exploration, together with Bayesian signed-rank posteriors, a random-effects summary with seed-level standard errors, per-dataset seed standard deviations, and sensitivity analyses (Appendix~\ref{sec-app-stats}). Error bars in mechanism figures are 95\% $t$-intervals over datasets (stated in each caption); the mechanism studies are labelled exploratory. Variability comes from train/test splits and seeds.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not include experiments.
@@ -137,8 +137,8 @@
 
 \item {\bf Broader impacts}
     \item[] Question: Does the paper discuss both potential positive societal impacts and negative societal impacts of the work performed?
-    \item[] Answer: \answerNA{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
-    \item[] Justification: This is a methodological study of feature construction for tabular learning with no direct application of its own; several datasets (credit, insurance, readmission) concern decisions about people, and we make no fairness claim for any model.
+    \item[] Answer: \answerYes{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: Appendix~\ref{sec-app-repro} discusses broader impact: a linear read-out makes calibration checkable but it must still be measured on the deployment population (we report log-loss, Brier score and ECE, Appendix~\ref{sec-app-stats}); several datasets (credit, bankruptcy, insurance, readmission) concern decisions about people, we did not study fairness, and codes from unlabelled inputs can encode protected attributes through correlated inputs, so models built on them need the usual audit.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that there is no societal impact of the work performed.
@@ -164,7 +164,7 @@
 \item {\bf Licenses for existing assets}
     \item[] Question: Are the creators or original owners of assets (e.g., code, data, models), used in the paper, properly credited and are the license and terms of use explicitly mentioned and properly respected?
     \item[] Answer: \answerYes{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
-    \item[] Justification: All datasets and libraries are cited (Sections~\ref{sec-setup} and~\ref{sec-app-data}); the data are used as distributed for research and are not redistributed.
+    \item[] Justification: All datasets, libraries and pre-trained models are cited (Sections~\ref{sec-setup} and~\ref{sec-app-data}); the data are used as distributed for research and are not redistributed. The pre-trained foundation models are used under their published licences (TabPFN v2 under the Prior Labs licence, TabICL under BSD-3-Clause) and their weights are not redistributed.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not use existing assets.

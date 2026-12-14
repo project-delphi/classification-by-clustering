@@ -509,7 +509,7 @@ GridSearchCV(pipe, grid, cv=3).fit(X_tr, y_tr).best_params_</code></pre>
   <p class="kicker">Read more</p>
   <h2>The paper, the guide and the code</h2>
   <div class="readgrid">
-    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Journal version · PDF</span><b>Do Clustering Features Need Clustering?</b><span>The paper in TMLR journal format: the method, why random triangle codes are random features of one kernel, and a controlled experiment for each claim.</span></a>
+    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Journal version · PDF</span><b>Do Clustering Features Need Clustering?</b><span>The journal-length paper: the method, what random triangle codes estimate, why random centres beat learned ones, and a controlled experiment for each claim.</span></a>
     <a class="readcard" href="companion/"><span class="tag">Student guide · HTML and <span class="nowrap">PDF</span></span><b>A Student's Guide</b><span>The method from first principles, with worked examples, exercises and answers. Start here if this page was your first look.</span></a>
     <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Partitions All the Way Down</b><span>The long version: every experiment on this page, with tables, figures and significance tests.</span></a>
     <a class="readcard" href="api/"><span class="tag">API reference</span><b>The scikit-learn estimators</b><span>Every parameter, its default, the fitted attributes and the clustering algorithms.</span></a>

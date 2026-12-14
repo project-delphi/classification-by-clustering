@@ -1,0 +1,9 @@
+# v6 (review round): every L2 read-out and kernel baseline again under the wide protocol (nine-value penalty paths,
+# data-scaled bandwidths, ties broken by validation log-loss), plus the scaling controls for RTC vs LTC.
+# Three workers: a 100k-row task holds a dense triangle code of up to 1 GB plus a rescaled copy.
+extends: full.yaml
+n_workers: 3
+threads_per_worker: 3   # 3 x 3 = 9 of 10 cores; BLAS dominates the dense fits
+experiments: [benchmark]
+benchmark:
+  parts: [wide_rtc, wide_ltc, wide_scf]

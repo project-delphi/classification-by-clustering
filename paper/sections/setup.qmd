@@ -60,9 +60,13 @@ Datasets. $C$ = classes; $\ast$ = stratified subsample (50k, or 100k for the fiv
 ones). Inputs are standardised with training statistics, as are regression targets. Every method then
 follows the same selection rule: an inner 80/20 split of the training data picks the hyper-parameter
 from a fixed grid by the dataset's primary score, the winner is refit on the full training split, and it is
-scored once on the test split. The test split is never used for clustering, scaling or selection. The read-out grids are
-$C\in\{10^{-2},\dots,10^{2}\}$ (logistic) and
-$\alpha\in\{10^{-1},\dots,10^{3}\}$ (ridge) or $\{10^{-4},\dots,3\!\cdot\!10^{-2}\}$ (lasso). The primary
+scored once on the test split. The test split is never used for clustering, scaling or selection. Every $\ell_2$ read-out and both
+kernel-approximation baselines use nine-value penalty paths, $C\in\{10^{-4},\dots,10^{4}\}$ (logistic) and
+$\alpha\in\{10^{-3},\dots,10^{5}\}$ (ridge, whose whole path comes from one eigendecomposition), with ties broken
+by validation log-loss; $\ell_1$ read-outs use $C\in\{10^{-2},\dots,10^{2}\}$ and
+$\alpha\in\{10^{-4},\dots,3\!\cdot\!10^{-2}\}$. An earlier version used five-value $\ell_2$ paths and
+dimension-relative bandwidths, which put most kernel fits on a grid edge; those results are kept as a
+sensitivity analysis. The primary
 score is accuracy for classification, $R^2$ for regression, and ROC-AUC [@fawcett2006introduction] for the
 six imbalanced binary sets (bank marketing, motor claims, both bankruptcy sets, credit default and
 readmission), where accuracy rewards predicting the majority class. Log-loss, macro-F1, RMSE and MAE are in
@@ -71,9 +75,9 @@ the released CSVs.
 **Baselines.** *Linear* L2/L1 on standardised inputs (the floor SCF must lift);
 *$k$-means(512)+L2*, the naive single-partition cluster-then-predict pipeline;
 *RFF+L2*: random Fourier features [@rahimi2007random] with *the same number of columns as
-SCF*, bandwidth tuned jointly with $C/\alpha$ over $\{\tfrac14,1,4\}/d$, i.e. a kernel-approximation
-control at equal width;
-*RBF SVM* [@cortes1995support] with $\gamma\in\{\tfrac14,1,4\}/d$ and $C\in\{1,10,100\}$, trained on at most
+SCF*, bandwidth $\gamma=m/\operatorname{med}\lVert\boldsymbol x-\boldsymbol x'\rVert^2$ (the median heuristic
+[@garreau2017large]) with $m\in\{\tfrac1{64},\tfrac1{16},\dots,64\}$, crossed with the penalty path;
+*RBF SVM* [@cortes1995support] with $\gamma\in\{\tfrac14,1,4\}/d$ and $C\in\{1,10,100\}$ (not rerun), trained on at most
 {{< var SvmMaxN >}} training points because its cost is quadratic in $n$;
 *kNN* ($k\in\{1,5,15,45\}$, distance weighted);
 *MLP* with one or two ReLU layers of 256 units, weight decay $\in\{10^{-4},10^{-2}\}$, Adam
@@ -82,23 +86,27 @@ control at equal width;
 *gradient boosting* (learning rate $\in\{0.05,0.2\}$, early stopping) [@friedman2001greedy; @ke2017lightgbm]
 as the tabular reference. These come from scikit-learn [@pedregosa2011scikit] 1.9, with
 L1 logistic models fit by LIBLINEAR [@fan2008liblinear]. *Nyström+L2* is the classical random-landmark method (@sec-method):
-its own uniform sample of 2,720 landmarks, whitened by their Gram matrix, with bandwidth $\in\{\tfrac14,1,4\}/d$ and
-$C/\alpha$ over the middle three grid values, a nine-point grid against RTC's five. *LTC+L2*, the control for
+its own uniform sample of 2,720 landmarks, whitened by their Gram matrix, with the same 63 bandwidth and penalty
+candidates as RFF, against RTC's nine. *LTC+L2*, the control for
 RTC, uses the same 2,720 triangle columns around learned centres: four full-Lloyd $k$-means restarts at each
 $k\in\{8,32,128,512\}$. *Linear (PCA)* is linear L2 on the 64-dimensional space every code is built in.
 We add four current tabular learners with their authors' *pre-tuned defaults* and no search, as
 @holzmuller2024better recommend: *CatBoost* [@prokhorenkova2018catboost], *RealMLP*
 [@holzmuller2024better] and *TabM* [@gorishniy2025tabm] (from `pytabkit`; each holds out a fifth of the
-training split for early stopping), and *TabPFN* v2 [@hollmann2025accurate], which conditions on at most
-{{< var TabpfnMaxN >}} training rows and supports at most ten classes; on larger label sets it is reported as missing.
+training split for early stopping), and the in-context foundation models *TabPFN* v2 [@hollmann2025accurate] and
+*TabICL* [@qu2025tabicl], which condition on at most {{< var TabpfnMaxN >}} training rows (a stratified subsample on
+larger sets); TabPFN supports at most ten classes and is reported as missing on larger label sets.
 Defaults are a different protocol from our grid search, and tuning plus ensembling would improve these
 models further [@erickson2025tabarena]; their numbers are therefore conservative.
 
 **Statistics.** Across datasets we compare average ranks with the Friedman test and the Nemenyi critical difference,
 and run Holm-corrected Wilcoxon signed-rank tests of SCF-local against every other
-method [@demsar2006statistical]. The comparisons that the RTC analysis plans in advance (RTC against learned
-triangle codes, against the bank and against Nyström; RTC-local against SCF-local; and linear on the PCA space
-against linear on the inputs) form a second family of {{< var NPlanned >}} Wilcoxon tests, Holm-corrected together. To put classification and regression on one scale we also report
+method [@demsar2006statistical]. RTC came out of an exploratory study on eight datasets ({{< var ExplorationSets >}}), and the comparisons it
+suggested (RTC against learned triangle codes, against the bank and against Nyström; RTC-local against SCF-local;
+and linear on the PCA space against linear on the inputs) were fixed after it. We test them as one family, with
+sign and Wilcoxon tests Holm-corrected together, on the {{< var NHeldOut >}} datasets that no exploratory study used,
+and report Hodges–Lehmann intervals [@hodges1963estimates]; the same family on all {{< var NDatasets >}} datasets is
+descriptive. To put classification and regression on one scale we also report
 the *gap closed*:
 $(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is
 the better of random forest and gradient boosting. It is $0$ for the linear model and $1$ for the best

@@ -77,60 +77,56 @@ which is non-zero for the centres closer than average. A *random triangle code* 
 $M$ independent centre sets, each of $k$ training points drawn at random; no clustering is fitted.
 
 ::: {#prp-random}
-## Random triangle codes estimate one kernel, up to a bias of order $k^{-1/2}$
+## Random triangle codes estimate one kernel, up to a bias of order $1/k$
 
-Let $C_1,\dots,C_M$ be independent sets of $k$ points drawn i.i.d. from a distribution $q$ supported on a
+Let $C_1,\dots,C_M$ be independent sets of $k$ points drawn i.i.d. from a law $Q$ supported, with the inputs, on a
 set of diameter $D$, and $\boldsymbol\Phi(\boldsymbol x)=(Mk)^{-1/2}\,[\boldsymbol t(\boldsymbol x;C_1),\dots,\boldsymbol t(\boldsymbol x;C_M)]$.
-Let $\kappa_k(\boldsymbol x,\boldsymbol x')=k^{-1}\,\mathbb E_C\big[\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)\big]$ and
-$\kappa(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim q}\big[s(\boldsymbol x,\boldsymbol c)\,s(\boldsymbol x',\boldsymbol c)\big]$ with
-$s(\boldsymbol x,\boldsymbol c)=(m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+$ and $m(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim q}\lVert\boldsymbol x-\boldsymbol c\rVert$.
-Both are positive semi-definite, and for any $\boldsymbol x,\boldsymbol x'$:
-(i) with probability at least $1-\delta$,
+Let $\kappa_k(\boldsymbol x,\boldsymbol x')=k^{-1}\,\mathbb E_C\big[\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)\big]$,
+$\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim Q}\big[s_Q(\boldsymbol x,\boldsymbol c)\,s_Q(\boldsymbol x',\boldsymbol c)\big]$ with
+$s_Q(\boldsymbol x,\boldsymbol c)=(\mu_Q(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+$, $\mu_Q(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert$
+and $\sigma_{\boldsymbol x}^2=\operatorname{Var}_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert$. Both kernels are positive semi-definite, and:
+(i) for any $\boldsymbol x,\boldsymbol x'$, with probability at least $1-\delta$,
 $\big\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\big\rvert\le 3D^2\sqrt{\log(2/\delta)/(2Mk)}$;
-(ii) $\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa(\boldsymbol x,\boldsymbol x')\rvert\le D^2/\sqrt k$.
+(ii) on $n$ inputs, with probability at least $1-\delta$ and $\ell=\log(2n/\delta)$, the Gram matrices satisfy
+$n^{-1}\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le D^2\big(\sqrt{2\ell/M}+2\ell/(3M)\big)$;
+(iii) $\lvert\kappa_k-\kappa_Q\rvert\le D(\sigma_{\boldsymbol x}+\sigma_{\boldsymbol x'})/\sqrt k$, and if the law of
+$\lVert\boldsymbol x-\boldsymbol c\rVert$ has a density bounded by $f_{\boldsymbol x}$ (likewise for $\boldsymbol x'$), with $\bar f=\max(f_{\boldsymbol x},f_{\boldsymbol x'})$ and $\bar\sigma=\max(\sigma_{\boldsymbol x},\sigma_{\boldsymbol x'})$,
+$\lvert\kappa_k-\kappa_Q\rvert\le(3\bar\sigma^2+8D\bar f\bar\sigma^2)/k+8\bar fD^3/k^2$.
 :::
 
-::: {.proof}
-*Bounds.* By the triangle inequality $\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D$,
-so $0\le t_j(\boldsymbol x;C)\le D$ and likewise $0\le s(\boldsymbol x,\boldsymbol c)\le D$, for every $\boldsymbol x$. Both kernels are
-expectations of Gram kernels, hence PSD. (i) $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a function of
-$Mk$ independent centres with mean $\kappa_k$. Replacing one centre of draw $r$ changes its own product
-$t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$; since $a\mapsto(a-b)_+$ is 1-Lipschitz, each
-of the other $k$ products changes by at most $2D^2/k$. The function therefore changes by at most
-$3D^2/(Mk)$, and McDiarmid's inequality gives (i). (ii) Each $\boldsymbol c_j$ has law $q$, so
-$\kappa=k^{-1}\mathbb E\sum_j s(\boldsymbol x,\boldsymbol c_j)s(\boldsymbol x',\boldsymbol c_j)$. By the Lipschitz property
-$\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert$, and with all factors in $[0,D]$,
-$\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert+\lvert\bar d_C(\boldsymbol x')-m(\boldsymbol x')\rvert\big)$. The distances
-$\lVert\boldsymbol x-\boldsymbol c\rVert$ range over an interval of length at most $D$, so their variance is at most $D^2/4$
-and $\mathbb E\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert\le D/(2\sqrt k)$, which gives (ii).
-:::
-
-Three consequences follow. First, the stacked code is a random-feature map for $\kappa_k$
-[@rahimi2008weighted]: the deviation in (i) shrinks with the *total* number of centres $Mk$, so a ridge
-read-out approximates kernel ridge regression with $\kappa_k$ at the rates known for random features
-[@rudi2017generalization]. It is not a Nyström map: there is no whitening by the landmarks' Gram matrix,
-and each $t_j$ depends on all centres through $\bar d_C$. It is closest to features that measure similarity to
-random landmarks [@balcan2008theory] and to RBF networks whose centres are drawn from the data
-[@broomhead1988radial]; since $m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert$ is a centred distance, $\kappa$ is a
-rectified relative of the distance-induced kernels of @sejdinovic2013equivalence. Second, by (ii) every $k$ estimates the same kernel $\kappa$, whose width is set by
-the mean distance $m(\boldsymbol x)$ to the data rather than by $k$, but only up to a bias of order $D^2/\sqrt k$.
-The bound is loose (it is not small at $k=8$), so whether a fixed budget of centres may be split freely across
-$k$ is an empirical question, which @sec-mechanism answers. Third, the implemented code differs in details
-that the proposition ignores: centres are drawn without replacement, each block is divided by its
-maximum on the training set, and blocks at four values of $k$ are stacked, so the read-out sees a weighted
-sum of $\kappa_8,\dots,\kappa_{512}$.
+The proof is in @sec-app-proofs. Three consequences follow. First, the stacked code is a random-feature map for $\kappa_k$
+[@rahimi2008weighted]. The columns of one draw are dependent, since each depends on all centres through
+$\bar d_C$, so for the whole Gram matrix the independent unit is the draw: by (ii), ridge on RTC fits the training
+data as kernel ridge regression with $\kappa_k$ does, up to an error that shrinks as $M^{-1/2}$. At four draws per $k$ the
+bound is vacuous (it gives only the rate in $M$), and we do *not* claim that the read-out inherits the generalisation rates of random features
+[@rudi2017generalization], which would need control of the kernel's spectrum. Nor is the code a Nyström map: there
+is no whitening by the landmarks' Gram matrix. It is closest to similarity features to random landmarks
+[@balcan2008theory] and to RBF networks whose centres are drawn from the data [@broomhead1988radial]; since
+$\mu_Q(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert$ is a centred distance, $\kappa_Q$ is a rectified relative of the
+distance-induced kernels of @sejdinovic2013equivalence. Second, by (iii) every $k$ estimates nearly the same
+kernel $\kappa_Q$, whose width is set by the mean distance to the centres rather than by $k$, and under the density
+condition the bias falls as $1/k$; @sec-mechanism tests whether a budget of centres may be split freely across $k$.
+Third, the implemented code draws centres without replacement, divides each block by its maximum on the
+training set (which makes it scale-invariant, so it needs no bandwidth) and stacks four values of $k$, so the
+read-out sees a weighted sum of $\kappa_8,\dots,\kappa_{512}$.
 
 **Learned versus random centres.** A $k$-means centre set is not a sample from $q$, so learned triangle
-codes estimate a different kernel. Asymptotically, optimal quantiser points have density proportional to
-$q^{d/(d+2)}$ [@gersho1979asymptotically], *flatter* than the density $q$ of random training points,
-although for the 64 dimensions of our space the exponent is close to one, so this can matter only where the
-data's intrinsic dimension is low. Restarts of $k$-means reach similar optima, so their codes are strongly
-dependent: averaging $M$ estimates with pairwise correlation $\rho$ reduces the variance only by
-$(1+(M-1)\rho)/M$. On the other hand one learned set may be the better single estimate, as $k$-means
-landmarks are for Nyström [@zhang2008improved; @oglic2017nystrom]. This gives three predictions: one
-learned set beats one random set; random sets overtake learned ones as $M$ grows; and $k$-means on random
-halves of the data (bagging) behaves like random draws if the dependence between restarts comes from the
-shared sample rather than from the objective. @sec-mechanism tests all three.
+codes estimate a different kernel. With many centres, optimal quantiser points have density proportional to
+$q^{d/(d+2)}$ [@gersho1979asymptotically; @graf2000foundations], *flatter* than the density $q$ of random training
+points: $k$-means moves centres out of dense regions into sparse ones. The $d$ that matters is the data's intrinsic
+dimension, not 64, and its estimates on our datasets put the exponent between {{< var LmAlphaKmMin >}} and
+{{< var LmAlphaKmMax >}}. This matters because the centre law sets the price of variation. With the profile $s$ held
+fixed, the RKHS norm of $f=\int s(\cdot,\boldsymbol c)\,g(\boldsymbol c)\,Q(d\boldsymbol c)$ is the smallest such $\int g^2dQ$
+[@steinwart2008support, Thm. 4.21], so moving from centre law $Q$ to $Q'$ (write $g\,dQ=(g\,dQ/dQ')\,dQ'$) multiplies the
+price of building $f$ from centres near $\boldsymbol c$ by $dQ/dQ'(\boldsymbol c)$. Relative to random centres, $k$-means multiplies it
+by a constant times $q(\boldsymbol c)^{2/(d+2)}$, so an unwhitened read-out on learned centres bends least readily where
+test points are dense. Restarts of $k$-means reach similar optima, so
+their codes are strongly dependent: averaging $M$ estimates with pairwise correlation $\rho$ reduces the variance
+only by $(1+(M-1)\rho)/M$. On the other hand one learned set may be the better single estimate, as $k$-means
+landmarks are for Nyström [@zhang2008improved; @oglic2017nystrom]. This gives four hypotheses: centres drawn from
+$q$ beat flatter laws, $k$-means among them; one learned set beats one random set; random sets overtake learned
+ones as $M$ grows; and $k$-means on random halves of the data (bagging) behaves like random draws if the dependence
+between restarts comes from the shared sample rather than from the objective. @sec-mechanism tests them.
 
 ::: {#rem-nested}
 ## Nested cuts are hierarchical shrinkage
