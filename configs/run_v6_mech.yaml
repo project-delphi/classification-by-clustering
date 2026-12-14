@@ -1,0 +1,6 @@
+# v6 (review round): the mechanism studies again under the wide protocol, with the new arms (centre law q^alpha,
+# whitened triangle code, diagnostics), the landmarks check on the 22 held-out sets, and the designed simulation.
+extends: full.yaml
+n_workers: 4
+threads_per_worker: 2
+experiments: [landmarks, soft_random, soft_activation, simulation, kernel_bias]

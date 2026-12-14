@@ -22,7 +22,7 @@ import matplotlib.ticker  # noqa: E402,F401
 import numpy as np
 import pandas as pd
 
-from . import stats, style
+from . import report_v6, stats, style
 from .data import DATA_HOME, LARGE_N, REGISTRY, load, metric_of
 from .methods import PRETTY, SVM_MAX_N
 from .stack import DEFAULT_BANK as _BANK
@@ -37,11 +37,11 @@ SITE_DATA = ROOT / "site" / "data"
 
 MAIN_METHODS = ["rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2",
                 "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "tabpfn",
-                "rf", "hgb", "catboost", "kmtri_l2", "linear_pca_l2"]
+                "tabicl", "rf", "hgb", "catboost", "kmtri_l2", "linear_pca_l2"]
 # the paper's table shows these (every method is in the released CSVs and the HTML table)
 PAPER_TABLE_METHODS = ["rsc_local_l2", "rsc_l2", "kmtri_l2", "scf_local_l2", "scf_l2", "linear_l2", "linear_pca_l2", "rff_l2",
                        "nystrom_l2", "svm_rbf",
-                       "mlp", "realmlp", "tabm", "tabpfn", "rf", "hgb", "catboost"]
+                       "mlp", "realmlp", "tabm", "tabpfn", "tabicl", "rf", "hgb", "catboost"]
 LINEAR_HEAD = {"rsc_local_l2", "rsc_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2",
                "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "kmtri_l2", "linear_pca_l2"}
 # method families for "which method wins where"
@@ -51,7 +51,8 @@ KIND = {"scf_local_l2": "stacked clusters", "scf_raw_l2": "stacked clusters", "s
         "mlp": "neural network", "rf": "trees", "hgb": "trees",
         "rsc_l2": "random triangle codes", "rsc_local_l2": "random triangle codes", "nystrom_l2": "kernel",
         "kmtri_l2": "single clustering", "linear_pca_l2": "linear",
-        "realmlp": "neural network", "tabm": "neural network", "tabpfn": "foundation model", "catboost": "trees"}
+        "realmlp": "neural network", "tabm": "neural network", "tabpfn": "foundation model", "tabicl": "foundation model",
+        "catboost": "trees"}
 DS_PRETTY = {
     "iris": "Iris", "wine": "Wine", "breast_cancer": "Breast cancer", "digits": "Digits",
     "spirals": "Two spirals", "phoneme": "Phoneme", "letter": "Letter", "adult": "Adult",
@@ -164,6 +165,42 @@ def benchmark_tables(df: pd.DataFrame, out: dict):
     tex += [r"\bottomrule", r"\end{tabular}"]
     (TAB / "benchmark.tex").write_text("\n".join(tex) + "\n")
     (TAB / "benchmark.md").write_text("\n".join(md) + "\n")
+
+
+def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict):
+    """The review round's evidence on the benchmark (report_v6): confirmatory family on the held-out sets and the
+    rest of the inference, grid-edge rates, calibration, seed SDs, scaling controls, a CI for the gap closed."""
+    mean_all = df.groupby(["dataset", "method"])["score"].mean().unstack()
+    seeds = df.pivot_table(index=["dataset", "seed"], columns="method", values="score")
+    alls = list(dsorder(mean_all.index))
+    heldout = [d for d in alls if d not in report_v6.EXPLORATION]
+    out["n_heldout"] = len(heldout)
+    out["exploration_pretty"] = [DS_PRETTY[d] for d in report_v6.EXPLORATION]
+    pairs = [p for p in PLANNED_PAIRS]
+    out["fam_ho"] = report_v6.planned_family(mean_all, seeds, pairs, heldout)
+    out["fam_all"] = report_v6.planned_family(mean_all, seeds, pairs, alls)
+    if len(df_narrow):
+        nmean = df_narrow.groupby(["dataset", "method"])["score"].mean().unstack()
+        out["fam_narrow"] = report_v6.planned_family(nmean, None, pairs, [d for d in heldout if d in nmean.index])
+    out["fam_sens"] = report_v6.planned_family(mean_all, seeds, pairs,
+                                               [d for d in heldout if d not in report_v6.SPLIT_SENSITIVE])
+    if out["fam_ho"]:
+        report_v6.planned_tables(out["fam_ho"], out["fam_all"], out.get("fam_narrow", {}), out["fam_sens"],
+                                 PLANNED_WHAT, TAB)
+    report_v6.scaling_table(mean_all, seeds, heldout, alls, TAB, out)
+    out["edges"] = report_v6.edge_rates(df, df_narrow)
+    report_v6.edges_table(out["edges"], TAB)
+    out["calib"] = report_v6.calibration(df, TAB)
+    report_v6.seed_sd_table(df, alls, TAB, DS_SHORT)
+    if "gap" in out:  # a percentile bootstrap over datasets for the median gap closed
+        rng = np.random.default_rng(0)
+        ci = {}
+        for m in out["gap"].columns:
+            v = out["gap"][m].dropna().to_numpy()
+            if len(v) >= 5:
+                b = np.median(rng.choice(v, (2000, len(v))), axis=1)
+                ci[m] = (float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5)))
+        out["gap_ci"] = ci
 
 
 def gap_closure(mean: pd.DataFrame) -> pd.DataFrame:
@@ -289,7 +326,8 @@ def fig_cd(mean: pd.DataFrame, out: dict):
         c = style.METHOD_COLOR.get(m, style.GRAY)
         c = c if c != style.GRAY else style.INK2
         ax.plot([r, r, xx], [0.82, yy, yy], color=c, lw=1)
-        ax.text(xx + (-0.05 if left else 0.05), yy, f"{PRETTY[m]}  {r:.2f}" if left else f"{r:.2f}  {PRETTY[m]}",
+        name = PRETTY[m] + ("†" if m in report_v6.DEFAULT_PROTOCOL else "")
+        ax.text(xx + (-0.05 if left else 0.05), yy, f"{name}  {r:.2f}" if left else f"{r:.2f}  {name}",
                 ha="right" if left else "left", va="center", fontsize=7.5, color=style.INK)
     # cliques: maximal groups whose rank range < CD
     rv = ranks.to_numpy()
@@ -304,7 +342,8 @@ def fig_cd(mean: pd.DataFrame, out: dict):
         yy = 0.77 - 0.035 * ci
         ax.plot([rv[i] - 0.03, rv[j] + 0.03], [yy, yy], color=style.INK, lw=2.2, solid_capstyle="round")
     ax.text(lo - 0.3, 0.02, f"Friedman $\\chi^2$ = {fr['chi2']:.1f}, p = {fr['p']:.1e};  N = {n} datasets, "
-            f"Nemenyi $\\alpha$ = 0.05", fontsize=7, color=style.INK2)
+            f"Nemenyi $\\alpha$ = 0.05;  † published defaults, all others tuned on the inner split",
+            fontsize=7, color=style.INK2)
     save(fig, "fig_cd")
 
 
@@ -969,10 +1008,10 @@ def v4_results(results_dir: Path, out: dict):
                                  "novelty": dd.get("novelty")})
         out["mech_diag"] = pd.DataFrame(rows)
     lm = load_rows(results_dir, "landmarks")
-    if lm:
-        L = pd.DataFrame(lm)
-        out["lm"] = L.groupby(["dataset", "variant"])["score"].mean().unstack()
-        landmarks_table(out["lm"])
+    if lm:  # v6: the exploration sets (out["lm"]) and the held-out check (out["lm_ho"]) are kept apart
+        report_v6.landmarks_v6(lm, TAB, out)
+        if "lm" in out and len(out["lm"]):
+            landmarks_table(out["lm"])
     a = load_rows(results_dir, "soft_activation")
     if a:
         A = pd.DataFrame(a)
@@ -993,60 +1032,85 @@ def _mech_delta(out):
     return M.sub(M["learned@1"], axis=0) * 100
 
 
+def _tci(x: pd.Series) -> float:
+    """Half-width of a 95% t-interval for the mean over datasets."""
+    from scipy.stats import t as _t
+
+    x = x.dropna()
+    return float(_t.ppf(0.975, len(x) - 1) * x.std() / np.sqrt(len(x))) if len(x) > 1 else 0.0
+
+
 def fig_mechanism(out: dict):
+    """Four panels, 2 x 2 so the labels stay legible at column width; error bars are 95% t-intervals over datasets."""
     D, G = _mech_delta(out), out["mech_diag"]
     act = "act" in out
-    fig, axes = plt.subplots(1, 4 if act else 3, figsize=(7.0, 2.45),
-                             gridspec_kw={"width_ratios": [1, 1, 1, 0.8] if act else [1, 1, 1]})
+    fig, axes = plt.subplots(2, 2, figsize=(7.0, 5.0))
+    axes = axes.ravel()
+    fs = 8
     ax = axes[0]
-    for fam, c, mk_, lab in (("learned", style.BLUE, "o", "k-means restarts"), ("random", style.MAGENTA, "s", "random draws")):
-        cols = [f"{fam}@{m}" for m in MECH_MS if f"{fam}@{m}" in D]
-        ax.plot(MECH_MS[:len(cols)], D[cols].mean().to_numpy(), color=c, marker=mk_, lw=1.6, ms=4, label=lab)
-    for v, c, mk_, lab in (("bagged@4", style.BLUE, "^", "bagged k-means"), ("kpp@4", style.GRAY, "v", "k-means++ seeds"),
-                           ("rbf@4", style.ORANGE, "D", "random, Gaussian")):
+    for fam, c, mk_, lab, dx in (("learned", style.BLUE, "o", "k-means restarts", -0.04),
+                                 ("random", style.MAGENTA, "s", "random draws", 0.04)):
+        ms_ = [m for m in MECH_MS if f"{fam}@{m}" in D]
+        cols = [f"{fam}@{m}" for m in ms_]
+        ax.errorbar(np.array(ms_) * 2 ** dx, D[cols].mean().to_numpy(), yerr=[_tci(D[c]) for c in cols], color=c,
+                    marker=mk_, lw=1.6, ms=5, capsize=2, label=lab)
+    for v, c, mk_, lab, dx in (("bagged@4", style.BLUE, "^", "bagged k-means (M = 4)", -0.12),
+                               ("kpp@4", style.GRAY, "v", "k-means++ seeds (M = 4)", 0.12),
+                               ("rbf@4", style.ORANGE, "D", "random, Gaussian (M = 4)", 0.2)):
         if v in D:
-            ax.scatter([4], [D[v].mean()], color=c, marker=mk_, s=26, zorder=4, label=lab, edgecolor="white", lw=0.6)
+            ax.errorbar([4 * 2 ** dx], [D[v].mean()], yerr=[_tci(D[v])], color=c, marker=mk_, ms=5, capsize=2, lw=0,
+                        elinewidth=1, zorder=4, label=lab, mec="white", mew=0.6)
+    ax.axhline(0, color=style.AXIS, lw=0.8)
     ax.set_xscale("log", base=2)
     ax.set_xticks(MECH_MS, [str(m) for m in MECH_MS])
-    ax.set_xlabel("draws M (centre sets per k)")
-    ax.set_ylabel("score vs one k-means draw (×100)")
-    ax.set_title("a · draws", loc="left")
+    ax.set_xlabel("centre sets per k (M)", fontsize=fs)
+    ax.set_ylabel("vs one k-means set (×100)", fontsize=fs)
+    ax.set_title("a · more draws", loc="left", fontsize=fs + 1)
+    ax.legend(fontsize=6.8, frameon=False, loc="upper left")
     ax = axes[1]
     ks = [k for k in (8, 32, 128, 512) if f"random-k={k}" in D]
-    ax.plot(ks, [D[f"random-k={k}"].mean() for k in ks], color=style.MAGENTA, marker="s", lw=1.6, ms=4, label="random")
+    ax.errorbar(ks, [D[f"random-k={k}"].mean() for k in ks], yerr=[_tci(D[f"random-k={k}"]) for k in ks],
+                color=style.MAGENTA, marker="s", lw=1.6, ms=5, capsize=2, label="random centres")
     lk = sorted(int(c.split("=")[1]) for c in D.columns if c.startswith("learned-k="))
-    ax.plot(lk, [D[f"learned-k={k}"].mean() for k in lk], color=style.BLUE, marker="o", lw=1.6, ms=4, label="k-means")
+    ax.errorbar(lk, [D[f"learned-k={k}"].mean() for k in lk], yerr=[_tci(D[f"learned-k={k}"]) for k in lk],
+                color=style.BLUE, marker="o", lw=1.6, ms=5, capsize=2, label="k-means centres")
+    ax.axhline(0, color=style.AXIS, lw=0.8)
     ax.set_xscale("log", base=2)
     ax.set_xticks([8, 32, 128, 512], ["8", "32", "128", "512"])
-    ax.set_xlabel("k (cells per draw)")
-    ax.set_ylabel("vs one k-means draw (×100)")
-    ax.set_title("b · ≈2,720 centres, split by k", loc="left")
-    ax.legend(fontsize=6, frameon=False)
+    ax.set_xlabel("k (cells per set); about 2,720 centres in all", fontsize=fs)
+    ax.set_ylabel("vs one k-means set (×100)", fontsize=fs)
+    ax.set_title("b · the same centres, split by k", loc="left", fontsize=fs + 1)
+    ax.legend(fontsize=6.8, frameon=False)
     ax = axes[2]
-    for fam, c, mk_ in (("learned", style.BLUE, "o"), ("random", style.MAGENTA, "s")):
-        g = G[G.family == fam].groupby("M")["rank99"].mean()
-        ax.plot(g.index, g.to_numpy(), color=c, marker=mk_, lw=1.6, ms=4, label=fam)
+    for fam, c, mk_, lab in (("learned", style.BLUE, "o", "k-means restarts"), ("random", style.MAGENTA, "s", "random draws")):
+        g = G[G.family == fam].groupby(["dataset", "M"])["rank99"].mean().unstack()
+        ax.errorbar(g.columns, g.mean().to_numpy(), yerr=[_tci(g[m]) for m in g.columns], color=c, marker=mk_, lw=1.6,
+                    ms=5, capsize=2, label=lab)
     ax.set_xscale("log", base=2)
     ax.set_xticks(MECH_MS, [str(m) for m in MECH_MS])
-    ax.set_xlabel("draws M")
-    ax.set_ylabel("directions for 99% variance")
-    ax.set_title("c · new directions", loc="left")
+    ax.set_xlabel("centre sets per k (M)", fontsize=fs)
+    ax.set_ylabel("directions holding 99% of variance", fontsize=fs)
+    ax.set_title("c · new code directions", loc="left", fontsize=fs + 1)
+    ax.legend(fontsize=6.8, frameon=False)
+    ax = axes[3]
     if act:
-        ax = axes[3]
         Ad = out["act"].sub(out["act"]["triangle"], axis=0) * 100
         order = [v for v in ACT_VARIANTS if v in Ad]
         y = np.arange(len(order))[::-1]
         ax.axvline(0, color=style.AXIS, lw=1)
         for yi, v in zip(y, order):
-            ax.scatter(Ad[v], [yi] * len(Ad), color=ACT_COLOR[v], s=10, alpha=0.45, lw=0)
-            ax.scatter([Ad[v].mean()], [yi], color=ACT_COLOR[v], s=40, marker="D", edgecolor="white", lw=0.8, zorder=3)
-        ax.set_yticks(y, [ACT_LABEL[v] for v in order])
-        ax.set_xlabel("vs triangle (×100)")
-        ax.set_title("d · which graded code", loc="left")
+            ax.scatter(Ad[v], [yi] * len(Ad), color=ACT_COLOR[v], s=16, alpha=0.5, lw=0)
+            ax.errorbar([Ad[v].mean()], [yi], xerr=[_tci(Ad[v])], color=ACT_COLOR[v], marker="D", ms=6, capsize=2,
+                        mec="white", mew=0.8, zorder=3)
+        ax.set_yticks(y, [ACT_LABEL[v] for v in order], fontsize=fs)
+        ax.set_xlabel("vs the triangle code on the same random centres (×100)", fontsize=fs)
+        ax.set_title("d · which graded code (dots: datasets)", loc="left", fontsize=fs + 1)
         ax.grid(axis="y", visible=False)
-    h, lab = axes[0].get_legend_handles_labels()
-    fig.legend(h, lab, loc="lower center", ncol=5, fontsize=6, frameon=False, bbox_to_anchor=(0.5, -0.02))
-    fig.tight_layout(w_pad=0.8, rect=(0, 0.08, 1, 1))
+    else:
+        ax.axis("off")
+    for ax in axes:
+        ax.tick_params(labelsize=fs - 0.5)
+    fig.tight_layout(h_pad=1.2, w_pad=1.0)
     save(fig, "fig_mechanism")
 
 
@@ -1083,9 +1147,11 @@ def fig_multitask(out: dict):
     save(fig, "fig_multitask")
 
 
-LM_CENTRES = (("random", "random training points"), ("learned", "$k$-means centres"),
-              ("box", "uniform in the bounding box"), ("moments", "Gaussian, matched moments"))
-LM_CODES = (("tri", "triangle"), ("rbf", "Gaussian"), ("nys", "Gaussian, whitened (Nystr\\\"om)"))
+LM_CENTRES = (("random", "random training points ($q$)"), ("learned", "$k$-means centres"),
+              ("akm", "$q^{d/(d+2)}$ (k-means law)"), ("a05", "$q^{1/2}$"), ("a0", "$q^{0}$ (flat on the support)"),
+              ("a2", "$q^{2}$ (sharpened)"), ("box", "uniform in the bounding box"), ("moments", "Gaussian, matched moments"))
+LM_CODES = (("tri", "triangle"), ("ntri", "triangle, whitened"), ("rbf", "Gaussian"),
+            ("nys", "Gaussian, whitened (Nystr\\\"om)"))
 
 
 def landmarks_table(L: pd.DataFrame):
@@ -1098,6 +1164,8 @@ def landmarks_table(L: pd.DataFrame):
     md = ["| Centres | " + " | ".join(c.replace('Nystr\\"om', "Nyström") for _, c in LM_CODES) + " |",
           "|:--" + "|:-:" * len(LM_CODES) + "|"]
     for src, label in LM_CENTRES:
+        if not any(f"{code}-{src}" in L for code, _ in LM_CODES):
+            continue
         cells = []
         for code, _ in LM_CODES:
             v = f"{code}-{src}"
@@ -1484,6 +1552,70 @@ def fig_triangle(results_dir: Path):
     save(fig, "fig_triangle")
 
 
+def fig_centre_law():
+    """Illustration of the centre law, from synthetic data only (fixed seed, no results files): on a line with 90%
+    of the points in [0, 1] and 10% in [1, 2], random training points crowd the dense half while k-means spreads
+    its centres more evenly, and the same ridge read-out (same penalty) of the triangle code then fits a bump in
+    the dense half better with random centres and a bump in the sparse half better with k-means centres."""
+    from sklearn.cluster import KMeans
+    from sklearn.linear_model import Ridge
+
+    from .encoders import triangle
+
+    rng = np.random.default_rng(0)
+
+    def sample(m):
+        return np.where(rng.random(m) < 0.9, rng.uniform(0, 1, m), rng.uniform(1, 2, m))
+
+    X, Xte, g = sample(2000), sample(5000), np.linspace(0, 2, 801)
+    k, draws, lam, noise, width = 32, 4, 3.0, 0.15, 0.06
+    sets = {"random": [X[rng.choice(len(X), k, replace=False)] for _ in range(draws)],
+            "k-means": [KMeans(k, n_init=1, random_state=s).fit(X[:, None]).cluster_centers_.ravel()
+                        for s in range(draws)]}
+    colors = {"random": style.MAGENTA, "k-means": style.BLUE}
+
+    def code(centre_sets, Q):  # one triangle block per centre set, scaled by its maximum on the training rows
+        blocks = []
+        for C in centre_sets:
+            div = float(triangle(np.abs(X[:, None] - C[None, :])).max()) or 1.0
+            blocks.append(triangle(np.abs(Q[:, None] - C[None, :])) / div)
+        return np.hstack(blocks)
+
+    def bump(x, c):
+        return np.exp(-((x - c) ** 2) / (2 * width**2))
+
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.25))
+    ax = axes[0]
+    ax.hist(X, bins=40, range=(0, 2), density=True, color=style.GRID, lw=0)
+    for level, (name, S) in zip((1.45, 1.22), sets.items()):
+        C = np.concatenate(S)
+        ax.plot(C, np.full_like(C, level), "|", color=colors[name], ms=7,
+                label=f"{name}: {100 * np.mean(C < 1):.0f}% in the dense half")
+    ax.set_ylim(0, 2.05)
+    ax.set_yticks([0, 0.5, 1.0])
+    ax.set_title("(a) the data and where centres land", fontsize=7.5)
+    ax.legend(loc="upper center", fontsize=6, handlelength=0.8)
+    for ax, c, title, loc in ((axes[1], 0.5, "(b) a bump where the data are dense", "upper right"),
+                              (axes[2], 1.5, "(c) a bump where the data are sparse", "upper left")):
+        y = bump(X, c) + rng.normal(0, noise, len(X))
+        sub = rng.choice(len(X), 300, replace=False)
+        ax.scatter(X[sub], y[sub], s=2, color=style.AXIS, lw=0)
+        ax.plot(g, bump(g, c), color=style.INK, lw=0.8, ls=(0, (3, 2)), label="target")
+        t = bump(Xte, c)
+        for name, S in sets.items():
+            m = Ridge(alpha=lam).fit(code(S, X), y)
+            r2 = 1 - float(np.mean((m.predict(code(S, Xte)) - t) ** 2) / np.var(t))
+            ax.plot(g, m.predict(code(S, g)), color=colors[name], lw=1.6, label=f"{name}, $R^2$ = {r2:.2f}")
+        ax.set_title(title, fontsize=7.5)
+        ax.legend(loc=loc, fontsize=6)
+    for ax in axes:
+        ax.axvspan(1, 2, color=style.GRID, alpha=0.35, lw=0, zorder=0)
+        ax.set_xlim(0, 2)
+        ax.set_xlabel("$x$")
+    fig.tight_layout(w_pad=0.8)
+    save(fig, "fig_centre_law")
+
+
 def fig_random_curves(out: dict):
     if "random_curves" not in out:
         return
@@ -1757,7 +1889,6 @@ def numbers_yml(out: dict, results_dir: Path):
             cmd(f"{key}P", f"{p:.2g}")
             cmd(f"{key}SignP", f"{hs[key]:.2g}")
         cmd("NPlanned", len(raw_p))
-        planned_table(rows, hp, hs)
     if out.get("gap_omitted"):
         cmd("GapOmitted", ", ".join(DS_PRETTY.get(d, d) for d in out["gap_omitted"]))
     if "wilcoxon_rsc" in out:  # the same tests from the side of RTC-local (prefix WRtc)
@@ -1896,6 +2027,7 @@ def numbers_yml(out: dict, results_dir: Path):
     v3_numbers(out, cmd, pct)
     v4_numbers(out, cmd, pct)
     v5_numbers(out, cmd, pct)
+    report_v6.v6_numbers(out, cmd)
     kc = results_dir / "arrays" / "illus_kernel_check.npz"
     if kc.exists():  # the kernel identity checked numerically (Proposition 1)
         z = np.load(kc)
@@ -1978,7 +2110,7 @@ def build_report(cfg: dict):
     out: dict = {}
     bench = load_rows(results_dir, "benchmark")
     if bench:
-        df = pd.DataFrame(bench)
+        df, df_narrow = report_v6.split_wide(pd.DataFrame(bench))  # v6 rows replace the v5 rows they reran
         benchmark_tables(df, out)
         fig_benchmark(out["mean"], out["std"], out)
         fig_cd(out["mean"], out)
@@ -1994,6 +2126,7 @@ def build_report(cfg: dict):
         out["mean"].to_csv(results_dir / "benchmark_mean.csv")
         out["std"].to_csv(results_dir / "benchmark_std.csv")
         df.drop(columns=["attribution", "family_seconds"], errors="ignore").to_csv(results_dir / "benchmark_rows.csv", index=False)
+        v6_benchmark(df, df_narrow, out)
     fig_toy(results_dir, load_rows(results_dir, "toy"), out)
     fig_hero(results_dir, load_rows(results_dir, "toy"))
     fig_ablation(load_rows(results_dir, "ablation"), out)
@@ -2005,9 +2138,13 @@ def build_report(cfg: dict):
     fig_random_kernel(results_dir, out)
     fig_probe(results_dir)
     fig_triangle(results_dir)
+    fig_centre_law()
     v3_results(results_dir, out)
     v4_results(results_dir, out)
     v5_results(results_dir, out)
+    report_v6.simulation(load_rows(results_dir, "simulation"), TAB, out)
+    report_v6.fig_alpha(out, save)
+    report_v6.kernel_bias(load_rows(results_dir, "kernel_bias"), out, save)
     numbers_yml(out, results_dir)
     datasets_table()
     site_data(out, results_dir)
@@ -2016,6 +2153,14 @@ def build_report(cfg: dict):
         summary["benchmark_mean"] = {d: {m: (None if pd.isna(v) else round(float(v), 4)) for m, v in r.items()}
                                      for d, r in out["mean"].iterrows()}
         summary["ranks"] = {m: round(float(v), 3) for m, v in out["ranks"].items()}
+    if bench:
+        # the committed reference holds v5-protocol numbers; verify compares like with like, so record the v5 rows'
+        # means too (the wide rows that replace them in the paper use a different grid and would not match)
+        rows = pd.DataFrame(bench)
+        v5 = rows[rows["grid"] != "wide"] if "grid" in rows else rows
+        m5 = v5.groupby(["dataset", "method"])["score"].mean().unstack()
+        summary["benchmark_mean_v5"] = {d: {m: (None if pd.isna(v) else round(float(v), 4)) for m, v in r.items()}
+                                        for d, r in m5.iterrows()}
     (results_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     print(f"[cbc] report written: {len(list(FIG_PDF.glob('*.pdf')))} figures, tables in {TAB}")
 
@@ -2030,9 +2175,10 @@ def verify(cfg: dict, tol: float = 0.015) -> bool:
         return True
     ref = json.loads(ref_p.read_text())
     bad = []
+    now = new.get("benchmark_mean_v5", new.get("benchmark_mean", {}))  # v5 protocol, as the reference was made
     for d, row in ref.get("benchmark_mean", {}).items():
         for m, v in row.items():
-            w = new.get("benchmark_mean", {}).get(d, {}).get(m)
+            w = now.get(d, {}).get(m)
             if v is None or w is None:
                 continue
             if abs(v - w) > tol:

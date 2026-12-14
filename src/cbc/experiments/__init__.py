@@ -17,6 +17,7 @@ from . import (
     extensions,
     granularity,
     illustrations,
+    kernel_bias,
     label_efficiency,
     landmarks,
     multitask,
@@ -24,6 +25,7 @@ from . import (
     random_partitions,
     readouts,
     scaling,
+    simulation,
     soft_activation,
     soft_random,
     sparsity,
@@ -50,4 +52,6 @@ EXPERIMENTS = {
     "noise": noise,
     "append": append,
     "readouts": readouts,
+    "simulation": simulation,
+    "kernel_bias": kernel_bias,
 }

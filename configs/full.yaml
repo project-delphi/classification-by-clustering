@@ -7,7 +7,7 @@ pca_dim: 64             # clustering space: PCA to 64 dims when d > 64
 max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the largest)
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
               granularity, extensions, balance, soft_random, multitask, soft_activation, landmarks,
-              noise, append, readouts]
+              noise, append, readouts, simulation, kernel_bias]
 
 benchmark:
   datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
@@ -21,7 +21,9 @@ benchmark:
   seeds: [0, 1, 2]              # hard datasets
   seeds_small: [0, 1, 2, 3, 4]  # easy and small datasets
   small: [audit_risk, dow_jones, taiwan_bankruptcy, cas_reserving]
-  parts: [main, extra, rsc, controls, modern, tabpfn]  # rsc/controls/modern/tabpfn (v4) need: uv sync --group modern
+  # rsc/controls/modern/tabpfn (v4) and tabicl (v6) need: uv sync --group modern. The wide_* parts (v6) rerun every
+  # L2 read-out and kernel baseline under the wide protocol; the report uses them in place of the earlier rows.
+  parts: [main, extra, rsc, controls, modern, tabpfn, wide_rtc, wide_ltc, wide_scf, tabicl]
 
 ablation:
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california]
@@ -74,6 +76,7 @@ balance:       # binary sets whose rarer class is under 30% of rows
 soft_random:   # why triangle codes around random centres beat learned ones: draws, k-split, activation, diagnostics
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]
+  wide: true     # v6: the wide protocol (rerun in the review round)
 
 multitask:     # one code, many targets: the one-vs-rest tasks of multi-class sets
   datasets: [letter, covertype, fashion_mnist]
@@ -83,10 +86,17 @@ multitask:     # one code, many targets: the one-vs-rest tasks of multi-class se
 soft_activation:
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]
+  wide: true
 
-landmarks:     # where the centres come from x how they are coded (triangle, Gaussian, Nystrom)
+landmarks:     # where the centres come from (incl. the law q^alpha) x how they are coded (triangle, Gaussian, whitened)
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]
+  wide: true
+  # v6: the 22 sets the exploration never saw, one seed each, to confirm the centre-law and whitening findings
+  heldout: [iris, wine, breast_cancer, digits, spirals, adult, fashion_mnist, diabetes, friedman1, superconduct, year,
+            bank_marketing, fremtpl, polish_bankruptcy, taiwan_bankruptcy, audit_risk, dow_jones,
+            miniboone, diabetes130, airlines, black_friday, sgemm]
+  heldout_seeds: [0]
 
 # v5 ------------------------------------------------------------------------------------------
 noise:         # useless features: 0, 1 or 4 noise columns per real input
@@ -101,3 +111,11 @@ append:        # codes for other learners: raw inputs vs raw + cluster codes, fo
 readouts:      # ridge, lasso, elastic net and group lasso on the same stacked code
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]
+
+# v6 (review) --------------------------------------------------------------------------------
+simulation:    # designed study: centre law x density heterogeneity x signal location x intrinsic dimension
+  seeds: [0, 1, 2, 3, 4]
+
+kernel_bias:   # Proposition 2(iii) checked numerically: |E K_k - K_Q| against k on the exploration sets
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0]

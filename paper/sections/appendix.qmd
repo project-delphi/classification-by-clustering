@@ -226,3 +226,46 @@ one label per useful cell, and these targets need thousands of fine cells. The c
 only weakly: letters, cover types and garments are not separated by low-density gaps in a 64-dimensional
 PCA space. Unlabelled data help when the cells are few and the classes align with them. That is the
 regime of the spirals, not of these benchmarks.
+
+## Proof of @prp-random {#sec-app-proofs}
+
+Write $d_l=\lVert\boldsymbol x-\boldsymbol c_l\rVert$, and $d_l'$ likewise for $\boldsymbol x'$. *Ranges.* By the triangle inequality
+$\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D$, so $0\le t_j(\boldsymbol x;C)\le D$;
+likewise $0\le s_Q(\boldsymbol x,\boldsymbol c)\le D$. Both kernels are expectations of Gram kernels, hence positive semi-definite.
+
+*(i)* $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a function of $Mk$ independent centres with mean $\kappa_k$. Replacing one
+centre of draw $r$ changes its own product $t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$. Since
+$u\mapsto(u-v)_+$ is 1-Lipschitz, each of the other $k$ products of that draw changes by at most $2D^2/k$. After the
+$(Mk)^{-1}$ scaling the function changes by at most $3D^2/(Mk)$, and McDiarmid's inequality gives (i).
+
+*(ii)* Let $\boldsymbol T_r\in\mathbb R^{n\times k}$ hold the codes of draw $r$ and $\boldsymbol G_r=\boldsymbol T_r\boldsymbol T_r^\top/k$, so
+$\hat{\boldsymbol K}=M^{-1}\sum_r\boldsymbol G_r$ with independent terms of mean $\boldsymbol K_k$. Each $\boldsymbol G_r$ is positive semi-definite with
+$\lVert\boldsymbol G_r\rVert\le\operatorname{tr}\boldsymbol G_r=k^{-1}\sum_i\lVert\boldsymbol t(\boldsymbol x_i;C_r)\rVert^2\le nD^2$, and so is $\boldsymbol K_k$. The centred
+summands $\boldsymbol X_r=(\boldsymbol G_r-\boldsymbol K_k)/M$ satisfy $\lVert\boldsymbol X_r\rVert\le nD^2/M$, and since
+$\mathbb E\boldsymbol G_r^2\preceq nD^2\,\mathbb E\boldsymbol G_r=nD^2\boldsymbol K_k$,
+$\lVert\sum_r\mathbb E\boldsymbol X_r^2\rVert\le n^2D^4/M$. The matrix Bernstein inequality [@tropp2015introduction, Thm. 6.1.1]
+gives, with probability at least $1-\delta$, $\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le\sqrt{2(n^2D^4/M)\ell}+\tfrac23(nD^2/M)\ell$
+with $\ell=\log(2n/\delta)$, which is (ii).
+
+*(iii)* By exchangeability $\kappa_k(\boldsymbol x,\boldsymbol x')=\mathbb E[t_1t_1']$ with $t_1=t_1(\boldsymbol x;C)$ and $t_1'=t_1(\boldsymbol x';C)$, and
+$\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E[s_1s_1']$ with $s_1=s_Q(\boldsymbol x,\boldsymbol c_1)$. Let
+$\varepsilon=\bar d_C(\boldsymbol x)-\mu_Q(\boldsymbol x)=\frac1k\sum_l(d_l-\mu_Q)$, so $\mathbb E\varepsilon^2=\sigma_{\boldsymbol x}^2/k$, and split
+$\varepsilon=A/k+\eta$ with $A=d_1-\mu_Q(\boldsymbol x)$ and $\eta$ independent of $\boldsymbol c_1$ with mean zero and
+$\mathbb E\eta^2\le\sigma_{\boldsymbol x}^2/k$. Since $t_1=(\mu_Q(\boldsymbol x)+\varepsilon-d_1)_+$, $s_1=(\mu_Q(\boldsymbol x)-d_1)_+$ and
+$u\mapsto u_+$ is 1-Lipschitz, $\lvert t_1-s_1\rvert\le\lvert\varepsilon\rvert$, and
+$$
+t_1t_1'-s_1s_1'=s_1(t_1'-s_1')+s_1'(t_1-s_1)+(t_1-s_1)(t_1'-s_1').
+$$
+The first claim follows from $\lvert t_1t_1'-s_1s_1'\rvert\le D(\lvert\varepsilon\rvert+\lvert\varepsilon'\rvert)$ and
+$\mathbb E\lvert\varepsilon\rvert\le\sigma_{\boldsymbol x}/\sqrt k$. For the second, the last term has mean at most
+$\sqrt{\mathbb E\varepsilon^2\,\mathbb E\varepsilon'^2}=\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}/k$. Away from the kink,
+$t_1'-s_1'=\varepsilon'I'$ with $I'=\mathbb 1[d_1'<\mu_Q(\boldsymbol x')]$; in general $t_1'-s_1'=\varepsilon'I'+R'$ with
+$\lvert R'\rvert\le\lvert\varepsilon'\rvert$, and $R'\ne0$ only if $\lvert d_1'-\mu_Q(\boldsymbol x')\rvert\le\lvert\varepsilon'\rvert$. Now
+$\mathbb E[s_1\varepsilon'I']=\mathbb E[s_1I'A']/k$ because $\eta'$ is independent of $\boldsymbol c_1$ with mean zero, and
+$\lvert\mathbb E[s_1I'A']\rvert\le\sqrt{\mathbb Es_1^2\,\mathbb EA'^2}\le\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}$ since $s_1\le\lvert d_1-\mu_Q(\boldsymbol x)\rvert$.
+For the remainder, $\lvert\varepsilon'\rvert\le D/k+\lvert\eta'\rvert$, and conditionally on $\eta'$ the density bound gives
+$\Pr(\lvert d_1'-\mu_Q(\boldsymbol x')\rvert\le r)\le2f_{\boldsymbol x'}r$, so
+$\mathbb E\lvert R'\rvert\le2f_{\boldsymbol x'}\mathbb E(D/k+\lvert\eta'\rvert)^2\le4f_{\boldsymbol x'}(D^2/k^2+\sigma_{\boldsymbol x'}^2/k)$ and
+$\lvert\mathbb E[s_1R']\rvert\le D\,\mathbb E\lvert R'\rvert$. Adding the symmetric terms,
+$\lvert\kappa_k-\kappa_Q\rvert\le3\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}/k+4D(f_{\boldsymbol x}\sigma_{\boldsymbol x}^2+f_{\boldsymbol x'}\sigma_{\boldsymbol x'}^2)/k+4D^3(f_{\boldsymbol x}+f_{\boldsymbol x'})/k^2$,
+which is at most the stated bound, with $\bar f=\max(f_{\boldsymbol x},f_{\boldsymbol x'})$. $\square$

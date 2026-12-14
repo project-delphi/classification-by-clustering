@@ -1,0 +1,9 @@
+# v6 (review round): the tabular foundation models TabPFN v2 (no licence gate) and TabICL, at their defaults, on every
+# benchmark set (training sets above 10k rows are subsampled). Needs: uv sync --group modern. One worker: the models
+# share the Apple-silicon GPU. Run after the CPU parts, not alongside them (swap).
+extends: full.yaml
+n_workers: 1
+threads_per_worker: 4
+experiments: [benchmark]
+benchmark:
+  parts: [tabpfn, tabicl]

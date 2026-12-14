@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "submission" / "supplement"
 ZIP = ROOT / "submission" / "supplement.zip"
 INCLUDE = ["src", "configs", "results/raw", "uv.lock", ".python-version", "scripts/fetch_tabpfn_weights.py",
-           "tests/test_core.py"]
+           "tests/test_core.py", "tests/test_v6.py"]
 # strings that would identify the authors; checked case-insensitively in every file of the archive
 FORBIDDEN = ["ravi kalia", "kalia", "ravikalia", "/users/", "project-delphi", "genial", "github.com/project", "github.io"]
 
@@ -34,7 +34,9 @@ in `results/raw/` by the report step of this package.
     uv run cbc run -e benchmark --dataset letter --config configs/full.yaml   # one experiment, one dataset
     uv run cbc report --config configs/full.yaml # figures, tables and every number, from results/raw
 
-Modern baselines (CatBoost, RealMLP, TabM) need `uv sync --group modern`. `results/raw/` holds the raw results
+Modern baselines (CatBoost, RealMLP, TabM, TabPFN v2, TabICL) need `uv sync --group modern`; TabPFN v2 and TabICL
+download their weights on first use. The `wide_*` benchmark parts hold the review-round reruns under the wide
+grids, and `cbc report` uses them in place of the earlier rows. `results/raw/` holds the raw results
 used in the paper, so the report can be rebuilt without rerunning the experiments. The scikit-learn estimators
 are `cbc.StackedClusterClassifier` and `cbc.StackedClusterRegressor`; `bank="random-triangle"` gives random
 triangle codes (RTC).

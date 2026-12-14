@@ -28,19 +28,25 @@ src/cbc/
                    (RTC: triangle codes around random training points, no clustering), scale_bank
   combine.py       Consensus (k-means on the hard code), Crossed (pairwise cell intersections)
   heads.py         L1/L2/EN linear read-outs, GroupLasso (accelerated proximal gradient: group lasso over
-                   code blocks, or elastic net), shared model-selection protocol
+                   code blocks, or elastic net), shared model-selection protocol; the v6 wide grids and the
+                   exact ridge path (one eigendecomposition per fit split)
   methods.py       every method in the paper behind run_method(name, split, seed, cache)
-  metrics.py       accuracy / R^2 (primary), log-loss, F1, RMSE, MAE
-  stats.py         Friedman, Nemenyi CD, Holm-corrected Wilcoxon
+  metrics.py       accuracy / R^2 (primary), log-loss, Brier, ECE, F1, RMSE, MAE
+  stats.py         Friedman, Nemenyi CD, Holm-corrected Wilcoxon, sign test, Hodges-Lehmann intervals,
+                   Bayesian signed-rank, DerSimonian-Laird random effects
   experiments/     toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine,
                    random_partitions, granularity, extensions, balance, soft_random (why random centres
                    work: draws, k-split, diagnostics), multitask (many targets, one shared ridge),
                    illustrations (arrays for the site's 3-D scenes and the kernel-identity check),
                    noise (appended useless inputs), append (codes added to raw inputs for linear, kNN,
-                   boosting), readouts (L2 / L1 / elastic net / group lasso on one code)
+                   boosting), readouts (L2 / L1 / elastic net / group lasso on one code), soft_activation,
+                   landmarks (centre law q^alpha x code, whitened triangle code, centre diagnostics; the 8
+                   exploration sets plus a held-out check), simulation (designed study of the centre law)
   runner.py        parallel, resumable executor: one JSON per task in results/raw/
   report.py        results -> figures (paper/figures, site/assets/img), LaTeX tables,
                    _variables.yml (paper numbers), site/data/*.json
+  report_v6.py     the review-round evidence: wide rows replace v5 rows, the confirmatory family on the 22
+                   held-out sets, interval and Bayesian summaries, grid edges, calibration, simulation
   style.py         figure palette (CVD-validated) and matplotlib style
   cli.py           `cbc data|run|report|verify`
 configs/           full.yaml (paper), smoke.yaml (CI), reference manifests
@@ -105,7 +111,10 @@ Run a single experiment or dataset with
 5. **Resumability.** The runner skips tasks whose JSON exists. Benchmark tasks come in parts:
    `main` (keys `{dataset, seed}`), `extra` (RBF SVM, SCF + linear SVM, MLP), and the v4 parts `rsc`
    (RTC, RTC-local, Nyström), `modern` (CatBoost, RealMLP, TabM) and `tabpfn`, so adding methods did not
-   invalidate earlier results. A config chooses parts with `benchmark.parts` (default `[main, extra]`). If you change a
+   invalidate earlier results. The v6 parts `wide_rtc`, `wide_ltc` and `wide_scf` rerun every L2 read-out and kernel
+   baseline under the wide protocol (`heads.py`: nine-value penalty paths, median-heuristic bandwidths); their rows
+   carry `grid: wide`, and `report_v6.split_wide` lets them replace the v5 rows they rerun (the v5 rows feed the
+   grid-sensitivity table). `tabicl` is a v6 part too. A config chooses parts with `benchmark.parts` (default `[main, extra]`). If you change a
    method's code, delete the affected `results/raw/<experiment>/` files (or run with
    `--force`), or the change will silently not take effect.
 6. **Generated files.** Do not hand-edit `paper/figures`, `paper/tables`,
@@ -152,11 +161,20 @@ aqua, linear = grey). The site follows the palette defined at the top of
   which is about 30× faster than saga on sparse codes.
 - Spectral clustering may warn "graph is not fully connected" on small or odd
   data. That is harmless.
-- **Modern baselines.** `modern`, `tabpfn` and the CatBoost arm of `multitask` need
-  `uv sync --group modern` (torch, pytabkit, catboost, tabpfn). Neural models use `CBC_TORCH_DEVICE`, else
-  CUDA, else MPS, else CPU. TabPFN weights are gated: the user accepts the licence at Prior Labs and runs
-  `scripts/fetch_tabpfn_weights.py` with their own `TABPFN_TOKEN`. Agents must not handle that token.
+- **Modern baselines.** `modern`, `tabpfn`, `tabicl` and the CatBoost arm of `multitask` need
+  `uv sync --group modern` (torch, pytabkit, catboost, tabpfn, tabicl). Neural models use `CBC_TORCH_DEVICE`, else
+  CUDA, else MPS, else CPU. The `tabpfn` part runs TabPFN **v2**, whose weights download without a licence gate
+  (cached in `~/Library/Caches/tabpfn`); TabICL's come from Hugging Face. Only TabPFN v2.5 and later are gated: for
+  those the user accepts the licence at Prior Labs and runs `scripts/fetch_tabpfn_weights.py` with their own
+  `TABPFN_TOKEN`. Agents must not handle that token.
   Running `modern` and the CPU parts at once on a 16 GB laptop thrashes swap; run them one after the other.
+- **Long runs on a Mac: keep it awake.** Runs of an hour or more (`make experiments`, a benchmark part, a chain of
+  `cbc run` calls) stop when the laptop sleeps. Start them under `caffeinate -ims` (e.g.
+  `caffeinate -ims uv run cbc run --config configs/full.yaml`), or attach it to a running job's PID with
+  `caffeinate -ims -w <pid>`. With the lid closed the Mac still sleeps unless it is on power with an external display.
+  An agent should also detach the job from its own session, e.g.
+  `screen -dmS cbc caffeinate -ims uv run cbc run --config configs/full.yaml`: a job started from the agent's shell
+  (even with `&` or `nohup`) can be killed when the agent's session ends or its context is compacted.
 - **Packaging.** Core dependencies are only numpy, scipy, scikit-learn, joblib and threadpoolctl,
   enough for `from cbc import StackedClusterClassifier`. The pipeline (data, runner, report)
   needs the `research` extra (pandas, matplotlib, pyarrow, pyyaml), which `uv sync` installs via

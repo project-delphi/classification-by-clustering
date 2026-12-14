@@ -6,13 +6,13 @@ max_n: 1500
 n_workers: 4
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
               granularity, extensions, balance, soft_random, multitask, soft_activation, landmarks,
-              noise, append, readouts]
+              noise, append, readouts, simulation, kernel_bias]
 
 benchmark:
   datasets: [iris, spirals, letter, covertype, california, fashion_mnist, credit_default, cas_reserving]
   seeds: [0]
   seeds_small: [0]
-  parts: [main, extra, rsc]
+  parts: [main, extra, rsc, wide_rtc, wide_ltc, wide_scf]   # modern, tabpfn, tabicl need the modern group
 
 ablation:
   datasets: [letter, california]
@@ -71,6 +71,7 @@ soft_activation:
 landmarks:     # where the centres come from x how they are coded (triangle, Gaussian, Nystrom)
   datasets: [kin8nm]
   seeds: [0]
+  heldout: [iris]
 
 noise:
   datasets: [kin8nm]
@@ -83,4 +84,13 @@ append:
 
 readouts:
   datasets: [kin8nm, letter]
+  seeds: [0]
+
+simulation:
+  seeds: [0]
+  dims: [2]
+  n_train: 600
+
+kernel_bias:
+  datasets: [kin8nm]
   seeds: [0]

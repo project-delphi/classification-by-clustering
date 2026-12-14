@@ -4,6 +4,22 @@ Model selection protocol (identical for every method in the paper): the
 training split is divided 80/20 into fit/validation; the regularisation grid is
 scanned on the validation part; the winner is refit on the whole training split
 and evaluated exactly once on the untouched test split.
+
+Two grids exist. The v1-v5 experiments used five penalty values (``C_GRID``, ``RIDGE_GRID``). Reviewers showed that
+these bind: the selected value sat on a grid edge in up to 94% of fits for some methods. The v6 ("wide") protocol
+widens every L2 path by two decades on each side (``WIDE_C_GRID``, ``WIDE_RIDGE_GRID``). Wide-protocol fits also
+densify a sparse design when it is dense enough and small enough (``as_dense_if_cheap``): a triangle code is about
+half non-zero, and BLAS on the dense array fits the same model about 20x faster than scipy's sparse products.
+
+The v6 protocol also runs L2 logistic fits to convergence. scikit-learn's default lbfgs tolerance (1e-4, used in
+v1-v5) stops early on weak-signal, imbalanced sets: the gradient of the averaged loss is already below it at nearly
+zero weights (one Nystrom fit on fremtpl stopped after 6 iterations with test AUC 0.50; at 1e-6 it took 685 and
+reached 0.60), and accuracy moved by 1-2 points on phoneme. Wide-protocol fits use ``WIDE_LOGISTIC_TOL`` (1e-8 gives
+the same scores) and warm-start each penalty from the previous one's solution, which changes the speed, not the
+optimum (the objective is strictly convex). The iteration limit (``WIDE_LOGISTIC_MAX_ITER``) is high enough for the
+weakest penalty on the hardest set: on covertype (7 classes, 40,000 rows, 2,720 columns) a C = 1e4 fit needs about
+9,600 iterations, and stopping it at 5,000 cost 0.55 accuracy points. Every fit's iterations are recorded, the
+validation path's as well as the final refit's (``solver_info``), so a fit stopped by the limit is never silent.
 """
 
 from __future__ import annotations
@@ -25,20 +41,30 @@ from .metrics import primary_score
 
 C_GRID = [0.01, 0.1, 1.0, 10.0, 100.0]
 RIDGE_GRID = [0.1, 1.0, 10.0, 100.0, 1000.0]
+# v6: the same paths, two decades wider on each side (nine values each)
+WIDE_C_GRID = [1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1e3, 1e4]
+WIDE_RIDGE_GRID = [1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1e3, 1e4, 1e5]
+DENSE_MIN_DENSITY = 0.05  # below this a sparse product is cheaper than a dense one
+DENSE_MAX_CELLS = 2.5e8   # at most 1 GB (float32) per design matrix, so three workers fit in 16 GB
 LASSO_GRID = [1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2]
+# v6: L2 logistic fits run to convergence (see the module docstring); v1-v5 used scikit-learn's default 1e-4
+WIDE_LOGISTIC_TOL = 1e-6
+WIDE_LOGISTIC_MAX_ITER = 20_000  # 5,000 until 13 Dec 2026: it stopped covertype fits at C = 1e4 short of the optimum
 
 L1_RATIO = {"l2": 0.0, "l1": 1.0, "en": 0.5}
 
 
-def linear_head(task: str, penalty: str, strength: float, seed: int = 0, class_weight=None):
+def linear_head(task: str, penalty: str, strength: float, seed: int = 0, class_weight=None, wide: bool = False):
     """``penalty`` in {l2, l1, en}; ``strength`` is C (clf) or alpha (reg).
 
     ``class_weight`` (classification only): None, "balanced" (each class weighted by n / (n_classes * n_c),
-    so every class carries the same total weight in the loss) or a {class: weight} dict.
+    so every class carries the same total weight in the loss) or a {class: weight} dict. ``wide`` (v6): L2 logistic
+    fits use the convergence tolerance of the v6 protocol.
     """
     if task == "classification":
         if penalty == "l2":
-            return LogisticRegression(C=strength, l1_ratio=0.0, solver="lbfgs", max_iter=500, tol=1e-4,
+            tol, iters = (WIDE_LOGISTIC_TOL, WIDE_LOGISTIC_MAX_ITER) if wide else (1e-4, 500)
+            return LogisticRegression(C=strength, l1_ratio=0.0, solver="lbfgs", max_iter=iters, tol=tol,
                                       class_weight=class_weight)
         if penalty == "l1":  # liblinear coordinate descent: ~30x faster than saga on sparse codes
             return SparseLogistic(C=strength, seed=seed, class_weight=class_weight)
@@ -319,10 +345,40 @@ def coef_attribution(model, groups) -> list[dict]:
     return out
 
 
-def default_grid(task: str, penalty: str) -> list[float]:
+def default_grid(task: str, penalty: str, wide: bool = False) -> list[float]:
+    """The penalty grid of a read-out. ``wide`` (v6) is two decades wider on each side; it exists for L2 only."""
     if task == "classification":
-        return C_GRID
-    return RIDGE_GRID if penalty == "l2" else LASSO_GRID
+        return WIDE_C_GRID if wide and penalty == "l2" else C_GRID
+    if penalty == "l2":
+        return WIDE_RIDGE_GRID if wide else RIDGE_GRID
+    return LASSO_GRID
+
+
+def as_dense_if_cheap(X, task: str):
+    """A sparse design as a dense array when that is both faster and affordable, else unchanged.
+
+    Logistic fits keep float32 (lbfgs takes the same steps as on the sparse float32 matrix); ridge fits get float64,
+    because a Cholesky solve in float32 is unreliable on a code with thousands of correlated columns and a tiny
+    penalty. Large designs stay sparse (``DENSE_MAX_CELLS``) to bound memory.
+    """
+    import scipy.sparse as sp
+
+    if not sp.issparse(X):
+        return X
+    n, p = X.shape
+    if X.nnz < DENSE_MIN_DENSITY * n * p or n * p > DENSE_MAX_CELLS:
+        return X
+    return X.toarray().astype(np.float32 if task == "classification" else np.float64, copy=False)
+
+
+def edge_of(param, grid) -> str | None:
+    """'low' or 'high' when a selected value is the first or last of its (sorted) grid, else None."""
+    vals = sorted(grid)
+    if param == vals[0]:
+        return "low"
+    if param == vals[-1]:
+        return "high"
+    return None
 
 
 @dataclass
@@ -334,11 +390,161 @@ class Selected:
     n_fits: int
 
 
+def warm_from(model, prev):
+    """Start an lbfgs logistic fit at ``prev``'s solution (same columns, same classes); other models unchanged.
+
+    The objective is strictly convex, so the optimum is the same from any start; a start near it (the neighbouring
+    penalty on the path, or the same penalty on a subset of the rows) only saves iterations. Only fits that run to
+    convergence (the v6 tolerance) are warm-started: at the v1-v5 tolerance the start would change the answer.
+    """
+    if (isinstance(model, LogisticRegression) and model.solver == "lbfgs" and model.tol <= WIDE_LOGISTIC_TOL
+            and isinstance(prev, LogisticRegression) and hasattr(prev, "coef_")):
+        model.set_params(warm_start=True)
+        model.coef_, model.intercept_ = prev.coef_.copy(), prev.intercept_.copy()
+    return model
+
+
+def _lbfgs(m) -> bool:
+    return isinstance(m, LogisticRegression) and m.solver == "lbfgs" and hasattr(m, "n_iter_")
+
+
+def iters_of(m) -> tuple[int, int] | None:
+    """(iterations, limit) of an lbfgs logistic fit; None for other models."""
+    return (int(np.max(m.n_iter_)), int(m.max_iter)) if _lbfgs(m) else None
+
+
+def record_path(model, path: list) -> None:
+    """Attach the validation path's lbfgs iterations (``iters_of`` of each fit) to the refit ``model``.
+
+    A path fit stopped by the iteration limit can lose the selection for its penalty without leaving a trace in the
+    final model, so the audit (``solver_info``) counts the path's fits at the limit as well as the refit's.
+    """
+    its = [t for t in path if t is not None]
+    m = getattr(model, "head", model)
+    if its and _lbfgs(m):
+        m.path_n_iter_max_ = max(i for i, _ in its)
+        m.path_n_capped_ = sum(i >= lim for i, lim in its)
+
+
+def solver_info(model) -> dict:
+    """The final lbfgs fit's iterations, limit and tolerance, and (when recorded) the validation path's largest
+    iteration count and number of fits at the limit, for the convergence audit; {} for other models."""
+    m = getattr(model, "head", model)
+    if not _lbfgs(m):
+        return {}
+    info = {"n_iter": int(np.max(m.n_iter_)), "max_iter": int(m.max_iter), "solver_tol": float(m.tol)}
+    if hasattr(m, "path_n_capped_"):
+        info.update(path_n_iter_max=int(m.path_n_iter_max_), path_n_capped=int(m.path_n_capped_))
+    return info
+
+
+def inner_split(y, task: str, seed: int, val_frac: float = 0.2):
+    """The inner fit/validation split every method selects on (stratified for classification when possible)."""
+    strat = y if task == "classification" else None
+    idx = np.arange(len(y))
+    try:
+        return train_test_split(idx, test_size=val_frac, random_state=seed + 991, stratify=strat)
+    except ValueError:  # a class too rare to stratify (tiny labelled sets)
+        return train_test_split(idx, test_size=val_frac, random_state=seed + 991)
+
+
+class RidgeFit:
+    """A fitted ridge regression (coefficients and unpenalised intercept), as returned by the ridge path."""
+
+    def __init__(self, coef, intercept):
+        self.coef_, self.intercept_ = coef, float(intercept)
+
+    def predict(self, X):
+        return np.asarray(X @ self.coef_).ravel() + self.intercept_
+
+
+def _moments(F, rows, y, chunk: int = 8192):
+    """F[rows]^T F[rows], the column sums and F[rows]^T y in float64, from dense chunks of rows (F may be sparse)."""
+    import scipy.sparse as sp
+
+    rows = np.arange(F.shape[0]) if rows is None else np.asarray(rows)
+    p = F.shape[1]
+    G, s, b = np.zeros((p, p)), np.zeros(p), np.zeros(p)
+    for a in range(0, len(rows), chunk):
+        r = rows[a:a + chunk]
+        B = F[r]
+        B = (B.toarray() if sp.issparse(B) else np.asarray(B)).astype(np.float64)
+        G += B.T @ B
+        s += B.sum(axis=0)
+        b += B.T @ y[r]
+    return G, s, b, len(rows)
+
+
+def _centred(F, rows, y):
+    G, s, b, n = _moments(F, rows, y)
+    m = s / n
+    ybar = float(np.mean(y if rows is None else y[rows]))
+    return G - n * np.outer(m, m), b - n * m * ybar, m, ybar
+
+
+def _rows_times(F, rows, M, m, chunk: int = 8192):
+    """(F[rows] - m) @ M in float64, chunk by chunk."""
+    import scipy.sparse as sp
+
+    out = []
+    for a in range(0, len(rows), chunk):
+        B = F[rows[a:a + chunk]]
+        B = (B.toarray() if sp.issparse(B) else np.asarray(B)).astype(np.float64)
+        out.append((B - m) @ M)
+    return np.vstack(out)
+
+
+def ridge_val_scores(F, y, fit_idx, val_idx, alphas) -> list[float]:
+    """Validation R^2 of ridge with an unpenalised intercept, for every alpha, from one eigendecomposition.
+
+    The same estimator as scikit-learn's ``Ridge(alpha, fit_intercept=True)``: centre on the fit rows, then
+    w(alpha) = V diag(1 / (lambda + alpha)) V^T Fc^T yc for the eigenpairs (lambda, V) of Fc^T Fc.
+    """
+    from sklearn.metrics import r2_score
+
+    Gc, bc, m, ybar = _centred(F, fit_idx, y)
+    lam, V = np.linalg.eigh(Gc)
+    lam = np.maximum(lam, 0.0)
+    z = V.T @ bc
+    P = _rows_times(F, np.asarray(val_idx), V, m)
+    return [float(r2_score(y[val_idx], P @ (z / (lam + a)) + ybar)) for a in alphas]
+
+
+def fit_ridge(F, y, alpha: float) -> RidgeFit:
+    """Ridge with an unpenalised intercept on all rows (a Cholesky solve of the centred normal equations)."""
+    from scipy.linalg import solve
+
+    Gc, bc, m, ybar = _centred(F, None, y)
+    w = solve(Gc + alpha * np.eye(len(bc)), bc, assume_a="pos")
+    return RidgeFit(w, ybar - float(m @ w))
+
+
+def select_ridge_path(F, y, grid, seed: int, val_frac: float = 0.2) -> Selected:
+    """The selection protocol for ridge regression (v6): the whole penalty path from one eigendecomposition of the
+    fit split's Gram matrix, the winner refit on the whole training split. Same models as ``select_and_fit`` with
+    ``Ridge``; far cheaper on wide codes, and no dense copy of a large sparse code is needed."""
+    t0 = time.perf_counter()
+    fit_idx, val_idx = inner_split(y, "regression", seed, val_frac)
+    scores = ridge_val_scores(F, y, fit_idx, val_idx, grid)
+    i = int(np.argmax(scores))  # the first of tied values, as select_and_fit
+    model = fit_ridge(F, y, grid[i])
+    return Selected(model, grid[i], scores[i], time.perf_counter() - t0, len(grid) + 1)
+
+
 def select_and_fit(
     make: Callable[[Any], Any], grid: list, X, y, task: str, seed: int,
-    val_frac: float = 0.2, transform: Callable | None = None, metric: str | None = None,
+    val_frac: float = 0.2, transform: Callable | None = None, metric: str | None = None, densify: bool = False,
+    tiebreak: bool = False,
 ) -> Selected:
-    """Grid-search ``make(param)`` on a validation split, refit best on all of (X, y)."""
+    """Grid-search ``make(param)`` on a validation split, refit best on all of (X, y).
+
+    ``densify`` (the v6 protocol) fits on a dense copy of a sparse design when that is cheap; it changes the speed,
+    not the model (up to floating-point rounding). ``tiebreak`` (v6, classification): candidates tied on the primary
+    score are ranked by validation log-loss, a proper scoring rule. Without it the first (most penalised) of the tied
+    values wins, which on small validation sets picks penalties so strong that probabilities are nearly uniform.
+    """
+    if densify:
+        X = as_dense_if_cheap(X, task)
     strat = y if task == "classification" else None
     idx = np.arange(len(y))
     try:
@@ -347,15 +553,37 @@ def select_and_fit(
         fit_idx, val_idx = train_test_split(idx, test_size=val_frac, random_state=seed + 991)
     t0 = time.perf_counter()
     best = (-np.inf, grid[0])  # if every candidate scores -inf (one-class AUC fold), keep the first
+    best_ll = np.inf
+    use_ll = tiebreak and task == "classification"
+    prev = best_model = None
+    path = []
+    Xf = X[fit_idx]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
-        for p in grid:
-            m = make(p).fit(X[fit_idx], y[fit_idx])
+        for p in grid:  # converged logistic fits start from the previous penalty's solution (``warm_from``)
+            m = warm_from(make(p), prev).fit(Xf, y[fit_idx])
+            prev = m
+            path.append(iters_of(m))
             s = primary_score(task, y[val_idx], m, X[val_idx], metric)
-            if s > best[0]:
-                best = (s, p)
-        model = make(best[1]).fit(X, y)
+            ll = _val_log_loss(m, X[val_idx], y[val_idx]) if use_ll else np.inf
+            better = (s > best[0] + 1e-12 or (abs(s - best[0]) <= 1e-12 and ll < best_ll)) if use_ll else s > best[0]
+            if better:
+                best, best_ll, best_model = (s, p), ll, m
+        del Xf
+        model = warm_from(make(best[1]), best_model).fit(X, y)
+    record_path(model, path)
     return Selected(model, best[1], float(best[0]), time.perf_counter() - t0, len(grid) + 1)
+
+
+def _val_log_loss(model, X, y) -> float:
+    """Validation log-loss for tie-breaking (inf when the model has no probabilities)."""
+    from sklearn.metrics import log_loss
+
+    try:
+        P = model.predict_proba(X)
+        return float(log_loss(y, P, labels=getattr(model, "classes_", np.arange(P.shape[1]))))
+    except Exception:  # noqa: BLE001
+        return float("inf")
 
 
 def clone_factory(estimator):

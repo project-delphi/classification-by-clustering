@@ -33,6 +33,26 @@ def positive_score(model, X) -> np.ndarray:
     return s if s.ndim == 1 else s[:, 1]
 
 
+def brier(y_true, proba) -> float:
+    """Multi-class Brier score [Brier 1950]: mean over rows of sum_c (p_c - 1[y = c])^2 (twice the binary form)."""
+    y = np.asarray(y_true, dtype=int)
+    Y = np.zeros_like(proba, dtype=np.float64)
+    Y[np.arange(len(y)), y] = 1.0
+    return float(((proba - Y) ** 2).sum(axis=1).mean())
+
+
+def ece(y_true, proba, n_bins: int = 15) -> float:
+    """Expected calibration error of the top-label confidence, equal-width bins [Guo et al. 2017]."""
+    y = np.asarray(y_true, dtype=int)
+    conf, pred = proba.max(axis=1), proba.argmax(axis=1)
+    bins = np.minimum((conf * n_bins).astype(int), n_bins - 1)
+    err = 0.0
+    for b in np.unique(bins):
+        m = bins == b
+        err += m.mean() * abs(float((pred[m] == y[m]).mean()) - float(conf[m].mean()))
+    return float(err)
+
+
 def _default(task: str, metric: str | None) -> str:
     return metric or ("accuracy" if task == "classification" else "r2")
 
@@ -67,6 +87,9 @@ def full_metrics(task, y_true, model, X, y_std: float = 1.0, metric: str | None 
             try:
                 proba = model.predict_proba(X)
                 out["log_loss"] = float(log_loss(y_true, proba, labels=np.arange(proba.shape[1])))
+                if proba.shape[1] > int(np.max(y_true)):  # labels are 0..C-1 in every processed dataset
+                    out["brier"] = brier(y_true, proba)
+                    out["ece"] = ece(y_true, proba)
             except Exception:  # noqa: BLE001 - e.g. a class missing from training
                 pass
         if len(np.unique(y_true)) == 2 and (metric == "auc" or len(getattr(model, "classes_", [])) == 2):

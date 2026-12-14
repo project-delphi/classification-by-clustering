@@ -62,6 +62,7 @@ def _rbf_code(mult):
 
 
 RBF_MULTS = [1 / 64, 1 / 16, 1 / 4]
+RBF_MULTS_WIDE = [1 / 64, 1 / 16, 1 / 4, 1.0, 4.0, 16.0]  # v6: reaches widths well above the median distance
 
 
 def _draws(centre_sets, code, Ztr, Zte):
@@ -151,9 +152,10 @@ def run(task, cfg):
     rand_d = _draws(random_sets, _tri_code, Ztr, Zte)
     learn_d = _draws(learned_sets, _tri_code, Ztr, Zte)
     rows = []
+    wide = bool(cfg.get("soft_random", {}).get("wide", False))
 
     def ev(name, A, B, **extra):
-        r = fit_eval_l2(A, split.y_train, B, split, seed)
+        r = fit_eval_l2(A, split.y_train, B, split, seed, wide=wide)
         rows.append({**r, "variant": name, **extra})
 
     for m in MS:
@@ -163,9 +165,9 @@ def run(task, cfg):
     ev("kpp@4", *_stack(_draws(kpp_sets, _tri_code, Ztr, Zte), 4), family="kpp", draws=4)
     # Gaussian activation on the same centres; bandwidth chosen on the inner validation split (test-clean)
     best = None
-    for mult in RBF_MULTS:
+    for mult in (RBF_MULTS_WIDE if wide else RBF_MULTS):
         A, B = _stack(_draws(random_sets[:4], _rbf_code(mult), Ztr, Zte), 4)
-        r = fit_eval_l2(A, split.y_train, B, split, seed)
+        r = fit_eval_l2(A, split.y_train, B, split, seed, wide=wide)
         if best is None or r["val_score"] > best[0]["val_score"]:
             best = (r, mult)
     rows.append({**best[0], "variant": "rbf@4", "family": "rbf", "draws": 4, "rbf_mult": best[1]})
