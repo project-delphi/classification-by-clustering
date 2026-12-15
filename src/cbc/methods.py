@@ -7,6 +7,7 @@ attribution per cluster block). ``cache`` lets SCF heads share one featurizer.
 
 from __future__ import annotations
 
+import os
 import time
 import warnings
 
@@ -102,6 +103,13 @@ PRETTY = {
 }
 TABPFN_MAX_N = 10_000  # TabPFN's in-context training set is capped like the SVM's (its cost grows with n^2)
 TABPFN_MAX_CLASSES = 10
+TABPFN_MAX_FEATURES = 500  # TabPFN v2's supported range (airlines and fashion_mnist are wider: reported as missing)
+# TabICL's memory at a 10,000-row context grows with the square of the feature count (attention across a row's
+# features). Measured peaks on the 16 GB reference Mac: 7.2 GB at 50 features (miniboone), 11.3 GB at 108 (adult),
+# over 13 GB and swapping at 260 (diabetes130). Wider sets (diabetes130, airlines, fashion_mnist) are reported as
+# missing: a limit of this machine, not of the model. A skip is saved like any other result, so on a larger machine
+# raise this limit and rerun the tabicl part with --force; the paper's numbers use 200.
+TABICL_MAX_FEATURES = 200
 
 
 class FeatureCache:
@@ -363,11 +371,22 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
     if name == "tabicl":
         # TabICL [Qu et al. 2025]: an open-weights in-context tabular model (classifier and regressor), at its
         # defaults, with the training set capped like TabPFN's
+        if Xtr.shape[1] > TABICL_MAX_FEATURES:  # beyond this machine's memory: reported as missing, not imputed
+            return {"score": float("nan"), "metric": split.metric, "skipped": f"{Xtr.shape[1]} features"}
         from tabicl import TabICLClassifier, TabICLRegressor
 
         idx = _cap(ytr, TABPFN_MAX_N, seed, clf)
         T = TabICLClassifier if clf else TabICLRegressor
-        sel = _fit_default(lambda: T(device=_torch_device(), random_state=seed), Xtr[idx], ytr[idx])
+        # The usual device (CBC_TORCH_DEVICE, else CUDA, else MPS, else CPU), except that an auto-detected Apple
+        # Metal GPU is replaced by the CPU (CBC_TORCH_DEVICE=mps still forces it), and one ensemble member at a time
+        # (batch_size=1, not all eight at once). On the Metal GPU of a 16 GB Mac, miniboone's 10,000-row context
+        # swapped past a 16 GB footprint for 40 minutes without finishing; on the CPU it takes 11 minutes at a 7 GB
+        # peak. Neither choice changes the model: the same predicted labels on breast_cancer and phoneme,
+        # probabilities within 1e-6 (2e-3 where mixed precision is on)
+        dev = _torch_device()
+        if dev == "mps" and not os.environ.get("CBC_TORCH_DEVICE"):
+            dev = "cpu"
+        sel = _fit_default(lambda: T(device=dev, random_state=seed, batch_size=1), Xtr[idx], ytr[idx])
         sel.model = _ChunkedPredict(sel.model)
         return _row(split, sel, {"_Xte": Xte, "fit_n": int(len(idx))}, 0.0, Xtr.shape[1])
 
@@ -375,6 +394,8 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
         n_cls = len(np.unique(ytr)) if clf else 0
         if n_cls > TABPFN_MAX_CLASSES:  # outside the model's supported range: reported as missing, not imputed
             return {"score": float("nan"), "metric": split.metric, "skipped": f"{n_cls} classes"}
+        if Xtr.shape[1] > TABPFN_MAX_FEATURES:  # likewise
+            return {"score": float("nan"), "metric": split.metric, "skipped": f"{Xtr.shape[1]} features"}
         # TabPFN v2 [Hollmann et al. 2025], the version reviewers asked for: its weights download from Prior Labs'
         # public Hugging Face repositories without a licence token (v2.5 and later are gated)
         from tabpfn import TabPFNClassifier, TabPFNRegressor
@@ -555,6 +576,7 @@ class _ChunkedPredict:
 
     def __init__(self, model, rows: int = 2048):
         self.model, self.rows = model, rows
+        self._last = None  # (X, probabilities): the metrics ask for labels, then probabilities, of the same rows
 
     @property
     def classes_(self):
@@ -564,10 +586,18 @@ class _ChunkedPredict:
         return np.concatenate([f(X[a:a + self.rows]) for a in range(0, len(X), self.rows)])
 
     def predict(self, X):
+        # a classifier's label is its most probable class (as in TabPFN's and TabICL's own predict), so the
+        # probabilities are computed once, not once for labels and again for probabilities
+        if hasattr(self.model, "predict_proba"):
+            return np.asarray(self.classes_)[self.predict_proba(X).argmax(1)]
         return self._map(self.model.predict, X)
 
     def predict_proba(self, X):
-        return self._map(self.model.predict_proba, X)
+        if self._last is None or self._last[0] is not X:
+            P = self._map(self.model.predict_proba, X)
+            P.setflags(write=False)  # shared between predict and the metrics: nobody may edit it in place
+            self._last = (X, P)
+        return self._last[1]
 
 
 def _cap(y, n_max, seed, stratify):

@@ -163,7 +163,8 @@ aqua, linear = grey). The site follows the palette defined at the top of
   data. That is harmless.
 - **Modern baselines.** `modern`, `tabpfn`, `tabicl` and the CatBoost arm of `multitask` need
   `uv sync --group modern` (torch, pytabkit, catboost, tabpfn, tabicl). Neural models use `CBC_TORCH_DEVICE`, else
-  CUDA, else MPS, else CPU. The `tabpfn` part runs TabPFN **v2**, whose weights download without a licence gate
+  CUDA, else MPS, else CPU; TabICL replaces an auto-detected MPS by the CPU (its context swaps on a 16 GB Mac's GPU)
+  and skips sets wider than `methods.TABICL_MAX_FEATURES` (200); a skip is saved, so raising the limit needs `--force`. The `tabpfn` part runs TabPFN **v2**, whose weights download without a licence gate
   (cached in `~/Library/Caches/tabpfn`); TabICL's come from Hugging Face. Only TabPFN v2.5 and later are gated: for
   those the user accepts the licence at Prior Labs and runs `scripts/fetch_tabpfn_weights.py` with their own
   `TABPFN_TOKEN`. Agents must not handle that token.

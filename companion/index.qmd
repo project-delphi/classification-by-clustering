@@ -563,7 +563,9 @@ and $i'$. The paper's proposition on random triangle codes has three parts:
   them, are close to those of the expected kernel, with an error that shrinks like $1/\sqrt M$, whatever $k$
   is.
 - *The size of a draw.* The expected kernel for draws of $k$ centres differs from $\kappa_Q$ by a bias that
-  shrinks like $1/\sqrt k$ in general, and like $1/k$ under a mild condition.
+  shrinks like $1/\sqrt k$ in general, and like $1/k$ under a mild condition. A numerical check on
+  {{< var NKBiasDatasets >}} datasets finds the $1/k$ rate: plotted on log scales against $k$, the bias falls
+  along a line of slope {{< var KBiasSlopeMedian >}} (the median over datasets; $-1$ means $1/k$).
 
 **Why does the second part count draws, not centres?** The proof needs independent pieces. Within one draw
 the columns are not independent: every column uses the same $\bar z$, computed from all $k$ centres, so
@@ -583,8 +585,6 @@ to $k$ random data points is nearly the same for $k=8$ as for $k=512$. So the re
 how spread out the data are, and the kernels for different $k$ are nearly the same (the third part). What
 more centres add is *detail*: each tent has a kink, so 512 centres can bend in 512 places where 8 bend in 8.
 How much the read-out actually bends is decided by the ridge penalty.
-
-<!-- PENDING: optionally add the numerical check of the 1/k bias once the report has run: variables KBiasSlopeMedian and NKBiasDatasets (report_v6.kernel_bias; a log-log slope of -1 means 1/k), and fig_kernel_bias if a figure is wanted. -->
 
 **No bandwidth.** Because the scaled triangle code does not change when everything is rescaled, $\kappa_Q$
 has no width to choose, while a Gaussian kernel's width must be tuned to each dataset. That is a real
@@ -724,8 +724,6 @@ from {{< var LmDintMin >}} to {{< var LmDintMax >}} (median {{< var LmDintMedian
 $d/(d+2)$ ranges from {{< var LmAlphaKmMin >}} to {{< var LmAlphaKmMax >}}. The higher the intrinsic
 dimension, the closer $k$-means' law is to the data's (Question 16 works through $d=8$).
 
-<!-- PENDING: LmDintMin, LmDintMax, LmDintMedian, LmAlphaKmMin, LmAlphaKmMax are written by report_v6.v6_numbers (landmarks diagnostics) and are not yet in _variables.yml. After the report, check that "the closer k-means' law is to the data's" still reads naturally against the actual range (if the median exponent is near 1, say the flattening is mild). -->
-
 ## Whitening: when only the span matters {#sec-whiten}
 
 The pricing effect comes from counting overlapping columns more than once. Nyström's method *whitens* the
@@ -859,8 +857,6 @@ The kernel methods had a second problem: their Gaussian width was set from the n
 average for standardised inputs (@sec-triangle), but the typical distance in a particular dataset can be far
 from that average, and a Gaussian is sensitive to exactly that.
 
-<!-- PENDING: EdgeNystromLTwoAnyNarrow, EdgeKmtriLTwoWeakNarrow and EdgeRscLTwoWeakNarrow come from report_v6.edge_rates / v6_numbers and are not yet in _variables.yml. Check after the report that they show the large narrow-grid edge rates described here; if not, rewrite this paragraph. -->
-
 **The new protocol.** Every penalised linear model in the main comparisons was rerun as follows.
 
 - *Wider penalty paths.* Every L2 path has nine values, two decades (factors of 100) wider on each side
@@ -878,10 +874,17 @@ from that average, and a Gaussian is sensitive to exactly that.
   barely told one case from another. Log-loss changes continuously, so it separates the tied values and
   prefers the most informative probabilities.
 
-After the change, the largest share of fits on an edge, for any method, is {{< var EdgeWideMax >}}%
-({{< var EdgeWideMaxMethod >}}).
-
-<!-- PENDING: EdgeWideMax and EdgeWideMaxMethod are v6 variables (report_v6.v6_numbers). After the report, add one sentence interpreting the size of the remaining edge rate (small = grids now contain their optima; large = say which method still binds and why). -->
+We call this the *wide* protocol. After the change, the largest share of fits on an edge, for any method, is
+{{< var EdgeWideMax >}}% ({{< var EdgeWideMaxMethod >}}, which is in none of the planned comparisons of
+@sec-stats). For the methods that are, the shares are lower but not zero: {{< var EdgeRscLTwoAnyWide >}}% for
+RTC, {{< var EdgeKmtriLTwoAnyWide >}}% for LTC and {{< var EdgeNystromLTwoAnyWide >}}% for Nyström (against
+{{< var EdgeNystromLTwoAnyNarrow >}}% before). Most of the remaining hits are at the weakest penalty
+({{< var EdgeRscLTwoWeakWide >}}%, {{< var EdgeKmtriLTwoWeakWide >}}% and {{< var EdgeNystromLTwoWeakWide >}}%),
+and {{< var EdgeNystromLTwoBwWide >}}% of Nyström's fits sit at the edge of the width grid (some fits are at
+both edges, so the two shares add up to more than the total). A method stuck at
+the weakest penalty wanted even less, so its score is, if anything, an underestimate. RTC and LTC hit that
+edge at similar rates, so it does not tilt the comparison between them; Nyström hits it more often, so if
+anything its score is held back slightly more.
 
 > **Rule 1.** If a chosen value sits on the edge of its grid, widen the grid, for every method in the
 > comparison.
@@ -939,10 +942,32 @@ part of the price list of @sec-price, which is why @sec-rtc-ltc includes a scali
 
 The main comparisons in @sec-results use fits run to convergence in this way.
 
-<!-- PENDING: configs/run_v6_*.yaml refit the benchmark wide parts and the mechanism studies at tol 1e-6; the side studies keep the earlier protocol (see the side-studies appendix). If the report adds a convergence audit (iterations per method, share of fits at the iteration limit), quote it here. -->
+**The audit.** Selecting a penalty involves two kinds of logistic fit (the protocol of @sec-data). The
+*path fits* decide which setting wins: one fit per candidate (nine penalties for the codes, 63 penalty–width
+pairs for the kernel methods), each trained on the training set minus the validation split and scored on that
+split. The *final fit* is the refit with the winning setting on the whole training set, and it alone is
+scored on the test set. Here is what the audit found, in the order it happened.
+
+1. The iteration limit was first {{< var ConvOldLimit >}}. The audit found {{< var ConvOldNCapped >}} final
+   fits that had stopped at it, {{< var ConvOldNCappedCovertype >}} of them on covertype, an exploration set,
+   at the weakest penalties.
+2. Continuing one of them from where it stopped changed its test accuracy. So the limit was raised to
+   {{< var ConvLimit >}}, and all {{< var ConvOldNFiles >}} result files that could contain a capped fit were
+   run again. The check that prompted this used covertype alone; no held-out comparison was looked at.
+3. From then on, each final fit also records the largest iteration count along its validation path. A path
+   fit that stops early can change which penalty wins without leaving a trace in the final fit.
+
+The finished benchmark holds {{< var ConvNFits >}} final logistic fits (one per method, dataset and seed). None
+of them stopped at the limit, and the most iterations any fit needed, final or path, was
+{{< var ConvMaxIterSeen >}}. {{< var ConvNPath >}} of the final fits carry the path record, and the number of their
+path fits that reached the limit is {{< var ConvPathCapped >}}. The other {{< var ConvNOldCap >}} were finished
+before the record existed: their final fits converged, but their paths were not recorded. Given the recorded
+paths, a capped path fit among them is unlikely, but it cannot be ruled out. (The side studies in the appendix
+keep the earlier protocol.)
 
 > **Rule 2.** If a classifier's test log-loss is close to the entropy of the label, check how many
-> iterations the optimiser ran before you blame the method.
+> iterations the optimiser ran before you blame the method. Record the iterations of every fit, including
+> the validation fits that choose the hyper-parameters.
 
 ## Lesson 3: keep exploration apart from confirmation {#sec-explore}
 
@@ -979,6 +1004,10 @@ are not proofs about tabular data in general.
 5. Linear on the space the codes use (at most 64 dimensions) against Linear on the raw inputs: a check of
    the projection itself.
 
+**A rule fixed in advance.** How these comparisons would be judged was written down before the final results
+existed. The rule combines the tests below, so it is stated at the end of this section (@sec-rule), once its
+parts have been explained.
+
 ### The sign test
 
 On how many datasets is the difference positive? If the methods were equally good, each difference would
@@ -991,6 +1020,8 @@ level, one reason why eight exploration datasets cannot confirm anything on thei
 
 It assumes the datasets are independent and needs no common scale, so it can mix accuracy, AUC and $R^2$
 (which is why it leads our analysis). It ignores sizes: a win by 0.01 points counts the same as one by 10.
+Exact ties (differences of zero) favour neither method, so they are set aside: a made-up record of 12 wins, 3 ties
+and 5 losses is tested as 12 wins out of 17.
 
 ### The Wilcoxon signed-rank test
 
@@ -1047,6 +1078,30 @@ And average ranks with the Friedman and Nemenyi tests [@demsar2006statistical] r
 use them only as context, because a rank test's outcome depends on which *other* methods are in the
 comparison [@benavoli2016should].
 
+### Putting the tests together: the decision rule {#sec-rule}
+
+Before the final held-out results existed, the rule for reading them was written down and saved, with a date,
+in the project's version history, so that it could not be quietly changed later. This is called
+*pre-registration*. It gives each planned comparison one of three verdicts.
+
+1. **A difference.** The Holm-corrected sign test gives $p<0.05$, and the Hodges–Lehmann estimate points the
+   same way as the majority of wins. (The second condition guards against a record of many tiny wins and a few
+   large losses, where the winner by count is not the winner by size.)
+2. **Practical equivalence.** The Bayesian test puts probability at least 0.95 on "equivalent", *and* the
+   Hodges–Lehmann interval lies within half a point either way.
+3. **Neither shown.** Anything else. "No difference shown" is not "no difference": only the second verdict
+   says that.
+
+The Wilcoxon test and the other summaries are reported, but they never change the verdict. A difference rests
+on the sign test alone (with its direction check); the interval and the Bayesian probabilities enter only
+through the equivalence verdict. Otherwise their job is to say how large and how certain a difference is.
+
+Fixing the rule first means the story cannot be chosen after seeing which way the results fall. It cannot
+undo what was already known, so the plan lists that too: the old-protocol results on all
+{{< var NDatasets >}} datasets (from earlier versions of the paper), a first run of the wider grids at the old
+tolerance on most of the held-out sets, and converged results on a few of them. The plan was changed once
+afterwards, to raise the iteration limit (@sec-converge); the change is recorded with its reason.
+
 ::: {.callout-tip}
 ## Check your understanding
 19. Why do we score the bankruptcy datasets with AUC rather than accuracy?
@@ -1068,9 +1123,8 @@ comparison [@benavoli2016should].
 Every number here is read from the result files when the guide is built; results on the eight
 exploration datasets are labelled as exploratory. @tbl-methods lists the methods. W/T/L counts the datasets
 a method wins, ties and loses against another, HL is the Hodges–Lehmann typical difference in points, and
-ROPE is the half-point region of practical equivalence (@sec-stats).
-
-<!-- PENDING (whole section): the v6 reruns (wide grids, tol 1e-6) will regenerate every variable below. After `make report`, reread each paragraph against the new values: every sentence that interprets a direction (better, worse, level) is marked with its own PENDING. -->
+ROPE is the half-point region of practical equivalence (@sec-stats). If you skipped @sec-centre: *whitening*
+is a correction that stops overlapping columns from counting twice, explained in @sec-whiten.
 
 | Method | Idea |
 |:--|:--|
@@ -1108,16 +1162,53 @@ point: all except {{< var GapOmitted >}}.
 
 : Share of the linear-to-tree gap closed (0 = linear model, 100% = best tree ensemble), median over datasets. Methods are listed by kind (codes, kernel approximations, network), not by score. {#tbl-gap}
 
-<!-- PENDING: after the report, sort tbl-gap by value (or say explicitly that it is not sorted), and if a count variable for the gap datasets is added (len of report.gap_closure rows, e.g. NGap), state n in the text instead of listing the omitted sets. -->
-
 SCF-local scores above the linear model on {{< var NScfBeatsLinear >}} of {{< var NDatasets >}} datasets,
 with large gains where the target is far from linear: on Letter, accuracy goes from
 {{< var SLetterLinearLTwo >}}% to {{< var SLetterScfLocalLTwo >}}%, and on the robot-arm data kin8nm, $R^2$
 goes from {{< var SKinEightNmLinearLTwo >}} to {{< var SKinEightNmScfLocalLTwo >}}. With the same ridge
 read-out, the stacked bank scores above one 512-cell $k$-means on {{< var NStackBeatsKmeans >}} of
-{{< var NStackKmeansDatasets >}} datasets, by {{< var StackOverKmeans >}} points on average.
+{{< var NStackKmeansDatasets >}} datasets, by {{< var StackOverKmeans >}} points on average. So codes built
+without labels do turn a linear model into a useful nonlinear one, and many clusterings beat one big one. The
+rest of this section asks whether the clustering is needed at all.
 
-<!-- PENDING: check that "codes built without labels turn a linear model into a useful nonlinear one, and many clusterings beat one" still holds with the v6 values of NScfBeatsLinear and NStackBeatsKmeans before adding it as a summary sentence here; the Gap medians also have bootstrap intervals (GapRscLTwoLo, GapRscLTwoHi, etc., report.v6_benchmark) if wanted. -->
+## The five planned comparisons {#sec-planned}
+
+@tbl-planned gives the verdict on each planned comparison of @sec-stats, on the {{< var NHeldOut >}} held-out
+datasets, under the rule fixed in advance (@sec-rule). The sections after it look at the comparisons one at a
+time.
+
+| Comparison | W/T/L | HL [95% interval] | Holm sign $p$ | Verdict |
+|:--|:-:|:-:|:-:|:--|
+| RTC vs LTC | {{< var HoRscLTwoVsKmtriLTwoWL >}} | {{< var HoRscLTwoVsKmtriLTwoHL >}} [{{< var HoRscLTwoVsKmtriLTwoHLLo >}}, {{< var HoRscLTwoVsKmtriLTwoHLHi >}}] | {{< var HoRscLTwoVsKmtriLTwoSignP >}} | {{< var HoRscLTwoVsKmtriLTwoVerdict >}} |
+| RTC vs SCF | {{< var HoRscLTwoVsScfLTwoWL >}} | {{< var HoRscLTwoVsScfLTwoHL >}} [{{< var HoRscLTwoVsScfLTwoHLLo >}}, {{< var HoRscLTwoVsScfLTwoHLHi >}}] | {{< var HoRscLTwoVsScfLTwoSignP >}} | {{< var HoRscLTwoVsScfLTwoVerdict >}} |
+| RTC-local vs SCF-local | {{< var HoRscLocalLTwoVsScfLocalLTwoWL >}} | {{< var HoRscLocalLTwoVsScfLocalLTwoHL >}} [{{< var HoRscLocalLTwoVsScfLocalLTwoHLLo >}}, {{< var HoRscLocalLTwoVsScfLocalLTwoHLHi >}}] | {{< var HoRscLocalLTwoVsScfLocalLTwoSignP >}} | {{< var HoRscLocalLTwoVsScfLocalLTwoVerdict >}} |
+| RTC vs Nyström | {{< var HoRscLTwoVsNystromLTwoWL >}} | {{< var HoRscLTwoVsNystromLTwoHL >}} [{{< var HoRscLTwoVsNystromLTwoHLLo >}}, {{< var HoRscLTwoVsNystromLTwoHLHi >}}] | {{< var HoRscLTwoVsNystromLTwoSignP >}} | {{< var HoRscLTwoVsNystromLTwoVerdict >}} |
+| Linear (PCA) vs Linear | {{< var HoLinearPcaLTwoVsLinearLTwoWL >}} | {{< var HoLinearPcaLTwoVsLinearLTwoHL >}} [{{< var HoLinearPcaLTwoVsLinearLTwoHLLo >}}, {{< var HoLinearPcaLTwoVsLinearLTwoHLHi >}}] | {{< var HoLinearPcaLTwoVsLinearLTwoSignP >}} | {{< var HoLinearPcaLTwoVsLinearLTwoVerdict >}} |
+
+: The planned comparisons on the held-out datasets. W/T/L counts the datasets where the first method wins, ties or loses; HL is the typical difference in points, positive when the first method is better. {#tbl-planned}
+
+Three comparisons need only a sentence here.
+
+- **RTC against SCF.** This project started from the stacked bank of eight clustering families. One random
+  triangle code, with no clustering at all, beats it by a typical {{< var HoRscLTwoVsScfLTwoHL >}} points
+  (interval {{< var HoRscLTwoVsScfLTwoHLLo >}} to {{< var HoRscLTwoVsScfLTwoHLHi >}}), the largest of the five
+  planned comparisons.
+- **RTC-local against SCF-local.** With the raw inputs and per-cell slopes added to both codes, the gap
+  shrinks to {{< var HoRscLocalLTwoVsScfLocalLTwoHL >}} points. Its interval lies above zero, yet the verdict
+  is "{{< var HoRscLocalLTwoVsScfLocalLTwoVerdict >}}". This is the third verdict at work. The interval uses
+  the sizes of the differences, and the wins are larger than the losses; the sign test counts only directions,
+  and {{< var HoRscLocalLTwoVsScfLocalLTwoWins >}} wins out of {{< var HoRscLocalLTwoVsScfLocalLTwoDecided >}}
+  decided datasets gives $p$ = {{< var HoRscLocalLTwoVsScfLocalLTwoSignPRaw >}} even before correction. The rule follows the sign test, and it was fixed
+  before the results. Equivalence is not shown either: the Bayesian probability of "equivalent" is
+  {{< var HoRscLocalLTwoVsScfLocalLTwoBayesRope >}}.
+- **Linear on the projection against Linear on the raw inputs.** The codes are built in a space of at most 64
+  dimensions, so this checks what the projection costs. On most datasets it costs nothing: they have at most
+  64 inputs, so the two models are identical and tie. Where the projection does change something, it loses
+  {{< var HoLinearPcaLTwoVsLinearLTwoLosses >}} times out of {{< var HoLinearPcaLTwoVsLinearLTwoDecided >}},
+  but that is too few datasets to pass the rule. With so many exact ties, the HL figure
+  ({{< var HoLinearPcaLTwoVsLinearLTwoHL >}}) does not mean that a typical dataset loses that much: the median
+  dataset loses nothing, and the figure reflects the size of the losses where the two models differ. A small
+  cost on wide datasets is possible; it is not shown.
 
 ## Random versus learned centres {#sec-rtc-ltc}
 
@@ -1126,21 +1217,39 @@ centres either random training points (RTC) or $k$-means centres (LTC). Positive
 centres.
 
 **Held-out datasets (confirmatory).** Over the {{< var HoRscLTwoVsKmtriLTwoN >}} held-out datasets, RTC's
-record against LTC is {{< var HoRscLTwoVsKmtriLTwoWL >}} (W/T/L). The Hodges–Lehmann estimate of the typical
-difference is {{< var HoRscLTwoVsKmtriLTwoHL >}} points, with a 95% interval from
-{{< var HoRscLTwoVsKmtriLTwoHLLo >}} to {{< var HoRscLTwoVsKmtriLTwoHLHi >}}. After Holm's correction over
-the five planned comparisons, the sign test gives $p$ = {{< var HoRscLTwoVsKmtriLTwoSignP >}} and the
-Wilcoxon test $p$ = {{< var HoRscLTwoVsKmtriLTwoP >}}. The Bayesian signed-rank test puts probability
-{{< var HoRscLTwoVsKmtriLTwoBayesBetter >}} on "random centres better by more than half a point",
-{{< var HoRscLTwoVsKmtriLTwoBayesRope >}} on "practically equivalent" and
-{{< var HoRscLTwoVsKmtriLTwoBayesWorse >}} on "random centres worse".
+record against LTC is {{< var HoRscLTwoVsKmtriLTwoWL >}}. The sign test sets the ties aside and asks whether
+{{< var HoRscLTwoVsKmtriLTwoWins >}} wins out of {{< var HoRscLTwoVsKmtriLTwoDecided >}} could be a fair
+coin's luck. After Holm's correction it gives $p$ = {{< var HoRscLTwoVsKmtriLTwoSignP >}}.
 
-**How to read these numbers.** If the interval lies entirely above zero and both corrected $p$-values are
-small, the held-out data support "random centres beat $k$-means centres for this code". If the interval
-straddles zero, the data do not separate the two. The Bayesian probabilities then say whether any
-difference is large enough to matter (Question 25 practises this).
+**What the rule says.** That is below 0.05, and the Hodges–Lehmann estimate is positive, so under the rule
+fixed in advance (@sec-rule) the held-out data show a difference in favour of random centres. The other
+numbers say how big it is. The typical gain is {{< var HoRscLTwoVsKmtriLTwoHL >}} points, with a 95% interval
+from {{< var HoRscLTwoVsKmtriLTwoHLLo >}} to {{< var HoRscLTwoVsKmtriLTwoHLHi >}}. That estimate is above the
+half-point ROPE, but the interval's lower end is not, so a gain under half a point is not ruled out. The
+Bayesian test says the same in its own terms: probability {{< var HoRscLTwoVsKmtriLTwoBayesBetter >}} that
+random centres are better by more than half a point, {{< var HoRscLTwoVsKmtriLTwoBayesRope >}} that the two
+are practically equivalent. The Wilcoxon test ($p$ = {{< var HoRscLTwoVsKmtriLTwoP >}}) and the random-effects
+mean ({{< var HoRscLTwoVsKmtriLTwoReMu >}} points) point the same way. In short, the difference is consistent
+across this collection of datasets, and small: under one point on a typical dataset.
 
-<!-- PENDING: after the report, add one or two sentences stating the held-out conclusion in words (direction, size relative to the half-point ROPE, whether it survives Holm under both tests), and say whether the random-effects mean HoRscLTwoVsKmtriLTwoReMu [HoRscLTwoVsKmtriLTwoReLo, HoRscLTwoVsKmtriLTwoReHi] agrees. Do not reuse the v5 wording ("fitting the centres makes the code worse") unless the v6 numbers support it. -->
+So, for this code and these datasets, the answer to the title question is no. Describing points by their
+distances to centres works without the clustering, and random training points did slightly better than
+$k$-means centres.
+
+The verdict is also close to the line. Under the old protocol the same comparison was "no difference shown"
+($p$ = {{< var NarRscLTwoVsKmtriLTwoSignP >}}). @sec-protocol explains why it changed, and why the final
+protocol is the one to trust.
+
+**Is the block scaling to blame?** The code divides each block by its largest training value, and those
+divisors differ between random and $k$-means centres. Scale is part of the price list (@sec-price; doubling a
+column halves the weight it needs), so the divisors alone could produce a gap. Two controls put both codes on a
+common scale: (a) every column rescaled to standard deviation 1; (b) every block rescaled so that its rows have
+the same average squared length. If the divisors caused the gap, either control should shrink it towards zero.
+Instead, on the held-out datasets the typical difference is {{< var SclHoRscLTwoStdVsKmtriLTwoStdHL >}} points
+[{{< var SclHoRscLTwoStdVsKmtriLTwoStdHLLo >}}, {{< var SclHoRscLTwoStdVsKmtriLTwoStdHLHi >}}] under (a) and
+{{< var SclHoRscLTwoFroVsKmtriLTwoFroHL >}} [{{< var SclHoRscLTwoFroVsKmtriLTwoFroHLLo >}},
+{{< var SclHoRscLTwoFroVsKmtriLTwoFroHLHi >}}] under (b), close to the default's
+{{< var HoRscLTwoVsKmtriLTwoHL >}}. The gap does not come from the block divisors.
 
 **All datasets (planned after exploration).** @fig-planned shows every per-dataset difference for the
 planned comparisons. Over all {{< var NDatasets >}} datasets, RTC's record against LTC is
@@ -1152,42 +1261,163 @@ points.
 What to notice in @fig-planned: count the dots on each side of zero in a row (that count is the sign
 test), and check whether a few far-out dots pull the median or the whole cloud has moved. The bottom row is
 a sanity check: for datasets with at most 64 inputs the two linear models are identical, and those dots
-sit exactly on zero.
+sit exactly on zero. In the top row the whole cloud sits a little to the right of zero, with a few datasets
+further out; the gain is small but widespread, not the work of a few datasets.
 
-<!-- PENDING: fig_planned is regenerated by the report (all 30 sets, PLANNED_PAIRS). Check that its rows still match this description, and decide whether the guide should say anything about where the RTC vs LTC row sits. -->
-
-**Is the block scaling to blame?** The divisor of each block differs between random and $k$-means
-centres, and scale is part of the price list (@sec-converge), so scale alone could produce a gap. As a
-control, both codes were also read out after rescaling every column to unit standard deviation, and every
-block to a fixed average size. On the held-out datasets, RTC's record against LTC is
-{{< var SclHoRscLTwoStdVsKmtriLTwoStdWL >}} under the first rescaling and
-{{< var SclHoRscLTwoFroVsKmtriLTwoFroWL >}} under the second.
-
-<!-- PENDING: interpret the scaling controls (do the records under column standardisation and block-norm scaling agree with the default scaling? HL intervals: SclHoRscLTwoStdVsKmtriLTwoStdHL/HLLo/HLHi and SclHoRscLTwoFroVsKmtriLTwoFroHL/HLLo/HLHi). -->
-
-## Random centres against a tuned Gaussian kernel
+## Random centres against a tuned Gaussian kernel {#sec-nys-result}
 
 Nyström is RTC's closest classical relative, but it differs in several ways at once (the bump's shape,
-whitening, the width search), so this compares two methods rather than isolating one cause. On the
-held-out datasets, RTC's record against Nyström is {{< var HoRscLTwoVsNystromLTwoWL >}}, with a Hodges–Lehmann
-difference of {{< var HoRscLTwoVsNystromLTwoHL >}} points (95% interval
-{{< var HoRscLTwoVsNystromLTwoHLLo >}} to {{< var HoRscLTwoVsNystromLTwoHLHi >}}; Holm-corrected sign test
-$p$ = {{< var HoRscLTwoVsNystromLTwoSignP >}}, Wilcoxon $p$ = {{< var HoRscLTwoVsNystromLTwoP >}}). Over all
-{{< var NDatasets >}} datasets the record is {{< var PairRscLTwoVsNystromLTwoWL >}}.
+whitening, the width search), so this compares two methods rather than isolating one cause. On the held-out
+datasets RTC loses to Nyström on {{< var HoRscLTwoVsNystromLTwoLosses >}} of them and wins on
+{{< var HoRscLTwoVsNystromLTwoWins >}}. After Holm's correction the sign test gives
+$p$ = {{< var HoRscLTwoVsNystromLTwoSignP >}}, so under the rule the verdict is
+"{{< var HoRscLTwoVsNystromLTwoVerdict >}}". The typical difference is {{< var HoRscLTwoVsNystromLTwoHL >}}
+points, with a 95% interval from {{< var HoRscLTwoVsNystromLTwoHLLo >}} to
+{{< var HoRscLTwoVsNystromLTwoHLHi >}}: about half a point on a typical dataset. A lead under half a point is
+not ruled out, nor is one of nearly two. The random-effects mean, {{< var HoRscLTwoVsNystromLTwoReMu >}}
+points, is larger because a few datasets favour Nyström by several points (@fig-planned). The Bayesian test is
+less sure than it was for RTC against LTC: it puts probability {{< var HoRscLTwoVsNystromLTwoBayesWorse >}} on
+"RTC worse by more than half a point" (against {{< var HoRscLTwoVsKmtriLTwoBayesBetter >}} on "RTC better" in
+@sec-rtc-ltc) and {{< var HoRscLTwoVsNystromLTwoBayesRope >}} on "practically equivalent".
 
-<!-- PENDING: state the RTC vs Nystrom outcome in words after the report. Expectation from the reviews: a well-tuned Nystrom may match or edge RTC; write whatever the held-out numbers show, and mention the Bayesian probabilities (HoRscLTwoVsNystromLTwoBayesBetter/Rope/Worse) if they help. -->
+This verdict is more fragile than the one for RTC against LTC. Both were "no difference shown" under the old
+protocol, but this one also fails when the held-out datasets with questionable splits are left out
+(@sec-protocol).
 
-## How much did the protocol matter?
+**Why is Nyström better?** Smaller studies that change one ingredient at a time give a partial answer. We call
+them the *landmark studies*: each variant is fitted once per dataset (one seed), with the same centres for
+every variant. Note which datasets each line comes from.
 
-On the same held-out datasets, the old protocol (five-value grids, widths set from the number of inputs,
-and the default optimiser tolerance) gave records of {{< var NarRscLTwoVsKmtriLTwoWL >}} for RTC against
-LTC and {{< var NarRscLTwoVsNystromLTwoWL >}} for RTC against Nyström. Under the new grids, Nyström's chosen
-settings sat on an edge in {{< var EdgeNystromLTwoAnyWide >}}% of fits, against
-{{< var EdgeNystromLTwoAnyNarrow >}}% before. The protocols differ in several ways at once, so this shows how
-much the protocol as a whole mattered, not which change mattered most. Dropping the datasets whose random
-split ignores time or groups (@sec-data) leaves RTC's record against LTC at {{< var SensRscLTwoVsKmtriLTwoWL >}}.
+- *The bump's shape alone (exploration sets).* Without whitening, Gaussian bumps around random centres score
+  about the same as triangles: median difference {{< var LmRbfRandomVsTriRandomMedian >}} points, mean
+  {{< var LmRbfRandomVsTriRandom >}}, better on {{< var NLmRbfRandomVsTriRandomWins >}} of
+  {{< var NMechDatasets >}} sets.
+- *Whitening Gaussian bumps (held-out sets).* Whitened Gaussian features beat unwhitened ones
+  ({{< var LmHoNysRandomVsRbfRandomWL >}}), by a typical {{< var LmHoNysRandomVsRbfRandomHL >}} points
+  [{{< var LmHoNysRandomVsRbfRandomHLLo >}}, {{< var LmHoNysRandomVsRbfRandomHLHi >}}].
+- *Whitening triangles (held-out sets).* Whitening the triangle code adds
+  {{< var LmHoNtriRandomVsTriRandomHL >}} points [{{< var LmHoNtriRandomVsTriRandomHLLo >}},
+  {{< var LmHoNtriRandomVsTriRandomHLHi >}}]: at most about half a point, possibly nothing.
 
-<!-- PENDING: one sentence on the lesson once the numbers are in (did the wider grid and convergence change the RTC vs LTC and RTC vs Nystrom records, and in which direction?). The Nar* family uses the v5 rows that the wide parts replaced (report_v6.split_wide); Sens* drops dow_jones and airlines from the held-out sets (cas_reserving is an exploration set). -->
+Put together, the most likely reading is that the two ingredients work together. Without whitening a Gaussian
+bump is no better than a triangle, and whitening a triangle code adds little. Whitening a Gaussian code adds
+about {{< var LmHoNysRandomVsRbfRandomHL >}} points, close to Nyström's whole lead over RTC. So the lead most
+likely comes from whitening *applied to Gaussian bumps*, perhaps helped by the larger width search (63
+candidates against nine, @sec-grids), which no study separates. The case is indirect: the bump-shape line comes
+from the exploration sets, and the two whitening gains were not compared directly (their intervals overlap).
+Whitening RTC alone would most likely close only part of the gap (it adds
+{{< var LmHoNtriRandomVsTriRandomHL >}} points, against a gap of {{< var HoRscLTwoVsNystromLTwoHL >}}), though
+its interval reaches about the whole gap.
+
+## How much did the protocol matter? {#sec-protocol}
+
+@tbl-robust follows the five planned comparisons under three conditions: the final protocol; the old one
+(five-value grids, widths set from the number of inputs, scikit-learn's default tolerance) on the same
+held-out datasets; and the final protocol without the held-out datasets whose random split ignores time or
+groups (@sec-data: Dow Jones and airlines; the third, loss reserving, is an exploration set).
+
+| Comparison | Final protocol | Old protocol | Final, without split-sensitive sets |
+|:--|:--|:--|:--|
+| RTC vs LTC | {{< var HoRscLTwoVsKmtriLTwoHL >}} ({{< var HoRscLTwoVsKmtriLTwoSignP >}}): {{< var HoRscLTwoVsKmtriLTwoVerdict >}} | {{< var NarRscLTwoVsKmtriLTwoHL >}} ({{< var NarRscLTwoVsKmtriLTwoSignP >}}): {{< var NarRscLTwoVsKmtriLTwoVerdict >}} | {{< var SensRscLTwoVsKmtriLTwoHL >}} ({{< var SensRscLTwoVsKmtriLTwoSignP >}}): {{< var SensRscLTwoVsKmtriLTwoVerdict >}} |
+| RTC vs Nyström | {{< var HoRscLTwoVsNystromLTwoHL >}} ({{< var HoRscLTwoVsNystromLTwoSignP >}}): {{< var HoRscLTwoVsNystromLTwoVerdict >}} | {{< var NarRscLTwoVsNystromLTwoHL >}} ({{< var NarRscLTwoVsNystromLTwoSignP >}}): {{< var NarRscLTwoVsNystromLTwoVerdict >}} | {{< var SensRscLTwoVsNystromLTwoHL >}} ({{< var SensRscLTwoVsNystromLTwoSignP >}}): {{< var SensRscLTwoVsNystromLTwoVerdict >}} |
+| RTC vs SCF | {{< var HoRscLTwoVsScfLTwoHL >}} ({{< var HoRscLTwoVsScfLTwoSignP >}}): {{< var HoRscLTwoVsScfLTwoVerdict >}} | {{< var NarRscLTwoVsScfLTwoHL >}} ({{< var NarRscLTwoVsScfLTwoSignP >}}): {{< var NarRscLTwoVsScfLTwoVerdict >}} | {{< var SensRscLTwoVsScfLTwoHL >}} ({{< var SensRscLTwoVsScfLTwoSignP >}}): {{< var SensRscLTwoVsScfLTwoVerdict >}} |
+| RTC-local vs SCF-local | {{< var HoRscLocalLTwoVsScfLocalLTwoHL >}} ({{< var HoRscLocalLTwoVsScfLocalLTwoSignP >}}): {{< var HoRscLocalLTwoVsScfLocalLTwoVerdict >}} | {{< var NarRscLocalLTwoVsScfLocalLTwoHL >}} ({{< var NarRscLocalLTwoVsScfLocalLTwoSignP >}}): {{< var NarRscLocalLTwoVsScfLocalLTwoVerdict >}} | {{< var SensRscLocalLTwoVsScfLocalLTwoHL >}} ({{< var SensRscLocalLTwoVsScfLocalLTwoSignP >}}): {{< var SensRscLocalLTwoVsScfLocalLTwoVerdict >}} |
+| Linear (PCA) vs Linear | {{< var HoLinearPcaLTwoVsLinearLTwoHL >}} ({{< var HoLinearPcaLTwoVsLinearLTwoSignP >}}): {{< var HoLinearPcaLTwoVsLinearLTwoVerdict >}} | {{< var NarLinearPcaLTwoVsLinearLTwoHL >}} ({{< var NarLinearPcaLTwoVsLinearLTwoSignP >}}): {{< var NarLinearPcaLTwoVsLinearLTwoVerdict >}} | {{< var SensLinearPcaLTwoVsLinearLTwoHL >}} ({{< var SensLinearPcaLTwoVsLinearLTwoSignP >}}): {{< var SensLinearPcaLTwoVsLinearLTwoVerdict >}} |
+
+: Each planned comparison under three conditions: the typical (Hodges–Lehmann) difference in points, the Holm-corrected sign-test $p$ in brackets, and the verdict under the rule fixed in advance. The first two columns use the {{< var NHeldOut >}} held-out datasets, the last {{< var SensRscLTwoVsKmtriLTwoN >}} (without Dow Jones and airlines). {#tbl-robust}
+
+The estimates change much less than the verdicts: for the two closest comparisons, the verdicts flip. RTC against SCF passes the rule
+under all three conditions, and the two comparisons with no difference shown fail under all three. RTC against
+LTC and RTC against Nyström are small enough that protocol and dataset details decide whether they pass.
+
+**How the verdict on RTC against LTC flipped.** Under the old protocol RTC beat LTC on
+{{< var NarRscLTwoVsKmtriLTwoWins >}} held-out sets and lost on {{< var NarRscLTwoVsKmtriLTwoLosses >}}. Under
+the final one it wins {{< var HoRscLTwoVsKmtriLTwoWins >}} and loses {{< var HoRscLTwoVsKmtriLTwoLosses >}},
+and the rest are exact ties. The number of wins is the same, but individual datasets changed:
+{{< var FlipRscLTwoVsKmtriLTwoLossToTie >}} went from a loss to a tie, {{< var FlipRscLTwoVsKmtriLTwoLossToWin >}}
+from a loss to a win, and {{< var FlipRscLTwoVsKmtriLTwoWinToLoss >}} from a win to a loss. Because the sign
+test sets ties aside, the question moved from {{< var NarRscLTwoVsKmtriLTwoWins >}} wins out of
+{{< var NarRscLTwoVsKmtriLTwoDecided >}} to {{< var HoRscLTwoVsKmtriLTwoWins >}} out of
+{{< var HoRscLTwoVsKmtriLTwoDecided >}}. Before correction, $p$ fell from
+{{< var NarRscLTwoVsKmtriLTwoSignPRaw >}} to {{< var HoRscLTwoVsKmtriLTwoSignPRaw >}}; after Holm's correction,
+from {{< var NarRscLTwoVsKmtriLTwoSignP >}} to {{< var HoRscLTwoVsKmtriLTwoSignP >}}. The estimate moved much
+less, from {{< var NarRscLTwoVsKmtriLTwoHL >}} points [{{< var NarRscLTwoVsKmtriLTwoHLLo >}},
+{{< var NarRscLTwoVsKmtriLTwoHLHi >}}] to {{< var HoRscLTwoVsKmtriLTwoHL >}}
+[{{< var HoRscLTwoVsKmtriLTwoHLLo >}}, {{< var HoRscLTwoVsKmtriLTwoHLHi >}}], and both intervals lie above
+zero. A verdict is yes or no, while an estimate moves smoothly, so near the threshold a small shift can flip
+the verdict. Read a result like this by its estimate and interval first.
+
+**Which change moved it?** The protocols differ in two groups of changes: the grids (wider penalty paths,
+widths set from the data, ties broken by log-loss) and convergence. At both steps RTC gained a little more than
+LTC: {{< var ProtoGainRscLTwoGrid >}} against {{< var ProtoGainKmtriLTwoGrid >}} points on average for the grids,
+{{< var ProtoGainRscLTwoConv >}} against {{< var ProtoGainKmtriLTwoConv >}} for convergence. Convergence raised
+Nyström by {{< var ProtoGainNystromLTwoConv >}} and SCF by only {{< var ProtoGainScfLTwoConv >}}, which is one
+reason RTC's lead over SCF grew. The optional
+part at the end of this section (@sec-protocol-steps) breaks this down step by step.
+
+**Is that a problem?** Protocol changes that turn "not shown" into "shown" should make you suspicious. Ask:
+would the changes have been made if they had hurt RTC? Here the answer is yes, for four reasons.
+
+- The wider grids answered the referees' edge check (@sec-grids), which found LTC more boxed in than RTC
+  ({{< var EdgeKmtriLTwoWeakNarrow >}}% of its fits at the weak-penalty edge against
+  {{< var EdgeRscLTwoWeakNarrow >}}%). Widening was expected to help LTC, not RTC.
+- Running to convergence was prompted by diagnostics, not results: a Nyström fit that had collapsed to the base
+  rate, and later fits stopped by the iteration limit on covertype, an exploration set (@sec-converge).
+- Both changes apply to every method.
+- They cut both ways. The same changes turned Nyström's lead over RTC from "not shown"
+  ($p$ = {{< var NarRscLTwoVsNystromLTwoSignP >}}) into "shown" ($p$ = {{< var HoRscLTwoVsNystromLTwoSignP >}}),
+  against RTC.
+
+And the rule was fixed before the final results existed, so the test, the threshold and the datasets could not
+be chosen to fit them. Running to convergence is simply the correct way to fit these models: the old scores
+partly measured where the optimiser happened to stop.
+
+What a rule fixed in advance cannot do is make a small effect robust. Old-protocol results on these datasets,
+and a first wide-grid run on most of them, had been seen (@sec-rule), and both close verdicts sit near the
+threshold. Read them by their estimates and
+intervals, not by the word "shown".
+
+### Going deeper: one step at a time {#sec-protocol-steps}
+
+This part is optional. The first run of the wider grids still used the old tolerance, which gives three stages
+and two steps between them. @tbl-protocol follows three planned comparisons through them,
+and @tbl-protocol-gains shows how much each method's score moved at each step. Both use the
+{{< var ProtoN >}} classification datasets that have results at all three stages ({{< var ProtoNHeldOut >}}
+held out, the rest exploration sets). They diagnose what changed; they are not tests, so they use every
+classification set with all three runs.
+
+| Comparison | Old protocol | Wider grids | Wider grids, converged |
+|:--|:-:|:-:|:-:|
+| RTC vs LTC | {{< var ProtoNarrowRscLTwoVsKmtriLTwoWL >}}; {{< var ProtoNarrowRscLTwoVsKmtriLTwoHL >}} | {{< var ProtoTolFourRscLTwoVsKmtriLTwoWL >}}; {{< var ProtoTolFourRscLTwoVsKmtriLTwoHL >}} | {{< var ProtoFinalRscLTwoVsKmtriLTwoWL >}}; {{< var ProtoFinalRscLTwoVsKmtriLTwoHL >}} |
+| RTC vs Nyström | {{< var ProtoNarrowRscLTwoVsNystromLTwoWL >}}; {{< var ProtoNarrowRscLTwoVsNystromLTwoHL >}} | {{< var ProtoTolFourRscLTwoVsNystromLTwoWL >}}; {{< var ProtoTolFourRscLTwoVsNystromLTwoHL >}} | {{< var ProtoFinalRscLTwoVsNystromLTwoWL >}}; {{< var ProtoFinalRscLTwoVsNystromLTwoHL >}} |
+| RTC vs SCF | {{< var ProtoNarrowRscLTwoVsScfLTwoWL >}}; {{< var ProtoNarrowRscLTwoVsScfLTwoHL >}} | {{< var ProtoTolFourRscLTwoVsScfLTwoWL >}}; {{< var ProtoTolFourRscLTwoVsScfLTwoHL >}} | {{< var ProtoFinalRscLTwoVsScfLTwoWL >}}; {{< var ProtoFinalRscLTwoVsScfLTwoHL >}} |
+
+: Three planned comparisons, one protocol change at a time: W/T/L, then the Hodges–Lehmann difference in points. Classification only: for the regression sets only the grids changed (ridge regression is solved exactly), so there is no convergence step to separate. The datasets differ from those of @tbl-robust, so the first column does not match its numbers. {#tbl-protocol}
+
+| Method | Wider grids | Convergence |
+|:--|:-:|:-:|
+| RTC | {{< var ProtoGainRscLTwoGrid >}} | {{< var ProtoGainRscLTwoConv >}} |
+| LTC | {{< var ProtoGainKmtriLTwoGrid >}} | {{< var ProtoGainKmtriLTwoConv >}} |
+| Nyström | {{< var ProtoGainNystromLTwoGrid >}} | {{< var ProtoGainNystromLTwoConv >}} |
+| SCF | {{< var ProtoGainScfLTwoGrid >}} | {{< var ProtoGainScfLTwoConv >}} |
+
+: Average change in each method's score (points) at each step, on the datasets of @tbl-protocol. {#tbl-protocol-gains}
+
+Widening the grids raised most scores a little, by similar amounts, so on a typical dataset the comparisons
+barely moved. Running to convergence raised the triangle codes and Nyström more. RTC gained slightly more than LTC at both steps, so each step added a little to its lead. The stacked
+bank SCF barely moved at either step, which is one reason RTC's lead over it grew. In the Nyström row the
+average gains of RTC and Nyström are nearly equal, yet the record moved: equal averages can hide changes that
+fall on different datasets.
+
+::: {.callout-tip}
+## Check your understanding
+26. Under the old protocol RTC against LTC was {{< var NarRscLTwoVsKmtriLTwoWL >}} on the held-out sets; under
+    the final one it is {{< var HoRscLTwoVsKmtriLTwoWL >}}. The wins did not change. Why did the corrected
+    sign-test $p$ fall from {{< var NarRscLTwoVsKmtriLTwoSignP >}} to {{< var HoRscLTwoVsKmtriLTwoSignP >}}? Did
+    the old result show that the two kinds of centre are equally good?
+27. A critic says: "You changed the protocol and the result became significant. That's p-hacking." Give two
+    pieces of evidence against this, and one thing a rule fixed in advance does not protect against.
+:::
 
 ## Which method wins where
 
@@ -1199,7 +1429,8 @@ kernel methods {{< var WinsKindKernel >}}; random triangle codes {{< var WinsKin
 stacked clusters {{< var WinsKindStackedClusters >}} ({{< var WinsKindSetsStackedClusters >}}); and linear
 models {{< var WinsKindLinear >}} ({{< var WinsKindSetsLinear >}}). By average rank (1 is best), the leaders
 are RealMLP ({{< var RankRealmlp >}}), TabM ({{< var RankTabm >}}), CatBoost ({{< var RankCatboost >}}) and
-gradient boosting ({{< var RankHgb >}}); RTC's average rank is {{< var RankRscLTwo >}}.
+gradient boosting ({{< var RankHgb >}}); RTC's average rank is {{< var RankRscLTwo >}} among the {{< var NRanked >}} methods ranked (those with a
+score on every dataset).
 
 ![Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner.](../paper/figures/fig_winners){#fig-winners width="100%"}
 
@@ -1211,30 +1442,100 @@ audit label is a set of thresholds on the inputs, exactly the shape a decision t
 
 ## Why do random centres work? The mechanism studies {#sec-mechanism}
 
-The hypotheses of @sec-hypotheses were tested in smaller studies. Those on the eight exploration datasets
-are exploratory: they suggest, they do not confirm. @tbl-hyp collects the results.
+The hypotheses of @sec-hypotheses were tested in smaller studies: the landmark studies of
+@sec-nys-result on the held-out sets, a designed simulation, and studies on the eight exploration sets. Those
+on the exploration sets suggest; they do not confirm. @tbl-hyp collects the results.
 
 | Hypothesis | What was compared | Data | Result |
 |:--------|:--------------|:--------|:--------------------|
-| H1, centre law | triangle code: random centres ($\alpha=1$) against centres drawn from $k$-means' law ($\alpha=d/(d+2)$) | {{< var NLmHeldOut >}} held-out sets | W/T/L {{< var LmHoTriRandomVsTriAkmWL >}}; HL {{< var LmHoTriRandomVsTriAkmHL >}} [{{< var LmHoTriRandomVsTriAkmHLLo >}}, {{< var LmHoTriRandomVsTriAkmHLHi >}}] |
-| H1, simulation | best exponent $\alpha$, dense core plus diffuse halo, $d=2$ | simulated | signal in the core: {{< var SimDTwoHeterogeneousCoreBestAlpha >}}; signal in the tails: {{< var SimDTwoHeterogeneousTailBestAlpha >}} |
+| H1, centre law | triangle code: random centres ($\alpha=1$) against centres drawn from $k$-means' law ($\alpha=d/(d+2)$) | {{< var NLmHeldOut >}} held-out sets | W/T/L {{< var LmHoTriRandomVsTriAkmWL >}}; HL {{< var LmHoTriRandomVsTriAkmHL >}} [{{< var LmHoTriRandomVsTriAkmHLLo >}}, {{< var LmHoTriRandomVsTriAkmHLHi >}}]; against $k$-means centres themselves: {{< var LmHoTriRandomVsTriLearnedHL >}} [{{< var LmHoTriRandomVsTriLearnedHLLo >}}, {{< var LmHoTriRandomVsTriLearnedHLHi >}}] |
+| H1, simulation | best exponent $\alpha$, dense core plus diffuse halo | simulated | $d=2$: core {{< var SimDTwoHeterogeneousCoreBestAlpha >}}, tails {{< var SimDTwoHeterogeneousTailBestAlpha >}}; $d=8$: core {{< var SimDEightHeterogeneousCoreBestAlpha >}}, tails {{< var SimDEightHeterogeneousTailBestAlpha >}} |
 | H2, whitening | whitened triangle code: random against $k$-means centres | {{< var NLmHeldOut >}} held-out sets | W/T/L {{< var LmHoNtriRandomVsNtriLearnedWL >}}; HL {{< var LmHoNtriRandomVsNtriLearnedHL >}} [{{< var LmHoNtriRandomVsNtriLearnedHLLo >}}, {{< var LmHoNtriRandomVsNtriLearnedHLHi >}}] |
 | H3, number of cells | about 2,720 random centres, all at one $k$, against the default split | 8 exploration sets | every 95% interval lies within {{< var MechSplitCiLo >}} to {{< var MechSplitCiHi >}} points |
 | H4, restarts | 8 random draws against 8 $k$-means restarts per $k$ | 8 exploration sets | random minus $k$-means: {{< var MechRandomOverLearnedMEight >}} points on average, random better on {{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}}; directions in the code: {{< var MechRankRandomMEight >}} against {{< var MechRankLearnedMEight >}} |
-| H5, one set | one random set against one $k$-means set | 8 exploration sets | the $k$-means set better on {{< var NMechLearnedWinsMOne >}} of {{< var NMechDatasets >}} |
+| H5, one set | one random set against one $k$-means set | 8 exploration sets | the $k$-means set better on {{< var NMechLearnedWinsMOne >}} of {{< var NMechDatasets >}}; directions: {{< var MechRankRandomMOne >}} against {{< var MechRankLearnedMOne >}} |
 
-: Tests of the mechanism hypotheses. W/T/L counts datasets where random centres are better, tied or worse; HL is the Hodges–Lehmann median difference in points with its 95% interval. In the simulation, $\alpha=1$ means centres follow the data. {#tbl-hyp}
+: Tests of the mechanism hypotheses. W/T/L counts datasets where random centres are better, tied or worse; HL is the Hodges–Lehmann typical difference in points, with its 95% interval. The simulation tries seven exponents from $\alpha=0$ (centres spread evenly) to $\alpha=2$, with $\alpha=1$ meaning that the centres follow the data; "core" and "tails" say where the target varies. *Directions* counts the principal directions that hold 99% of the code's variance. {#tbl-hyp}
 
-<!-- PENDING: all of tbl-hyp comes from the v6 mechanism reruns. Variables not yet in _variables.yml: NLmHeldOut, LmHoTriRandomVsTriAkm*, LmHoNtriRandomVsNtriLearned*, SimDTwoHeterogeneousCoreBestAlpha, SimDTwoHeterogeneousTailBestAlpha, MechSplitCiLo, MechSplitCiHi (report_v6.v6_numbers). After the report, write one sentence per hypothesis saying whether it was supported, and consider adding the Gaussian-Nystrom row (LmHoNysRandomVsNysLearned*) and the exploration-set H1 result (LmExTriRandomVsTriAkm*). If fig_alpha is generated (report_v6.fig_alpha), include it here. -->
+**What the studies say.** This part is less settled than the comparisons above, so read each point for how
+strong its evidence is.
+
+- *The obvious story does not hold up (H1: little support).* The obvious explanation is that $k$-means puts
+  its centres in the wrong places on average: it spreads them more evenly than the data (@sec-gersho), so more
+  of them sit in the thin outer fringe. To test this, centres were drawn at random from $k$-means' own law.
+  They are spread like $k$-means centres, but they are not a $k$-means solution.
+
+  First, a check that the test had something to detect. Take the ball, centred on the mean of the training
+  points, that holds 95% of them. {{< var LmDiagLearnedPeripheral >}}% of $k$-means centres lie outside it,
+  against {{< var LmDiagRandomPeripheral >}}% of random training points (about 5%, as it must be, since they
+  are training points) and {{< var LmDiagAkmPeripheral >}}% of the centres drawn from $k$-means' law. The drawn
+  centres are as peripheral as $k$-means centres, and they sit in even sparser regions.
+
+  If the law explained $k$-means' deficit, the drawn centres should lose to random centres by about as much
+  as $k$-means centres do in the same study, {{< var LmHoTriRandomVsTriLearnedHL >}} points. They lose by
+  {{< var LmHoTriRandomVsTriAkmHL >}} [{{< var LmHoTriRandomVsTriAkmHLLo >}}, {{< var LmHoTriRandomVsTriAkmHLHi >}}],
+  a small fraction of that gap. The interval rules out the whole gap, though not most of it (its upper end is
+  {{< var LmHoTriRandomVsTriAkmHLHi >}}). Even centres spread evenly over the data ($\alpha=0$), with
+  {{< var LmDiagAZeroPeripheral >}}% of them outside the ball, lose only {{< var LmHoTriRandomVsTriAZeroHL >}}
+  points [{{< var LmHoTriRandomVsTriAZeroHLLo >}}, {{< var LmHoTriRandomVsTriAZeroHLHi >}}], though this
+  interval reaches the whole gap. So the law most likely explains only a small part of the deficit, and at most
+  part of it; the rest would have to come from something about the $k$-means solution itself.
+
+  The designed simulation gives H1 little support. In eight dimensions the best exponent is higher when the
+  signal sits in the core than in the tails, the order H1 predicts, but there the models explain little of
+  the core signal (test $R^2$ of only {{< var SimDEightHeterogeneousCoreRTwoRaw >}}). In two dimensions the best
+  exponent is the same for both.
+- *Whitening all but removes the gap (H2, held-out sets).* Whitening (@sec-whiten) multiplies the code by a matrix built
+  from the similarities between the centres themselves, so that overlapping columns merge and a copy adds
+  nothing. (It is not the same as decorrelating the columns over the data.) In the same study, random
+  centres beat $k$-means centres by {{< var LmHoTriRandomVsTriLearnedHL >}} points without whitening. After
+  whitening the typical difference is {{< var LmHoNtriRandomVsNtriLearnedHL >}} points
+  [{{< var LmHoNtriRandomVsNtriLearnedHLLo >}}, {{< var LmHoNtriRandomVsNtriLearnedHLHi >}}]: whatever gap
+  remains is small. Since whitening adds little to random centres
+  ({{< var LmHoNtriRandomVsTriRandomHL >}}, @sec-nys-result), it must be the $k$-means code that it helps.
+  (The equivalence rule of @sec-rule was not applied to the landmark studies, so this is a statement about an
+  interval, not a verdict of equivalence.)
+- *What $k$-means lacks may be variety (H4 supported, H5 not; exploration sets).* One set of $k$-means
+  centres scores about the same as one set of random points: $k$-means is better on
+  {{< var NMechLearnedWinsMOne >}} of {{< var NMechDatasets >}} sets, not the clear win H5 expected. The
+  difference appears when sets are combined. From one draw to eight, random centres gain
+  {{< var MechRandomGainMOneToEight >}} points and $k$-means restarts {{< var MechLearnedGainMOneToEight >}}.
+  With eight sets, the code has {{< var MechRankRandomMEight >}} genuinely different directions (principal
+  directions holding 99% of its variance) with random draws, but only {{< var MechRankLearnedMEight >}} with
+  $k$-means restarts. That fits the idea that restarts keep finding nearly the same centres.
+- *How the centres are split across sizes $k$ matters little (H3, exploration sets).* No split moved the
+  score by much: every 95% interval lies within
+  {{< var MechSplitCiLo >}} to {{< var MechSplitCiHi >}} points.
+
+**Putting it together.** The default code combines four draws at each size $k$. Four random draws look at the
+data in four different ways. Four $k$-means runs look at it in nearly the same way, so their columns largely
+repeat each other. On the price list of @sec-price, repetition makes the repeated directions cheap, like the
+copies of @tbl-copies, and leaves the other directions in the code weak and expensive, so the penalty
+discourages their use. Whitening gives every direction in the code's span the same price (@sec-whiten). That
+removes the handicap, and with it the gap.
+
+H2 alone cannot choose between this story and H1's, because whitening removes both kinds of uneven price:
+those set by the centre law and those set by repetition. H1's test makes the first unlikely; H4 supports the
+second. One fact does not fit neatly: a single random set already has more directions than a single $k$-means
+set (@tbl-hyp), yet scores no better (H5). And H4's direct support is random draws winning on
+{{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}} exploration sets. By the sign test that is
+$p$ = {{< var MechRandomVsLearnedMEightSignP >}}, not convincing at the 5% level (the worked example of
+@sec-stats), and these are the very sets where the idea arose. So variety is the leading hypothesis, not a
+confirmed mechanism; the next step is to test it on the held-out sets. The research paper states it that way.
 
 @fig-mechanism in [the appendix](#sec-app-mech) shows the exploratory studies behind H3 to H5 panel by panel.
 
-
 ::: {.callout-tip}
 ## Check your understanding
-26. You have 2,720 random centres to spend on triangle codes. Give one reason to prefer many small draws
+28. You have 2,720 random centres to spend on triangle codes. Give one reason to prefer many small draws
     (say 340 draws of 8) and one reason to prefer a few large ones (about 5 draws of 512). What does H3
     predict, and why?
+29. "$k$-means loses because it puts too many centres in the fringe." Which study tests this? What result
+    would have supported it, and what was found?
+30. H4 holds on {{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}} exploration sets. How strong is
+    this evidence, and why is it weaker than its $p$-value suggests?
+31. A friend proposes whitening RTC so that it catches up with Nyström. What do the landmark studies predict,
+    and what does that say about where Nyström's lead comes from?
 :::
 
 # Limits, and when to use it {#sec-limits}
@@ -1245,9 +1546,12 @@ are exploratory: they suggest, they do not confirm. @tbl-hyp collects the result
   TabM rank above every code-based method (@fig-winners), and gradient boosting is especially strong on
   large tables. If you have one table and want the best score, use them.
 - *Gaussian-kernel approximations are strong competitors.* In @tbl-gap, Nyström closes a median
-  {{< var GapNystromLTwo >}}% of the gap and RFF {{< var GapRffLTwo >}}%, against {{< var GapRscLTwo >}}% for
-  RTC, and over all datasets RTC's record against Nyström is {{< var PairRscLTwoVsNystromLTwoWL >}}. Read
-  those numbers, and the held-out comparison, before choosing RTC for accuracy.
+  {{< var GapNystromLTwo >}}% of the linear-to-tree gap and RFF {{< var GapRffLTwo >}}%, against
+  {{< var GapRscLTwo >}}% for RTC (these are shares of a gap, not points of accuracy). On the held-out sets a
+  tuned Nyström beats RTC by about half a point under the rule fixed in advance. That verdict is more fragile
+  than RTC's lead over LTC: it also fails without the split-sensitive datasets (@sec-protocol). If you need a
+  linear read-out and accuracy matters most, prefer Nyström. RTC's advantages are that it has no width to tune
+  and no whitening step (Nyström must factorise a 2,720 × 2,720 matrix of similarities between landmarks).
 - *Foundation models are context.* TabPFN v2 and TabICL run at their defaults on at most
   {{< var TabpfnMaxN >}} training rows. They show where the state of the art is; they are not part of the
   controlled comparison.
@@ -1259,7 +1563,7 @@ are exploratory: they suggest, they do not confirm. @tbl-hyp collects the result
 - *The theory is incomplete.* We do not know whether $\kappa_Q$ can approximate any function given enough
   data (whether it is *universal*), and the lemma sets prices, not which law minimises test error.
 
-<!-- PENDING: check the first two bullets against the v6 numbers (ranks; Gap medians; held-out RTC vs Nystrom), and add a bullet on effect size ("the differences between centre choices are small compared with those between kinds of method") only if the HL intervals support it. -->
+<!-- PENDING: once TabPFN v2 and TabICL have finished, check the first bullet against the final ranks, and add a bullet on effect size ("the differences between centre choices are small compared with those between kinds of method") only if the intervals support it. -->
 
 **What a linear read-out buys, and what it does not.** The fit is convex, so it has one answer; logistic
 regression gives probabilities; and the read-out is a *generalised linear model* (GLM, the family of linear,
@@ -1343,16 +1647,48 @@ triangle codes around random training points (RTC) against the same code around 
 With a ridge read-out, any code is a kernel method. Random triangle codes estimate one kernel, whose reach
 follows the data, so there is no bandwidth to tune. The centre law acts as a price list: the model bends
 easily where centres crowd and stiffly where they are scarce. $k$-means spreads its centres more evenly than
-the data, a candidate explanation for why random centres can do better in an unwhitened code, and why
-whitening should remove the difference.
+the data, which was the first candidate explanation for why random centres can do better; the experiments did
+not bear it out. Exploratory evidence, from the eight datasets where the idea arose, points instead to
+variety: independent random draws look at the data in different ways, while $k$-means restarts keep finding
+nearly the same centres.
 
 Testing this fairly took three repairs worth remembering beyond this project: grids that contain their
 optima, optimisers that run to convergence, and a confirmatory test on data that played no part in the
-idea. Whatever the answer, gradient boosting and modern tabular networks remain the tools for the best
-score on a single table; random triangle codes are a cheap, label-free, tuning-light code for when a linear
-read-out is required.
+idea, judged by a rule fixed in advance.
 
-<!-- PENDING: after the report, add one sentence to the summary stating the held-out RTC vs LTC and RTC vs Nystrom outcomes in words. -->
+**What the held-out test found.** On the {{< var NHeldOut >}} held-out datasets, under the rule fixed in
+advance:
+
+- *Clustering is not needed.* Random training points as centres beat $k$-means centres, by a small margin:
+  typically {{< var HoRscLTwoVsKmtriLTwoHL >}} points (interval {{< var HoRscLTwoVsKmtriLTwoHLLo >}} to
+  {{< var HoRscLTwoVsKmtriLTwoHLHi >}}). The margin is small enough that it passed the rule only under the
+  final, converged protocol (@sec-protocol).
+- *A tuned, whitened Gaussian kernel is better still.* Nyström beats random triangle codes by about half a
+  point. This verdict is the more fragile of the two close ones: it also fails without the split-sensitive
+  datasets.
+- *The project's starting point does not survive.* Plain random triangle codes beat the stacked bank of
+  clusterings by a typical {{< var HoRscLTwoVsScfLTwoHL >}} points (interval {{< var HoRscLTwoVsScfLTwoHLLo >}}
+  to {{< var HoRscLTwoVsScfLTwoHLHi >}}). What survives is the recipe (describe points by their distances to
+  centres, then fit a linear model), without the clustering.
+- *Two comparisons were undecided.* With raw inputs and per-cell slopes added to both codes, RTC-local's typical
+  lead over SCF-local is {{< var HoRscLocalLTwoVsScfLocalLTwoHL >}} points [{{< var HoRscLocalLTwoVsScfLocalLTwoHLLo >}},
+  {{< var HoRscLocalLTwoVsScfLocalLTwoHLHi >}}]: it points the same way, but too few datasets agree in direction
+  for the sign test to pass. A cost of the 64-dimensional projection ({{< var HoLinearPcaLTwoVsLinearLTwoHL >}}
+  [{{< var HoLinearPcaLTwoVsLinearLTwoHLLo >}}, {{< var HoLinearPcaLTwoVsLinearLTwoHLHi >}}]) is not shown either.
+
+**What the smaller studies suggest.** These come from the landmark studies (held-out sets, one seed: estimates,
+not verdicts):
+
+- *The obvious explanation largely failed.* Centres spread like $k$-means centres, but not fitted by it, did
+  nearly as well as random ones. So where $k$-means puts its centres on average explains at most part of its
+  deficit.
+- *Whitening shrinks the gap* between random and $k$-means centres to a typical
+  {{< var LmHoNtriRandomVsNtriLearnedHL >}} points.
+- *Nyström's lead* most likely comes from whitening applied to Gaussian bumps; the evidence is indirect.
+
+Gradient boosting and modern tabular networks remain the tools for the best score on a single table (where
+the foundation models stand is in @fig-winners). Random triangle codes are a cheap, label-free, tuning-light
+code for when a linear read-out is required.
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
 representation learning; @hastie2009elements for regularisation and kernels; @scholkopf2002learning for
@@ -1411,7 +1747,7 @@ random [@rudi2015less].
 
 ::: {.callout-tip}
 ## Check your understanding
-27. In the worked example, what would the uncorrected estimate be with *three* copies of the landmark, and
+32. In the worked example, what would the uncorrected estimate be with *three* copies of the landmark, and
     what does the correction give?
 :::
 
@@ -1490,8 +1826,8 @@ so read them as leads, not results. They answer questions students often ask.
 
 ::: {.callout-tip}
 ## Check your understanding
-28. Why can per-feature bins alone not separate the two spirals?
-29. Why would you expect a read-out on one consensus clustering to do worse than a read-out on the stack it
+33. Why can per-feature bins alone not separate the two spirals?
+34. Why would you expect a read-out on one consensus clustering to do worse than a read-out on the stack it
     was made from?
 :::
 
@@ -1523,8 +1859,6 @@ What to notice in each panel of @fig-mechanism:
   by {{< var ActNormCostTri >}} (better on {{< var NActWinsTriangleNorm >}} of {{< var NActDatasets >}}).
   Normalising keeps how close a point is to each centre *relative to the others* and throws away how far it
   is from all of them.
-
-<!-- PENDING: reread the four panel notes against the regenerated fig_mechanism (soft_random and soft_activation were rerun under the wide protocol): the qualitative descriptions (random line rises faster; random flat across splits while k-means changes, with the k=32 low point; random draws add directions, restarts few; the labels bagged k-means, k-means++ seeds, random Gaussian, softmax) come from v5 and must be checked. -->
 
 # Answers to the questions {#sec-answers .unnumbered}
 
@@ -1599,16 +1933,47 @@ What to notice in each panel of @fig-mechanism:
     shows no consistent difference ($p$ = 0.20 after Holm)." Not defensible: "the first is better" (the
     interval includes zero), or "they are the same" as a certainty (a 0.25 chance remains that the first is
     better by more than half a point).
-26. Many small draws give more independent pieces, and the guarantee for the whole training set counts
+26. Ties are set aside, so the question changed from {{< var NarRscLTwoVsKmtriLTwoWins >}} wins out of
+    {{< var NarRscLTwoVsKmtriLTwoDecided >}} to {{< var HoRscLTwoVsKmtriLTwoWins >}} out of
+    {{< var HoRscLTwoVsKmtriLTwoDecided >}}: the same wins against fewer losses. The uncorrected two-sided $p$
+    went from {{< var NarRscLTwoVsKmtriLTwoSignPRaw >}} to {{< var HoRscLTwoVsKmtriLTwoSignPRaw >}}, and Holm's
+    correction turns these into {{< var NarRscLTwoVsKmtriLTwoSignP >}} and {{< var HoRscLTwoVsKmtriLTwoSignP >}}.
+    No: failing the rule means "no difference shown", not "equal". The old estimate,
+    {{< var NarRscLTwoVsKmtriLTwoHL >}} points [{{< var NarRscLTwoVsKmtriLTwoHLLo >}},
+    {{< var NarRscLTwoVsKmtriLTwoHLHi >}}], already pointed the same way.
+27. Against: the changes were prompted by diagnostics, not by results (the edge counts of Lesson 1, which
+    found LTC more boxed in than RTC; a collapsed Nyström fit; capped fits on an exploration set), and they
+    apply to every method; the same change made Nyström's lead over RTC pass
+    the rule ($p$ from {{< var NarRscLTwoVsNystromLTwoSignP >}} to {{< var HoRscLTwoVsNystromLTwoSignP >}}),
+    which hurts RTC; and the rule was fixed before the final results existed. Not protected: a small effect
+    near the threshold stays fragile, and earlier results on these datasets had been seen.
+28. Many small draws give more independent pieces, and the guarantee for the whole training set counts
     draws. A few large draws compute each $\bar z$ from more centres, so each block is closer to the limit
     kernel (the bias shrinks with $k$). Since the dependence within a draw runs only through $\bar z$, H3
     predicts that the total number of centres matters and the split little; @tbl-hyp has the intervals.
-27. Uncorrected, $3\times0.4=1.2$. The pseudo-inverse of the $3\times3$ matrix of ones is the matrix of
+29. The study that draws centres at random from $k$-means' own law: they are as peripheral as $k$-means
+    centres ({{< var LmDiagAkmPeripheral >}}% against {{< var LmDiagLearnedPeripheral >}}% outside the 95% ball)
+    but are not a $k$-means solution. The claim would be supported if they lost to random centres by about as
+    much as $k$-means centres did in the same study ({{< var LmHoTriRandomVsTriLearnedHL >}} points). Found:
+    {{< var LmHoTriRandomVsTriAkmHL >}} [{{< var LmHoTriRandomVsTriAkmHLLo >}}, {{< var LmHoTriRandomVsTriAkmHLHi >}}],
+    a small fraction of that gap. The interval rules out the whole gap, though not most of it, so the law most
+    likely explains only a small part of the deficit.
+30. By the sign test, {{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}} gives two-sided
+    $p$ = {{< var MechRandomVsLearnedMEightSignP >}}: not convincing at the 5% level. It is weaker still because
+    these are the sets on which the idea arose (the garden of forking paths of @sec-explore). A test on the
+    held-out sets is needed.
+31. Whitened triangles gain {{< var LmHoNtriRandomVsTriRandomHL >}} points
+    [{{< var LmHoNtriRandomVsTriRandomHLLo >}}, {{< var LmHoNtriRandomVsTriRandomHLHi >}}], so whitening RTC
+    would most likely close only part of the gap of {{< var HoRscLTwoVsNystromLTwoHL >}} points, though the
+    interval reaches about the whole of it. Whitening Gaussian bumps gains {{< var LmHoNysRandomVsRbfRandomHL >}}. The
+    lead most likely comes from whitening combined with the Gaussian bump (and perhaps the larger width search), not from
+    whitening alone.
+32. Uncorrected, $3\times0.4=1.2$. The pseudo-inverse of the $3\times3$ matrix of ones is the matrix of
     $1/9$s, so the corrected estimate is $\tfrac19\times(3\times0.8)\times(3\times0.5)=0.4$ again: the copies
     are merged.
-28. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
+33. Bins give a sum of one step function per feature, $f_1(x_1)+f_2(x_2)$. Which spiral a point is on
     depends on $x_1$ and $x_2$ *together*, an interaction that no such sum can express.
-29. A consensus is one clustering, so a read-out on it is one lookup table that can change value only at
+34. A consensus is one clustering, so a read-out on it is one lookup table that can change value only at
     the consensus borders. A read-out on the stack can change wherever *any* clustering has a border (the
     staircase of @sec-features). Merging throws away the disagreements that give the stack its flexibility.
 

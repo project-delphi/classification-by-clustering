@@ -89,6 +89,17 @@ def test_kernel_rows_carry_the_path_audit():
     assert r["path_n_capped"] == 0 and 0 < r["path_n_iter_max"] < r["max_iter"]
 
 
+def test_tabpfn_outside_its_feature_range_is_missing_not_imputed():
+    from cbc import data
+    from cbc.methods import TABPFN_MAX_FEATURES, FeatureCache, run_method
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(200, TABPFN_MAX_FEATURES + 1)).astype(np.float32)
+    sp_ = data.split_dataset(data.Dataset("wide", "classification", X, (X[:, 0] > 0).astype(int), "x", "test", "none"), 0)
+    r = run_method("tabpfn", sp_, 0, FeatureCache())
+    assert np.isnan(r["score"]) and r["skipped"] == f"{TABPFN_MAX_FEATURES + 1} features"
+
+
 def test_no_warm_start_at_the_v5_tolerance():
     X, y = _weak_imbalanced()
     prev = linear_head("classification", "l2", 1.0, wide=True).fit(X, y)
@@ -330,3 +341,112 @@ def test_chunked_predict_matches_whole():
     c = _ChunkedPredict(m, rows=7)
     assert np.array_equal(c.predict(X), m.predict(X)) and np.allclose(c.predict_proba(X), m.predict_proba(X))
     assert list(c.classes_) == list(m.classes_)
+    # labels and probabilities of the same rows cost one pass of the model, not two
+    calls = []
+    c = _ChunkedPredict(m, rows=7)
+    c.model = type("Spy", (), {"classes_": m.classes_,
+                               "predict_proba": lambda self, A: calls.append(1) or m.predict_proba(A)})()
+    c.predict(X), c.predict_proba(X)
+    assert len(calls) == -(-len(X) // 7)
+
+
+def test_p_values_print_at_two_significant_figures_with_trailing_zeros():
+    from cbc.report_v6 import _fmt_p
+
+    assert _fmt_p(0.01) == "0.010"
+    assert _fmt_p(0.0074) == "0.0074"
+    assert _fmt_p(0.27) == "0.27"
+
+
+def test_the_verdict_follows_the_preregistered_rule():
+    """A difference needs Holm sign p < 0.05 with the HL estimate on the winning side; equivalence needs
+    P(equivalent) >= 0.95 and the HL interval inside half a point; anything else is 'no difference shown'."""
+    from cbc.report_v6 import verdict
+
+    base = {"w": 17, "l": 3, "hl": 0.8, "hl_lo": 0.4, "hl_hi": 1.2, "p_sign_holm": 0.01,
+            "bayes": {"better": 0.9, "rope": 0.1, "worse": 0.0}}
+    assert verdict(base, "rsc_l2", "kmtri_l2") == "RTC better"
+    assert verdict({**base, "w": 3, "l": 17, "hl": -0.8}, "rsc_l2", "kmtri_l2") == "LTC better"
+    # significant count but the typical difference points the other way: not a difference
+    assert verdict({**base, "hl": -0.1}) == "no difference shown"
+    assert verdict({**base, "p_sign_holm": 0.07}) == "no difference shown"
+    eq = {**base, "p_sign_holm": 0.6, "hl": 0.05, "hl_lo": -0.2, "hl_hi": 0.3,
+          "bayes": {"better": 0.02, "rope": 0.96, "worse": 0.02}}
+    assert verdict(eq) == "practically equivalent"
+    assert verdict({**eq, "hl_hi": 0.6}) == "no difference shown"
+
+
+def test_protocol_flips_name_the_datasets_whose_outcome_changed():
+    from cbc.report_v6 import protocol_flips
+
+    old = pd.Series({"iris": -2.0, "spirals": -0.1, "dow_jones": -0.4, "black_friday": 0.2, "wine": 1.0})
+    new = pd.Series({"iris": 0.7, "spirals": 0.0, "dow_jones": 0.0, "black_friday": -0.3, "wine": 1.0})
+    f = {(a, b): names for a, b, names in protocol_flips(old, new)}
+    assert f[("Loss", "Win")] == "Iris"
+    assert f[("Loss", "Tie")] == "Two spirals and Dow Jones"
+    assert f[("Win", "Loss")] == "Black Friday"
+    assert f[("Tie", "Win")] == "none"
+
+
+def test_the_convergence_audit_tolerates_a_run_without_wide_fits(tmp_path):
+    """A smoke run has no wide-grid logistic fits and no archive: the audit writes nothing instead of crashing."""
+    from cbc.report_v6 import convergence_audit
+
+    out = {}
+    convergence_audit(pd.DataFrame({"n_iter": pd.Series([], dtype=float), "max_iter": pd.Series([], dtype=float)}),
+                      out, tmp_path / "archive" / "v6_cap5000")
+    assert "conv" not in out and out["conv_old"]["files"] == 0
+
+
+def test_the_protocol_decomposition_is_skipped_without_its_archive(tmp_path, capsys):
+    from cbc.report_v6 import protocol_decomposition
+
+    df = pd.DataFrame({"dataset": ["iris"], "method": ["rsc_l2"], "seed": [0], "score": [0.9], "grid": ["wide"]})
+    out = {}
+    protocol_decomposition(df, df.drop(columns="grid"), [("rsc_l2", "kmtri_l2")], tmp_path, out, tmp_path / "none")
+    assert "proto" not in out and "skipped" in capsys.readouterr().out
+
+
+def test_a_part_still_running_is_left_out_not_averaged_over_fewer_seeds():
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 4, "method": ["rsc_l2"] * 3 + ["tabicl"], "seed": [0, 1, 2, 0],
+                       "score": [0.9, 0.8, 0.85, 0.99]})
+    kept = complete_seeds(df)
+    assert set(kept["method"]) == {"rsc_l2"} and len(kept) == 3
+
+
+def test_a_wide_rerun_half_done_is_left_out_not_mixed_with_v5_seeds():
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 6, "method": ["scf_l2"] * 3 + ["rsc_l2"] * 3, "seed": [0, 1, 2] * 2,
+                       "grid": ["wide", None, None, "wide", "wide", "wide"], "score": [0.9] * 6})
+    assert set(complete_seeds(df)["method"]) == {"rsc_l2"}
+
+
+def test_one_stray_extra_seed_drops_only_its_own_method():
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 10, "method": ["x"] * 3 + ["y"] * 3 + ["z"] * 4,
+                       "seed": [0, 1, 2] * 2 + [0, 1, 2, 3], "score": [0.5] * 10})
+    assert set(complete_seeds(df)["method"]) == {"x", "y"}
+
+
+def test_the_usual_seed_count_is_counted_per_method_not_per_row():
+    """Three 3-seed methods outnumber two 5-seed ones, though the latter have more rows."""
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 19, "method": list("xxxyyyzzz") + list("uuuuuvvvvv"),
+                       "seed": [0, 1, 2] * 3 + [0, 1, 2, 3, 4] * 2, "score": [0.5] * 19})
+    assert set(complete_seeds(df)["method"]) == {"x", "y", "z"}
+
+
+def test_old_protocol_rows_are_judged_against_the_full_seed_count():
+    """A wide rerun done for one seed of five: its replaced v5 row is one seed, and is dropped too."""
+    from cbc.report_v6 import complete_seeds, split_wide, usual_seeds
+
+    rows = [{"dataset": "a", "method": m, "seed": s, "score": 0.5, "grid": None} for m in ("x", "y") for s in range(5)]
+    rows.append({"dataset": "a", "method": "x", "seed": 0, "score": 0.6, "grid": "wide"})
+    df, narrow = split_wide(pd.DataFrame(rows))
+    usual = usual_seeds(df)
+    assert set(complete_seeds(df, usual)["method"]) == {"y"} and complete_seeds(narrow, usual).empty

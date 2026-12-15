@@ -167,7 +167,7 @@ def benchmark_tables(df: pd.DataFrame, out: dict):
     (TAB / "benchmark.md").write_text("\n".join(md) + "\n")
 
 
-def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict):
+def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict, results_dir: Path = Path("results")):
     """The review round's evidence on the benchmark (report_v6): confirmatory family on the held-out sets and the
     rest of the inference, grid-edge rates, calibration, seed SDs, scaling controls, a CI for the gap closed."""
     mean_all = df.groupby(["dataset", "method"])["score"].mean().unstack()
@@ -188,6 +188,10 @@ def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict):
         report_v6.planned_tables(out["fam_ho"], out["fam_all"], out.get("fam_narrow", {}), out["fam_sens"],
                                  PLANNED_WHAT, TAB)
     report_v6.scaling_table(mean_all, seeds, heldout, alls, TAB, out)
+    archive = results_dir / "archive"
+    report_v6.protocol_decomposition(df, df_narrow, pairs, TAB, out, archive / "v6_tol1e-4" / "benchmark")
+    report_v6.convergence_audit(df[df.get("grid", pd.Series(index=df.index, dtype=object)) == "wide"], out,
+                                archive / "v6_cap5000")
     out["edges"] = report_v6.edge_rates(df, df_narrow)
     report_v6.edges_table(out["edges"], TAB)
     out["calib"] = report_v6.calibration(df, TAB)
@@ -1208,6 +1212,8 @@ def v4_numbers(out: dict, cmd, pct):
             cmd("Mech" + mk(v.replace("@", "_at_").replace("-k=", "_k_").replace("-", "_")), f"{D[v].mean():+.1f}")
         cmd("NMechLearnedWinsMOne", int((raw["learned@1"] > raw["random@1"] + 1e-3).sum()))
         cmd("NMechRandomWinsMEight", int((raw["random@8"] > raw["learned@8"] + 1e-3).sum()))
+        d8 = (raw["random@8"] - raw["learned@8"]).dropna().to_numpy()  # a missing set is not a tie
+        cmd("MechRandomVsLearnedMEightSignP", report_v6._fmt_p(stats.sign_test(np.where(abs(d8) > 1e-3, d8, 0.0))))
         cmd("MechRandomGainMOneToEight", f"{(D['random@8'] - D['random@1']).mean():.1f}")
         cmd("MechLearnedGainMOneToEight", f"{(D['learned@8'] - D['learned@1']).mean():.1f}")
         cmd("MechRandomOverLearnedMEight", f"{(D['random@8'] - D['learned@8']).mean():+.1f}")
@@ -1837,6 +1843,7 @@ def numbers_yml(out: dict, results_dir: Path):
     if "ranks" in out:
         for m, r in out["ranks"].items():
             cmd("Rank" + mk(m), f"{r:.2f}")
+        cmd("NRanked", len(out["ranks"]))
         cmd("CD", f"{out['cd']:.2f}")
         cmd("FriedmanP", f"{out['friedman']['p']:.1e}")
     if "gap" in out:
@@ -2111,6 +2118,8 @@ def build_report(cfg: dict):
     bench = load_rows(results_dir, "benchmark")
     if bench:
         df, df_narrow = report_v6.split_wide(pd.DataFrame(bench))  # v6 rows replace the v5 rows they reran
+        usual = report_v6.usual_seeds(df)  # from the full rows: df_narrow holds only the v5 rows a rerun replaced
+        df, df_narrow = report_v6.complete_seeds(df, usual), report_v6.complete_seeds(df_narrow, usual)
         benchmark_tables(df, out)
         fig_benchmark(out["mean"], out["std"], out)
         fig_cd(out["mean"], out)
@@ -2126,7 +2135,7 @@ def build_report(cfg: dict):
         out["mean"].to_csv(results_dir / "benchmark_mean.csv")
         out["std"].to_csv(results_dir / "benchmark_std.csv")
         df.drop(columns=["attribution", "family_seconds"], errors="ignore").to_csv(results_dir / "benchmark_rows.csv", index=False)
-        v6_benchmark(df, df_narrow, out)
+        v6_benchmark(df, df_narrow, out, results_dir)
     fig_toy(results_dir, load_rows(results_dir, "toy"), out)
     fig_hero(results_dir, load_rows(results_dir, "toy"))
     fig_ablation(load_rows(results_dir, "ablation"), out)

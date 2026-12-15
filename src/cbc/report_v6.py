@@ -13,12 +13,16 @@ Kept apart from report.py so the v1-v5 report code stays as it was; ``report.bui
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from matplotlib import pyplot as plt
 from scipy.stats import wilcoxon
 
 from . import stats, style
+from .data import REGISTRY
 from .heads import C_GRID, RIDGE_GRID, WIDE_C_GRID, WIDE_RIDGE_GRID
 from .methods import PRETTY
 
@@ -42,7 +46,19 @@ KERNEL = {"rff_l2", "nystrom_l2"}
 
 
 def _fmt_p(p: float) -> str:
-    return f"{p:.2g}" if p >= 1e-4 else f"{p:.0e}"
+    """Two significant figures, trailing zeros kept (0.010, not 0.01), so p-values read at a common precision."""
+    return f"{p:#.2g}" if p >= 1e-4 else f"{p:.0e}"
+
+
+def verdict(s: dict, a: str = "first", b: str = "second") -> str:
+    """The pre-registered reading of one planned comparison (reviews/analysis_plan.md): a difference iff the Holm sign
+    p < 0.05 and the Hodges-Lehmann estimate points the same way; practical equivalence iff P(equivalent) >= 0.95 and
+    the 95% HL interval lies inside [-0.5, +0.5]; otherwise neither is shown."""
+    if s["p_sign_holm"] < 0.05 and s["hl"] != 0 and (s["hl"] > 0) == (s["w"] > s["l"]):
+        return f"{SHORT.get(a, a)} better" if s["hl"] > 0 else f"{SHORT.get(b, b)} better"
+    if s["bayes"]["rope"] >= 0.95 and -ROPE <= s["hl_lo"] and s["hl_hi"] <= ROPE:
+        return "practically equivalent"
+    return "no difference shown"
 
 
 def _write(name: str, tex: list[str], md: list[str], tab_dir):
@@ -175,6 +191,100 @@ def planned_tables(fam_ho: dict, fam_all: dict, fam_narrow: dict, fam_sens: dict
         srows.append(cells)
     _table("planned_sens", ["Comparison", "W/T/L", r"HL [95\% CI]", r"Sign $p$", "W/T/L", r"HL [95\% CI]", r"Sign $p$"],
            srows, "lcccccc", tab_dir)
+
+
+STAGES = (("narrow", "v5: narrow grid, tol 1e-4"), ("tol4", "wide grid, tol 1e-4"), ("final", "wide grid, converged"))
+def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab_dir, out: dict, archive: Path):
+    """Each planned comparison through the three protocol stages (pre-registered in reviews/analysis_plan.md):
+    v5 (narrow grids; lbfgs at scikit-learn's default tolerance 1e-4, at most 500 iterations) -> the wide grids at
+    tolerance 1e-4 (the archived first run of the wide parts) -> the wide grids run to convergence (final).
+
+    Classification sets only: ridge fits are exact at every stage, so regression changes with the grid alone. Only
+    the sets with results at all three stages are used (the first wide run was stopped before it covered every
+    set), and the table says how many. Descriptive: no corrections, no decision rule.
+
+    ``archive`` is <results_dir>/archive/v6_tol1e-4/benchmark. Without it (a smoke run, a fresh clone without the
+    archive) the decomposition is skipped with a warning, and the Proto* variables are not written."""
+    rows = []
+    for f in sorted(archive.glob("*.json")):
+        d = json.loads(f.read_text())
+        if d.get("status") == "ok":
+            rows.extend(d["rows"])
+    if not rows or not len(df_narrow):
+        print(f"[cbc] protocol decomposition skipped: no archived tol-1e-4 results in {archive}"
+              if not rows else "[cbc] protocol decomposition skipped: no narrow-grid rows")
+        return
+    clf = {d for d in df["dataset"].unique() if REGISTRY[d].task == "classification"}
+    meths = sorted({m for p in pairs for m in p} | KERNEL)
+
+    def by_seed(x):
+        x = x[x["dataset"].isin(clf) & x["method"].isin(meths)]
+        return x.pivot_table(index=["dataset", "seed"], columns="method", values="score")
+
+    wide = df[df.get("grid", pd.Series(index=df.index, dtype=object)) == "wide"]
+    S = {"narrow": by_seed(df_narrow), "tol4": by_seed(pd.DataFrame(rows)), "final": by_seed(wide)}
+    need = sorted({m for p in pairs for m in p})
+    absent = {st: [m for m in need if m not in t] for st, t in S.items()}
+    if any(absent.values()):  # a method missing from a whole stage drops its pairs, not the whole decomposition
+        print("[cbc] protocol decomposition: methods missing at some stage, their pairs shown as '--':",
+              {st: ms for st, ms in absent.items() if ms})
+    need = [m for m in need if all(m in t for t in S.values())]
+    ok = [set(t.dropna(subset=need).index) for t in S.values()]
+    common = set.intersection(*ok)
+    # a set counts only if every seed of its final results is there at all three stages (same seeds, same means)
+    final_seeds = {d: set(g) for d, g in S["final"].index.to_frame(index=False).groupby("dataset")["seed"]}
+    sets = sorted(d for d in final_seeds if {(d, sd) for sd in final_seeds[d]} <= common)
+    if len(sets) < 5:
+        print(f"[cbc] protocol decomposition skipped: only {len(sets)} classification sets complete at all stages")
+        return
+    keys = {(d, sd) for d in sets for sd in final_seeds[d]}  # each stage averages exactly the final stage's seeds
+    T = {st: t.loc[[k for k in t.index if k in keys]].groupby(level="dataset").mean() for st, t in S.items()}
+    fam = {st: {(a, b): pair_stats(T[st], None, a, b, sets) if a in need and b in need else None for a, b in pairs}
+           for st, _ in STAGES}
+    out["proto"] = {"sets": sets, "fam": fam,
+                    "n_heldout": sum(d not in EXPLORATION for d in sets),
+                    "gain": {m: (100 * (T["tol4"].loc[sets, m] - T["narrow"].loc[sets, m]).mean(),
+                                 100 * (T["final"].loc[sets, m] - T["tol4"].loc[sets, m]).mean())
+                             for m in meths if all(m in t for t in T.values())
+                             and all(t.loc[sets, m].notna().all() for t in T.values())}}
+    head = ["Comparison"] + [f"{lab}: {c}" for _, lab in STAGES for c in ("W/T/L", "HL")]
+    body = []
+    for a, b in pairs:
+        cells = [f"{SHORT[a]} vs {SHORT[b]}"]
+        for st, _ in STAGES:
+            x = fam[st][(a, b)]
+            cells += [x["wtl"], f"{x['hl']:+.2f}"] if x else ["--", "--"]
+        body.append(cells)
+    _table("protocol", head, body, "l" + "cc" * len(STAGES), tab_dir)
+    g = out["proto"]["gain"]
+    order = sorted(g, key=lambda m: -(g[m][0] + g[m][1]))
+    _table("protocol_gains", ["Method", "wider grid (at tol 1e-4)", "convergence", "both"],
+           [[SHORT.get(m, m), f"{g[m][0]:+.2f}", f"{g[m][1]:+.2f}", f"{g[m][0] + g[m][1]:+.2f}"] for m in order],
+           "lccc", tab_dir)
+
+
+def convergence_audit(df: pd.DataFrame, out: dict, archive: Path):
+    """Every L2 logistic fit of the wide benchmark parts: iterations against the limit, the final refit's and (where
+    recorded) the validation path's. Fits finished under the 5,000 limit before the path audit existed are counted
+    separately (Amendment 1 of the analysis plan), and so are the archived results that the raised limit replaced:
+    their final fits that stopped at the old limit, across every experiment (``archive`` is
+    <results_dir>/archive/v6_cap5000)."""
+    old = [r for f in sorted(archive.glob("*/*.json")) for r in json.loads(f.read_text()).get("rows", [])
+           if r.get("n_iter") is not None and r.get("max_iter") is not None]
+    out["conv_old"] = {"files": len(list(archive.glob("*/*.json"))), "fits": len(old),
+                       "capped": sum(r["n_iter"] >= r["max_iter"] for r in old),
+                       "capped_covertype": sum(r["n_iter"] >= r["max_iter"] and r.get("dataset") == "covertype"
+                                               for r in old),
+                       "limit": max((r["max_iter"] for r in old), default=0)}
+    if "n_iter" not in df or not df["n_iter"].notna().any():  # no wide logistic fits (e.g. a smoke run)
+        return
+    x = df[df["n_iter"].notna()]
+    path = x[x["path_n_capped"].notna()] if "path_n_capped" in x else x.iloc[0:0]
+    out["conv"] = {"n": len(x), "at_cap": int((x["n_iter"] >= x["max_iter"]).sum()),
+                   "max_iter_seen": int(max(x["n_iter"].max(), path["path_n_iter_max"].max() if len(path) else 0)),
+                   "n_path": len(path), "path_capped": int(path["path_n_capped"].sum()) if len(path) else 0,
+                   "n_old_cap": len(x) - len(path),  # finished before the path record existed
+                   "limit": int(x["max_iter"].max())}
 
 
 SCALING_PAIRS = (("rsc_l2", "kmtri_l2", "maximum on 5,000 rows (default)"),
@@ -519,6 +629,47 @@ def kernel_bias(rows: list[dict], out: dict, save):
 # ------------------------------------------------------------------------------------------------------ numbers
 
 
+def usual_seeds(df: pd.DataFrame) -> pd.Series:
+    """Each dataset's usual seed count: the most common count over its methods, one count per method (so a stray
+    extra-seed file, or a part still running, cannot redefine it)."""
+    c = df.groupby(["dataset", "method"])["seed"].nunique()
+    return c.groupby(level="dataset").agg(lambda x: x.mode().max())
+
+
+def complete_seeds(df: pd.DataFrame, usual: pd.Series | None = None) -> pd.DataFrame:
+    """Drop every (dataset, method) whose seed count differs from the dataset's usual one, or whose seeds mix the
+    wide and the v5 protocol. A part still running (a foundation model with one seed of three, a wide rerun half
+    done) is then reported as missing, not as a mean over fewer or mixed seeds. Pass ``usual`` (from the full rows)
+    when ``df`` holds only part of them, as the v5 rows that the wide reruns replaced do."""
+    usual = usual_seeds(df) if usual is None else usual
+    n = df.groupby(["dataset", "method"])["seed"].transform("nunique")
+    short = n != df["dataset"].map(usual)
+    if "grid" in df:  # a wide part still running: some seeds wide, the rest still the v5 rows it will replace
+        wide = (df["grid"] == "wide").groupby([df["dataset"], df["method"]]).transform("mean")
+        short |= (wide > 0) & (wide < 1)
+    if short.any():
+        print("[cbc] incomplete seeds, left out until finished:",
+              sorted({(d, m) for d, m in df.loc[short, ["dataset", "method"]].itertuples(index=False)}))
+    return df[~short]
+
+
+def protocol_flips(d_old: pd.Series, d_new: pd.Series):
+    """For each change of outcome between the old and the final protocol (Win / Tie / Loss for the first method), the
+    datasets that made it, as readable text ('none' if no dataset did)."""
+    from .report import DS_SHORT
+
+    def kind(x):
+        return "Win" if x > 1e-9 else ("Loss" if x < -1e-9 else "Tie")
+
+    common = [k for k in d_new.index if k in d_old.index]
+    for frm in ("Win", "Tie", "Loss"):
+        for to in ("Win", "Tie", "Loss"):
+            if frm != to:
+                ds = [DS_SHORT.get(k, k) for k in common if kind(d_old[k]) == frm and kind(d_new[k]) == to]
+                text = " and ".join([", ".join(ds[:-1]), ds[-1]]) if len(ds) > 1 else (ds[0] if ds else "none")
+                yield frm, to, text
+
+
 def v6_numbers(out: dict, cmd):
     """Quarto variables for the v6 evidence (prefixes: Ho = held-out family, All = 30 sets, Nar = v5 grid,
     Sens = without the split-sensitive sets, Edge, Cal, Lm*, Sim*)."""
@@ -540,6 +691,9 @@ def v6_numbers(out: dict, cmd):
             cmd(f"{k}P", _fmt_p(s["p_wilcoxon_holm"]))
             cmd(f"{k}SignPRaw", _fmt_p(s["p_sign"]))
             cmd(f"{k}PRaw", _fmt_p(s["p_wilcoxon"]))
+            cmd(f"{k}Decided", s["w"] + s["l"])
+            if "p_sign_holm" in s:
+                cmd(f"{k}Verdict", verdict(s, a, b))
             bz = s["bayes"]
             cmd(f"{k}BayesBetter", f"{bz['better']:.2f}")
             cmd(f"{k}BayesRope", f"{bz['rope']:.2f}")
@@ -560,6 +714,42 @@ def v6_numbers(out: dict, cmd):
             cmd(f"{k}HLLo", f"{s['hl_lo']:+.2f}")
             cmd(f"{k}HLHi", f"{s['hl_hi']:+.2f}")
             cmd(f"{k}SignP", _fmt_p(s["p_sign"]))
+    pr = out.get("proto")
+    if pr:
+        cmd("ProtoN", len(pr["sets"]))
+        cmd("ProtoNHeldOut", pr["n_heldout"])
+        for st, _ in STAGES:
+            for (a, b), s in pr["fam"][st].items():
+                if s:
+                    k = f"Proto{mk(st)}{mk(a)}Vs{mk(b)}"
+                    cmd(f"{k}WL", s["wtl"])
+                    cmd(f"{k}HL", f"{s['hl']:+.2f}")
+                    cmd(f"{k}HLLo", f"{s['hl_lo']:+.2f}")
+                    cmd(f"{k}HLHi", f"{s['hl_hi']:+.2f}")
+        for m, (grid, conv) in pr["gain"].items():
+            cmd(f"ProtoGain{mk(m)}Grid", f"{grid:+.2f}")
+            cmd(f"ProtoGain{mk(m)}Conv", f"{conv:+.2f}")
+            cmd(f"ProtoGain{mk(m)}Both", f"{grid + conv:+.2f}")
+    cv = out.get("conv")
+    if cv:
+        cmd("ConvNFits", f"{cv['n']:,}")
+        cmd("ConvNAtCap", cv["at_cap"])
+        cmd("ConvMaxIterSeen", f"{cv['max_iter_seen']:,}")
+        cmd("ConvLimit", f"{cv['limit']:,}")
+        cmd("ConvNPath", f"{cv['n_path']:,}")
+        cmd("ConvPathCapped", cv["path_capped"])
+        cmd("ConvNOldCap", f"{cv['n_old_cap']:,}")
+    co = out.get("conv_old")
+    if co and co["files"]:
+        cmd("ConvOldLimit", f"{co['limit']:,}")
+        cmd("ConvOldNCapped", co["capped"])
+        cmd("ConvOldNCappedCovertype", co["capped_covertype"])
+        cmd("ConvOldNFiles", co["files"])
+    for (a, b), s in out.get("fam_ho", {}).items():
+        sn = out.get("fam_narrow", {}).get((a, b))
+        if sn is not None:
+            for frm, to, names in protocol_flips(sn["d"], s["d"]):
+                cmd(f"Flip{mk(a)}Vs{mk(b)}{frm}To{to}", names)
     cmd("NHeldOut", out.get("n_heldout", 0))
     cmd("NExploration", len(EXPLORATION))
     cmd("ExplorationSets", ", ".join(out.get("exploration_pretty", [])))
@@ -689,3 +879,4 @@ def v6_numbers(out: dict, cmd):
             tri = [c for c in P.columns if c.startswith("tri-a")]
             cmd(f"{k}BestAlpha", max(tri, key=lambda c: P[c].mean()).replace("tri-a", ""))
             cmd(f"{k}RTwo", f"{P['tri-a1'].mean():.1f}")
+            cmd(f"{k}RTwoRaw", f"{P['tri-a1'].mean() / 100:.2f}")
