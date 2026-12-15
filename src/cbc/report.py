@@ -188,6 +188,8 @@ def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict):
         report_v6.planned_tables(out["fam_ho"], out["fam_all"], out.get("fam_narrow", {}), out["fam_sens"],
                                  PLANNED_WHAT, TAB)
     report_v6.scaling_table(mean_all, seeds, heldout, alls, TAB, out)
+    report_v6.protocol_decomposition(df, df_narrow, pairs, TAB, out)
+    report_v6.convergence_audit(df[df.get("grid", pd.Series(index=df.index, dtype=object)) == "wide"], out)
     out["edges"] = report_v6.edge_rates(df, df_narrow)
     report_v6.edges_table(out["edges"], TAB)
     out["calib"] = report_v6.calibration(df, TAB)
@@ -1208,6 +1210,8 @@ def v4_numbers(out: dict, cmd, pct):
             cmd("Mech" + mk(v.replace("@", "_at_").replace("-k=", "_k_").replace("-", "_")), f"{D[v].mean():+.1f}")
         cmd("NMechLearnedWinsMOne", int((raw["learned@1"] > raw["random@1"] + 1e-3).sum()))
         cmd("NMechRandomWinsMEight", int((raw["random@8"] > raw["learned@8"] + 1e-3).sum()))
+        d8 = (raw["random@8"] - raw["learned@8"]).to_numpy()
+        cmd("MechRandomVsLearnedMEightSignP", report_v6._fmt_p(stats.sign_test(np.where(abs(d8) > 1e-3, d8, 0.0))))
         cmd("MechRandomGainMOneToEight", f"{(D['random@8'] - D['random@1']).mean():.1f}")
         cmd("MechLearnedGainMOneToEight", f"{(D['learned@8'] - D['learned@1']).mean():.1f}")
         cmd("MechRandomOverLearnedMEight", f"{(D['random@8'] - D['learned@8']).mean():+.1f}")
