@@ -413,3 +413,11 @@ def test_a_part_still_running_is_left_out_not_averaged_over_fewer_seeds():
                        "score": [0.9, 0.8, 0.85, 0.99]})
     kept = complete_seeds(df)
     assert set(kept["method"]) == {"rsc_l2"} and len(kept) == 3
+
+
+def test_a_wide_rerun_half_done_is_left_out_not_mixed_with_v5_seeds():
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 6, "method": ["scf_l2"] * 3 + ["rsc_l2"] * 3, "seed": [0, 1, 2] * 2,
+                       "grid": ["wide", None, None, "wide", "wide", "wide"], "score": [0.9] * 6})
+    assert set(complete_seeds(df)["method"]) == {"rsc_l2"}

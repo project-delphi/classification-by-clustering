@@ -1020,8 +1020,8 @@ level, one reason why eight exploration datasets cannot confirm anything on thei
 
 It assumes the datasets are independent and needs no common scale, so it can mix accuracy, AUC and $R^2$
 (which is why it leads our analysis). It ignores sizes: a win by 0.01 points counts the same as one by 10.
-Exact ties (differences of zero) favour neither method, so they are set aside: a record of 17 wins, 2 ties
-and 3 losses is tested as 17 wins out of 20.
+Exact ties (differences of zero) favour neither method, so they are set aside: a made-up record of 12 wins, 3 ties
+and 5 losses is tested as 12 wins out of 17.
 
 ### The Wilcoxon signed-rank test
 

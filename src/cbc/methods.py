@@ -593,7 +593,9 @@ class _ChunkedPredict:
 
     def predict_proba(self, X):
         if self._last is None or self._last[0] is not X:
-            self._last = (X, self._map(self.model.predict_proba, X))
+            P = self._map(self.model.predict_proba, X)
+            P.setflags(write=False)  # shared between predict and the metrics: nobody may edit it in place
+            self._last = (X, P)
         return self._last[1]
 
 

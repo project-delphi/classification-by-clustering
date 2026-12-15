@@ -633,11 +633,14 @@ def kernel_bias(rows: list[dict], out: dict, save):
 
 def complete_seeds(df: pd.DataFrame) -> pd.DataFrame:
     """Drop every (dataset, method) whose seeds are fewer than the dataset's full set (the most seeds any method has
-    there), so a part still running (a foundation model with one seed of three) is reported as missing, not as a
-    one-seed mean beside three-seed means."""
+    there), or whose seeds mix the wide and the v5 protocol, so a part still running (a foundation model with one
+    seed of three, a wide rerun half done) is reported as missing, not as a mean over fewer or mixed seeds."""
     n = df.groupby(["dataset", "method"])["seed"].transform("nunique")
     full = df.groupby("dataset")["seed"].transform("nunique")
     short = n < full
+    if "grid" in df:  # a wide part still running: some seeds wide, the rest still the v5 rows it will replace
+        wide = (df["grid"] == "wide").groupby([df["dataset"], df["method"]]).transform("mean")
+        short |= (wide > 0) & (wide < 1)
     if short.any():
         print("[cbc] incomplete seeds, left out until finished:",
               sorted({(d, m) for d, m in df.loc[short, ["dataset", "method"]].itertuples(index=False)}))
