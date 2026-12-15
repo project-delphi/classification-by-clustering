@@ -1472,8 +1472,8 @@ strong its evidence is.
   If the law explained $k$-means' deficit, the drawn centres should lose to random centres by about as much
   as $k$-means centres do in the same study, {{< var LmHoTriRandomVsTriLearnedHL >}} points. They lose by
   {{< var LmHoTriRandomVsTriAkmHL >}} [{{< var LmHoTriRandomVsTriAkmHLLo >}}, {{< var LmHoTriRandomVsTriAkmHLHi >}}],
-  a small fraction of that gap. The interval rules out the whole gap, though not most of it: its upper end is
-  about two-thirds of the gap. Even centres spread evenly over the data ($\alpha=0$), with
+  a small fraction of that gap. The interval rules out the whole gap, though not most of it (its upper end is
+  {{< var LmHoTriRandomVsTriAkmHLHi >}}). Even centres spread evenly over the data ($\alpha=0$), with
   {{< var LmDiagAZeroPeripheral >}}% of them outside the ball, lose only {{< var LmHoTriRandomVsTriAZeroHL >}}
   points [{{< var LmHoTriRandomVsTriAZeroHLLo >}}, {{< var LmHoTriRandomVsTriAZeroHLHi >}}], though this
   interval reaches the whole gap. So the law most likely explains only a small part of the deficit, and at most
@@ -1489,7 +1489,7 @@ strong its evidence is.
   centres beat $k$-means centres by {{< var LmHoTriRandomVsTriLearnedHL >}} points without whitening. After
   whitening the typical difference is {{< var LmHoNtriRandomVsNtriLearnedHL >}} points
   [{{< var LmHoNtriRandomVsNtriLearnedHLLo >}}, {{< var LmHoNtriRandomVsNtriLearnedHLHi >}}]: whatever gap
-  remains is under a fifth of a point. Since whitening adds little to random centres
+  remains is small. Since whitening adds little to random centres
   ({{< var LmHoNtriRandomVsTriRandomHL >}}, @sec-nys-result), it must be the $k$-means code that it helps.
   (The equivalence rule of @sec-rule was not applied to the landmark studies, so this is a statement about an
   interval, not a verdict of equivalence.)
@@ -1502,7 +1502,7 @@ strong its evidence is.
   directions holding 99% of its variance) with random draws, but only {{< var MechRankLearnedMEight >}} with
   $k$-means restarts. That fits the idea that restarts keep finding nearly the same centres.
 - *How the centres are split across sizes $k$ matters little (H3, exploration sets).* No split moved the
-  score by more than about two-thirds of a point: every 95% interval lies within
+  score by much: every 95% interval lies within
   {{< var MechSplitCiLo >}} to {{< var MechSplitCiHi >}} points.
 
 **Putting it together.** The default code combines four draws at each size $k$. Four random draws look at the
@@ -1680,7 +1680,8 @@ not verdicts):
 - *The obvious explanation largely failed.* Centres spread like $k$-means centres, but not fitted by it, did
   nearly as well as random ones. So where $k$-means puts its centres on average explains at most part of its
   deficit.
-- *Whitening shrinks the gap* between random and $k$-means centres to under a fifth of a point.
+- *Whitening shrinks the gap* between random and $k$-means centres to a typical
+  {{< var LmHoNtriRandomVsNtriLearnedHL >}} points.
 - *Nyström's lead* most likely comes from whitening applied to Gaussian bumps; the evidence is indirect.
 
 Gradient boosting and modern tabular networks remain the tools for the best score on a single table (where

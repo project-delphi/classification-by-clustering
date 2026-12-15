@@ -773,7 +773,7 @@
    "realmlp": 0.5217,
    "tabm": 0.5274,
    "tabpfn": 0.499,
-   "tabicl": 0.5138,
+   "tabicl": 0.5135,
    "rf": 0.5194,
    "hgb": 0.5293,
    "catboost": 0.5344,
@@ -932,7 +932,7 @@
    "scf_raw_l2": 0.5132,
    "scf_svm": 0.491,
    "svm_rbf": 0.4964,
-   "tabicl": 0.5138,
+   "tabicl": 0.5135,
    "tabm": 0.5274,
    "tabpfn": 0.499
   },

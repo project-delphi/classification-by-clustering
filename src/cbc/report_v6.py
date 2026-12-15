@@ -56,7 +56,7 @@ def verdict(s: dict, a: str = "first", b: str = "second") -> str:
     the 95% HL interval lies inside [-0.5, +0.5]; otherwise neither is shown."""
     if s["p_sign_holm"] < 0.05 and s["hl"] != 0 and (s["hl"] > 0) == (s["w"] > s["l"]):
         return f"{SHORT.get(a, a)} better" if s["hl"] > 0 else f"{SHORT.get(b, b)} better"
-    if s["bayes"]["rope"] >= 0.95 and -0.5 <= s["hl_lo"] and s["hl_hi"] <= 0.5:
+    if s["bayes"]["rope"] >= 0.95 and -ROPE <= s["hl_lo"] and s["hl_hi"] <= ROPE:
         return "practically equivalent"
     return "no difference shown"
 
@@ -194,24 +194,25 @@ def planned_tables(fam_ho: dict, fam_all: dict, fam_narrow: dict, fam_sens: dict
 
 
 STAGES = (("narrow", "v5: narrow grid, tol 1e-4"), ("tol4", "wide grid, tol 1e-4"), ("final", "wide grid, converged"))
-ARCHIVE_TOL4 = Path("results/archive/v6_tol1e-4/benchmark")
-
-
-def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab_dir, out: dict,
-                           archive: Path = ARCHIVE_TOL4):
+def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab_dir, out: dict, archive: Path):
     """Each planned comparison through the three protocol stages (pre-registered in reviews/analysis_plan.md):
     v5 (narrow grids; lbfgs at scikit-learn's default tolerance 1e-4, at most 500 iterations) -> the wide grids at
     tolerance 1e-4 (the archived first run of the wide parts) -> the wide grids run to convergence (final).
 
     Classification sets only: ridge fits are exact at every stage, so regression changes with the grid alone. Only
     the sets with results at all three stages are used (the first wide run was stopped before it covered every
-    set), and the table says how many. Descriptive: no corrections, no decision rule."""
+    set), and the table says how many. Descriptive: no corrections, no decision rule.
+
+    ``archive`` is <results_dir>/archive/v6_tol1e-4/benchmark. Without it (a smoke run, a fresh clone without the
+    archive) the decomposition is skipped with a warning, and the Proto* variables are not written."""
     rows = []
     for f in sorted(archive.glob("*.json")):
         d = json.loads(f.read_text())
         if d.get("status") == "ok":
             rows.extend(d["rows"])
     if not rows or not len(df_narrow):
+        print(f"[cbc] protocol decomposition skipped: no archived tol-1e-4 results in {archive}"
+              if not rows else "[cbc] protocol decomposition skipped: no narrow-grid rows")
         return
     clf = {d for d in df["dataset"].unique() if REGISTRY[d].task == "classification"}
     meths = sorted({m for p in pairs for m in p} | KERNEL)
@@ -223,12 +224,18 @@ def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab
     wide = df[df.get("grid", pd.Series(index=df.index, dtype=object)) == "wide"]
     S = {"narrow": by_seed(df_narrow), "tol4": by_seed(pd.DataFrame(rows)), "final": by_seed(wide)}
     need = sorted({m for p in pairs for m in p})
-    ok = [set(t.dropna(subset=[m for m in need if m in t]).index) if set(need) <= set(t) else set() for t in S.values()]
+    absent = {st: [m for m in need if m not in t] for st, t in S.items()}
+    if any(absent.values()):  # a method missing from a whole stage drops its pairs, not the whole decomposition
+        print("[cbc] protocol decomposition: methods missing at some stage, their pairs shown as '--':",
+              {st: ms for st, ms in absent.items() if ms})
+    need = [m for m in need if all(m in t for t in S.values())]
+    ok = [set(t.dropna(subset=need).index) for t in S.values()]
     common = set.intersection(*ok)
     # a set counts only if every seed of its final results is there at all three stages (same seeds, same means)
     final_seeds = {d: set(g) for d, g in S["final"].index.to_frame(index=False).groupby("dataset")["seed"]}
     sets = sorted(d for d in final_seeds if {(d, sd) for sd in final_seeds[d]} <= common)
     if len(sets) < 5:
+        print(f"[cbc] protocol decomposition skipped: only {len(sets)} classification sets complete at all stages")
         return
     T = {st: t.loc[[k for k in t.index if k[0] in sets]].groupby(level="dataset").mean() for st, t in S.items()}
     fam = {st: {(a, b): pair_stats(T[st], None, a, b, sets) for a, b in pairs} for st, _ in STAGES}
@@ -254,27 +261,29 @@ def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab
            "lccc", tab_dir)
 
 
-ARCHIVE_CAP = Path("results/archive/v6_cap5000")
+OLD_LOGISTIC_MAX_ITER = 5_000  # the wide-grid limit before Amendment 1 of the analysis plan
 
 
-def convergence_audit(df: pd.DataFrame, out: dict, archive: Path = ARCHIVE_CAP):
+def convergence_audit(df: pd.DataFrame, out: dict, archive: Path):
     """Every L2 logistic fit of the wide benchmark parts: iterations against the limit, the final refit's and (where
     recorded) the validation path's. Fits finished under the 5,000 limit before the path audit existed are counted
     separately (Amendment 1 of the analysis plan), and so are the archived results that the raised limit replaced:
-    their final fits that stopped at the old limit, across every experiment."""
+    their final fits that stopped at the old limit, across every experiment (``archive`` is
+    <results_dir>/archive/v6_cap5000)."""
     old = [r for f in sorted(archive.glob("*/*.json")) for r in json.loads(f.read_text()).get("rows", [])
            if r.get("n_iter") is not None]
     out["conv_old"] = {"files": len(list(archive.glob("*/*.json"))), "fits": len(old),
                        "capped": sum(r["n_iter"] >= r["max_iter"] for r in old),
                        "limit": max((r["max_iter"] for r in old), default=0)}
-    if "n_iter" not in df:
+    if "n_iter" not in df or not df["n_iter"].notna().any():  # no wide logistic fits (e.g. a smoke run)
         return
     x = df[df["n_iter"].notna()]
     path = x[x["path_n_capped"].notna()] if "path_n_capped" in x else x.iloc[0:0]
     out["conv"] = {"n": len(x), "at_cap": int((x["n_iter"] >= x["max_iter"]).sum()),
                    "max_iter_seen": int(max(x["n_iter"].max(), path["path_n_iter_max"].max() if len(path) else 0)),
                    "n_path": len(path), "path_capped": int(path["path_n_capped"].sum()) if len(path) else 0,
-                   "n_old_cap": int((x["max_iter"] == 5000).sum()), "limit": int(x["max_iter"].max())}
+                   "n_old_cap": int((x["max_iter"] == (out["conv_old"]["limit"] or OLD_LOGISTIC_MAX_ITER)).sum()),
+                   "limit": int(x["max_iter"].max())}
 
 
 SCALING_PAIRS = (("rsc_l2", "kmtri_l2", "maximum on 5,000 rows (default)"),

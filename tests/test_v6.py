@@ -385,3 +385,22 @@ def test_protocol_flips_name_the_datasets_whose_outcome_changed():
     assert f[("Loss", "Tie")] == "Two spirals and Dow Jones"
     assert f[("Win", "Loss")] == "Black Friday"
     assert f[("Tie", "Win")] == "none"
+
+
+def test_the_convergence_audit_tolerates_a_run_without_wide_fits(tmp_path):
+    """A smoke run has no wide-grid logistic fits and no archive: the audit writes nothing instead of crashing."""
+    from cbc.report_v6 import convergence_audit
+
+    out = {}
+    convergence_audit(pd.DataFrame({"n_iter": pd.Series([], dtype=float), "max_iter": pd.Series([], dtype=float)}),
+                      out, tmp_path / "archive" / "v6_cap5000")
+    assert "conv" not in out and out["conv_old"]["files"] == 0
+
+
+def test_the_protocol_decomposition_is_skipped_without_its_archive(tmp_path, capsys):
+    from cbc.report_v6 import protocol_decomposition
+
+    df = pd.DataFrame({"dataset": ["iris"], "method": ["rsc_l2"], "seed": [0], "score": [0.9], "grid": ["wide"]})
+    out = {}
+    protocol_decomposition(df, df.drop(columns="grid"), [("rsc_l2", "kmtri_l2")], tmp_path, out, tmp_path / "none")
+    assert "proto" not in out and "skipped" in capsys.readouterr().out
