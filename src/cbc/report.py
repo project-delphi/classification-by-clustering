@@ -1843,6 +1843,7 @@ def numbers_yml(out: dict, results_dir: Path):
     if "ranks" in out:
         for m, r in out["ranks"].items():
             cmd("Rank" + mk(m), f"{r:.2f}")
+        cmd("NRanked", len(out["ranks"]))
         cmd("CD", f"{out['cd']:.2f}")
         cmd("FriedmanP", f"{out['friedman']['p']:.1e}")
     if "gap" in out:
@@ -2117,6 +2118,7 @@ def build_report(cfg: dict):
     bench = load_rows(results_dir, "benchmark")
     if bench:
         df, df_narrow = report_v6.split_wide(pd.DataFrame(bench))  # v6 rows replace the v5 rows they reran
+        df = report_v6.complete_seeds(df)
         benchmark_tables(df, out)
         fig_benchmark(out["mean"], out["std"], out)
         fig_cd(out["mean"], out)

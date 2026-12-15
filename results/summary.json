@@ -304,8 +304,8 @@
    "mlp": 0.9455,
    "realmlp": 0.9479,
    "tabm": 0.9494,
-   "tabpfn": 0.9394,
-   "tabicl": 0.9474,
+   "tabpfn": null,
+   "tabicl": null,
    "rf": 0.9352,
    "hgb": 0.9428,
    "catboost": 0.9451,
@@ -1454,7 +1454,7 @@
    "svm_rbf": 0.9204,
    "tabicl": null,
    "tabm": 0.9964,
-   "tabpfn": null
+   "tabpfn": 0.989
   },
   "spirals": {
    "catboost": 0.9897,

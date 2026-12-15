@@ -949,7 +949,8 @@ split. The *final fit* is the refit with the winning setting on the whole traini
 scored on the test set. Here is what the audit found, in the order it happened.
 
 1. The iteration limit was first {{< var ConvOldLimit >}}. The audit found {{< var ConvOldNCapped >}} final
-   fits that had stopped at it, almost all on covertype, an exploration set, at the weakest penalties.
+   fits that had stopped at it, {{< var ConvOldNCappedCovertype >}} of them on covertype, an exploration set,
+   at the weakest penalties.
 2. Continuing one of them from where it stopped changed its test accuracy. So the limit was raised to
    {{< var ConvLimit >}}, and all {{< var ConvOldNFiles >}} result files that could contain a capped fit were
    run again. The check that prompted this used covertype alone; no held-out comparison was looked at.
@@ -1347,10 +1348,11 @@ zero. A verdict is yes or no, while an estimate moves smoothly, so near the thre
 the verdict. Read a result like this by its estimate and interval first.
 
 **Which change moved it?** The protocols differ in two groups of changes: the grids (wider penalty paths,
-widths set from the data, ties broken by log-loss) and convergence. Both added a little to RTC's lead over LTC.
-Running to convergence raised RTC, LTC and Nyström by over half a point each on average
-({{< var ProtoGainRscLTwoConv >}}, {{< var ProtoGainKmtriLTwoConv >}} and {{< var ProtoGainNystromLTwoConv >}}) and
-barely moved SCF ({{< var ProtoGainScfLTwoConv >}}), which is one reason RTC's lead over SCF grew. The optional
+widths set from the data, ties broken by log-loss) and convergence. At both steps RTC gained a little more than
+LTC: {{< var ProtoGainRscLTwoGrid >}} against {{< var ProtoGainKmtriLTwoGrid >}} points on average for the grids,
+{{< var ProtoGainRscLTwoConv >}} against {{< var ProtoGainKmtriLTwoConv >}} for convergence. Convergence raised
+Nyström by {{< var ProtoGainNystromLTwoConv >}} and SCF by only {{< var ProtoGainScfLTwoConv >}}, which is one
+reason RTC's lead over SCF grew. The optional
 part at the end of this section (@sec-protocol-steps) breaks this down step by step.
 
 **Is that a problem?** Protocol changes that turn "not shown" into "shown" should make you suspicious. Ask:
@@ -1402,8 +1404,7 @@ classification set with all three runs.
 : Average change in each method's score (points) at each step, on the datasets of @tbl-protocol. {#tbl-protocol-gains}
 
 Widening the grids raised most scores a little, by similar amounts, so on a typical dataset the comparisons
-barely moved. Running to convergence raised the triangle codes and Nyström more, each by over half a point on
-average. RTC gained slightly more than LTC at both steps, so each step added a little to its lead. The stacked
+barely moved. Running to convergence raised the triangle codes and Nyström more. RTC gained slightly more than LTC at both steps, so each step added a little to its lead. The stacked
 bank SCF barely moved at either step, which is one reason RTC's lead over it grew. In the Nyström row the
 average gains of RTC and Nyström are nearly equal, yet the record moved: equal averages can hide changes that
 fall on different datasets.
@@ -1428,7 +1429,8 @@ kernel methods {{< var WinsKindKernel >}}; random triangle codes {{< var WinsKin
 stacked clusters {{< var WinsKindStackedClusters >}} ({{< var WinsKindSetsStackedClusters >}}); and linear
 models {{< var WinsKindLinear >}} ({{< var WinsKindSetsLinear >}}). By average rank (1 is best), the leaders
 are RealMLP ({{< var RankRealmlp >}}), TabM ({{< var RankTabm >}}), CatBoost ({{< var RankCatboost >}}) and
-gradient boosting ({{< var RankHgb >}}); RTC's average rank is {{< var RankRscLTwo >}} of {{< var NMethods >}} methods.
+gradient boosting ({{< var RankHgb >}}); RTC's average rank is {{< var RankRscLTwo >}} among the {{< var NRanked >}} methods ranked (those with a
+score on every dataset).
 
 ![Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner.](../paper/figures/fig_winners){#fig-winners width="100%"}
 

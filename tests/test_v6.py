@@ -404,3 +404,12 @@ def test_the_protocol_decomposition_is_skipped_without_its_archive(tmp_path, cap
     out = {}
     protocol_decomposition(df, df.drop(columns="grid"), [("rsc_l2", "kmtri_l2")], tmp_path, out, tmp_path / "none")
     assert "proto" not in out and "skipped" in capsys.readouterr().out
+
+
+def test_a_part_still_running_is_left_out_not_averaged_over_fewer_seeds():
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 4, "method": ["rsc_l2"] * 3 + ["tabicl"], "seed": [0, 1, 2, 0],
+                       "score": [0.9, 0.8, 0.85, 0.99]})
+    kept = complete_seeds(df)
+    assert set(kept["method"]) == {"rsc_l2"} and len(kept) == 3

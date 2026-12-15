@@ -237,7 +237,8 @@ def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab
     if len(sets) < 5:
         print(f"[cbc] protocol decomposition skipped: only {len(sets)} classification sets complete at all stages")
         return
-    T = {st: t.loc[[k for k in t.index if k[0] in sets]].groupby(level="dataset").mean() for st, t in S.items()}
+    keys = {(d, sd) for d in sets for sd in final_seeds[d]}  # each stage averages exactly the final stage's seeds
+    T = {st: t.loc[[k for k in t.index if k in keys]].groupby(level="dataset").mean() for st, t in S.items()}
     fam = {st: {(a, b): pair_stats(T[st], None, a, b, sets) for a, b in pairs} for st, _ in STAGES}
     out["proto"] = {"sets": sets, "fam": fam,
                     "n_heldout": sum(d not in EXPLORATION for d in sets),
@@ -274,6 +275,8 @@ def convergence_audit(df: pd.DataFrame, out: dict, archive: Path):
            if r.get("n_iter") is not None]
     out["conv_old"] = {"files": len(list(archive.glob("*/*.json"))), "fits": len(old),
                        "capped": sum(r["n_iter"] >= r["max_iter"] for r in old),
+                       "capped_covertype": sum(r["n_iter"] >= r["max_iter"] and r.get("dataset") == "covertype"
+                                               for r in old),
                        "limit": max((r["max_iter"] for r in old), default=0)}
     if "n_iter" not in df or not df["n_iter"].notna().any():  # no wide logistic fits (e.g. a smoke run)
         return
@@ -628,6 +631,19 @@ def kernel_bias(rows: list[dict], out: dict, save):
 # ------------------------------------------------------------------------------------------------------ numbers
 
 
+def complete_seeds(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop every (dataset, method) whose seeds are fewer than the dataset's full set (the most seeds any method has
+    there), so a part still running (a foundation model with one seed of three) is reported as missing, not as a
+    one-seed mean beside three-seed means."""
+    n = df.groupby(["dataset", "method"])["seed"].transform("nunique")
+    full = df.groupby("dataset")["seed"].transform("nunique")
+    short = n < full
+    if short.any():
+        print("[cbc] incomplete seeds, left out until finished:",
+              sorted({(d, m) for d, m in df.loc[short, ["dataset", "method"]].itertuples(index=False)}))
+    return df[~short]
+
+
 def protocol_flips(d_old: pd.Series, d_new: pd.Series):
     """For each change of outcome between the old and the final protocol (Win / Tie / Loss for the first method), the
     datasets that made it, as readable text ('none' if no dataset did)."""
@@ -717,6 +733,7 @@ def v6_numbers(out: dict, cmd):
     if co and co["files"]:
         cmd("ConvOldLimit", f"{co['limit']:,}")
         cmd("ConvOldNCapped", co["capped"])
+        cmd("ConvOldNCappedCovertype", co["capped_covertype"])
         cmd("ConvOldNFiles", co["files"])
     for (a, b), s in out.get("fam_ho", {}).items():
         sn = out.get("fam_narrow", {}).get((a, b))
