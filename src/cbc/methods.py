@@ -378,10 +378,11 @@ def run_method(name: str, split: Split, seed: int, cache: FeatureCache, rf_jobs:
         idx = _cap(ytr, TABPFN_MAX_N, seed, clf)
         T = TabICLClassifier if clf else TabICLRegressor
         # The usual device (CBC_TORCH_DEVICE, else CUDA, else MPS, else CPU), except that an auto-detected Apple
-        # Metal GPU is replaced by the CPU (CBC_TORCH_DEVICE=mps still forces it), and one ensemble member at a time (batch_size=1, not all eight at once). On the Metal
-        # GPU of a 16 GB Mac, miniboone's 10,000-row context swapped past a 16 GB footprint for 40 minutes without
-        # finishing; on the CPU it takes 11 minutes at a 7 GB peak. Neither choice changes the model: the same
-        # predicted labels on breast_cancer and phoneme, probabilities within 1e-6 (2e-3 where mixed precision is on)
+        # Metal GPU is replaced by the CPU (CBC_TORCH_DEVICE=mps still forces it), and one ensemble member at a time
+        # (batch_size=1, not all eight at once). On the Metal GPU of a 16 GB Mac, miniboone's 10,000-row context
+        # swapped past a 16 GB footprint for 40 minutes without finishing; on the CPU it takes 11 minutes at a 7 GB
+        # peak. Neither choice changes the model: the same predicted labels on breast_cancer and phoneme,
+        # probabilities within 1e-6 (2e-3 where mixed precision is on)
         dev = _torch_device()
         if dev == "mps" and not os.environ.get("CBC_TORCH_DEVICE"):
             dev = "cpu"

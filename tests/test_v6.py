@@ -344,7 +344,8 @@ def test_chunked_predict_matches_whole():
     # labels and probabilities of the same rows cost one pass of the model, not two
     calls = []
     c = _ChunkedPredict(m, rows=7)
-    c.model = type("Spy", (), {"classes_": m.classes_, "predict_proba": lambda self, A: calls.append(1) or m.predict_proba(A)})()
+    c.model = type("Spy", (), {"classes_": m.classes_,
+                               "predict_proba": lambda self, A: calls.append(1) or m.predict_proba(A)})()
     c.predict(X), c.predict_proba(X)
     assert len(calls) == -(-len(X) // 7)
 
@@ -429,3 +430,23 @@ def test_one_stray_extra_seed_drops_only_its_own_method():
     df = pd.DataFrame({"dataset": ["a"] * 10, "method": ["x"] * 3 + ["y"] * 3 + ["z"] * 4,
                        "seed": [0, 1, 2] * 2 + [0, 1, 2, 3], "score": [0.5] * 10})
     assert set(complete_seeds(df)["method"]) == {"x", "y"}
+
+
+def test_the_usual_seed_count_is_counted_per_method_not_per_row():
+    """Three 3-seed methods outnumber two 5-seed ones, though the latter have more rows."""
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 19, "method": list("xxxyyyzzz") + list("uuuuuvvvvv"),
+                       "seed": [0, 1, 2] * 3 + [0, 1, 2, 3, 4] * 2, "score": [0.5] * 19})
+    assert set(complete_seeds(df)["method"]) == {"x", "y", "z"}
+
+
+def test_old_protocol_rows_are_judged_against_the_full_seed_count():
+    """A wide rerun done for one seed of five: its replaced v5 row is one seed, and is dropped too."""
+    from cbc.report_v6 import complete_seeds, split_wide, usual_seeds
+
+    rows = [{"dataset": "a", "method": m, "seed": s, "score": 0.5, "grid": None} for m in ("x", "y") for s in range(5)]
+    rows.append({"dataset": "a", "method": "x", "seed": 0, "score": 0.6, "grid": "wide"})
+    df, narrow = split_wide(pd.DataFrame(rows))
+    usual = usual_seeds(df)
+    assert set(complete_seeds(df, usual)["method"]) == {"y"} and complete_seeds(narrow, usual).empty

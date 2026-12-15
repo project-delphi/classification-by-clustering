@@ -263,9 +263,6 @@ def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab
            "lccc", tab_dir)
 
 
-OLD_LOGISTIC_MAX_ITER = 5_000  # the wide-grid limit before Amendment 1 of the analysis plan
-
-
 def convergence_audit(df: pd.DataFrame, out: dict, archive: Path):
     """Every L2 logistic fit of the wide benchmark parts: iterations against the limit, the final refit's and (where
     recorded) the validation path's. Fits finished under the 5,000 limit before the path audit existed are counted
@@ -286,7 +283,7 @@ def convergence_audit(df: pd.DataFrame, out: dict, archive: Path):
     out["conv"] = {"n": len(x), "at_cap": int((x["n_iter"] >= x["max_iter"]).sum()),
                    "max_iter_seen": int(max(x["n_iter"].max(), path["path_n_iter_max"].max() if len(path) else 0)),
                    "n_path": len(path), "path_capped": int(path["path_n_capped"].sum()) if len(path) else 0,
-                   "n_old_cap": int((x["max_iter"] == (out["conv_old"]["limit"] or OLD_LOGISTIC_MAX_ITER)).sum()),
+                   "n_old_cap": len(x) - len(path),  # finished before the path record existed
                    "limit": int(x["max_iter"].max())}
 
 
@@ -632,13 +629,20 @@ def kernel_bias(rows: list[dict], out: dict, save):
 # ------------------------------------------------------------------------------------------------------ numbers
 
 
-def complete_seeds(df: pd.DataFrame) -> pd.DataFrame:
-    """Drop every (dataset, method) whose seed count differs from the dataset's usual one, or whose seeds mix the wide and the v5 protocol, so a part still running (a foundation model with one
-    seed of three, a wide rerun half done) is reported as missing, not as a mean over fewer or mixed seeds."""
+def usual_seeds(df: pd.DataFrame) -> pd.Series:
+    """Each dataset's usual seed count: the most common count over its methods, one count per method (so a stray
+    extra-seed file, or a part still running, cannot redefine it)."""
+    c = df.groupby(["dataset", "method"])["seed"].nunique()
+    return c.groupby(level="dataset").agg(lambda x: x.mode().max())
+
+
+def complete_seeds(df: pd.DataFrame, usual: pd.Series | None = None) -> pd.DataFrame:
+    """Drop every (dataset, method) whose seed count differs from the dataset's usual one, or whose seeds mix the
+    wide and the v5 protocol. A part still running (a foundation model with one seed of three, a wide rerun half
+    done) is then reported as missing, not as a mean over fewer or mixed seeds. Pass ``usual`` (from the full rows)
+    when ``df`` holds only part of them, as the v5 rows that the wide reruns replaced do."""
+    usual = usual_seeds(df) if usual is None else usual
     n = df.groupby(["dataset", "method"])["seed"].transform("nunique")
-    # the dataset's usual seed count: the most common count over its methods (one stray extra-seed file then drops
-    # only its own method, not every other)
-    usual = n.groupby(df["dataset"]).agg(lambda c: c.mode().max())
     short = n != df["dataset"].map(usual)
     if "grid" in df:  # a wide part still running: some seeds wide, the rest still the v5 rows it will replace
         wide = (df["grid"] == "wide").groupby([df["dataset"], df["method"]]).transform("mean")
@@ -662,7 +666,8 @@ def protocol_flips(d_old: pd.Series, d_new: pd.Series):
         for to in ("Win", "Tie", "Loss"):
             if frm != to:
                 ds = [DS_SHORT.get(k, k) for k in common if kind(d_old[k]) == frm and kind(d_new[k]) == to]
-                yield frm, to, (" and ".join([", ".join(ds[:-1]), ds[-1]]) if len(ds) > 1 else (ds[0] if ds else "none"))
+                text = " and ".join([", ".join(ds[:-1]), ds[-1]]) if len(ds) > 1 else (ds[0] if ds else "none")
+                yield frm, to, text
 
 
 def v6_numbers(out: dict, cmd):
