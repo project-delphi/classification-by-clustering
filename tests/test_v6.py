@@ -421,3 +421,11 @@ def test_a_wide_rerun_half_done_is_left_out_not_mixed_with_v5_seeds():
     df = pd.DataFrame({"dataset": ["a"] * 6, "method": ["scf_l2"] * 3 + ["rsc_l2"] * 3, "seed": [0, 1, 2] * 2,
                        "grid": ["wide", None, None, "wide", "wide", "wide"], "score": [0.9] * 6})
     assert set(complete_seeds(df)["method"]) == {"rsc_l2"}
+
+
+def test_one_stray_extra_seed_drops_only_its_own_method():
+    from cbc.report_v6 import complete_seeds
+
+    df = pd.DataFrame({"dataset": ["a"] * 10, "method": ["x"] * 3 + ["y"] * 3 + ["z"] * 4,
+                       "seed": [0, 1, 2] * 2 + [0, 1, 2, 3], "score": [0.5] * 10})
+    assert set(complete_seeds(df)["method"]) == {"x", "y"}

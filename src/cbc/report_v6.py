@@ -239,7 +239,8 @@ def protocol_decomposition(df: pd.DataFrame, df_narrow: pd.DataFrame, pairs, tab
         return
     keys = {(d, sd) for d in sets for sd in final_seeds[d]}  # each stage averages exactly the final stage's seeds
     T = {st: t.loc[[k for k in t.index if k in keys]].groupby(level="dataset").mean() for st, t in S.items()}
-    fam = {st: {(a, b): pair_stats(T[st], None, a, b, sets) for a, b in pairs} for st, _ in STAGES}
+    fam = {st: {(a, b): pair_stats(T[st], None, a, b, sets) if a in need and b in need else None for a, b in pairs}
+           for st, _ in STAGES}
     out["proto"] = {"sets": sets, "fam": fam,
                     "n_heldout": sum(d not in EXPLORATION for d in sets),
                     "gain": {m: (100 * (T["tol4"].loc[sets, m] - T["narrow"].loc[sets, m]).mean(),
@@ -272,7 +273,7 @@ def convergence_audit(df: pd.DataFrame, out: dict, archive: Path):
     their final fits that stopped at the old limit, across every experiment (``archive`` is
     <results_dir>/archive/v6_cap5000)."""
     old = [r for f in sorted(archive.glob("*/*.json")) for r in json.loads(f.read_text()).get("rows", [])
-           if r.get("n_iter") is not None]
+           if r.get("n_iter") is not None and r.get("max_iter") is not None]
     out["conv_old"] = {"files": len(list(archive.glob("*/*.json"))), "fits": len(old),
                        "capped": sum(r["n_iter"] >= r["max_iter"] for r in old),
                        "capped_covertype": sum(r["n_iter"] >= r["max_iter"] and r.get("dataset") == "covertype"
@@ -632,12 +633,13 @@ def kernel_bias(rows: list[dict], out: dict, save):
 
 
 def complete_seeds(df: pd.DataFrame) -> pd.DataFrame:
-    """Drop every (dataset, method) whose seeds are fewer than the dataset's full set (the most seeds any method has
-    there), or whose seeds mix the wide and the v5 protocol, so a part still running (a foundation model with one
+    """Drop every (dataset, method) whose seed count differs from the dataset's usual one, or whose seeds mix the wide and the v5 protocol, so a part still running (a foundation model with one
     seed of three, a wide rerun half done) is reported as missing, not as a mean over fewer or mixed seeds."""
     n = df.groupby(["dataset", "method"])["seed"].transform("nunique")
-    full = df.groupby("dataset")["seed"].transform("nunique")
-    short = n < full
+    # the dataset's usual seed count: the most common count over its methods (one stray extra-seed file then drops
+    # only its own method, not every other)
+    usual = n.groupby(df["dataset"]).agg(lambda c: c.mode().max())
+    short = n != df["dataset"].map(usual)
     if "grid" in df:  # a wide part still running: some seeds wide, the rest still the v5 rows it will replace
         wide = (df["grid"] == "wide").groupby([df["dataset"], df["method"]]).transform("mean")
         short |= (wide > 0) & (wide < 1)

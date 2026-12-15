@@ -1452,7 +1452,7 @@
    "scf_raw_l2": 0.8445,
    "scf_svm": 0.8312,
    "svm_rbf": 0.9204,
-   "tabicl": null,
+   "tabicl": 0.9953,
    "tabm": 0.9964,
    "tabpfn": 0.989
   },

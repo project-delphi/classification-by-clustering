@@ -2118,7 +2118,7 @@ def build_report(cfg: dict):
     bench = load_rows(results_dir, "benchmark")
     if bench:
         df, df_narrow = report_v6.split_wide(pd.DataFrame(bench))  # v6 rows replace the v5 rows they reran
-        df = report_v6.complete_seeds(df)
+        df, df_narrow = report_v6.complete_seeds(df), report_v6.complete_seeds(df_narrow)
         benchmark_tables(df, out)
         fig_benchmark(out["mean"], out["std"], out)
         fig_cd(out["mean"], out)
