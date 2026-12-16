@@ -345,7 +345,7 @@ def test_edge_row():
     assert _edge_row({"task": "classification", "grid": "wide", "method": "rsc_l2", "param": 1e4})["pen"] == "weak"
     assert _edge_row({"task": "regression", "grid": "wide", "method": "rsc_l2", "param": 1e-3})["pen"] == "weak"
     assert _edge_row({"task": "regression", "method": "rsc_l2", "param": 10.0})["pen"] is None
-    e = _edge_row({"task": "classification", "method": "nystrom_l2", "param": [4.0, 1.0]})  # v5: multiplier, C
+    e = _edge_row({"task": "classification", "method": "nystrom_l2", "param": [0.4, 1.0], "d": 10})  # 4 / d, C
     assert e["bw"] is True and e["pen"] is None
     e = _edge_row({"task": "classification", "grid": "wide", "method": "nystrom_l2", "param": [0.3, 1e-4],
                    "gamma_index": 3, "n_gammas": 7})
