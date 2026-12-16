@@ -1,4 +1,4 @@
-# Task: reproduce "Partitions All the Way Down" end to end
+# Task: reproduce "Clustering Features Without Clustering" end to end
 
 You are running headless (`claude -p`) inside the `classification-by-clustering`
 repository. Your job is to **reproduce the paper's results from scratch, verify

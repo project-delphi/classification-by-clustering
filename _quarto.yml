@@ -14,7 +14,7 @@ project:
     - paper/stacked-clustering-journal.pdf   # built from submission/journal.qmd by `make paper`
 
 website:
-  title: "Partitions All the Way Down"
+  title: "Clustering Features Without Clustering"
   site-url: https://project-delphi.github.io/classification-by-clustering/
   favicon: site/assets/favicon.svg
   repo-url: https://github.com/project-delphi/classification-by-clustering
