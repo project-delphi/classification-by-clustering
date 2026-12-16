@@ -4,9 +4,9 @@ Two anonymous versions are built from one text in `submission/sections/`:
 
 | File | Venue | Limit |
 |---|---|---|
-| `tmlr-submission.pdf` | TMLR (rolling, any time) | no page limit; main text about 8 pages |
-| `neurips-submission.pdf` | NeurIPS main track | 9 content pages; references, appendix and checklist extra |
-| `supplement.zip` | either | anonymous code + raw results (about 2 MB) |
+| `tmlr-submission.pdf` | TMLR (rolling, but closed for the December break: **reopens 4 January 2027**, see jmlr.org/tmlr) | no page limit, but keep the main text (before the references) within **12 pages**: reviewers then get 2 weeks instead of 4 |
+| `neurips-submission.pdf` | NeurIPS main track | 9 content pages; references, appendix and checklist extra. **Currently about 12: deferred, see `NEURIPS_PLAN.md`** |
+| `supplement.zip` | either | anonymous code, raw results of both protocols, analysis plan (about 10 MB; TMLR allows 100 MB) |
 
 The public paper (`paper/`) and the site keep the author's name and links; never upload them to a double-blind venue.
 
@@ -18,7 +18,7 @@ cd submission && quarto render && cd ..                           # both PDFs
 uv run python scripts/make_supplement.py                          # supplement.zip; fails if it finds a name or URL
 ```
 
-Then check by eye: open both PDFs, confirm "Anonymous Author(s)", no URLs or names, references resolve (no `??`),
+Then check by eye: open both PDFs, confirm the footnote on AI assistance is on page 1 of the TMLR PDF, "Anonymous Author(s)", no URLs or names, references resolve (no `??`),
 and for NeurIPS that "References" starts on page 10 or earlier (`pdftotext -f 10 -l 10 neurips-submission.pdf -`).
 
 ## 2. TMLR (recommended first)
@@ -27,13 +27,23 @@ and for NeurIPS that "References" starts on page 10 or earlier (`pdftotext -f 10
 2. Read the author guide and editorial policies (jmlr.org/tmlr/author-guide.html,
    jmlr.org/tmlr/editorial-policies.html). Key rules: double-blind; the unmodified `tmlr.sty`/`tmlr.bst` (this
    build uses them, anonymous by default); the work must not be under review elsewhere at the same time.
-3. On OpenReview, open the TMLR venue and choose "Submit". Fill in title, abstract (from `submission/front.yml`),
-   authors, and upload `tmlr-submission.pdf`. Upload `supplement.zip` as supplementary material.
-4. After submitting you will be emailed to suggest Action Editors: pick two or three who work on kernel methods,
-   random features or tabular learning.
-5. A public preprint (arXiv, or the existing site) is allowed, but do not link it from the submission.
+3. **AI assistance.** TMLR requires it to be disclosed in a footnote on the first page. The footnote is in
+   `sections/introduction.qmd` and the longer statement in `sections/statement.qmd`. Read both and change them if they do not
+   describe what happened. TMLR's FAQ also expects the ideas, claims and results to come from the human authors, and says
+   papers largely written by a language model will be examined closely. Before submitting, check every claim, proof and
+   citation yourself, and be ready to defend them without help.
+4. On OpenReview, open the TMLR venue and choose "Submit". Fill in title, abstract (from `submission/front.yml`, with the
+   `{{< var … >}}` values filled in: copy it from the PDF), and authors. The author list cannot change later. Upload
+   `tmlr-submission.pdf`, and `supplement.zip` as supplementary material.
+5. The form also asks for competing interests, funding, human subjects (none: public data only), suggested Action Editors, and
+   the submission length (12 pages or fewer). Pick two or three Action Editors who work on kernel methods, random features or tabular
+   learning.
+6. A public preprint (arXiv, or the existing site) is allowed, but do not link it from the submission.
 
 ## 3. NeurIPS (next cycle)
+
+Deferred (16 December 2026): the NeurIPS PDF is over its page limit. `NEURIPS_PLAN.md` has the facts and the plan
+for cutting it, for a later session.
 
 The NeurIPS 2026 deadline (May 2026) has passed. For NeurIPS 2027 (deadline expected mid-May 2027):
 

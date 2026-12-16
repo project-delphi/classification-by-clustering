@@ -1,6 +1,13 @@
 # Supplementary results {#sec-appendix}
 
-Figures and details behind the summaries in @sec-ablation.
+Figures and details behind the summaries in @sec-ablation. The studies in this section were run before the main ones, with
+narrower grids (the *first protocol*: five penalties per read-out, three bandwidths, and logistic fits stopped at a gradient tolerance of
+$10^{-4}$ or after 500 iterations), and were not rerun. Compare their numbers within a study, not with the benchmark.
+
+::: {.content-visible when-meta="submission-build"}
+They describe the clustering bank we started from (SCF) and do not bear on the planned comparisons. The released code holds further
+studies that we leave out here: class weights, sparse read-outs and what they select.
+:::
 
 ## Ablations and re-seeding {#sec-app-ablation}
 
@@ -9,13 +16,13 @@ Figures and details behind the summaries in @sec-ablation.
 @fig-ablation removes and isolates families on six standard datasets, and its clearest message is that
 the clustering families matter little. **The triangle $k$-means code
 ("triangle" activation [@coates2011analysis]) carries most of the signal.** Alone it matches the
-full bank (on average {{< var AblOnlyKmeansTri >}} points). Removing it costs {{< var AblDropKmeansTri >}} points, while
+full bank (on average {{< var AblOnlyKmeansTri >}} points). Removing it changes the score by {{< var AblDropKmeansTri >}} points, while
 dropping any other single family changes the score by between {{< var AblDropGmm >}} and {{< var AblDropRpKmeans >}}
 points: the families are largely redundant given the others. On Letter the triangle code alone reaches
 {{< var AblRawOnlyKmeansTriLetter >}}% against {{< var AblRawFullLetter >}}% for the full bank, which suggests that the extra
 columns slightly hurt the read-out's model selection. Every single hard family alone is far worse,
 especially HDBSCAN, whose cells are few and include a large noise cell. Granularity matters too: a
-coarse bank ($k\le32$) loses {{< var AblCoarse >}} points, while a fine-only bank loses nothing ({{< var AblFine >}}).
+coarse bank ($k\le32$) changes the score by {{< var AblCoarse >}} points, while a fine-only bank loses nothing ({{< var AblFine >}}).
 
 **Diversity versus re-seeding.** We also grow the bank by whole families, against $M$ re-seeded
 $k$-means partitions at $k=64$ (figure in the released code). The $\approx 20$ hard partitions of the bank reach
@@ -33,9 +40,10 @@ afterwards: a triangle code approximates a smooth kernel better than more hard p
 partitions change the score by {{< var RandRandomVoronoi >}} points on average relative to $k$-means
 partitions of the same sizes and number, and are better on {{< var RandWinsRandomVoronoi >}} of {{< var NRandDatasets >}}. Triangle
 codes around random centres beat triangle codes around learned ones by {{< var RandTriVsLearned >}} points
-({{< var RandWinsTriVsLearned >}} of {{< var NRandDatasets >}}). Axis-aligned random trees, which ignore the data density, change the
+({{< var RandWinsTriVsLearned >}} of {{< var NRandDatasets >}}); this first study fitted $k$-means by mini-batches above 10,000 training
+rows, unlike the comparison in the main text. Axis-aligned random trees, which ignore the data density, change the
 score by {{< var RandRandomTrees >}}, and the full heterogeneous bank is {{< var RandScf >}} points ahead of hard
-$k$-means. The surprise is that a bank of triangle codes around *random* centres beats the full learned
+$k$-means. A bank of triangle codes around *random* centres beats the full learned
 bank by {{< var RandTriOverScf >}} points on {{< var RandWinsTriOverScf >}} of {{< var NRandDatasets >}} datasets. Together with the ablation
 this says that, on these datasets, a smooth code matters more than fitting the partitions
 carefully (@sec-mechanism). Growing the number of partitions at $k=64$, random Voronoi banks reach
@@ -50,7 +58,7 @@ points; added to the stack, crossed cells change it by {{< var CombStackCrossed 
 {{< var CombStackConsensus >}}, so neither helps. The triangle and mixture codes in the full stack add {{< var CombStack >}} points over hard
 partitions alone, in line with the ablation.
 
-## Granularity, per-feature cells and class weights {#sec-knobs}
+## Granularity and per-feature cells {#sec-knobs}
 
 ![Granularity on {{< var NGranDatasets >}} datasets. Grey: one hard $k$-means partition with $k$ cells. Blue: the whole bank with every family's number of cells multiplied by {{< var GranScales >}}, drawn at its largest $k$; the open circle is the bank as benchmarked.](figures/fig_granularity){#fig-granularity fig-env="figure*" width="92%"}
 
@@ -69,7 +77,7 @@ Scaling every family's $k$ together, doubling is best on {{< var NGranBestScaleF
 {{< var GranScaleSelDelta >}} points (better on {{< var NGranScaleSelBetter >}}, worse on {{< var NGranScaleSelWorse >}}). The default bank is
 slightly too coarse for these targets, so the scale is worth selecting.
 
-![Change in test score ($\times100$) against SCF+L2 when per-feature bins, feature-triple $k$-means, both, and both plus the raw inputs are added to the code, and for bins alone and raw inputs plus bins. Black Friday has only one-hot inputs, so there are no bins to fit.](figures/fig_extensions){#fig-extensions width="88%"}
+![Change in test score ($\times100$) against SCF+L2 when per-feature bins, feature-triple $k$-means, both, and both plus the raw inputs are added to the code, and for bins alone and raw inputs plus bins. Black Friday has only one-hot inputs, so there are no bins to fit.](figures/fig_extensions){#fig-extensions width="62%"}
 
 **Per-feature and feature-triple cells.** Every family in the default bank clusters the same space (the standardised inputs, reduced by PCA when
 $d>64$), so every input enters every distance, whereas a tree splits one feature at a time. When a few of many
@@ -84,15 +92,15 @@ Audit risk {{< var ExtRawScfAuditRisk >}}$\to${{< var ExtRawExtendedRawAuditRisk
 {{< var ExtRawScfPolishBankruptcy >}}$\to${{< var ExtRawExtendedRawPolishBankruptcy >}}% and motor claims
 {{< var ExtRawScfFremtpl >}}$\to${{< var ExtRawExtendedRawFremtpl >}}%, and on California ($R^2$ {{< var ExtRawScfCalifornia >}}$\to${{< var ExtRawExtendedRawCalifornia >}}).
 The Audit risk gain partly recovers what the PCA code lost (linear L2 reaches {{< var SAuditRiskLinearLTwo >}}%).
-SCF+L2 with bins, triples and raw inputs (SCF-ext, the best of the six variants, so the comparison favours it)
-closes a median {{< var GapExtendedRaw >}}% of the linear-to-tree gap, against {{< var GapScfLocalLTwo >}}% for
-SCF-local, {{< var GapRffLTwo >}}% for RFF and {{< var GapMlp >}}% for the MLP. Per dataset it beats SCF-local on
+Against the benchmark's rows, which use the final protocol, SCF+L2 with bins, triples and raw inputs (SCF-ext, the best of the
+six variants, so the comparison favours it) beats SCF-local on
 {{< var NExtRawBeatsLocal >}} of {{< var NExtDatasets >}}, RFF on {{< var NExtRawBeatsRff >}} and gradient boosting on only
 {{< var NExtRawBeatsHgb >}}. Bins *alone*, an additive model, are {{< var ExtMarginal >}} points worse than the default code and
 collapse where the target is an interaction (Spirals {{< var ExtRawMarginalSpirals >}}% against {{< var ExtRawScfSpirals >}}%;
 kin8nm, SGEMM). Per-feature cells carry main effects,
 joint cells carry interactions, and a bank needs both.
 
+::: {.content-hidden when-meta="submission-build"}
 **Class weights.** On the {{< var NBalDatasets >}} binary sets whose rarer class is under 30% of rows, we refit SCF+L2,
 linear L2 and gradient boosting with class weights that give both classes equal total weight. For SCF, AUC
 changes by {{< var BalScfLTwoAuc >}} points on the {{< var NBalAuc >}} sets scored by AUC, which ignores the threshold, and
@@ -101,6 +109,7 @@ minority recall by {{< var BalScfLTwoMinorityRecall >}} points on average, risin
 while log-loss worsens on every set (mean {{< var BalScfLTwoLogLoss >}}). The linear model and boosting behave alike
 (minority recall {{< var BalLinearLTwoMinorityRecall >}} and {{< var BalHgbMinorityRecall >}}). Re-weighting trades calibration for
 recall; it is a choice of error costs, not a better ranking.
+:::
 
 ## Useless inputs and codes for other learners {#sec-noise}
 
@@ -141,6 +150,7 @@ splits approximate poorly, but not on Letter ({{< var AppHgbTriLetter >}}). kNN 
 {{< var AppKnnCodeMin >}}): thousands of code columns swamp the distances between raw inputs. Cluster codes are a way to
 make a *linear* model nonlinear; a learner that is already nonlinear gains little from them.
 
+::: {.content-hidden when-meta="submission-build"}
 ## Read-outs that select partitions {#sec-readouts}
 
 ::: {#tbl-readouts}
@@ -204,6 +214,7 @@ non-convex regions that capture the coarse class structure with few coefficients
 centroid cells, hierarchical cells and finally triangle codes take over. Accuracy rises roughly linearly in
 the logarithm of the number of active cells and saturates only at a few thousand. These problems reward
 resolution, not clever cell shapes.
+:::
 
 ## Does unsupervised structure buy label efficiency? {#sec-label}
 
@@ -220,14 +231,15 @@ the labels ({{< var LELetterScfLTwoFive >}} vs {{< var LELetterLinearLTwoFive >}
 exception: with 0.5% of the labels SCF reaches $R^2$ {{< var LECaliforniaScfLTwoHalf >}} against
 {{< var LECaliforniaLinearLTwoHalf >}} for linear, although RFF is higher still ({{< var LECaliforniaRffLTwoHalf >}}).
 
-Our explanation is consistent with @sec-sparsity, though we did not run the control in which the
+Our explanation is a conjecture: we did not run the control in which the
 clusterings see only the labelled subset. A read-out over about 2.6k cells needs roughly
 one label per useful cell, and these targets need thousands of fine cells. The cluster assumption holds
 only weakly: letters, cover types and garments are not separated by low-density gaps in a 64-dimensional
 PCA space. Unlabelled data help when the cells are few and the classes align with them. That is the
 regime of the spirals, not of these benchmarks.
 
-## Proof of @prp-random {#sec-app-proofs}
+::: {.content-hidden when-meta="submission-build"}
+## Proof of @prp-random {#sec-app-proof-random}
 
 Write $d_l=\lVert\boldsymbol x-\boldsymbol c_l\rVert$, and $d_l'$ likewise for $\boldsymbol x'$. *Ranges.* By the triangle inequality
 $\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D$, so $0\le t_j(\boldsymbol x;C)\le D$;
@@ -235,17 +247,15 @@ likewise $0\le s_Q(\boldsymbol x,\boldsymbol c)\le D$. Both kernels are expectat
 
 *(i)* $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a function of $Mk$ independent centres with mean $\kappa_k$. Replacing one
 centre of draw $r$ changes its own product $t_jt_j'$ by at most $D^2$ and moves $\bar d_{C_r}$ by at most $D/k$. Since
-$u\mapsto(u-v)_+$ is 1-Lipschitz, each of the other $k$ products of that draw changes by at most $2D^2/k$. After the
+$u\mapsto(u-v)_+$ is 1-Lipschitz, each of the other $k-1$ products of that draw changes by at most $2D^2/k$. After the
 $(Mk)^{-1}$ scaling the function changes by at most $3D^2/(Mk)$, and McDiarmid's inequality gives (i).
 
-*(ii)* Let $\boldsymbol T_r\in\mathbb R^{n\times k}$ hold the codes of draw $r$ and $\boldsymbol G_r=\boldsymbol T_r\boldsymbol T_r^\top/k$, so
-$\hat{\boldsymbol K}=M^{-1}\sum_r\boldsymbol G_r$ with independent terms of mean $\boldsymbol K_k$. Each $\boldsymbol G_r$ is positive semi-definite with
-$\lVert\boldsymbol G_r\rVert\le\operatorname{tr}\boldsymbol G_r=k^{-1}\sum_i\lVert\boldsymbol t(\boldsymbol x_i;C_r)\rVert^2\le nD^2$, and so is $\boldsymbol K_k$. The centred
-summands $\boldsymbol X_r=(\boldsymbol G_r-\boldsymbol K_k)/M$ satisfy $\lVert\boldsymbol X_r\rVert\le nD^2/M$, and since
-$\mathbb E\boldsymbol G_r^2\preceq nD^2\,\mathbb E\boldsymbol G_r=nD^2\boldsymbol K_k$,
-$\lVert\sum_r\mathbb E\boldsymbol X_r^2\rVert\le n^2D^4/M$. The matrix Bernstein inequality [@tropp2015introduction, Thm. 6.1.1]
-gives, with probability at least $1-\delta$, $\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le\sqrt{2(n^2D^4/M)\ell}+\tfrac23(nD^2/M)\ell$
-with $\ell=\log(2n/\delta)$, which is (ii).
+*(ii)* By the same step, replacing one of the $Mk$ centres changes every entry of $\hat{\boldsymbol K}$ by at most $3D^2/(Mk)$, so
+it changes $g=\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert_F$ by at most $3nD^2/(Mk)$. McDiarmid's inequality gives
+$g\le\mathbb Eg+3nD^2\sqrt{\log(1/\delta)/(2Mk)}$ with probability at least $1-\delta$. By the Efron--Stein inequality for bounded
+differences, $\operatorname{Var}\hat K_{ij}\le\tfrac14Mk\,(3D^2/(Mk))^2=9D^4/(4Mk)$, so
+$\mathbb Eg\le\big(\sum_{ij}\operatorname{Var}\hat K_{ij}\big)^{1/2}\le3nD^2/(2\sqrt{Mk})$. The operator norm is at most the
+Frobenius norm, which gives (ii).
 
 *(iii)* By exchangeability $\kappa_k(\boldsymbol x,\boldsymbol x')=\mathbb E[t_1t_1']$ with $t_1=t_1(\boldsymbol x;C)$ and $t_1'=t_1(\boldsymbol x';C)$, and
 $\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E[s_1s_1']$ with $s_1=s_Q(\boldsymbol x,\boldsymbol c_1)$. Let
@@ -269,3 +279,4 @@ $\mathbb E\lvert R'\rvert\le2f_{\boldsymbol x'}\mathbb E(D/k+\lvert\eta'\rvert)^
 $\lvert\mathbb E[s_1R']\rvert\le D\,\mathbb E\lvert R'\rvert$. Adding the symmetric terms,
 $\lvert\kappa_k-\kappa_Q\rvert\le3\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}/k+4D(f_{\boldsymbol x}\sigma_{\boldsymbol x}^2+f_{\boldsymbol x'}\sigma_{\boldsymbol x'}^2)/k+4D^3(f_{\boldsymbol x}+f_{\boldsymbol x'})/k^2$,
 which is at most the stated bound, with $\bar f=\max(f_{\boldsymbol x},f_{\boldsymbol x'})$. $\square$
+:::

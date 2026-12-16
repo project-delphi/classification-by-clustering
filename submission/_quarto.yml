@@ -1,3 +1,4 @@
 project:
   type: default
   render: [neurips.qmd, tmlr.qmd, journal.qmd]
+filters: [minus.lua]

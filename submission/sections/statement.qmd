@@ -1,21 +1,18 @@
 # Reproducibility, broader impact and use of AI assistance {#sec-app-repro}
 
-**Reproducibility.** [The supplementary material]{.content-hidden when-meta="public-version"}[The public repository (linked on the first page)]{.content-visible when-meta="public-version"} holds the code, configuration, data fingerprints and raw
-per-task results. One command reruns every experiment (resumable), and every number, table and figure in this
-paper is read from files the pipeline generates, never typed by hand; a verification command checks the
-benchmark to within $0.015$ per entry, which covers BLAS thread nondeterminism. All experiments ran on one
-10-core laptop with 16 GB of memory; neural baselines and the foundation models used its integrated GPU.
+**Reproducibility.** [The supplementary material]{.content-hidden when-meta="public-version"}[The public repository (linked on the first page)]{.content-visible when-meta="public-version"} holds the code, configuration, data fingerprints, the raw
+per-task results of both protocols, and the analysis plan with its amendment. The experiments are resumable, and every number, table and figure in this
+paper is read from files the pipeline generates. All experiments ran on one
+10-core laptop with 16 GB of memory. RealMLP, TabM and TabPFN v2 used its integrated GPU; everything else ran on the CPU.
 
 **Broader impact.** This is methodological work on public data, and we do not see direct paths to harm beyond
-those of tabular prediction in general. Two points matter for anyone who would deploy these codes. First, we
-recommend a linear read-out partly because its probabilities can be checked. Calibration still has to be
-measured on the deployment population, and @sec-app-stats shows that it varies across methods and datasets.
-Second, several of our business datasets (credit default, bankruptcy, bank marketing, insurance claims, hospital
-readmission) are the kind of data on which automated decisions affect people. We did not study fairness. Codes
-built from unlabelled inputs can encode protected attributes through correlated inputs as easily as any other
-features, and a model built on them needs the same audit as any other.
+those of tabular prediction in general. Several of our business datasets (credit default, bankruptcy, bank marketing, insurance
+claims, hospital readmission) are the kind of data on which automated decisions affect people. We did not study
+fairness. Codes built from unlabelled inputs can encode protected attributes through correlated inputs as easily as any other
+features, and a model built on them needs the same audit, and the same check of its calibration on the population it is used on, as any other.
 
-**Use of AI assistance.** A coding assistant based on a large language model was used to write and revise the
-code and experiment pipeline, to produce figures, and to draft and edit the text. [The authors]{.content-hidden when-meta="public-version"}[The author]{.content-visible when-meta="public-version"} directed the work,
+**Use of AI assistance.** Assistants based on large language models were used to write and revise the
+code and experiment pipeline, to suggest analyses, among them the post hoc controls of @sec-mechanism, to review drafts and check the proofs, to
+produce figures, and to draft and edit the text. [The authors]{.content-hidden when-meta="public-version"}[The author]{.content-visible when-meta="public-version"} directed the work,
 checked its output and [take]{.content-hidden when-meta="public-version"}[takes]{.content-visible when-meta="public-version"} full responsibility for the content. The reported results come from the released
-code, not from the model.
+code, not from a model.
