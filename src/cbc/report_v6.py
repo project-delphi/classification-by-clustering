@@ -785,7 +785,7 @@ def restarts_study(rows: list[dict], out: dict, tab_dir):
             continue
         if src == "rs":  # medians over datasets: one set (HIGGS) has several times the directions of the others
             dirs = f"{out['rs_rank'][a].median():.0f} / {out['rs_rank'][b].median():.0f}"
-        elif src == "mech":
+        elif src == "mech" and G is not None and len(G):
             g = G[G.M == int(a.split("@")[1])].groupby(["family", "dataset"])["rank99"].mean().unstack(0).median()
             dirs = f"{g['random']:.0f} / {g['learned']:.0f}"
         else:
@@ -820,6 +820,7 @@ def _directions(out: dict, cmd):
     from .report import DS_SHORT
 
     R = out["mech_diag"].groupby(["dataset", "family", "M"])["rank99"].mean().unstack(["family", "M"])
+    R = R.loc[R.index.intersection(out["mech"].index)]
     for fam, lab in (("random", "Random"), ("learned", "Learned")):
         for m, w in ((1, "MOne"), (8, "MEight")):
             cmd(f"MechRankMed{lab}{w}", f"{R[(fam, m)].median():.0f}")
@@ -843,7 +844,8 @@ def posthoc_numbers(out: dict, cmd):
             _pair_vars(cmd, f"Ph{key}", out[src], a, b)
     if out.get("mech") is not None:
         _pair_vars(cmd, "PhLearnedEightVsOne", out["mech"], "learned@8", "learned@1")
-        _directions(out, cmd)
+        if out.get("mech_diag") is not None and len(out["mech_diag"]):
+            _directions(out, cmd)
         _pair_vars(cmd, "PhMFour", out["mech"], "random@4", "learned@4")
         _pair_vars(cmd, "PhKFiveTwelve", out["mech"], "random-k=512", "learned-k=512")
     if out.get("rs") is not None:

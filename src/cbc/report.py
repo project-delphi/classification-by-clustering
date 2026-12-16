@@ -1017,7 +1017,8 @@ def v4_results(results_dir: Path, out: dict):
     if r:
         R = report_v6._complete(pd.DataFrame([x for x in r if x.get("variant") != "_diagnostics"]))
         out["mech"] = R.groupby(["dataset", "variant"])["score"].mean().unstack()
-        diags = [x for x in r if x.get("variant") == "_diagnostics"]
+        done = set(R.dataset)  # the diagnostics cover the same datasets as the scores
+        diags = [x for x in r if x.get("variant") == "_diagnostics" and x["dataset"] in done]
         rows = []
         for x in diags:
             for fam, dd in x["diagnostics"].items():
