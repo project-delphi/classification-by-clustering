@@ -7,7 +7,7 @@ n_workers: 4
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
               granularity, extensions, balance, soft_random, multitask, soft_activation, landmarks,
               noise, append, readouts, simulation, kernel_bias,
-              tri_threshold]
+              tri_threshold, restarts, budget, ablation_wide]
 
 benchmark:
   datasets: [iris, spirals, letter, covertype, california, fashion_mnist, credit_default, cas_reserving]
@@ -98,4 +98,16 @@ kernel_bias:
 
 tri_threshold:
   datasets: [kin8nm]
+  seeds: [0]
+
+restarts:
+  datasets: [kin8nm]
+  seeds: [0]
+
+budget:
+  datasets: [kin8nm]
+  seeds: [0]
+
+ablation_wide:
+  datasets: [california]
   seeds: [0]

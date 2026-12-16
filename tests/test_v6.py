@@ -271,6 +271,29 @@ def test_tri_threshold_mean_arm_is_the_e14_triangle_code():
     assert a.max() == pytest.approx(1.0) and ((a > 0).sum(1) == 8).all()
 
 
+def test_restart_arms_run_from_random_points_to_full_kmeans():
+    """E19: k-means on k points returns those points, so the subsample dial starts at random centres."""
+    from cbc.experiments import restarts
+
+    rng = np.random.default_rng(0)
+    Z = rng.standard_normal((400, 4)).astype(np.float32)
+    C = restarts._kmeans(Z[:16], 16, 0, rng)
+    assert np.allclose(np.sort(C, axis=0), np.sort(Z[:16], axis=0), atol=1e-5)
+    arms = restarts.centre_sets(Z, [8, 16], rng)
+    assert all(len(v) == restarts.DRAWS for k, v in arms.items() if k.endswith("@4"))
+    assert arms["one-random"][0][0].shape == arms["one-learned"][0][0].shape == (100, 4)
+
+
+def test_budget_compares_one_set_of_each_size():
+    """E21: repeated single sets in both arms, with matched columns and no size above a quarter of the rows."""
+    from cbc.experiments import budget
+
+    rows = budget.run({"dataset": "iris", "seed": 0}, {"budget": {"wide": True}})
+    got = sorted((r["variant"], r["repeat"]) for r in rows)
+    assert got == sorted((f"{a}-8", r) for a in ("random", "learned") for r in range(budget.REPEATS))  # 120 rows: k = 8 only
+    assert all(r["n_features"] == r["k"] <= r["n_train"] // 4 for r in rows)
+
+
 def test_label_efficiency_gives_the_read_out_only_the_labelled_rows():
     """The clusterings see every training input, the read-out only the labelled subset (a stale cache key broke this)."""
     from cbc.experiments import label_efficiency

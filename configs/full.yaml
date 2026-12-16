@@ -8,7 +8,7 @@ max_n: default          # per-dataset caps from cbc.data.REGISTRY (50k for the l
 experiments: [toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine, random_partitions, illustrations,
               granularity, extensions, balance, soft_random, multitask, soft_activation, landmarks,
               noise, append, readouts, simulation, kernel_bias,
-              tri_threshold]
+              tri_threshold, restarts, budget, ablation_wide]
 
 benchmark:
   datasets: [iris, wine, breast_cancer, digits, spirals, phoneme, letter, adult, higgs,
@@ -125,3 +125,17 @@ tri_threshold: # post hoc (exploratory): the triangle threshold, mean distance (
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
   seeds: [0, 1, 2]
   wide: true
+
+restarts:      # post hoc (exploratory): learned centres, or repeated restarts? one set at k = 2,720; k-means on s*k points
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+  wide: true
+
+budget:        # post hoc (exploratory): one set of K centres, random against k-means, for K = 8 to 512
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california, credit_default, cas_reserving]
+  seeds: [0, 1, 2]
+  wide: true
+
+ablation_wide: # the ablation's main contrast (bank, triangle code alone, bank without it) under the wide protocol
+  datasets: [phoneme, letter, covertype, higgs, kin8nm, california]
+  seeds: [0, 1, 2]
