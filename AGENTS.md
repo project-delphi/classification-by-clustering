@@ -1,205 +1,129 @@
 # AGENTS.md
 
-Guidance for AI coding agents (Claude Code, Codex, Cursor, …) and humans working
-in this repository. Read this first.
+Guidance for AI coding agents (Claude Code, Codex, Cursor, …) and for people working in this repository. This file
+covers what applies everywhere. The rules for each area are in `.claude/rules/` (listed at the end). Claude Code
+loads each rule file when it works on matching files. Other agents should read the matching file before editing that
+area.
 
 ## What this repo is
 
-Research code, paper and microsite for **"Partitions All the Way Down:
-Classification and Regression by Stacked Clustering"**. A bank of heterogeneous
-clusterings (k-means, bisecting k-means, random-projection k-means, GMM, Ward,
-BIRCH, spectral, HDBSCAN; optionally per-feature bins and feature-triple k-means) is fit **without labels**. Every point is encoded as the
-cells it falls in (sparse one-hot plus graded triangle and mixture codes), and an L1 or L2 linear model
-maps the codes to the target. We benchmark this on 30 datasets (20 scientific, 10
-business and finance; five are large real-world sets of up to 100,000 rows) against linear, RFF, RBF-SVM, kNN, MLP, random forest and
-gradient boosting baselines, and ship the method as scikit-learn estimators.
+This repo holds the research code, paper and microsite for **"Clustering Features Without Clustering: Classification
+and Regression by Stacked Clustering and Random Landmarks"**. It was formerly called "Partitions All the Way Down",
+and the journal version is titled "Do Clustering Features Need Clustering?".
+
+The method fits a bank of clusterings **without labels**: k-means, bisecting k-means, random-projection k-means, GMM,
+Ward, BIRCH, spectral and HDBSCAN. Each point is encoded by the cells it falls in, using sparse one-hot codes plus
+graded triangle and mixture codes. An L1 or L2 linear model then maps the codes to the target.
+
+The paper names the variants by their codes:
+
+- **SCF** is the full bank (`scf_*` in the code).
+- **LTC** uses only the k-means triangle code (`kmtri_*`).
+- **RTC** uses triangle codes around *random* training points, with no clustering at all (`rsc_*`).
+
+The review round (v6) asks whether clustering is needed at all, which comes down to comparing RTC with LTC. The
+benchmark covers 30 datasets: 20 scientific and 10 from business and finance. Five of them are large real-world sets
+of up to 100,000 rows. The baselines are linear models, kernel methods, kNN, an MLP, tree ensembles and tabular
+foundation models. The method ships as scikit-learn estimators.
 
 ## Layout
 
 ```
 src/cbc/
-  estimators.py    StackedClusterClassifier / StackedClusterRegressor (public library API)
-  data.py          dataset registry (30 sets, each with a task, domain and primary metric),
-                   loading, caching, fingerprints, splits
-  encoders.py      one class per clustering family -> list[Block] of codes; random-voronoi
-                   and random-trees are controls, registered but not in DEFAULT_BANK
-  stack.py         ClusterStackFeaturizer + DEFAULT_BANK (the method), EXTENDED_BANK (+ axis-aware
-                   "marginal" and "subspace" families, which see raw standardised X), RANDOM_TRIANGLE_BANK
-                   (RTC: triangle codes around random training points, no clustering), scale_bank
-  combine.py       Consensus (k-means on the hard code), Crossed (pairwise cell intersections)
-  heads.py         L1/L2/EN linear read-outs, GroupLasso (accelerated proximal gradient: group lasso over
-                   code blocks, or elastic net), shared model-selection protocol; the v6 wide grids and the
-                   exact ridge path (one eigendecomposition per fit split)
-  methods.py       every method in the paper behind run_method(name, split, seed, cache)
-  metrics.py       accuracy / R^2 (primary), log-loss, Brier, ECE, F1, RMSE, MAE
-  stats.py         Friedman, Nemenyi CD, Holm-corrected Wilcoxon, sign test, Hodges-Lehmann intervals,
-                   Bayesian signed-rank, DerSimonian-Laird random effects
-  experiments/     toy, benchmark, ablation, scaling, label_efficiency, sparsity, combine,
-                   random_partitions, granularity, extensions, balance, soft_random (why random centres
-                   work: draws, k-split, diagnostics), multitask (many targets, one shared ridge),
-                   illustrations (arrays for the site's 3-D scenes and the kernel-identity check),
-                   noise (appended useless inputs), append (codes added to raw inputs for linear, kNN,
-                   boosting), readouts (L2 / L1 / elastic net / group lasso on one code), soft_activation,
-                   landmarks (centre law q^alpha x code, whitened triangle code, centre diagnostics; the 8
-                   exploration sets plus a held-out check), simulation (designed study of the centre law)
-  runner.py        parallel, resumable executor: one JSON per task in results/raw/
-  report.py        results -> figures (paper/figures, site/assets/img), LaTeX tables,
-                   _variables.yml (paper numbers), site/data/*.json
-  report_v6.py     the review-round evidence: wide rows replace v5 rows, the confirmatory family on the 22
-                   held-out sets, interval and Bayesian summaries, grid edges, calibration, simulation
-  style.py         figure palette (CVD-validated) and matplotlib style
-  cli.py           `cbc data|run|report|verify`
-configs/           full.yaml (paper), smoke.yaml (CI), reference manifests
-_quarto.yml        Quarto website: index.qmd (microsite), paper/index.qmd and companion/index.qmd (HTML + PDF),
-                   api/index.qmd (API reference; tests/test_api_docs.py keeps its defaults in sync)
-_variables.yml     GENERATED: every number in the paper, used as {{< var Name >}}
-paper/             index.qmd, sections/*.qmd, refs.bib, _preamble.tex; figures/ tables/ are GENERATED
-companion/         index.qmd: the student guide (HTML + PDF); reuses paper/figures and _variables.yml
-submission/        anonymous venue versions: neurips.qmd (9-page limit, + checklist) and tmlr.qmd share
-                   sections/*.qmd (a condensed rewrite of the paper) and reuse paper/sections/appendix.qmd;
-                   its own Quarto project (links to ../_variables.yml, figures, tables, refs.bib). Render with
-                   `cd submission && quarto render`. Official neurips_2026.sty / tmlr.sty are used when placed
-                   in submission/, else *_layout.tex emulates the page geometry. Not part of the website.
-                   journal.qmd builds the same text non-anonymously in TMLR's preprint style
-                   (stacked-clustering-journal.pdf); `make paper` copies it to paper/ and the site links it as the
-                   paper PDF.
-site/              microsite assets: assets/js/site.js (results), explainers.js (interactive scenes),
-                   common.js (shared helpers), three.js r170 vendored, CSS; data/ and assets/img/ are GENERATED
-prompts/           reproduce.md: the headless reproduction prompt
-scripts/           reproduce_with_claude.sh: runs prompts/reproduce.md with `claude -p`
-tests/             pytest suite (fast)
-.claude/agents/    reviewer personas: undergrad-reviewer (final-year student), pedagogy-reviewer
+  estimators.py   StackedClusterClassifier / StackedClusterRegressor: the public library API
+  encoders.py     one Encoder per clustering family -> list[Block] of codes, registered in FAMILIES
+  stack.py        ClusterStackFeaturizer and the banks: DEFAULT_BANK (the method), EXTENDED_BANK, RANDOM_TRIANGLE_BANK (RTC)
+  combine.py      Consensus (k-means on the hard code), Crossed (pairwise cell intersections)
+  heads.py        L1/L2/elastic-net/group-lasso read-outs; select_and_fit, the shared model-selection protocol
+  methods.py      every method in the paper behind run_method(name, split, seed, cache)
+  data.py         the 30-dataset registry (task, domain, primary metric), loading, caching, fingerprints, splits
+  experiments/    one module per experiment: tasks(cfg) -> work items, run(task, cfg) -> rows; registry in __init__.py
+  runner.py       parallel, resumable executor: one JSON per task in results/raw/<experiment>/
+  report.py       results -> figures, tables, _variables.yml (every number in the paper), site/data/*.json
+  report_v6.py    review-round evidence: wide-grid rows, the confirmatory family, intervals, calibration
+  metrics.py stats.py style.py cli.py (`cbc data|run|report|verify`)
+configs/          full.yaml (paper), smoke.yaml (CI), run_v*.yaml (partial runs: `extends: full.yaml`), reference manifests
+paper/            research paper: index.qmd + sections/*.qmd, refs.bib; figures/ and tables/ are generated
+submission/       separate Quarto project: anonymous TMLR / NeurIPS versions and the public journal PDF
+companion/        student guide (HTML + PDF)      api/  API reference      index.qmd + site/  the microsite
+reviews/          referee reports, response, analysis_plan.md (the pre-registered v6 analysis)
+prompts/ scripts/ headless reproduction (reproduce.md, reproduce_with_claude.sh), make_supplement.py, fetch_tabpfn_weights.py
+.claude/agents/   reviewer personas for student-facing text: undergrad-reviewer, pedagogy-reviewer
 ```
 
 ## Commands
 
 | Goal | Command | Time (10-core laptop) |
 |---|---|---|
-| Install pinned env | `make env` | 1 min |
+| Install pinned env | `make env` (`uv sync --frozen`) | 1 min |
 | Unit tests | `make test` | 10 s |
-| End-to-end smoke | `make smoke` | ~3 min |
+| One test | `uv run pytest tests/test_core.py -k <name> -q` | |
+| Lint | `make lint` (`ruff check src tests`) | |
+| End-to-end smoke (writes `results_smoke/`) | `make smoke` | ~3 min |
 | Download data | `make data` | 2–5 min (first time) |
 | All experiments | `make experiments` | ~10 h, resumable |
-| Figures/tables/site data | `make report` | 1 min |
+| One experiment, one dataset | `uv run cbc run -e benchmark --dataset letter` (add `--force` to recompute) | |
+| A partial run | `uv run cbc run --config configs/run_v6_wide.yaml` | |
+| Figures, tables, `_variables.yml`, site data | `make report` | 1 min |
 | Site + paper (HTML, PDF) + journal PDF | `make paper` | 1 min (first run may install LaTeX packages) |
-| Live preview | `make serve` | |
+| Live preview at localhost:8000 | `make serve` | |
 | Publish to GitHub Pages | `make publish` | 1 min |
-| Verify vs reference | `make verify` | instant |
+| Check results against the reference | `make verify` | instant |
 | Everything | `make all` | |
-| Headless reproduction by Claude | `./scripts/reproduce_with_claude.sh` | |
 
-Run a single experiment or dataset with
-`uv run cbc run -e benchmark --dataset letter`. Add `--force` to recompute existing tasks.
+The Makefile exports `PYTHONHASHSEED=0`. Export it yourself when you call `uv run cbc …` directly.
 
 ## Invariants (do not break)
 
-1. **Numbers come from code, never from hand.** The paper reads every number from
-   `_variables.yml` (`{{< var Name >}}`) and `paper/tables/*`, which `cbc report` writes. If you
-   change a claim in `paper/sections/*.tex`, it must be backed by a macro or table
-   that report generates. Do not hard-code a result.
-2. **The test split is sacred.** Clusterers, scalers and hyper-parameter selection
-   only ever see training data (`heads.select_and_fit` makes an inner validation
-   split). In `label_efficiency`, clusterers may see *all training inputs* (labels
-   hidden). That is the point of the experiment, and it is still test-clean.
-3. **Same protocol for every method.** A new baseline goes into `methods.py` and uses
-   `select_and_fit` with a fixed grid. Its grid size should be comparable to the others.
-   Selection and scoring use the dataset's primary metric (`data.metric_of`): ROC-AUC for
-   the imbalanced binary business sets, accuracy or R² otherwise. Pass `metric=split.metric`.
-4. **Seeds.** Everything is seeded from the task seed. `PYTHONHASHSEED=0` is set by
-   the Makefile. BLAS/OpenMP thread counts can perturb k-means/lbfgs in the 3rd decimal;
-   `cbc verify` uses tolerance 0.015 for that reason.
-5. **Resumability.** The runner skips tasks whose JSON exists. Benchmark tasks come in parts:
-   `main` (keys `{dataset, seed}`), `extra` (RBF SVM, SCF + linear SVM, MLP), and the v4 parts `rsc`
-   (RTC, RTC-local, Nyström), `modern` (CatBoost, RealMLP, TabM) and `tabpfn`, so adding methods did not
-   invalidate earlier results. The v6 parts `wide_rtc`, `wide_ltc` and `wide_scf` rerun every L2 read-out and kernel
-   baseline under the wide protocol (`heads.py`: nine-value penalty paths, median-heuristic bandwidths); their rows
-   carry `grid: wide`, and `report_v6.split_wide` lets them replace the v5 rows they rerun (the v5 rows feed the
-   grid-sensitivity table). `tabicl` is a v6 part too. A config chooses parts with `benchmark.parts` (default `[main, extra]`). If you change a
-   method's code, delete the affected `results/raw/<experiment>/` files (or run with
-   `--force`), or the change will silently not take effect.
-6. **Generated files.** Do not hand-edit `paper/figures`, `paper/tables`,
-   `_variables.yml`, `site/data`, `site/assets/img`. Edit `report.py` instead.
-7. **Data fingerprints.** `configs/data_manifest.reference.json` holds SHA-256
-   prefixes of the processed arrays. If `cbc data` reports a mismatch, upstream data
-   changed. Report it, don't "fix" it.
+1. **Numbers come from code, never from hand.** Every number in the paper, the guide and the submission comes from
+   `_variables.yml` (`{{< var Name >}}`) or from `paper/tables/*`, and `cbc report` writes both. If a changed claim
+   needs a new number, add it in `report.py`. Never hard-code a result.
+2. **The test split is sacred.** Clusterers, scalers and hyper-parameter selection see only training data
+   (`heads.select_and_fit` makes an inner validation split). One exception is `label_efficiency`, where clusterers
+   may see *all training inputs* with the labels hidden. That is the point of the experiment, and it is still
+   test-clean.
+3. **Same protocol for every method.** Every method uses `select_and_fit` with a fixed grid of comparable size. It
+   selects and scores on the dataset's primary metric (`data.metric_of`, passed as `metric=split.metric`).
+4. **Seeds.** Everything is seeded from the task seed. BLAS and OpenMP thread counts can move k-means and lbfgs
+   results in the 3rd decimal, which is why `cbc verify` uses a tolerance of 0.015.
+5. **Resumability.** The runner skips any task whose JSON already exists. If you change a method's code, delete the
+   affected `results/raw/<experiment>/` files or run with `--force`. Otherwise the change silently has no effect.
+6. **Generated files.** Don't hand-edit `paper/figures`, `paper/tables`, `_variables.yml`, `site/data` or
+   `site/assets/img`. Edit `report.py` and run `make report` instead.
+7. **Data fingerprints.** `configs/data_manifest.reference.json` holds SHA-256 prefixes of the processed arrays. A
+   mismatch from `cbc data` means the upstream data changed. Report it; don't "fix" it.
+8. **The v6 analysis is pre-registered.** `reviews/analysis_plan.md` fixes these before the results are seen:
+   - the confirmatory family and decision rule (`report.PLANNED_PAIRS`, `report_v6.LM_HO_PAIRS`)
+   - the ROPE (`report_v6.ROPE`) and the equivalence thresholds
+   - the split into 8 exploration and 22 held-out datasets
+   - each dataset's metric, and the seeds
 
-## Adding things
+   Don't change any of them. Label any later analysis *post hoc*, run it on the exploration sets, and keep it out
+   of the planned comparisons.
 
-- **A clustering family:** subclass `Encoder` in `encoders.py` (`fit(X, rng)`,
-  `transform(X) -> list[Block]`), register it in `FAMILIES`, add it to `DEFAULT_BANK`
-  (`stack.py`), to `style.FAMILY_GROUP`, and to the ablation `FAMS` list. Add a test
-  in `tests/test_core.py`.
-- **A dataset:** a loader plus a `Spec` in `data.REGISTRY` (with a BibTeX key that
-  exists in `paper/refs.bib`), then add it to `configs/full.yaml`. Run `make data`
-  and commit the updated manifest.
-- **A figure:** a `fig_*` function in `report.py` that saves through `save()`, so it
-  lands in both `paper/figures/*.pdf` and `site/assets/img/*.png`.
-- **A baseline method:** add it to `EXTRA_METHODS` (or a new benchmark part) rather than to the
-  main list, so existing results stay valid; give it a `PRETTY` name, a `style` colour and marker,
-  and a `report.KIND`.
-- **Site or student-guide text:** the audience is a final-year undergraduate. Run the two
-  reviewer personas in `.claude/agents/` on the change, and keep every number data-driven (site:
-  from `site/data/*.json` in `site.js`; guide: `{{< var >}}`).
-- **Screen sizes:** the site is for laptop and desktop screens only (about 1024px wide and up). Check
-  layout at laptop widths (1024–1440px) and on a wide monitor; don't spend effort on phone layouts.
+## Running long jobs
+
+- **Keep the Mac awake.** A run of an hour or more stops when the laptop sleeps. Run it under `caffeinate -ims`, or
+  attach `caffeinate -ims -w <pid>` to a job that is already running. With the lid closed, the Mac still sleeps
+  unless it is on power with an external display.
+- **Detach the job from the agent's session.** A job started from the agent's shell can be killed when the session
+  ends or its context is compacted, even with `&` or `nohup`. Use `screen` instead, for example
+  `screen -dmS cbc caffeinate -ims uv run cbc run --config configs/full.yaml`.
+- **Don't run the modern parts alongside CPU parts on a 16 GB laptop.** The modern parts are `modern`, `tabpfn`
+  and `tabicl`, and running them with CPU parts thrashes swap. Run them one after the other.
 
 ## Style
 
-Python 3.12, `ruff` (line length 120), type hints where helpful, docstrings that
-say *why*. Keep experiment code free of plotting and plotting code free of fitting.
-Figures follow `style.py` (role-based colour: SCF = blue, RFF = orange, GBDT =
-aqua, linear = grey). The site follows the palette defined at the top of
-`site/assets/css/site.css`.
+- Python 3.12 and `ruff` (line length 120). Add type hints where they help, and write docstrings that say *why*.
+- Keep experiment code free of plotting, and plotting code free of fitting.
+- Figures follow `style.py`, which assigns colour by role: SCF blue, RFF orange, GBDT aqua, linear grey.
 
-## Gotchas
+## Topic rules (`.claude/rules/`)
 
-- `fetch_openml` ARFF parsing breaks with pandas 3, so pandas is pinned `<3`. Two
-  datasets (superconduct, year) are read from OpenML's parquet mirror because their
-  ARFF files 404.
-- `LogisticRegression(penalty=...)` is deprecated in scikit-learn 1.9, so use
-  `l1_ratio`. L1 logistic uses LIBLINEAR one-vs-rest (`heads.SparseLogistic`),
-  which is about 30× faster than saga on sparse codes.
-- Spectral clustering may warn "graph is not fully connected" on small or odd
-  data. That is harmless.
-- **Modern baselines.** `modern`, `tabpfn`, `tabicl` and the CatBoost arm of `multitask` need
-  `uv sync --group modern` (torch, pytabkit, catboost, tabpfn, tabicl). Neural models use `CBC_TORCH_DEVICE`, else
-  CUDA, else MPS, else CPU; TabICL replaces an auto-detected MPS by the CPU (its context swaps on a 16 GB Mac's GPU)
-  and skips sets wider than `methods.TABICL_MAX_FEATURES` (200); a skip is saved, so raising the limit needs `--force`. The `tabpfn` part runs TabPFN **v2**, whose weights download without a licence gate
-  (cached in `~/Library/Caches/tabpfn`); TabICL's come from Hugging Face. Only TabPFN v2.5 and later are gated: for
-  those the user accepts the licence at Prior Labs and runs `scripts/fetch_tabpfn_weights.py` with their own
-  `TABPFN_TOKEN`. Agents must not handle that token.
-  Running `modern` and the CPU parts at once on a 16 GB laptop thrashes swap; run them one after the other.
-- **Long runs on a Mac: keep it awake.** Runs of an hour or more (`make experiments`, a benchmark part, a chain of
-  `cbc run` calls) stop when the laptop sleeps. Start them under `caffeinate -ims` (e.g.
-  `caffeinate -ims uv run cbc run --config configs/full.yaml`), or attach it to a running job's PID with
-  `caffeinate -ims -w <pid>`. With the lid closed the Mac still sleeps unless it is on power with an external display.
-  An agent should also detach the job from its own session, e.g.
-  `screen -dmS cbc caffeinate -ims uv run cbc run --config configs/full.yaml`: a job started from the agent's shell
-  (even with `&` or `nohup`) can be killed when the agent's session ends or its context is compacted.
-- **Packaging.** Core dependencies are only numpy, scipy, scikit-learn, joblib and threadpoolctl,
-  enough for `from cbc import StackedClusterClassifier`. The pipeline (data, runner, report)
-  needs the `research` extra (pandas, matplotlib, pyarrow, pyyaml), which `uv sync` installs via
-  the default `dev` group.
-- The research paper must stay within 12 two-column pages excluding references; check with
-  `pdfinfo` after `make paper`.
-- The NeurIPS submission (`submission/neurips.qmd`) must keep its main text within 9 pages (references,
-  appendix and checklist excluded). It is a separate condensed text: when a claim changes in `paper/sections`,
-  update `submission/sections` too.
-- `make paper` needs Quarto with TinyTeX (`quarto install tinytex`) and network access on its
-  first run.
-- The microsite uses ES modules. Open it through `make serve`, not `file://`.
-- Paper PDF: two-column `article` with pdflatex + newtx. Markdown tables become
-  `longtable`, which fails in two-column mode, so `report.py` writes every table twice:
-  `*.tex` (raw tabular, PDF) and `*.md` (pipe table, HTML), chosen with
-  `content-visible when-format`. Include paths are relative to `paper/index.qmd`.
-- `index.qmd` is `minimal: true` so the microsite keeps its own CSS and nav; the Quarto
-  theme is set only in `paper/index.qmd`.
-- In `.qmd`, don't put a digit right after a closing `$` and don't use `~`
-  (pandoc subscript).
-- Encoders with `space = "raw"` (the axis-aware `marginal` and `subspace` families) receive the
-  standardised raw inputs, not the PCA space. They are in `EXTENDED_BANK` only, so the paper's default
-  bank and its headline numbers are unchanged; `crossed=True` skips them.
-- The five large sets (`data.LARGE`) are capped at `data.LARGE_N` rows and take minutes per task;
-  `diabetes130` drops repeat encounters and hospice/death discharges before labelling.
-- `index.qmd` sets `html-table-processing: none`: without it Quarto tries to parse the HTML tables in
-  the raw block and silently drops most of the page.
+| File | Read before touching | Covers |
+|---|---|---|
+| `library.md` | `encoders.py`, `stack.py`, `combine.py`, `heads.py`, `estimators.py`, `api/` | adding a clustering family, raw-space encoders, estimator API and docs sync, core-only dependencies |
+| `experiments.md` | `experiments/`, `methods.py`, `runner.py`, `data.py`, `configs/`, `results/` | benchmark parts and the wide protocol, adding a baseline or dataset, large sets, modern baselines and their weights |
+| `report.md` | `report.py`, `report_v6.py`, `style.py`, `stats.py`, generated outputs | adding a figure or number, tables for PDF and HTML, wide-row replacement, incomplete seeds |
+| `writing.md` | `paper/`, `submission/`, `companion/`, `_quarto.yml` | page limits, keeping the submission text in sync, NeurIPS status, Quarto and LaTeX gotchas |
+| `site.md` | `index.qmd`, `site/`, `companion/` | undergraduate audience and reviewer agents, data-driven text, laptop-only layout, Quarto settings that must stay |
