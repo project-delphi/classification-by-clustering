@@ -9,6 +9,9 @@ nine-value penalty path and converged fits that the benchmark uses:
   drop:kmeans-tri      the bank without it
 
 The bank is fitted once per (dataset, seed), exactly as in E2, so the variants differ only in the read-out's columns.
+
+Added after the confirmatory results were seen, so it is post hoc and exploratory: it runs on six of the eight
+exploration sets and does not enter the planned comparisons of ``reviews/analysis_plan.md``.
 """
 
 from __future__ import annotations
@@ -30,12 +33,13 @@ def tasks(cfg):
 def run(task, cfg):
     ds = data.load(task["dataset"], cfg.get("max_n", "default"))
     seed = task["seed"]
+    wide = bool(cfg.get("ablation_wide", {}).get("wide", True))
     split = data.split_dataset(ds, seed)
     f = ClusterStackFeaturizer(pca_dim=cfg.get("pca_dim", 64), random_state=seed).fit(split.X_train)
     Ftr, Fte = f.transform(split.X_train), f.transform(split.X_test)
     rows = []
     for name, keep in VARIANTS.items():
         r = fit_eval_l2(select_columns(Ftr, f.groups_, keep), split.y_train, select_columns(Fte, f.groups_, keep),
-                        split, seed, wide=True)
+                        split, seed, wide=wide)
         rows.append({**r, "variant": name, "dataset": ds.name, "task": ds.task, "seed": seed})
     return rows

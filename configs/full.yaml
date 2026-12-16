@@ -136,6 +136,6 @@ budget:        # post hoc (exploratory): one set of K centres, random against k-
   seeds: [0, 1, 2]
   wide: true
 
-ablation_wide: # the ablation's main contrast (bank, triangle code alone, bank without it) under the wide protocol
+ablation_wide: # post hoc (exploratory): the ablation's main contrast (bank, triangle code alone, bank without it), wide protocol
   datasets: [phoneme, letter, covertype, higgs, kin8nm, california]
   seeds: [0, 1, 2]

@@ -294,13 +294,23 @@ def test_budget_compares_one_set_of_each_size():
     assert all(r["n_features"] == r["k"] <= r["n_train"] // 4 for r in rows)
 
 
-def test_label_efficiency_gives_the_read_out_only_the_labelled_rows():
-    """The clusterings see every training input, the read-out only the labelled subset (a stale cache key broke this)."""
+def test_label_efficiency_gives_the_read_out_only_the_labelled_rows(monkeypatch):
+    """The clusterings see every training input, the read-out only the labelled subset (a stale cache key broke this:
+    the read-out then got the code of all 120 training rows against 60 labels)."""
+    from cbc import stack
     from cbc.experiments import label_efficiency
 
+    fitted, fit = [], stack.ClusterStackFeaturizer.fit
+
+    def counting_fit(self, X, *a, **k):
+        fitted.append(len(X))
+        return fit(self, X, *a, **k)
+
+    monkeypatch.setattr(stack.ClusterStackFeaturizer, "fit", counting_fit)
     rows = label_efficiency.run({"dataset": "iris", "fraction": 0.5, "seed": 0},
                                 {"label_efficiency": {"methods": ["scf_l2"]}})
     assert len(rows) == 1 and rows[0]["n_labelled"] == 60 and rows[0]["score"] > 0.6
+    assert fitted == [120]  # one bank, fitted on every training input and not refitted on the labelled rows
 
 
 def test_triangle_kernel_bias_falls_like_one_over_k():

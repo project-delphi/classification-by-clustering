@@ -1015,7 +1015,7 @@ def v4_results(results_dir: Path, out: dict):
     """Aggregate the soft_random (mechanism) and multitask experiments (each optional)."""
     r = load_rows(results_dir, "soft_random")
     if r:
-        R = pd.DataFrame([x for x in r if x.get("variant") != "_diagnostics"])
+        R = report_v6._complete(pd.DataFrame([x for x in r if x.get("variant") != "_diagnostics"]))
         out["mech"] = R.groupby(["dataset", "variant"])["score"].mean().unstack()
         diags = [x for x in r if x.get("variant") == "_diagnostics"]
         rows = []
@@ -1038,7 +1038,7 @@ def v4_results(results_dir: Path, out: dict):
         out["act"] = A.groupby(["dataset", "variant"])["score"].mean().unstack()
     t = load_rows(results_dir, "tri_threshold")
     if t:  # post hoc (E18): the triangle code's threshold, mean distance (RTC) against median distance
-        T = pd.DataFrame(t)
+        T = report_v6._complete(pd.DataFrame(t))
         out["trithr"] = T.groupby(["dataset", "variant"])["score"].mean().unstack()
         out["trithr_share"] = T.groupby(["dataset", "variant"])["active_share"].mean().unstack()
     if "mech" in out:

@@ -71,6 +71,11 @@ def _write(name: str, tex: list[str], md: list[str], tab_dir):
     (tab_dir / f"{name}.md").write_text("\n".join(md) + "\n")
 
 
+def _and(names: list[str]) -> str:
+    """'A', 'A and B', 'A, B and C'; 'none' for an empty list."""
+    return "none" if not names else names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def unsign_zero(text: str) -> str:
     """'+0.0' and '-0.0' (a difference that rounds to zero) lose their sign."""
     return re.sub(r"(?<![\w.])[+-](0\.0+)(?!\d)", r"\1", text)
@@ -519,6 +524,7 @@ def landmarks_v6(lm_rows: list[dict], tab_dir, out: dict):
         med = agg.groupby(level="centres").median()
         frac = agg.groupby(level="centres").apply(lambda x: (x["rel_log_density"] < 0).mean())
         out["lm_diag_med"], out["lm_diag_sparser"] = med, frac
+        out["lm_diag_n"] = agg.groupby(level="centres").size()
         order = [c for c in ("random", "learned", "akm", "a0", "a05", "a2", "box", "moments") if c in med.index]
         trows = [[LM_NAME[c], f"{med.loc[c, 'rel_log_density']:+.2f}", f"{100 * med.loc[c, 'peripheral']:.1f}",
                   f"{med.loc[c, 'spacing']:.2f}", f"{int(round(frac[c] * agg.loc[c].shape[0]))}/{agg.loc[c].shape[0]}"]
@@ -934,8 +940,9 @@ def protocol_facts(results_dir, cmd):
     new = nystrom(results_dir / "raw" / "benchmark")
     if old and new:
         worst = min(old, key=old.get)
-        cmd("ProtoStallOld", f"{old[worst]:.2f}")
-        cmd("ProtoStallNew", f"{new[worst]:.2f}")
+        if worst in new:
+            cmd("ProtoStallOld", f"{old[worst]:.2f}")
+            cmd("ProtoStallNew", f"{new[worst]:.2f}")
     # a value of k is used only if the training split holds four points per cell
     from .report import ROOT
 
@@ -1106,7 +1113,7 @@ def v6_numbers(out: dict, cmd):
             cmd(f"LmDiag{mk(c)}RelLogDensity", f"{med.loc[c, 'rel_log_density']:+.2f}")
             cmd(f"LmDiag{mk(c)}Peripheral", f"{100 * med.loc[c, 'peripheral']:.1f}")
             cmd(f"LmDiag{mk(c)}SparserShare", f"{100 * frac[c]:.0f}")
-            cmd(f"LmDiag{mk(c)}SparserN", int(round(frac[c] * len(out["lm_dint"]))))
+            cmd(f"LmDiag{mk(c)}SparserN", int(round(frac[c] * out["lm_diag_n"][c])))
         dint = out["lm_dint"]
         cmd("LmDintMin", f"{dint.min():.1f}")
         cmd("LmDintMax", f"{dint.max():.1f}")
@@ -1118,7 +1125,7 @@ def v6_numbers(out: dict, cmd):
         cmd("NLmDintBelowOne", int((dint < 1).sum()))
         from .report import DS_PRETTY
 
-        cmd("LmDintBelowOneSets", " and ".join(DS_PRETTY.get(d, d) for d in dint.index[dint < 1]))
+        cmd("LmDintBelowOneSets", _and([DS_PRETTY.get(d, d) for d in dint.index[dint < 1]]))
     if "mech" in out:  # intervals for the exploratory mechanism claims (equivalence needs a margin, non-support a size)
         M = out["mech"]
 
