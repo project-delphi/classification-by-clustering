@@ -5,7 +5,7 @@ author: Ravi Kalia
 date: 2026-12-12
 date-format: "MMMM YYYY"
 abstract: |
-  This guide is a companion to the research paper *Partitions All the Way Down*. It is written for
+  This guide is a companion to the research paper *Clustering Features Without Clustering*. It is written for
   final-year undergraduates who have taken one machine-learning module. It starts from an old recipe:
   cluster the inputs without looking at the labels, describe every point by the clusters it falls in, and
   fit a linear model to that description. It builds the recipe from first principles and then asks the
@@ -324,7 +324,7 @@ and $\bar z=\frac1k\sum_{j=1}^k z_j$ for the point's *average* distance to all $
 $$
 t_j(\boldsymbol x)=(\bar z-z_j)_+=\max\{0,\ \bar z-z_j\}.
 $$
-In words: centre $j$ scores only if the point is *closer to it than to the centres on average*, and it
+(The function $(\cdot)_+=\max\{0,\ \cdot\}$ is the ReLU of neural networks.) In words: centre $j$ scores only if the point is *closer to it than to the centres on average*, and it
 scores more the closer the point is. Centres farther away than that average score exactly 0. The nearest
 centre has the largest score (ties aside), so the triangle code still tells you the cell; it just tells
 you more as well.
@@ -359,7 +359,7 @@ wall. The triangle entry rises to a peak *at its own centre* and falls away on b
 graph, it is a tent, and that tent is the triangle the name refers to. In two dimensions the tent becomes
 roughly a cone with its tip on the centre. The tent does not stop at the cell walls: at $x=1$ and $x=5$
 the point is in a neighbouring cell, but the centre at 3 still scores. How far a tent reaches is set by
-the point's average distance $\bar z$, that is, by how spread out the centres are, not by how many there
+the point's average distance $\bar z$, that is, by how spread out the centres (for random centres, the data) are, not by how many there
 are. (The tent is also lopsided, because $\bar z$ moves as the point moves; the exact shape does not matter
 for what follows.)
 
@@ -380,16 +380,55 @@ prediction explains: 1 is perfect, 0 is no better than the mean), the staircase 
 {{< var TriLineRTwoHard >}} and the bent line {{< var TriLineRTwoTri >}}. Same number of weights; more out of
 each one.
 
-## Three properties worth remembering
+## Five properties worth remembering
+
+The first two describe one entry as the point moves (@tbl-tent), the next two describe one row of the code,
+and the last is about scale.
 
 1. *Continuous.* When a point crosses a cell wall its one-hot code jumps. Its triangle code does not: on
    the wall the two neighbouring centres are equally far away, so they have equal scores, and both scores
-   change gradually on either side.
-2. *About half zeros.* The average distance is usually close to the median of the $k$ distances, so
+   change gradually on either side. Moving the point a distance $\delta$ changes each entry by at most
+   $2\delta$.
+2. *Bounded.* Write $h_j$ for centre $j$'s average distance to all $k$ centres (counting its distance 0 to
+   itself). Entry $j$ never exceeds $h_j$, and it equals $h_j$ on centre $j$ (on a line, an end centre keeps
+   that height all the way beyond it). In the worked example the centre at 3 has $h=(3+0+3+6)/4=3$, the peak in
+   @tbl-tent. So no point, however far from the data, gets a huge code.
+3. *About half zeros.* The average distance is usually close to the median of the $k$ distances, so
    roughly half the centres are farther than average and score 0 ({{< var TriLineZeroPct >}}% of the
    entries on the training points in @fig-triangle). That is far denser than one-hot, which has a single
-   non-zero entry per row.
-3. *No width to tune.* This one needs a closer look.
+   non-zero entry per row. "Usually" matters: when a few centres are very far away they pull the average
+   up, and more than half the centres switch on.
+4. *The row total measures how unequal the distances are.* The entries add up to $\tfrac k2\,\mathrm{MAD}$,
+   where MAD is the *mean* absolute deviation of the distances $z_j$ from their average $\bar z$. In the
+   worked example the distances 2, 1, 4 and 7 lie 1.5, 2.5, 0.5 and 3.5 from 3.5, so MAD $=2$ and the entries
+   add up to $\tfrac42\times2=4=1.5+2.5$.
+5. *Scale does not matter, so there is no width to tune.* This one needs a closer look.
+
+::: {.callout-note collapse="true"}
+## Why the first four properties hold (optional)
+
+- *Continuous.* Moving the point by $\delta$ moves each distance $z_l$ by at most $\delta$ (the triangle
+  inequality), so it moves both $\bar z$ and $z_j$ by at most $\delta$ and their difference by at most
+  $2\delta$; cutting at 0 cannot make a change larger.
+- *Bounded.* Fittingly, it is the triangle inequality again. For every centre $l$,
+  $z_l-z_j\le\lVert\boldsymbol\mu_l-\boldsymbol\mu_j\rVert$, and $\bar z-z_j$ is the average of the
+  differences $z_l-z_j$, so it is at most the average of the $\lVert\boldsymbol\mu_l-\boldsymbol\mu_j\rVert$,
+  which is $h_j$. On centre $j$ every one of these inequalities is an equality.
+- *About half zeros.* An average is pulled by a few large values; a median is not. Cutting at the median
+  distance instead of the average would switch on exactly half the centres for every point. *An exploratory
+  check*, run after the main results were in (@sec-explore), compared the two cuts on the eight exploration
+  sets, three seeds each. The average switched on between {{< var TriThrShareMin >}}% and
+  {{< var TriThrShareMax >}}% of the centres, depending on the dataset. Against it, the median cut's
+  wins/ties/losses were {{< var TriThrMedianWL >}}, a change of {{< var TriThrMedianMinusMean >}} points on
+  average (worst {{< var TriThrMedianMinusMeanWorst >}}; points are the score × 100). On these sets the average
+  looks like the better cut. The check does not confirm that, and it cannot say why: moving the cut changes
+  every entry's height as well as how many centres switch on.
+- *Row total.* The differences $\bar z-z_j$ add up to zero, so the positive ones (the entries) and the
+  negative ones have the same total size, and each is half the sum of all the sizes, $\tfrac12\,k\,\mathrm{MAD}$.
+  Rescaling each row to sum to one throws this total away. In side experiments on eight datasets
+  ([appendix](#sec-app-mech)) the normalised code was better on {{< var NActWinsTriangleNorm >}} of
+  {{< var NActDatasets >}}, which suggests the total carries information the read-out uses.
+:::
 
 **Scale does not matter.** Compare a Gaussian bump around centre $j$, $\exp(-z_j^2/2\sigma^2)$, which needs
 a width $\sigma$. Take the worked example above and double every position: centres at 0, 6, 12 and 18, and
@@ -404,6 +443,10 @@ adds about 2 to the expected squared distance between two points, so the typical
 $\sqrt{2d}$ with the number of inputs $d$. A triangle code needs no width, because each point measures
 distances against its own average distance. The research paper proves this as a lemma: shifting, rotating
 or rescaling the inputs and the centres together leaves the scaled triangle code unchanged.
+
+
+Continuity, the half-zeros pattern and the row total (properties 1, 3 and 4) are explored on image data,
+with interactive figures, in a blog post [@kalia2026triangle].
 
 ## Centres without clustering {#sec-landmarks}
 
@@ -439,11 +482,21 @@ the obvious next question was whether $k$-means was needed to find them.
 feature map for prediction. Random training points cost nothing and fall where the data are. @sec-kernels
 and @sec-centre explain what each choice means for the model.
 
+**An embedding that is not learned.** An *embedding* is another word for a representation (@sec-probe): a
+map that places every point in a new space, where a simple model then does the work. Word and image
+embeddings are familiar examples, and they compress. The triangle code does not: it lifts at most 64 inputs
+to 2,720 columns. And in RTC nothing is fitted beyond the shared standardised space; the centres are sampled
+training rows. The bounded property (property 2) adds that the embedding squeezes all of space into a box of
+fixed size. Describing objects by their distances to a set of reference points has a long history as the
+*dissimilarity representation* [@pekalska2005dissimilarity]. In these terms, the subtitle's question
+becomes whether a good embedding for a linear read-out has to be *learned*.
+
 ::: {.callout-tip}
 ## Check your understanding
-7. With centres at 0, 3, 6 and 9 on a line, write the one-hot and the triangle code of the point
+7. With centres at 0, 3, 6 and 9 on a line: (a) write the one-hot and the triangle code of the point
    $x=4.5$, which sits exactly on a cell wall. What goes wrong with the one-hot code here, and what does
-   the triangle code do?
+   the triangle code do? Check the row-total property (property 4) on your triangle code. (b) What is the
+   most the entry of the centre at 9 can ever be, and where is it reached? What code does $x=100$ get?
 8. Two points sit in the same $k$-means cell, one on its centre and one near the wall. Can a linear model
    on the one-hot code score them differently? On the triangle code? Why can a weighted sum of triangle
    entries slope inside a cell, when a weighted sum of one-hot entries cannot?
@@ -580,7 +633,10 @@ conditions we cannot check, so we do not claim them; and with four draws per siz
 the rate, not a useful size for the error.
 
 **The number of cells is not a width.** For hard random cells, $k$ sets the kernel's width; for triangle
-codes it does not. A tent reaches every centre closer than $\bar z$, and the average distance from a point
+codes it does not. The difference lies in what is held fixed. Hard cells switch on a fixed *number* of
+centres per point (one), so more centres mean smaller cells. The triangle code cuts at the point's average
+distance, which switches on a roughly fixed *fraction* of the centres (about half, property 3 of
+@sec-triangle), so more centres mean more tents of about the same reach: the average distance from a point
 to $k$ random data points is nearly the same for $k=8$ as for $k=512$. So the reach of the tents is set by
 how spread out the data are, and the kernels for different $k$ are nearly the same (the third part). What
 more centres add is *detail*: each tent has a kink, so 512 centres can bend in 512 places where 8 bend in 8.
@@ -1232,7 +1288,7 @@ are practically equivalent. The Wilcoxon test ($p$ = {{< var HoRscLTwoVsKmtriLTw
 mean ({{< var HoRscLTwoVsKmtriLTwoReMu >}} points) point the same way. In short, the difference is consistent
 across this collection of datasets, and small: under one point on a typical dataset.
 
-So, for this code and these datasets, the answer to the title question is no. Describing points by their
+So, for this code and these datasets, the answer to the subtitle's question is no. Describing points by their
 distances to centres works without the clustering, and random training points did slightly better than
 $k$-means centres.
 
@@ -1422,15 +1478,26 @@ fall on different datasets.
 ## Which method wins where
 
 @fig-winners ranks every method on every dataset. Counting the best method on each dataset by kind:
-neural networks win {{< var WinsKindNeuralNetwork >}} of {{< var NDatasets >}}; tree ensembles (random
-forest, gradient boosting, CatBoost) {{< var WinsKindTrees >}}, including {{< var WinsKindBusinessTrees >}}
-of the {{< var NBusiness >}} business sets; tabular foundation models {{< var WinsKindFoundationModel >}};
-kernel methods {{< var WinsKindKernel >}}; random triangle codes {{< var WinsKindRandomTriangleCodes >}};
+tabular foundation models win {{< var WinsKindFoundationModel >}} of {{< var NDatasets >}}; other neural
+networks {{< var WinsKindNeuralNetwork >}}; tree ensembles (random forest, gradient boosting, CatBoost)
+{{< var WinsKindTrees >}}, including {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business
+sets; kernel methods {{< var WinsKindKernel >}}; random triangle codes {{< var WinsKindRandomTriangleCodes >}};
 stacked clusters {{< var WinsKindStackedClusters >}} ({{< var WinsKindSetsStackedClusters >}}); and linear
-models {{< var WinsKindLinear >}} ({{< var WinsKindSetsLinear >}}). By average rank (1 is best), the leaders
-are RealMLP ({{< var RankRealmlp >}}), TabM ({{< var RankTabm >}}), CatBoost ({{< var RankCatboost >}}) and
-gradient boosting ({{< var RankHgb >}}); RTC's average rank is {{< var RankRscLTwo >}} among the {{< var NRanked >}} methods ranked (those with a
-score on every dataset).
+models {{< var WinsKindLinear >}} ({{< var WinsKindSetsLinear >}}).
+
+An average rank (1 is best) needs a score on every dataset, which leaves out the foundation models: TabICL ran
+on {{< var CtxTabiclVsRscLTwoN >}} of the {{< var NDatasets >}} datasets and TabPFN v2 on
+{{< var CtxTabpfnVsRscLTwoN >}} (TabPFN v2 skips sets with more than {{< var TabpfnMaxFeatures >}} input
+columns or {{< var TabpfnMaxClasses >}} classes, and TabICL sets with more than {{< var TabiclMaxFeatures >}}
+columns, the most this laptop's memory allowed). Among the {{< var NRanked >}} methods ranked, the leaders are
+RealMLP ({{< var RankRealmlp >}}), TabM ({{< var RankTabm >}}), CatBoost ({{< var RankCatboost >}}) and
+gradient boosting ({{< var RankHgb >}}); RTC's average rank is {{< var RankRscLTwo >}}. Head to head, on the
+datasets where it ran, TabICL scored higher than RealMLP on {{< var CtxTabiclVsRealmlpWins >}} of
+{{< var CtxTabiclVsRealmlpN >}}, than TabM on {{< var CtxTabiclVsTabmWins >}}, than CatBoost on
+{{< var CtxTabiclVsCatboostWins >}} and than RTC on {{< var CtxTabiclVsRscLTwoWins >}}, so it was the strongest
+method we ran. TabPFN v2 was level with CatBoost ({{< var CtxTabpfnVsCatboostWL >}} wins/ties/losses). Both
+are context: they run at their defaults, on at most {{< var TabpfnMaxN >}} training rows, outside the
+controlled comparison of random and learned centres.
 
 ![Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner.](../paper/figures/fig_winners){#fig-winners width="100%"}
 
@@ -1438,7 +1505,6 @@ Several methods are close on many datasets, and on the smallest ones a single te
 winner, so treat these counts as a rough guide rather than a ranking. Some datasets explain themselves: the
 audit label is a set of thresholds on the inputs, exactly the shape a decision tree draws.
 
-<!-- PENDING: check the ranks and WinsKind counts after the report, in particular where TabPFN v2 and TabICL land (WinsKindFoundationModel; RankTabpfn and RankTabicl exist only if they have scores on every set, which TabPFN v2 will not on sets with more than ten classes). Add a sentence placing the foundation models as context once the numbers exist. -->
 
 ## Why do random centres work? The mechanism studies {#sec-mechanism}
 
@@ -1542,9 +1608,11 @@ confirmed mechanism; the next step is to test it on the held-out sets. The resea
 
 **What the evidence does not show.**
 
-- *It is not the most accurate method.* Gradient boosting, CatBoost and the tabular networks RealMLP and
-  TabM rank above every code-based method (@fig-winners), and gradient boosting is especially strong on
-  large tables. If you have one table and want the best score, use them.
+- *It is not the most accurate method.* Tree ensembles (random forest, gradient boosting, CatBoost) and the
+  tabular networks RealMLP and TabM rank above every code-based method (@fig-winners), and gradient boosting
+  is especially strong on large tables. The foundation model TabICL beat even these on most datasets where it
+  ran. It is context rather than part of the controlled comparison: TabPFN v2 and TabICL run at their
+  defaults on at most {{< var TabpfnMaxN >}} training rows. For the best score on one table, use one of these.
 - *Gaussian-kernel approximations are strong competitors.* In @tbl-gap, Nyström closes a median
   {{< var GapNystromLTwo >}}% of the linear-to-tree gap and RFF {{< var GapRffLTwo >}}%, against
   {{< var GapRscLTwo >}}% for RTC (these are shares of a gap, not points of accuracy). On the held-out sets a
@@ -1552,9 +1620,6 @@ confirmed mechanism; the next step is to test it on the held-out sets. The resea
   than RTC's lead over LTC: it also fails without the split-sensitive datasets (@sec-protocol). If you need a
   linear read-out and accuracy matters most, prefer Nyström. RTC's advantages are that it has no width to tune
   and no whitening step (Nyström must factorise a 2,720 × 2,720 matrix of similarities between landmarks).
-- *Foundation models are context.* TabPFN v2 and TabICL run at their defaults on at most
-  {{< var TabpfnMaxN >}} training rows. They show where the state of the art is; they are not part of the
-  controlled comparison.
 - *The datasets are a convenience collection* of {{< var NDatasets >}} public sets with three to five seeds
   each, not a sample of all tabular problems.
 - *Distances treat every input alike*, so useless columns hurt. In a side study under the earlier protocol,
@@ -1563,12 +1628,26 @@ confirmed mechanism; the next step is to test it on the held-out sets. The resea
 - *The theory is incomplete.* We do not know whether $\kappa_Q$ can approximate any function given enough
   data (whether it is *universal*), and the lemma sets prices, not which law minimises test error.
 
-<!-- PENDING: once TabPFN v2 and TabICL have finished, check the first bullet against the final ranks, and add a bullet on effect size ("the differences between centre choices are small compared with those between kinds of method") only if the intervals support it. -->
+<!-- PENDING: add a bullet on effect size ("the differences between centre choices are small compared with those between kinds of method") only if the intervals support it. -->
 
 **What a linear read-out buys, and what it does not.** The fit is convex, so it has one answer; logistic
 regression gives probabilities; and the read-out is a *generalised linear model* (GLM, the family of linear,
 logistic and Poisson regression), so the usual tools for checking and documenting such models apply. It
 does *not* give readable weights: 2,720 weights on distances to random training points explain little.
+
+**Far from the data, only the direction counts.** Question 7 found that, with centres at 0, 3, 6 and 9, every
+point at 9 or beyond has the code $(0,0,1.5,4.5)$, the code of 9 itself: moving farther out changes nothing.
+In more dimensions the same happens in the limit. Measure from the middle of the data and take a point
+$\boldsymbol x=r\boldsymbol u$, far out in the direction of a unit vector $\boldsymbol u$. Its squared distance
+to centre $j$ is $r^2-2r\,\boldsymbol u^\top\boldsymbol\mu_j+\lVert\boldsymbol\mu_j\rVert^2$, so for large $r$
+the distance is about $z_j\approx r-\boldsymbol u^\top\boldsymbol\mu_j$. In $\bar z-z_j$ the $r$ cancels, and
+entry $j$ settles to $\max\{0,\ \boldsymbol u^\top(\boldsymbol\mu_j-\bar{\boldsymbol\mu})\}$, where
+$\bar{\boldsymbol\mu}$ is the centres' mean position. (On the line, with $u=+1$ and $\bar\mu=4.5$, this gives
+$(0,0,1.5,4.5)$ again.) That depends only on the direction, so predictions level off along every ray leaving
+the data. Because the code is bounded (property 2 of @sec-triangle), they cannot
+run off to extreme values as a linear model's do; but far out, the model cannot tell a point ten times
+farther than the data's edge from one a hundred times farther in the same direction. One fix, untested here,
+is to add the point's average distance to the centres as an extra column.
 
 **When to use it.** Reach for random triangle codes with a linear read-out when:
 
@@ -1686,9 +1765,10 @@ not verdicts):
   {{< var LmHoNtriRandomVsNtriLearnedHL >}} points.
 - *Nyström's lead* most likely comes from whitening applied to Gaussian bumps; the evidence is indirect.
 
-Gradient boosting and modern tabular networks remain the tools for the best score on a single table (where
-the foundation models stand is in @fig-winners). Random triangle codes are a cheap, label-free, tuning-light
-code for when a linear read-out is required.
+The main lesson is about the method's parts: the clustering was not needed. For the best score on one table,
+use a tabular foundation model, gradient boosting or a modern tabular network (@fig-winners). When a linear
+read-out is required, random triangle codes are a cheap, label-free code with no width to tune, and a tuned
+Nyström map scored a little higher.
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
 representation learning; @hastie2009elements for regularisation and kernels; @scholkopf2002learning for
@@ -1857,8 +1937,11 @@ What to notice in each panel of @fig-mechanism:
   tuned width changed the score by {{< var ActGaussian >}} points on average (better on
   {{< var NActWinsGaussian >}} of {{< var NActDatasets >}}), and normalising the triangle code to sum to one
   by {{< var ActNormCostTri >}} (better on {{< var NActWinsTriangleNorm >}} of {{< var NActDatasets >}}).
-  Normalising keeps how close a point is to each centre *relative to the others* and throws away how far it
-  is from all of them.
+  Normalising keeps how close a point is to each centre *relative to the others* and throws away the row
+  total. For the Gaussian code that total says roughly how far the point is from all the centres; for the
+  triangle code, which ignores that already (subtracting $\bar z$ cancels any distance shared by all
+  centres), it says how unequal the point's distances are (the row-total
+  property, property 4 in @sec-triangle).
 
 # Answers to the questions {#sec-answers .unnumbered}
 
@@ -1873,9 +1956,13 @@ What to notice in each panel of @fig-mechanism:
 5. Six distinct values (one per piece between consecutive cuts), from 2 + 3 + 4 = 9 weights.
 6. In a linear probe the representation is frozen and only the linear model is trained. In stacked
    clustering only the linear read-out uses the labels; the clusterings never see them.
-7. The distances are 4.5, 1.5, 1.5 and 4.5, with average 3, so the triangle code is $(0,1.5,1.5,0)$. The
+7. (a) The distances are 4.5, 1.5, 1.5 and 4.5, with average 3, so the triangle code is $(0,1.5,1.5,0)$. The
    one-hot code must break a tie, $(0,1,0,0)$ or $(0,0,1,0)$, and jumps as the point crosses the wall; the
-   triangle code gives the two centres equal scores and changes smoothly on either side.
+   triangle code gives the two centres equal scores and changes smoothly on either side. Row total: every
+   distance lies 1.5 from the average 3, so MAD $=1.5$ and the entries add up to $\tfrac42\times1.5=3=1.5+1.5$.
+   (b) The bounded property (property 2): $h=(9+6+3+0)/4=4.5$, reached at $x=9$ and at every point beyond it.
+   At $x=100$ the distances are 100, 97, 94 and 91, with average 95.5, so the code is $(0,0,1.5,4.5)$, the
+   code of 9 itself.
 8. One-hot: no, both points have the same code. Triangle: yes, the centre's own entry falls towards the
    wall (@tbl-tent: 3 at $x=3$, 2 at $x=4$) while the neighbour's rises. Inside a cell each one-hot entry is
    a constant, so any weighted sum is constant; triangle entries change with distance, so their sum can
