@@ -8,7 +8,7 @@
 
 <meta name="author" content="Ravi Kalia">
 
-<title>Partitions All the Way Down</title>
+<title>Clustering Features Without Clustering</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -138,7 +138,7 @@ window.Quarto = {
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">Partitions All the Way Down</span>
+    <span class="navbar-title">Clustering Features Without Clustering</span>
     </a>
   </div>
             <div id="quarto-search" class="" title="Search"></div>
@@ -215,11 +215,12 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#sec-app-ablation" id="toc-sec-app-ablation" class="nav-link" data-scroll-target="#sec-app-ablation"><span class="header-section-number">9.1</span> Ablations and re-seeding</a></li>
   <li><a href="#sec-random" id="toc-sec-random" class="nav-link" data-scroll-target="#sec-random"><span class="header-section-number">9.2</span> Random partitions and ways to combine them</a></li>
-  <li><a href="#sec-knobs" id="toc-sec-knobs" class="nav-link" data-scroll-target="#sec-knobs"><span class="header-section-number">9.3</span> Granularity, per-feature cells and class weights</a></li>
+  <li><a href="#sec-knobs" id="toc-sec-knobs" class="nav-link" data-scroll-target="#sec-knobs"><span class="header-section-number">9.3</span> Granularity and per-feature cells</a></li>
   <li><a href="#sec-noise" id="toc-sec-noise" class="nav-link" data-scroll-target="#sec-noise"><span class="header-section-number">9.4</span> Useless inputs and codes for other learners</a></li>
   <li><a href="#sec-readouts" id="toc-sec-readouts" class="nav-link" data-scroll-target="#sec-readouts"><span class="header-section-number">9.5</span> Read-outs that select partitions</a></li>
   <li><a href="#sec-sparsity" id="toc-sec-sparsity" class="nav-link" data-scroll-target="#sec-sparsity"><span class="header-section-number">9.6</span> What an <span class="math inline">\(\ell_1\)</span> read-out selects</a></li>
   <li><a href="#sec-label" id="toc-sec-label" class="nav-link" data-scroll-target="#sec-label"><span class="header-section-number">9.7</span> Does unsupervised structure buy label efficiency?</a></li>
+  <li><a href="#sec-app-proof-random" id="toc-sec-app-proof-random" class="nav-link" data-scroll-target="#sec-app-proof-random"><span class="header-section-number">9.8</span> Proof of Proposition&nbsp;2</a></li>
   </ul></li>
   </ul>
 <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="stacked-clustering.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
@@ -233,8 +234,8 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Partitions All the Way Down</h1>
-<p class="subtitle lead">Classification and Regression by Stacked Clustering</p>
+<h1 class="title">Clustering Features Without Clustering</h1>
+<p class="subtitle lead">Classification and Regression by Stacked Clustering and Random Landmarks</p>
 </div>
 
 
@@ -261,7 +262,7 @@ window.Quarto = {
 <div>
   <div class="abstract">
     <div class="block-title">Abstract</div>
-    <p>We study a simple recipe for supervised learning: fit many clusterings without labels, encode every input by the cells it falls into, and fit an <span class="math inline">\(\ell_1\)</span>- or <span class="math inline">\(\ell_2\)</span>-penalised linear model on the stacked codes. With a ridge read-out this is a kernel machine whose kernel counts the partitions two points share, which links it to cluster ensembles, random-partition kernels and random-feature approximations. On 30 datasets, 10 of them from insurance, credit, bankruptcy, audit, marketing, equities, airlines and retail, a variant with raw and cluster-gated linear terms closes a median 49.1% of the gap from a linear model to tree ensembles. Ablations show that one ingredient, the triangle code of <span class="math inline">\(k\)</span>-means, carries most of the signal, and that it works better around <em>random</em> training points than around learned centres: random triangle codes beat the learned bank on 26 of 30 datasets, and <span class="math inline">\(k\)</span>-means triangle codes of the same width on 25. We prove that triangle codes around random centres are random features of a single kernel whatever their number of cells, and confirm experimentally that the number of cells barely matters and that random centres lead <span class="math inline">\(k\)</span>-means at every number of draws, while <span class="math inline">\(k\)</span>-means restarts span few new directions; several predictions about learned centres fail. A Gaussian Nyström map on random landmarks is ahead on most datasets, and random Fourier features, modern tabular networks (RealMLP, TabM) and tree ensembles remain stronger on accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a consensus loses accuracy, and clusterings fit on unlabelled inputs gave no clear label-efficiency gain. A scikit-learn estimator and a one-command reproduction are released.</p>
+    <p>We study a simple recipe for supervised learning: fit many clusterings without labels, encode every input by the cells it falls into, and fit an <span class="math inline">\(\ell_1\)</span>- or <span class="math inline">\(\ell_2\)</span>-penalised linear model on the stacked codes. With a ridge read-out this is a kernel machine whose kernel counts the partitions two points share, which links it to cluster ensembles, random-partition kernels and random-feature approximations. On 30 datasets, 10 of them from insurance, credit, bankruptcy, audit, marketing, equities, airlines and retail, a variant with raw and cluster-gated linear terms closes a median 48.7% of the gap from a linear model to tree ensembles. Ablations show that one ingredient, the triangle code of <span class="math inline">\(k\)</span>-means, carries most of the signal, and that it works better around <em>random</em> training points than around learned centres: random triangle codes beat the learned bank on 26 of 30 datasets, and <span class="math inline">\(k\)</span>-means triangle codes of the same width on 24. We show that triangle codes around random centres estimate one kernel, up to a bias that falls as <span class="math inline">\(1/k\)</span> in the number of cells <span class="math inline">\(k\)</span>, and find experimentally that for random centres the number of cells barely matters. One set of random centres is level with one set of <span class="math inline">\(k\)</span>-means centres, and random centres pull ahead as sets are added, while <span class="math inline">\(k\)</span>-means restarts span few new directions. A Gaussian Nyström map on random landmarks is ahead on most datasets, and random Fourier features, tree ensembles, modern tabular networks (RealMLP, TabM) and, most of all, the tabular foundation model TabICL remain stronger on accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a consensus loses accuracy, and clusterings fit on unlabelled inputs gave no clear label-efficiency gain. A scikit-learn estimator and a one-command reproduction are released.</p>
   </div>
 </div>
 
@@ -283,18 +284,18 @@ Figure&nbsp;1: Decision surfaces on four 2-D problems (test accuracy in each pan
 </div>
 <p>A clustering is a guess about which inputs belong together. A linear model on one such guess can only say how much each group matters. If we make <em>many</em> guesses with <em>different</em> notions of “together”, the linear model can combine them into expressive functions (<a href="#fig-toy" class="quarto-xref">Figure&nbsp;1</a>). We fit a bank of heterogeneous clusterings (centroid, probabilistic, hierarchical, graph- and density-based) at a ladder of granularities, without labels; encode each input by the cells it falls into; and fit an <span class="math inline">\(\ell_2\)</span> or <span class="math inline">\(\ell_1\)</span> penalised linear model on the concatenated codes.</p>
 <p>In the language of representation learning <span class="citation" data-cites="bengio2013representation goodfellow2016deep">(<a href="#ref-bengio2013representation" role="doc-biblioref">Bengio et al. 2013</a>; <a href="#ref-goodfellow2016deep" role="doc-biblioref">Goodfellow et al. 2016</a>)</span>, the method is a <em>linear probe</em> <span class="citation" data-cites="alain2016understanding">(<a href="#ref-alain2016understanding" role="doc-biblioref">Alain and Bengio 2016</a>)</span> on a representation built entirely without labels: the clusterings play the role of a network’s hidden layers, and the penalised linear model is its read-out. The recipe has old roots in radial-basis-function networks <span class="citation" data-cites="moody1989fast">(<a href="#ref-moody1989fast" role="doc-biblioref">Moody and Darken 1989</a>)</span>, codebooks <span class="citation" data-cites="csurka2004visual coates2011analysis">(<a href="#ref-csurka2004visual" role="doc-biblioref">Csurka et al. 2004</a>; <a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>, cluster ensembles <span class="citation" data-cites="strehl2002cluster">(<a href="#ref-strehl2002cluster" role="doc-biblioref">Strehl and Ghosh 2002</a>)</span> and stacking <span class="citation" data-cites="wolpert1992stacked">(<a href="#ref-wolpert1992stacked" role="doc-biblioref">Wolpert 1992</a>)</span>. Its appeal is practical: the features can be fit on unlabelled data and reused across tasks, the read-out is convex and auditable, and an <span class="math inline">\(\ell_1\)</span> read-out says which clusterings, at which scale, carry the signal. What is missing is a careful account of how far it goes on real data, against which baselines it should be judged, what it is equivalent to, and which ingredients matter.</p>
-<p>The answer we arrive at is partly negative, and we think more useful for it. Most of the accuracy comes from one ingredient, the triangle code of <span class="math inline">\(k\)</span>-means <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>, and that code works <em>better</em> around centres drawn at random from the data than around learned ones. We explain why: triangle codes around random centres are random features of one kernel, whatever the number of cells; <span class="math inline">\(k\)</span>-means restarts span few new directions, so they do not catch up; and the advantage belongs to unwhitened codes, since with Nyström’s whitening <span class="math inline">\(k\)</span>-means landmarks are level with random ones. The same reasoning places the method next to Nyström approximations, and a Gaussian Nyström map on its own random landmarks is more accurate on most datasets.</p>
+<p>The answer we arrive at is partly negative, and we think more useful for it. Most of the accuracy comes from one ingredient, the triangle code of <span class="math inline">\(k\)</span>-means <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>, and that code works <em>better</em> around centres drawn at random from the data than around learned ones. We offer a partial account: triangle codes around random centres estimate one kernel, up to a bias that falls as <span class="math inline">\(1/k\)</span> in the number of cells <span class="math inline">\(k\)</span>; <span class="math inline">\(k\)</span>-means restarts span few new directions, so they do not catch up; and the advantage belongs to unwhitened codes, since with Nyström’s whitening <span class="math inline">\(k\)</span>-means landmarks are level with random ones. The same reasoning places the method next to Nyström approximations, and a Gaussian Nyström map on its own random landmarks is more accurate on most datasets.</p>
 <p><strong>Contributions.</strong></p>
 <ul>
 <li><strong>Method and library.</strong> Stacked Cluster Features (SCF): a bank of eight clustering families with out-of-sample extensions, read out by L1/L2 linear models or a linear SVM, with variants that add raw and cluster-gated linear terms, and random triangle codes (RTC), which fit no clustering (<a href="#sec-method" class="quarto-xref">Section&nbsp;3</a>). Both are released as scikit-learn estimators.</li>
-<li><strong>Analysis.</strong> The ridge read-out is a kernel machine whose kernel is the bank’s co-association count; consensus clustering is <span class="math inline">\(k\)</span>-means on the codes, as known for cluster ensembles <span class="citation" data-cites="topchy2005clustering">(<a href="#ref-topchy2005clustering" role="doc-biblioref">Topchy et al. 2005</a>)</span>; and triangle codes around random centres estimate a single kernel whatever their number of cells, so learned and random centres differ as quadrature and Monte Carlo, with correlated restarts worth far fewer independent draws (<a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a>).</li>
+<li><strong>Analysis.</strong> The ridge read-out is a kernel machine whose kernel is the bank’s co-association count; consensus clustering is <span class="math inline">\(k\)</span>-means on the codes, as known for cluster ensembles <span class="citation" data-cites="topchy2005clustering">(<a href="#ref-topchy2005clustering" role="doc-biblioref">Topchy et al. 2005</a>)</span>; and triangle codes around random centres estimate a single kernel, up to a bias that falls as <span class="math inline">\(1/k\)</span> in the number of cells <span class="math inline">\(k\)</span>, while <span class="math inline">\(k\)</span>-means restarts give correlated estimates worth fewer independent draws (<a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a>).</li>
 <li><strong>Evidence.</strong> 30 datasets, including 10 business and finance problems scored by ROC-AUC where classes are imbalanced, against linear, random-feature, Nyström, RBF-SVM, kNN, MLP, random-forest, boosting baselines under one selection protocol, plus modern tabular learners at their published defaults (<a href="#sec-benchmark" class="quarto-xref">Section&nbsp;6.2</a>); experiments that test each prediction of the analysis, two of which fail (<a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a>); a test of the setting where a fixed code should pay off, many targets on one table (<a href="#sec-multitask" class="quarto-xref">Section&nbsp;6.5</a>); and ablations, granularity, sparsity and label-efficiency studies.</li>
 <li><strong>Reproducibility.</strong> One command, or one headless <code>claude -p</code> prompt, regenerates every number, table and figure from fingerprinted data; numbers enter the paper only through generated variables.</li>
 </ul>
 </section>
 <section id="sec-related" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Related work</h1>
-<p><strong>What is not new.</strong> Every ingredient of the method exists. <em><span class="math inline">\(k\)</span>-means features</em> (codes, or triangle distances to centroids, fed to a linear model) go back to RBF networks and were the strongest single-layer image features of their time <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>. <em>Cluster kernels</em> turn cluster membership into a kernel for semi-supervised learning <span class="citation" data-cites="chapelle2003cluster weston2005semi">(<a href="#ref-chapelle2003cluster" role="doc-biblioref">Chapelle et al. 2003</a>; <a href="#ref-weston2005semi" role="doc-biblioref">Weston et al. 2005</a>)</span>. <em>Random-binning kernels</em> average randomly shifted grids into a Laplacian kernel <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008a</a>)</span>, and <em>random partition kernels</em> do the same with randomised clusterings <span class="citation" data-cites="davies2014random">(<a href="#ref-davies2014random" role="doc-biblioref">Davies and Ghahramani 2014</a>)</span>; the <em>isolation kernel</em> builds Voronoi partitions on random subsamples of the data, which makes it data-adaptive and wider where data are sparse <span class="citation" data-cites="ting2018isolation qin2019nearest">(<a href="#ref-ting2018isolation" role="doc-biblioref">Ting et al. 2018</a>; <a href="#ref-qin2019nearest" role="doc-biblioref">Qin et al. 2019</a>)</span>. <em>Cluster ensembles</em> combine many partitions through their co-association matrix <span class="citation" data-cites="strehl2002cluster fred2005combining">(<a href="#ref-strehl2002cluster" role="doc-biblioref">Strehl and Ghosh 2002</a>; <a href="#ref-fred2005combining" role="doc-biblioref">Fred and Jain 2005</a>)</span>, and their consensus can be found by <span class="math inline">\(k\)</span>-means on the stacked codes <span class="citation" data-cites="topchy2005clustering wu2015kmeans">(<a href="#ref-topchy2005clustering" role="doc-biblioref">Topchy et al. 2005</a>; <a href="#ref-wu2015kmeans" role="doc-biblioref">Wu et al. 2015</a>)</span>. Features that measure similarity to random landmarks <span class="citation" data-cites="balcan2008theory">(<a href="#ref-balcan2008theory" role="doc-biblioref">Balcan et al. 2008</a>)</span>, and random hidden layers with a fitted linear output <span class="citation" data-cites="huang2006extreme">(<a href="#ref-huang2006extreme" role="doc-biblioref">Huang et al. 2006</a>)</span>, are close relatives of our random-centre codes. That random centres serve nearly as well as learned ones was found for images by <span class="citation" data-cites="coates2011importance">Coates and Ng (<a href="#ref-coates2011importance" role="doc-biblioref">2011</a>)</span> and <span class="citation" data-cites="saxe2011random">Saxe et al. (<a href="#ref-saxe2011random" role="doc-biblioref">2011</a>)</span>. Our contribution is to put these pieces in one frame, give a random-feature account of triangle codes around random centres (<a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a>), test its predictions, some of which fail, and measure the result against current tabular learners.</p>
+<p><strong>What is not new.</strong> Every ingredient of the method exists. <em><span class="math inline">\(k\)</span>-means features</em> (codes, or triangle distances to centroids, fed to a linear model) go back to RBF networks and were the strongest single-layer image features of their time <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>. <em>Cluster kernels</em> turn cluster membership into a kernel for semi-supervised learning <span class="citation" data-cites="chapelle2003cluster weston2005semi">(<a href="#ref-chapelle2003cluster" role="doc-biblioref">Chapelle et al. 2003</a>; <a href="#ref-weston2005semi" role="doc-biblioref">Weston et al. 2005</a>)</span>. <em>Random-binning kernels</em> average randomly shifted grids into a Laplacian kernel <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008a</a>)</span>, and <em>random partition kernels</em> do the same with randomised clusterings <span class="citation" data-cites="davies2014random">(<a href="#ref-davies2014random" role="doc-biblioref">Davies and Ghahramani 2014</a>)</span>; the <em>isolation kernel</em> builds Voronoi partitions on random subsamples of the data, which makes it data-adaptive and wider where data are sparse <span class="citation" data-cites="ting2018isolation qin2019nearest">(<a href="#ref-ting2018isolation" role="doc-biblioref">Ting et al. 2018</a>; <a href="#ref-qin2019nearest" role="doc-biblioref">Qin et al. 2019</a>)</span>. <em>Cluster ensembles</em> combine many partitions through their co-association matrix <span class="citation" data-cites="strehl2002cluster fred2005combining">(<a href="#ref-strehl2002cluster" role="doc-biblioref">Strehl and Ghosh 2002</a>; <a href="#ref-fred2005combining" role="doc-biblioref">Fred and Jain 2005</a>)</span>, and their consensus can be found by <span class="math inline">\(k\)</span>-means on the stacked codes <span class="citation" data-cites="topchy2005clustering wu2015kmeans">(<a href="#ref-topchy2005clustering" role="doc-biblioref">Topchy et al. 2005</a>; <a href="#ref-wu2015kmeans" role="doc-biblioref">Wu et al. 2015</a>)</span>. Features that measure similarity to random landmarks <span class="citation" data-cites="balcan2008theory">(<a href="#ref-balcan2008theory" role="doc-biblioref">Balcan et al. 2008</a>)</span>, and random hidden layers with a fitted linear output <span class="citation" data-cites="huang2006extreme">(<a href="#ref-huang2006extreme" role="doc-biblioref">Huang et al. 2006</a>)</span>, are close relatives of our random-centre codes. That random centres serve nearly as well as learned ones was found for images by <span class="citation" data-cites="jurie2005creating">Jurie and Triggs (<a href="#ref-jurie2005creating" role="doc-biblioref">2005</a>)</span>, <span class="citation" data-cites="coates2011importance">Coates and Ng (<a href="#ref-coates2011importance" role="doc-biblioref">2011</a>)</span> and <span class="citation" data-cites="saxe2011random">Saxe et al. (<a href="#ref-saxe2011random" role="doc-biblioref">2011</a>)</span>, but not everywhere: <span class="math inline">\(k\)</span>-means centres beat random ones in most experiments of <span class="citation" data-cites="que2016back">Que and Belkin (<a href="#ref-que2016back" role="doc-biblioref">2016</a>)</span>, who read RBF networks as kernel machines whose kernel depends on the law of the centres. Our contribution is to put these pieces in one frame, give a random-feature account of triangle codes around random centres (<a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a>), test its predictions, some of which fail, and measure the result against current tabular learners.</p>
 <p><strong>Clusters as features.</strong> Radial-basis-function networks place Gaussian units at <span class="math inline">\(k\)</span>-means centroids and fit a linear output layer <span class="citation" data-cites="broomhead1988radial moody1989fast">(<a href="#ref-broomhead1988radial" role="doc-biblioref">Broomhead and Lowe 1988</a>; <a href="#ref-moody1989fast" role="doc-biblioref">Moody and Darken 1989</a>)</span>; bag-of-visual-words pipelines quantise descriptors with <span class="math inline">\(k\)</span>-means <span class="citation" data-cites="csurka2004visual">(<a href="#ref-csurka2004visual" role="doc-biblioref">Csurka et al. 2004</a>)</span>; and <span class="citation" data-cites="coates2011analysis">Coates et al. (<a href="#ref-coates2011analysis" role="doc-biblioref">2011</a>)</span> and <span class="citation" data-cites="coates2012learning">Coates and Ng (<a href="#ref-coates2012learning" role="doc-biblioref">2012</a>)</span> showed that one layer of <span class="math inline">\(k\)</span>-means features with a “triangle” activation rivalled deeper unsupervised models on images. <span class="citation" data-cites="trivedi2015utility">Trivedi et al. (<a href="#ref-trivedi2015utility" role="doc-biblioref">2015</a>)</span> found cluster-then-predict gains on tabular data to come mostly from ensembling over clusterings. <span class="citation" data-cites="piernik2021study">Piernik and Morzy (<a href="#ref-piernik2021study" role="doc-biblioref">2021</a>)</span> ask, on 16 tabular datasets, when clustering-based features improve a classifier. We use a <em>heterogeneous</em> bank at many granularities and study sparse read-outs over it.</p>
 <p><strong>Partitions from trees and random partitions.</strong> The supervised counterpart encodes an example by the leaves it reaches in a tree ensemble <span class="citation" data-cites="moosmann2007fast vens2011random he2014practical">(<a href="#ref-moosmann2007fast" role="doc-biblioref">Moosmann et al. 2007</a>; <a href="#ref-vens2011random" role="doc-biblioref">Vens and Costa 2011</a>; <a href="#ref-he2014practical" role="doc-biblioref">He et al. 2014</a>)</span>; totally random trees <span class="citation" data-cites="geurts2006extremely">(<a href="#ref-geurts2006extremely" role="doc-biblioref">Geurts et al. 2006</a>)</span> give an unsupervised version. Random forests are adaptive partition-kernel estimators <span class="citation" data-cites="breiman2001random lin2006random scornet2016random">(<a href="#ref-breiman2001random" role="doc-biblioref">Breiman 2001</a>; <a href="#ref-lin2006random" role="doc-biblioref">Lin and Jeon 2006</a>; <a href="#ref-scornet2016random" role="doc-biblioref">Scornet 2016</a>)</span>, and <span class="citation" data-cites="davies2014random">Davies and Ghahramani (<a href="#ref-davies2014random" role="doc-biblioref">2014</a>)</span> define <em>random partition kernels</em> from repeated randomised clusterings, used inside GPs and SVMs; the Mondrian kernel <span class="citation" data-cites="balog2016mondrian">(<a href="#ref-balog2016mondrian" role="doc-biblioref">Balog et al. 2016</a>)</span> is another. <a href="#prp-kernel" class="quarto-xref">Proposition&nbsp;1</a> shows that our read-out is such a kernel machine, and <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> compares learned and random centres directly.</p>
 <p><strong>Ensembles, kernels and semi-supervised learning.</strong> Cluster ensembles merge partitions into a consensus through a co-association matrix <span class="citation" data-cites="strehl2002cluster fred2005combining">(<a href="#ref-strehl2002cluster" role="doc-biblioref">Strehl and Ghosh 2002</a>; <a href="#ref-fred2005combining" role="doc-biblioref">Fred and Jain 2005</a>)</span>; we keep them separate and let a supervised read-out weight them, which is stacked generalisation <span class="citation" data-cites="wolpert1992stacked breiman1996stacked">(<a href="#ref-wolpert1992stacked" role="doc-biblioref">Wolpert 1992</a>; <a href="#ref-breiman1996stacked" role="doc-biblioref">Breiman 1996</a>)</span> with clusterings as level-0 models, and we test consensus as an alternative. Cluster kernels <span class="citation" data-cites="chapelle2003cluster weston2005semi">(<a href="#ref-chapelle2003cluster" role="doc-biblioref">Chapelle et al. 2003</a>; <a href="#ref-weston2005semi" role="doc-biblioref">Weston et al. 2005</a>)</span> encode the cluster assumption <span class="citation" data-cites="seeger2000learning chapelle2006semi">(<a href="#ref-seeger2000learning" role="doc-biblioref">Seeger 2000</a>; <a href="#ref-chapelle2006semi" role="doc-biblioref">Chapelle et al. 2006</a>)</span>. Random Fourier features <span class="citation" data-cites="rahimi2007random rahimi2008weighted">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008a</a>, <a href="#ref-rahimi2008weighted" role="doc-biblioref">2008b</a>)</span> and Nyström maps <span class="citation" data-cites="williams2001using zhang2008improved kumar2012sampling yang2012nystrom">(<a href="#ref-williams2001using" role="doc-biblioref">Williams and Seeger 2001</a>; <a href="#ref-zhang2008improved" role="doc-biblioref">Zhang et al. 2008</a>; <a href="#ref-kumar2012sampling" role="doc-biblioref">Kumar et al. 2012</a>; <a href="#ref-yang2012nystrom" role="doc-biblioref">Yang et al. 2012</a>)</span> approximate kernel machines such as SVMs <span class="citation" data-cites="cortes1995support scholkopf2002learning">(<a href="#ref-cortes1995support" role="doc-biblioref">Cortes and Vapnik 1995</a>; <a href="#ref-scholkopf2002learning" role="doc-biblioref">Schölkopf and Smola 2002</a>)</span>, with known rates <span class="citation" data-cites="rudi2017generalization bach2017equivalence">(<a href="#ref-rudi2017generalization" role="doc-biblioref">Rudi and Rosasco 2017</a>; <a href="#ref-bach2017equivalence" role="doc-biblioref">Bach 2017</a>)</span>; RFF and Nyström with as many columns as our codes are the controlled baselines (the “-local” variants add the raw inputs and gated linear blocks on top), and landmark choice for Nyström has its own literature <span class="citation" data-cites="oglic2017nystrom alaoui2015fast musco2017recursive">(<a href="#ref-oglic2017nystrom" role="doc-biblioref">Oglic and Gärtner 2017</a>; <a href="#ref-alaoui2015fast" role="doc-biblioref">El Alaoui and Mahoney 2015</a>; <a href="#ref-musco2017recursive" role="doc-biblioref">Musco and Musco 2017</a>)</span>.</p>
@@ -431,13 +432,10 @@ t_j(\boldsymbol x;C)=\big(\bar d_C(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbo
 \bar d_C(\boldsymbol x)=\tfrac1k\textstyle\sum_{l}\lVert\boldsymbol x-\boldsymbol c_l\rVert ,
 \]</span> which is non-zero for the centres closer than average. A <em>random triangle code</em> (RTC) stacks this code for <span class="math inline">\(M\)</span> independent centre sets, each of <span class="math inline">\(k\)</span> training points drawn at random; no clustering is fitted.</p>
 <div id="prp-random" class="theorem proposition">
-<p><span class="theorem-title"><strong>Proposition 2 (Random triangle codes estimate one kernel, up to a bias of order <span class="math inline">\(k^{-1/2}\)</span>)</strong></span> Let <span class="math inline">\(C_1,\dots,C_M\)</span> be independent sets of <span class="math inline">\(k\)</span> points drawn i.i.d. from a distribution <span class="math inline">\(q\)</span> supported on a set of diameter <span class="math inline">\(D\)</span>, and <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)=(Mk)^{-1/2}\,[\boldsymbol t(\boldsymbol x;C_1),\dots,\boldsymbol t(\boldsymbol x;C_M)]\)</span>. Let <span class="math inline">\(\kappa_k(\boldsymbol x,\boldsymbol x')=k^{-1}\,\mathbb E_C\big[\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)\big]\)</span> and <span class="math inline">\(\kappa(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim q}\big[s(\boldsymbol x,\boldsymbol c)\,s(\boldsymbol x',\boldsymbol c)\big]\)</span> with <span class="math inline">\(s(\boldsymbol x,\boldsymbol c)=(m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+\)</span> and <span class="math inline">\(m(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim q}\lVert\boldsymbol x-\boldsymbol c\rVert\)</span>. Both are positive semi-definite, and for any <span class="math inline">\(\boldsymbol x,\boldsymbol x'\)</span>: (i) with probability at least <span class="math inline">\(1-\delta\)</span>, <span class="math inline">\(\big\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\big\rvert\le 3D^2\sqrt{\log(2/\delta)/(2Mk)}\)</span>; (ii) <span class="math inline">\(\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa(\boldsymbol x,\boldsymbol x')\rvert\le D^2/\sqrt k\)</span>.</p>
+<p><span class="theorem-title"><strong>Proposition 2 (Random triangle codes estimate one kernel, up to a bias of order <span class="math inline">\(1/k\)</span>)</strong></span> Let <span class="math inline">\(C_1,\dots,C_M\)</span> be independent sets of <span class="math inline">\(k\)</span> points drawn i.i.d. from a law <span class="math inline">\(Q\)</span> supported, with the inputs, on a set of diameter <span class="math inline">\(D\)</span>, and <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)=(Mk)^{-1/2}\,[\boldsymbol t(\boldsymbol x;C_1),\dots,\boldsymbol t(\boldsymbol x;C_M)]\)</span>. Let <span class="math inline">\(\kappa_k(\boldsymbol x,\boldsymbol x')=k^{-1}\,\mathbb E_C\big[\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)\big]\)</span>, <span class="math inline">\(\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim Q}\big[s_Q(\boldsymbol x,\boldsymbol c)\,s_Q(\boldsymbol x',\boldsymbol c)\big]\)</span> with <span class="math inline">\(s_Q(\boldsymbol x,\boldsymbol c)=(\mu_Q(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+\)</span>, <span class="math inline">\(\mu_Q(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert\)</span> and <span class="math inline">\(\sigma_{\boldsymbol x}^2=\operatorname{Var}_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert\)</span>. Both kernels are positive semi-definite, and: (i) for any <span class="math inline">\(\boldsymbol x,\boldsymbol x'\)</span>, with probability at least <span class="math inline">\(1-\delta\)</span>, <span class="math inline">\(\big\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\big\rvert\le 3D^2\sqrt{\log(2/\delta)/(2Mk)}\)</span>; (ii) on <span class="math inline">\(n\)</span> fixed inputs, with probability at least <span class="math inline">\(1-\delta\)</span>, the Gram matrices satisfy <span class="math inline">\(n^{-1}\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le 3D^2(Mk)^{-1/2}\big(\tfrac12+\sqrt{\log(1/\delta)/2}\big)\)</span>; (iii) <span class="math inline">\(\lvert\kappa_k-\kappa_Q\rvert\le D(\sigma_{\boldsymbol x}+\sigma_{\boldsymbol x'})/\sqrt k\)</span>, and if the law of <span class="math inline">\(\lVert\boldsymbol x-\boldsymbol c\rVert\)</span> has a density bounded by <span class="math inline">\(f_{\boldsymbol x}\)</span> (likewise for <span class="math inline">\(\boldsymbol x'\)</span>), with <span class="math inline">\(\bar f=\max(f_{\boldsymbol x},f_{\boldsymbol x'})\)</span> and <span class="math inline">\(\bar\sigma=\max(\sigma_{\boldsymbol x},\sigma_{\boldsymbol x'})\)</span>, <span class="math inline">\(\lvert\kappa_k-\kappa_Q\rvert\le(3\bar\sigma^2+8D\bar f\bar\sigma^2)/k+8\bar fD^3/k^2\)</span>.</p>
 </div>
-<div class="proof">
-<p><span class="proof-title"><em>Proof</em>. </span><em>Bounds.</em> By the triangle inequality <span class="math inline">\(\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D\)</span>, so <span class="math inline">\(0\le t_j(\boldsymbol x;C)\le D\)</span> and likewise <span class="math inline">\(0\le s(\boldsymbol x,\boldsymbol c)\le D\)</span>, for every <span class="math inline">\(\boldsymbol x\)</span>. Both kernels are expectations of Gram kernels, hence PSD. (i) <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')\)</span> is a function of <span class="math inline">\(Mk\)</span> independent centres with mean <span class="math inline">\(\kappa_k\)</span>. Replacing one centre of draw <span class="math inline">\(r\)</span> changes its own product <span class="math inline">\(t_jt_j'\)</span> by at most <span class="math inline">\(D^2\)</span> and moves <span class="math inline">\(\bar d_{C_r}\)</span> by at most <span class="math inline">\(D/k\)</span>; since <span class="math inline">\(a\mapsto(a-b)_+\)</span> is 1-Lipschitz, each of the other <span class="math inline">\(k\)</span> products changes by at most <span class="math inline">\(2D^2/k\)</span>. The function therefore changes by at most <span class="math inline">\(3D^2/(Mk)\)</span>, and McDiarmid’s inequality gives (i). (ii) Each <span class="math inline">\(\boldsymbol c_j\)</span> has law <span class="math inline">\(q\)</span>, so <span class="math inline">\(\kappa=k^{-1}\mathbb E\sum_j s(\boldsymbol x,\boldsymbol c_j)s(\boldsymbol x',\boldsymbol c_j)\)</span>. By the Lipschitz property <span class="math inline">\(\lvert t_j(\boldsymbol x;C)-s(\boldsymbol x,\boldsymbol c_j)\rvert\le\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert\)</span>, and with all factors in <span class="math inline">\([0,D]\)</span>, <span class="math inline">\(\lvert t_jt_j'-s_js_j'\rvert\le D\big(\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert+\lvert\bar d_C(\boldsymbol x')-m(\boldsymbol x')\rvert\big)\)</span>. The distances <span class="math inline">\(\lVert\boldsymbol x-\boldsymbol c\rVert\)</span> range over an interval of length at most <span class="math inline">\(D\)</span>, so their variance is at most <span class="math inline">\(D^2/4\)</span> and <span class="math inline">\(\mathbb E\lvert\bar d_C(\boldsymbol x)-m(\boldsymbol x)\rvert\le D/(2\sqrt k)\)</span>, which gives (ii).</p>
-</div>
-<p>Three consequences follow. First, the stacked code is a random-feature map for <span class="math inline">\(\kappa_k\)</span> <span class="citation" data-cites="rahimi2008weighted">(<a href="#ref-rahimi2008weighted" role="doc-biblioref">Rahimi and Recht 2008b</a>)</span>: the deviation in (i) shrinks with the <em>total</em> number of centres <span class="math inline">\(Mk\)</span>, so a ridge read-out approximates kernel ridge regression with <span class="math inline">\(\kappa_k\)</span> at the rates known for random features <span class="citation" data-cites="rudi2017generalization">(<a href="#ref-rudi2017generalization" role="doc-biblioref">Rudi and Rosasco 2017</a>)</span>. It is not a Nyström map: there is no whitening by the landmarks’ Gram matrix, and each <span class="math inline">\(t_j\)</span> depends on all centres through <span class="math inline">\(\bar d_C\)</span>. It is closest to features that measure similarity to random landmarks <span class="citation" data-cites="balcan2008theory">(<a href="#ref-balcan2008theory" role="doc-biblioref">Balcan et al. 2008</a>)</span> and to RBF networks whose centres are drawn from the data <span class="citation" data-cites="broomhead1988radial">(<a href="#ref-broomhead1988radial" role="doc-biblioref">Broomhead and Lowe 1988</a>)</span>; since <span class="math inline">\(m(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert\)</span> is a centred distance, <span class="math inline">\(\kappa\)</span> is a rectified relative of the distance-induced kernels of <span class="citation" data-cites="sejdinovic2013equivalence">Sejdinovic et al. (<a href="#ref-sejdinovic2013equivalence" role="doc-biblioref">2013</a>)</span>. Second, by (ii) every <span class="math inline">\(k\)</span> estimates the same kernel <span class="math inline">\(\kappa\)</span>, whose width is set by the mean distance <span class="math inline">\(m(\boldsymbol x)\)</span> to the data rather than by <span class="math inline">\(k\)</span>, but only up to a bias of order <span class="math inline">\(D^2/\sqrt k\)</span>. The bound is loose (it is not small at <span class="math inline">\(k=8\)</span>), so whether a fixed budget of centres may be split freely across <span class="math inline">\(k\)</span> is an empirical question, which <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> answers. Third, the implemented code differs in details that the proposition ignores: centres are drawn without replacement, each block is divided by its maximum on the training set, and blocks at four values of <span class="math inline">\(k\)</span> are stacked, so the read-out sees a weighted sum of <span class="math inline">\(\kappa_8,\dots,\kappa_{512}\)</span>.</p>
-<p><strong>Learned versus random centres.</strong> A <span class="math inline">\(k\)</span>-means centre set is not a sample from <span class="math inline">\(q\)</span>, so learned triangle codes estimate a different kernel. Asymptotically, optimal quantiser points have density proportional to <span class="math inline">\(q^{d/(d+2)}\)</span> <span class="citation" data-cites="gersho1979asymptotically">(<a href="#ref-gersho1979asymptotically" role="doc-biblioref">Gersho 1979</a>)</span>, <em>flatter</em> than the density <span class="math inline">\(q\)</span> of random training points, although for the 64 dimensions of our space the exponent is close to one, so this can matter only where the data’s intrinsic dimension is low. Restarts of <span class="math inline">\(k\)</span>-means reach similar optima, so their codes are strongly dependent: averaging <span class="math inline">\(M\)</span> estimates with pairwise correlation <span class="math inline">\(\rho\)</span> reduces the variance only by <span class="math inline">\((1+(M-1)\rho)/M\)</span>. On the other hand one learned set may be the better single estimate, as <span class="math inline">\(k\)</span>-means landmarks are for Nyström <span class="citation" data-cites="zhang2008improved oglic2017nystrom">(<a href="#ref-zhang2008improved" role="doc-biblioref">Zhang et al. 2008</a>; <a href="#ref-oglic2017nystrom" role="doc-biblioref">Oglic and Gärtner 2017</a>)</span>. This gives three predictions: one learned set beats one random set; random sets overtake learned ones as <span class="math inline">\(M\)</span> grows; and <span class="math inline">\(k\)</span>-means on random halves of the data (bagging) behaves like random draws if the dependence between restarts comes from the shared sample rather than from the objective. <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> tests all three.</p>
+<p>The proof is in <a href="#sec-app-proof-random" class="quarto-xref">Section&nbsp;9.8</a>. Three consequences follow. First, the stacked code is a random-feature map for <span class="math inline">\(\kappa_k\)</span> <span class="citation" data-cites="rahimi2008weighted">(<a href="#ref-rahimi2008weighted" role="doc-biblioref">Rahimi and Recht 2008b</a>)</span>. The columns of one draw are dependent, but only through their common mean <span class="math inline">\(\bar d_C\)</span>, so the error depends on the total number of centres: by (ii), ridge on RTC fits the training data as kernel ridge regression with <span class="math inline">\(\kappa_k\)</span> does, up to an error that shrinks as <span class="math inline">\((Mk)^{-1/2}\)</span>. The constants are worst-case and at our sizes the bound is vacuous (it gives only the rate), and we do <em>not</em> claim that the read-out inherits the generalisation rates of random features <span class="citation" data-cites="rudi2017generalization">(<a href="#ref-rudi2017generalization" role="doc-biblioref">Rudi and Rosasco 2017</a>)</span>, which would need control of the kernel’s spectrum. Nor is the code a Nyström map: there is no whitening by the landmarks’ Gram matrix. It is closest to similarity features to random landmarks <span class="citation" data-cites="balcan2008theory">(<a href="#ref-balcan2008theory" role="doc-biblioref">Balcan et al. 2008</a>)</span> and to RBF networks whose centres are drawn from the data <span class="citation" data-cites="broomhead1988radial">(<a href="#ref-broomhead1988radial" role="doc-biblioref">Broomhead and Lowe 1988</a>)</span>; since <span class="math inline">\(\mu_Q(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert\)</span> is a centred distance, <span class="math inline">\(\kappa_Q\)</span> is a rectified relative of the distance-induced kernels of <span class="citation" data-cites="sejdinovic2013equivalence">Sejdinovic et al. (<a href="#ref-sejdinovic2013equivalence" role="doc-biblioref">2013</a>)</span>. Second, by (iii) every <span class="math inline">\(k\)</span> estimates nearly the same kernel <span class="math inline">\(\kappa_Q\)</span>, whose width is set by the mean distance to the centres rather than by <span class="math inline">\(k\)</span>, and under the density condition the bias falls as <span class="math inline">\(1/k\)</span> (for <span class="math inline">\(Q\)</span> uniform on <span class="math inline">\(n\)</span> training points the condition holds up to a term of order <span class="math inline">\(n^{-1/2}\)</span>, which keeps the rate for <span class="math inline">\(k\le n\)</span>); <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> tests whether a budget of centres may be split freely across <span class="math inline">\(k\)</span>. Third, the implemented code draws centres without replacement, divides each block by its maximum on the training set (which makes it scale-invariant, so it needs no bandwidth) and stacks four values of <span class="math inline">\(k\)</span>, so the read-out sees a weighted sum of <span class="math inline">\(\kappa_8,\dots,\kappa_{512}\)</span>.</p>
+<p><strong>Learned versus random centres.</strong> A <span class="math inline">\(k\)</span>-means centre set is not a sample from <span class="math inline">\(q\)</span>, so learned triangle codes estimate a different kernel. As <span class="math inline">\(k\to\infty\)</span>, <em>optimal</em> quantiser points have density proportional to <span class="math inline">\(q^{d/(d+2)}\)</span> <span class="citation" data-cites="gersho1979asymptotically graf2000foundations">(<a href="#ref-gersho1979asymptotically" role="doc-biblioref">Gersho 1979</a>; <a href="#ref-graf2000foundations" role="doc-biblioref">Graf and Luschgy 2000</a>)</span>, <em>flatter</em> than the density <span class="math inline">\(q\)</span> of random training points. This is a limit: at <span class="math inline">\(k\le512\)</span> a centroid averages over a large cell, which pulls it towards the bulk. The <span class="math inline">\(d\)</span> that matters is the data’s intrinsic dimension, not 64, and its estimates on our datasets put the exponent between 0.16 and 0.93. This matters because the centre law sets the price of variation. With the profile <span class="math inline">\(s\)</span> held fixed, the RKHS norm of <span class="math inline">\(f=\int s(\cdot,\boldsymbol c)\,g(\boldsymbol c)\,Q(d\boldsymbol c)\)</span> is the smallest such <span class="math inline">\(\int g^2dQ\)</span> <span class="citation" data-cites="steinwart2008support">(<a href="#ref-steinwart2008support" role="doc-biblioref">Steinwart and Christmann 2008</a>, Thm. 4.21)</span>, so moving from centre law <span class="math inline">\(Q\)</span> to <span class="math inline">\(Q'\)</span> (write <span class="math inline">\(g\,dQ=(g\,dQ/dQ')\,dQ'\)</span>) multiplies the price of building <span class="math inline">\(f\)</span> from centres near <span class="math inline">\(\boldsymbol c\)</span> by <span class="math inline">\(dQ/dQ'(\boldsymbol c)\)</span>. Relative to random centres, the limiting law multiplies it by a constant times <span class="math inline">\(q(\boldsymbol c)^{2/(d+2)}\)</span>, which makes centres dear where the data are dense. Restarts of <span class="math inline">\(k\)</span>-means reach similar optima, so their codes are strongly dependent: averaging <span class="math inline">\(M\)</span> estimates with pairwise correlation <span class="math inline">\(\rho\)</span> reduces the variance only by <span class="math inline">\((1+(M-1)\rho)/M\)</span>. On the other hand one learned set may be the better single estimate, as <span class="math inline">\(k\)</span>-means landmarks are for Nyström <span class="citation" data-cites="zhang2008improved oglic2017nystrom">(<a href="#ref-zhang2008improved" role="doc-biblioref">Zhang et al. 2008</a>; <a href="#ref-oglic2017nystrom" role="doc-biblioref">Oglic and Gärtner 2017</a>)</span>. This gives four hypotheses: centres drawn from <span class="math inline">\(q\)</span> beat flatter laws, <span class="math inline">\(k\)</span>-means among them; one learned set beats one random set; random sets overtake learned ones as <span class="math inline">\(M\)</span> grows; and <span class="math inline">\(k\)</span>-means on random halves of the data (bagging) behaves like random draws if the dependence between restarts comes from the shared sample rather than from the objective. <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> tests them.</p>
 <div id="rem-nested" class="proof remark">
 <p><span class="proof-title"><em>Remark 1</em> (Nested cuts are hierarchical shrinkage). </span>For nested partitions (Ward cut at <span class="math inline">\(16\subset64\subset256\)</span>) ridge is the MAP estimate of a multilevel Gaussian model <span class="math inline">\(f(\boldsymbol x)=\sum_\ell u_{\ell,c_\ell(\boldsymbol x)}\)</span> with <span class="math inline">\(u\sim\mathcal N(0,\lambda^{-1})\)</span>. A fine cell’s prediction is shrunk toward its ancestors and departs from them only as far as its own data justify. Non-nested families act as crossed random effects.</p>
 </div>
@@ -454,29 +452,31 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <div aria-describedby="tbl-benchmark-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <colgroup>
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
-<col style="width: 4%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
+<col style="width: 3%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -498,6 +498,8 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <th style="text-align: right;">MLP</th>
 <th style="text-align: right;">RealMLP</th>
 <th style="text-align: right;">TabM</th>
+<th style="text-align: right;">TabPFN v2</th>
+<th style="text-align: right;">TabICL</th>
 <th style="text-align: right;">Random forest</th>
 <th style="text-align: right;">Grad. boosting</th>
 <th style="text-align: right;">CatBoost</th>
@@ -530,181 +532,197 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Iris†</td>
-<td style="text-align: right;">.907</td>
-<td style="text-align: right;">.907</td>
-<td style="text-align: right;">.960</td>
-<td style="text-align: right;">.960</td>
-<td style="text-align: right;"><u>.967</u></td>
+<td style="text-align: right;">.940</td>
+<td style="text-align: right;">.947</td>
+<td style="text-align: right;">.953</td>
+<td style="text-align: right;">.953</td>
+<td style="text-align: right;">.953</td>
 <td style="text-align: right;">.913</td>
-<td style="text-align: right;"><u>.967</u></td>
-<td style="text-align: right;">.933</td>
+<td style="text-align: right;">.967</td>
+<td style="text-align: right;"><strong>.973</strong></td>
 <td style="text-align: right;">.947</td>
 <td style="text-align: right;">.960</td>
-<td style="text-align: right;">.953</td>
-<td style="text-align: right;">.953</td>
+<td style="text-align: right;">.967</td>
+<td style="text-align: right;"><strong>.973</strong></td>
 <td style="text-align: right;">.953</td>
 <td style="text-align: right;">.947</td>
 <td style="text-align: right;">.940</td>
 <td style="text-align: right;"><strong>.973</strong></td>
 <td style="text-align: right;">.940</td>
+<td style="text-align: right;"><strong>.973</strong></td>
+<td style="text-align: right;"><strong>.973</strong></td>
 <td style="text-align: right;">.947</td>
 <td style="text-align: right;">.953</td>
 <td style="text-align: right;">.947</td>
-<td style="text-align: right;">.927</td>
-<td style="text-align: right;">.933</td>
+<td style="text-align: right;">.940</td>
+<td style="text-align: right;"><strong>.973</strong></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Wine†</td>
+<td style="text-align: right;">.994</td>
+<td style="text-align: right;">.994</td>
+<td style="text-align: right;">.994</td>
+<td style="text-align: right;">.994</td>
+<td style="text-align: right;">.994</td>
 <td style="text-align: right;">.978</td>
-<td style="text-align: right;">.978</td>
 <td style="text-align: right;">.994</td>
-<td style="text-align: right;">.994</td>
-<td style="text-align: right;">.994</td>
-<td style="text-align: right;">.978</td>
-<td style="text-align: right;">.994</td>
-<td style="text-align: right;">.994</td>
+<td style="text-align: right;">.989</td>
 <td style="text-align: right;"><strong>1.00</strong></td>
 <td style="text-align: right;">.972</td>
-<td style="text-align: right;"><strong>1.00</strong></td>
-<td style="text-align: right;"><strong>1.00</strong></td>
+<td style="text-align: right;">.994</td>
+<td style="text-align: right;">.994</td>
 <td style="text-align: right;"><strong>1.00</strong></td>
 <td style="text-align: right;">.967</td>
 <td style="text-align: right;">.994</td>
 <td style="text-align: right;">.989</td>
 <td style="text-align: right;">.989</td>
+<td style="text-align: right;"><strong>1.00</strong></td>
+<td style="text-align: right;"><strong>1.00</strong></td>
 <td style="text-align: right;">.994</td>
 <td style="text-align: right;">.978</td>
 <td style="text-align: right;">.961</td>
-<td style="text-align: right;">.972</td>
-<td style="text-align: right;">.994</td>
+<td style="text-align: right;">.983</td>
+<td style="text-align: right;">.989</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Breast cancer†</td>
-<td style="text-align: right;">.970</td>
-<td style="text-align: right;">.970</td>
+<td style="text-align: right;">.967</td>
+<td style="text-align: right;">.972</td>
 <td style="text-align: right;">.963</td>
 <td style="text-align: right;">.963</td>
-<td style="text-align: right;">.963</td>
+<td style="text-align: right;">.965</td>
 <td style="text-align: right;">.961</td>
 <td style="text-align: right;">.961</td>
-<td style="text-align: right;"><strong>.979</strong></td>
+<td style="text-align: right;"><u>.982</u></td>
 <td style="text-align: right;">.975</td>
 <td style="text-align: right;">.960</td>
-<td style="text-align: right;">.965</td>
-<td style="text-align: right;">.965</td>
+<td style="text-align: right;">.975</td>
+<td style="text-align: right;">.981</td>
 <td style="text-align: right;">.974</td>
 <td style="text-align: right;">.970</td>
 <td style="text-align: right;">.974</td>
 <td style="text-align: right;">.975</td>
 <td style="text-align: right;">.960</td>
+<td style="text-align: right;">.981</td>
+<td style="text-align: right;"><strong>.984</strong></td>
 <td style="text-align: right;">.970</td>
 <td style="text-align: right;">.968</td>
 <td style="text-align: right;">.961</td>
 <td style="text-align: right;">.975</td>
-<td style="text-align: right;"><strong>.979</strong></td>
+<td style="text-align: right;"><u>.982</u></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Digits†</td>
-<td style="text-align: right;">.973</td>
-<td style="text-align: right;"><u>.978</u></td>
 <td style="text-align: right;">.975</td>
+<td style="text-align: right;"><u>.981</u></td>
+<td style="text-align: right;">.974</td>
 <td style="text-align: right;">.976</td>
-<td style="text-align: right;">.966</td>
+<td style="text-align: right;">.968</td>
 <td style="text-align: right;">.969</td>
 <td style="text-align: right;">.969</td>
 <td style="text-align: right;">.971</td>
 <td style="text-align: right;">.964</td>
-<td style="text-align: right;">.960</td>
-<td style="text-align: right;">.973</td>
-<td style="text-align: right;">.973</td>
+<td style="text-align: right;">.961</td>
+<td style="text-align: right;">.976</td>
+<td style="text-align: right;">.975</td>
 <td style="text-align: right;">.982</td>
 <td style="text-align: right;">.972</td>
 <td style="text-align: right;">.971</td>
-<td style="text-align: right;"><strong>.984</strong></td>
+<td style="text-align: right;">.984</td>
 <td style="text-align: right;">.970</td>
+<td style="text-align: right;"><strong>.993</strong></td>
+<td style="text-align: right;"><strong>.993</strong></td>
 <td style="text-align: right;">.973</td>
 <td style="text-align: right;">.972</td>
 <td style="text-align: right;">.979</td>
-<td style="text-align: right;">.969</td>
+<td style="text-align: right;">.972</td>
 <td style="text-align: right;">.971</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Two spirals†</td>
-<td style="text-align: right;">.993</td>
-<td style="text-align: right;">.993</td>
-<td style="text-align: right;"><strong>.997</strong></td>
+<td style="text-align: right;">.996</td>
+<td style="text-align: right;">.996</td>
 <td style="text-align: right;">.997</td>
 <td style="text-align: right;">.997</td>
-<td style="text-align: right;"><strong>.997</strong></td>
 <td style="text-align: right;">.997</td>
-<td style="text-align: right;">.590</td>
+<td style="text-align: right;">.997</td>
+<td style="text-align: right;">.997</td>
+<td style="text-align: right;">.589</td>
 <td style="text-align: right;">.588</td>
 <td style="text-align: right;">.997</td>
-<td style="text-align: right;">.965</td>
-<td style="text-align: right;">.980</td>
+<td style="text-align: right;">.998</td>
+<td style="text-align: right;"><strong>.998</strong></td>
 <td style="text-align: right;">.993</td>
 <td style="text-align: right;">.997</td>
 <td style="text-align: right;">.919</td>
 <td style="text-align: right;">.997</td>
 <td style="text-align: right;">.996</td>
+<td style="text-align: right;">.998</td>
+<td style="text-align: right;">.997</td>
 <td style="text-align: right;">.991</td>
 <td style="text-align: right;">.990</td>
 <td style="text-align: right;">.990</td>
-<td style="text-align: right;">.994</td>
-<td style="text-align: right;">.590</td>
+<td style="text-align: right;">.996</td>
+<td style="text-align: right;">.589</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Phoneme</td>
-<td style="text-align: right;">.873</td>
-<td style="text-align: right;">.873</td>
+<td style="text-align: right;">.886</td>
+<td style="text-align: right;">.894</td>
 <td style="text-align: right;">.877</td>
-<td style="text-align: right;">.876</td>
+<td style="text-align: right;">.875</td>
+<td style="text-align: right;">.874</td>
 <td style="text-align: right;">.875</td>
 <td style="text-align: right;">.875</td>
-<td style="text-align: right;">.875</td>
-<td style="text-align: right;">.751</td>
 <td style="text-align: right;">.752</td>
-<td style="text-align: right;">.834</td>
-<td style="text-align: right;">.875</td>
-<td style="text-align: right;"><u>.881</u></td>
+<td style="text-align: right;">.752</td>
+<td style="text-align: right;">.836</td>
+<td style="text-align: right;">.886</td>
+<td style="text-align: right;"><u>.897</u></td>
 <td style="text-align: right;">.888</td>
 <td style="text-align: right;">.901</td>
 <td style="text-align: right;">.858</td>
 <td style="text-align: right;">.905</td>
 <td style="text-align: right;">.896</td>
-<td style="text-align: right;"><strong>.913</strong></td>
+<td style="text-align: right;">.920</td>
+<td style="text-align: right;"><strong>.930</strong></td>
+<td style="text-align: right;">.913</td>
 <td style="text-align: right;">.892</td>
 <td style="text-align: right;">.896</td>
-<td style="text-align: right;">.872</td>
-<td style="text-align: right;">.751</td>
+<td style="text-align: right;">.884</td>
+<td style="text-align: right;">.752</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Letter</td>
-<td style="text-align: right;">.935</td>
-<td style="text-align: right;">.936</td>
-<td style="text-align: right;">.909</td>
-<td style="text-align: right;">.902</td>
-<td style="text-align: right;">.893</td>
+<td style="text-align: right;">.943</td>
+<td style="text-align: right;">.951</td>
+<td style="text-align: right;">.911</td>
+<td style="text-align: right;">.907</td>
+<td style="text-align: right;">.897</td>
 <td style="text-align: right;">.894</td>
 <td style="text-align: right;">.895</td>
-<td style="text-align: right;">.767</td>
+<td style="text-align: right;">.768</td>
 <td style="text-align: right;">.720</td>
 <td style="text-align: right;">.779</td>
-<td style="text-align: right;"><u>.958</u></td>
-<td style="text-align: right;">.954</td>
+<td style="text-align: right;">.969</td>
+<td style="text-align: right;"><u>.970</u></td>
 <td style="text-align: right;">.962</td>
 <td style="text-align: right;">.949</td>
 <td style="text-align: right;">.961</td>
-<td style="text-align: right;"><strong>.981</strong></td>
+<td style="text-align: right;">.981</td>
 <td style="text-align: right;">.978</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;"><strong>.984</strong></td>
 <td style="text-align: right;">.963</td>
 <td style="text-align: right;">.961</td>
 <td style="text-align: right;">.966</td>
-<td style="text-align: right;">.928</td>
-<td style="text-align: right;">.767</td>
+<td style="text-align: right;">.945</td>
+<td style="text-align: right;">.768</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Adult</td>
@@ -715,149 +733,163 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.840</td>
 <td style="text-align: right;">.843</td>
 <td style="text-align: right;">.841</td>
-<td style="text-align: right;"><u>.853</u></td>
+<td style="text-align: right;"><u>.854</u></td>
 <td style="text-align: right;">.853</td>
 <td style="text-align: right;">.825</td>
 <td style="text-align: right;">.851</td>
-<td style="text-align: right;">.849</td>
+<td style="text-align: right;">.851</td>
 <td style="text-align: right;">.851</td>
 <td style="text-align: right;">.834</td>
 <td style="text-align: right;">.854</td>
 <td style="text-align: right;">.863</td>
 <td style="text-align: right;">.862</td>
+<td style="text-align: right;">.861</td>
+<td style="text-align: right;">.867</td>
 <td style="text-align: right;">.864</td>
 <td style="text-align: right;">.873</td>
 <td style="text-align: right;"><strong>.874</strong></td>
-<td style="text-align: right;">.847</td>
+<td style="text-align: right;">.848</td>
 <td style="text-align: right;">.842</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">HIGGS</td>
-<td style="text-align: right;">.672</td>
-<td style="text-align: right;">.676</td>
+<td style="text-align: right;">.673</td>
+<td style="text-align: right;">.677</td>
 <td style="text-align: right;">.654</td>
-<td style="text-align: right;">.660</td>
-<td style="text-align: right;">.653</td>
+<td style="text-align: right;">.658</td>
+<td style="text-align: right;">.651</td>
 <td style="text-align: right;">.653</td>
 <td style="text-align: right;">.652</td>
 <td style="text-align: right;">.646</td>
 <td style="text-align: right;">.646</td>
 <td style="text-align: right;">.591</td>
-<td style="text-align: right;">.679</td>
-<td style="text-align: right;"><u>.688</u></td>
+<td style="text-align: right;">.688</td>
+<td style="text-align: right;"><u>.692</u></td>
 <td style="text-align: right;">.669</td>
 <td style="text-align: right;">.644</td>
 <td style="text-align: right;">.707</td>
 <td style="text-align: right;">.728</td>
 <td style="text-align: right;"><strong>.735</strong></td>
+<td style="text-align: right;">.719</td>
+<td style="text-align: right;">.730</td>
 <td style="text-align: right;">.721</td>
 <td style="text-align: right;">.727</td>
 <td style="text-align: right;">.725</td>
-<td style="text-align: right;">.671</td>
+<td style="text-align: right;">.676</td>
 <td style="text-align: right;">.646</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Covertype</td>
-<td style="text-align: right;">.773</td>
-<td style="text-align: right;">.768</td>
-<td style="text-align: right;">.766</td>
+<td style="text-align: right;">.808</td>
+<td style="text-align: right;">.802</td>
+<td style="text-align: right;">.767</td>
+<td style="text-align: right;">.760</td>
 <td style="text-align: right;">.758</td>
-<td style="text-align: right;">.746</td>
 <td style="text-align: right;">.758</td>
 <td style="text-align: right;">.751</td>
 <td style="text-align: right;">.721</td>
 <td style="text-align: right;">.713</td>
-<td style="text-align: right;">.684</td>
-<td style="text-align: right;"><u>.801</u></td>
-<td style="text-align: right;">.796</td>
+<td style="text-align: right;">.685</td>
+<td style="text-align: right;"><u>.819</u></td>
+<td style="text-align: right;">.816</td>
 <td style="text-align: right;">.781</td>
 <td style="text-align: right;">.847</td>
 <td style="text-align: right;">.863</td>
 <td style="text-align: right;">.900</td>
 <td style="text-align: right;"><strong>.901</strong></td>
+<td style="text-align: right;">.860</td>
+<td style="text-align: right;">.870</td>
 <td style="text-align: right;">.875</td>
 <td style="text-align: right;">.872</td>
 <td style="text-align: right;">.868</td>
-<td style="text-align: right;">.740</td>
+<td style="text-align: right;">.761</td>
 <td style="text-align: right;">.721</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Fashion-MNIST</td>
 <td style="text-align: right;">.875</td>
-<td style="text-align: right;">.870</td>
-<td style="text-align: right;">.876</td>
+<td style="text-align: right;">.879</td>
+<td style="text-align: right;">.877</td>
 <td style="text-align: right;">.869</td>
-<td style="text-align: right;">.841</td>
+<td style="text-align: right;">.842</td>
 <td style="text-align: right;">.845</td>
 <td style="text-align: right;">.847</td>
 <td style="text-align: right;">.857</td>
 <td style="text-align: right;">.853</td>
-<td style="text-align: right;">.787</td>
-<td style="text-align: right;"><u>.882</u></td>
-<td style="text-align: right;">.879</td>
+<td style="text-align: right;">.788</td>
+<td style="text-align: right;">.883</td>
+<td style="text-align: right;"><u>.888</u></td>
 <td style="text-align: right;">.875</td>
 <td style="text-align: right;">.852</td>
 <td style="text-align: right;">.891</td>
 <td style="text-align: right;">.901</td>
 <td style="text-align: right;"><strong>.904</strong></td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
 <td style="text-align: right;">.881</td>
 <td style="text-align: right;">.897</td>
 <td style="text-align: right;">.897</td>
-<td style="text-align: right;">.854</td>
-<td style="text-align: right;">.838</td>
+<td style="text-align: right;">.869</td>
+<td style="text-align: right;">.839</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">MiniBooNE</td>
-<td style="text-align: right;"><u>.940</u></td>
-<td style="text-align: right;">.939</td>
+<td style="text-align: right;">.940</td>
+<td style="text-align: right;">.940</td>
 <td style="text-align: right;">.933</td>
-<td style="text-align: right;">.931</td>
-<td style="text-align: right;">.931</td>
+<td style="text-align: right;">.934</td>
+<td style="text-align: right;">.933</td>
 <td style="text-align: right;">.930</td>
 <td style="text-align: right;">.933</td>
 <td style="text-align: right;">.910</td>
 <td style="text-align: right;">.910</td>
 <td style="text-align: right;">.899</td>
-<td style="text-align: right;">.939</td>
-<td style="text-align: right;">.939</td>
+<td style="text-align: right;">.942</td>
+<td style="text-align: right;"><u>.945</u></td>
 <td style="text-align: right;">.935</td>
 <td style="text-align: right;">.930</td>
 <td style="text-align: right;">.946</td>
 <td style="text-align: right;">.948</td>
 <td style="text-align: right;"><strong>.949</strong></td>
+<td style="text-align: right;">.938</td>
+<td style="text-align: right;">.947</td>
 <td style="text-align: right;">.935</td>
 <td style="text-align: right;">.943</td>
 <td style="text-align: right;">.945</td>
-<td style="text-align: right;">.932</td>
+<td style="text-align: right;">.939</td>
 <td style="text-align: right;">.910</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Readmission (AUC)</td>
 <td style="text-align: right;">.639</td>
-<td style="text-align: right;">.641</td>
-<td style="text-align: right;">.645</td>
-<td style="text-align: right;">.645</td>
-<td style="text-align: right;">.598</td>
+<td style="text-align: right;">.643</td>
+<td style="text-align: right;">.644</td>
+<td style="text-align: right;">.644</td>
+<td style="text-align: right;">.600</td>
 <td style="text-align: right;">.608</td>
 <td style="text-align: right;">.603</td>
-<td style="text-align: right;">.645</td>
+<td style="text-align: right;">.646</td>
 <td style="text-align: right;">.645</td>
 <td style="text-align: right;">.561</td>
-<td style="text-align: right;"><u>.647</u></td>
-<td style="text-align: right;">.640</td>
+<td style="text-align: right;">.647</td>
+<td style="text-align: right;"><u>.649</u></td>
 <td style="text-align: right;">.568</td>
 <td style="text-align: right;">.594</td>
 <td style="text-align: right;">.637</td>
 <td style="text-align: right;">.643</td>
 <td style="text-align: right;">.649</td>
+<td style="text-align: right;">.623</td>
+<td style="text-align: right;">–</td>
 <td style="text-align: right;"><strong>.654</strong></td>
 <td style="text-align: right;">.651</td>
 <td style="text-align: right;">.651</td>
-<td style="text-align: right;">.626</td>
+<td style="text-align: right;">.634</td>
 <td style="text-align: right;">.630</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><strong><em>Regression (<span class="math inline">\(R^2\)</span>)</em></strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
@@ -891,15 +923,17 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.361</td>
 <td style="text-align: right;">.275</td>
 <td style="text-align: right;">.418</td>
-<td style="text-align: right;">.419</td>
-<td style="text-align: right;">.212</td>
-<td style="text-align: right;">.417</td>
-<td style="text-align: right;"><strong>.420</strong></td>
+<td style="text-align: right;"><u>.419</u></td>
+<td style="text-align: right;">.211</td>
+<td style="text-align: right;">.392</td>
+<td style="text-align: right;">.394</td>
 <td style="text-align: right;">.376</td>
 <td style="text-align: right;">.368</td>
 <td style="text-align: right;">.338</td>
 <td style="text-align: right;">.393</td>
 <td style="text-align: right;">.409</td>
+<td style="text-align: right;">.413</td>
+<td style="text-align: right;"><strong>.427</strong></td>
 <td style="text-align: right;">.377</td>
 <td style="text-align: right;">.204</td>
 <td style="text-align: right;">.303</td>
@@ -918,13 +952,15 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.722</td>
 <td style="text-align: right;">.722</td>
 <td style="text-align: right;">.513</td>
-<td style="text-align: right;">.919</td>
-<td style="text-align: right;"><u>.927</u></td>
+<td style="text-align: right;"><u>.952</u></td>
+<td style="text-align: right;">.948</td>
 <td style="text-align: right;">.950</td>
 <td style="text-align: right;">.788</td>
 <td style="text-align: right;">.950</td>
-<td style="text-align: right;"><strong>.957</strong></td>
+<td style="text-align: right;">.957</td>
 <td style="text-align: right;">.956</td>
+<td style="text-align: right;"><strong>.959</strong></td>
+<td style="text-align: right;">.958</td>
 <td style="text-align: right;">.886</td>
 <td style="text-align: right;">.943</td>
 <td style="text-align: right;">.948</td>
@@ -936,20 +972,22 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.858</td>
 <td style="text-align: right;">.861</td>
 <td style="text-align: right;">.804</td>
-<td style="text-align: right;">.799</td>
+<td style="text-align: right;">.798</td>
 <td style="text-align: right;">.798</td>
 <td style="text-align: right;">.814</td>
 <td style="text-align: right;">.776</td>
 <td style="text-align: right;">.407</td>
 <td style="text-align: right;">.407</td>
 <td style="text-align: right;">.524</td>
-<td style="text-align: right;">.863</td>
-<td style="text-align: right;"><u>.879</u></td>
+<td style="text-align: right;">.906</td>
+<td style="text-align: right;"><u>.924</u></td>
 <td style="text-align: right;">.926</td>
 <td style="text-align: right;">.801</td>
 <td style="text-align: right;">.928</td>
 <td style="text-align: right;"><strong>.943</strong></td>
 <td style="text-align: right;">.934</td>
+<td style="text-align: right;">.932</td>
+<td style="text-align: right;">.936</td>
 <td style="text-align: right;">.690</td>
 <td style="text-align: right;">.822</td>
 <td style="text-align: right;">.880</td>
@@ -958,33 +996,35 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 </tr>
 <tr class="odd">
 <td style="text-align: left;">California</td>
-<td style="text-align: right;">.722</td>
-<td style="text-align: right;">.743</td>
+<td style="text-align: right;">.724</td>
+<td style="text-align: right;">.753</td>
 <td style="text-align: right;">.688</td>
 <td style="text-align: right;">.677</td>
-<td style="text-align: right;">.665</td>
+<td style="text-align: right;">.671</td>
 <td style="text-align: right;">.664</td>
 <td style="text-align: right;">.652</td>
 <td style="text-align: right;">.598</td>
 <td style="text-align: right;">.595</td>
 <td style="text-align: right;">.591</td>
-<td style="text-align: right;">.756</td>
-<td style="text-align: right;"><u>.761</u></td>
+<td style="text-align: right;">.758</td>
+<td style="text-align: right;"><u>.774</u></td>
 <td style="text-align: right;">.761</td>
 <td style="text-align: right;">.699</td>
 <td style="text-align: right;">.796</td>
 <td style="text-align: right;">.826</td>
 <td style="text-align: right;">.835</td>
+<td style="text-align: right;"><strong>.868</strong></td>
+<td style="text-align: right;">.867</td>
 <td style="text-align: right;">.818</td>
 <td style="text-align: right;">.843</td>
-<td style="text-align: right;"><strong>.848</strong></td>
-<td style="text-align: right;">.700</td>
+<td style="text-align: right;">.848</td>
+<td style="text-align: right;">.718</td>
 <td style="text-align: right;">.598</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Superconduct</td>
-<td style="text-align: right;"><u>.877</u></td>
-<td style="text-align: right;">.860</td>
+<td style="text-align: right;">.875</td>
+<td style="text-align: right;">.885</td>
 <td style="text-align: right;">.865</td>
 <td style="text-align: right;">.850</td>
 <td style="text-align: right;">.841</td>
@@ -993,17 +1033,19 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.734</td>
 <td style="text-align: right;">.733</td>
 <td style="text-align: right;">.781</td>
-<td style="text-align: right;">.842</td>
-<td style="text-align: right;">.862</td>
+<td style="text-align: right;">.849</td>
+<td style="text-align: right;"><u>.885</u></td>
 <td style="text-align: right;">.875</td>
 <td style="text-align: right;">.909</td>
 <td style="text-align: right;">.899</td>
 <td style="text-align: right;">.913</td>
 <td style="text-align: right;">.920</td>
+<td style="text-align: right;">.917</td>
+<td style="text-align: right;">.922</td>
 <td style="text-align: right;"><strong>.927</strong></td>
 <td style="text-align: right;">.921</td>
 <td style="text-align: right;">.921</td>
-<td style="text-align: right;">.824</td>
+<td style="text-align: right;">.850</td>
 <td style="text-align: right;">.722</td>
 </tr>
 <tr class="odd">
@@ -1018,17 +1060,19 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.232</td>
 <td style="text-align: right;">.232</td>
 <td style="text-align: right;">.097</td>
-<td style="text-align: right;"><u>.288</u></td>
-<td style="text-align: right;">.254</td>
+<td style="text-align: right;"><u>.284</u></td>
+<td style="text-align: right;">.258</td>
 <td style="text-align: right;">.256</td>
 <td style="text-align: right;">.205</td>
 <td style="text-align: right;">.279</td>
 <td style="text-align: right;">.308</td>
 <td style="text-align: right;"><strong>.345</strong></td>
+<td style="text-align: right;">.318</td>
+<td style="text-align: right;">.330</td>
 <td style="text-align: right;">.269</td>
 <td style="text-align: right;">.298</td>
 <td style="text-align: right;">.295</td>
-<td style="text-align: right;">.232</td>
+<td style="text-align: right;">.235</td>
 <td style="text-align: right;">.159</td>
 </tr>
 <tr class="even">
@@ -1036,20 +1080,22 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.862</td>
 <td style="text-align: right;">.857</td>
 <td style="text-align: right;">.850</td>
-<td style="text-align: right;">.845</td>
-<td style="text-align: right;">.841</td>
+<td style="text-align: right;">.844</td>
+<td style="text-align: right;">.840</td>
 <td style="text-align: right;">.832</td>
 <td style="text-align: right;">.831</td>
 <td style="text-align: right;">.564</td>
 <td style="text-align: right;">.564</td>
 <td style="text-align: right;">.364</td>
-<td style="text-align: right;">.892</td>
-<td style="text-align: right;"><u>.908</u></td>
+<td style="text-align: right;">.919</td>
+<td style="text-align: right;"><u>.932</u></td>
 <td style="text-align: right;">.920</td>
 <td style="text-align: right;">.792</td>
 <td style="text-align: right;">.997</td>
 <td style="text-align: right;"><strong>.999</strong></td>
 <td style="text-align: right;">.996</td>
+<td style="text-align: right;">.989</td>
+<td style="text-align: right;">.995</td>
 <td style="text-align: right;">.992</td>
 <td style="text-align: right;">.994</td>
 <td style="text-align: right;">.997</td>
@@ -1080,11 +1126,13 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Bank marketing (AUC)</td>
 <td style="text-align: right;">.783</td>
-<td style="text-align: right;">.787</td>
+<td style="text-align: right;">.789</td>
 <td style="text-align: right;">.780</td>
 <td style="text-align: right;">.778</td>
 <td style="text-align: right;">.771</td>
@@ -1093,74 +1141,80 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.769</td>
 <td style="text-align: right;">.770</td>
 <td style="text-align: right;">.741</td>
-<td style="text-align: right;">.783</td>
-<td style="text-align: right;"><u>.787</u></td>
+<td style="text-align: right;">.787</td>
+<td style="text-align: right;"><u>.789</u></td>
 <td style="text-align: right;">.708</td>
 <td style="text-align: right;">.757</td>
 <td style="text-align: right;">.786</td>
 <td style="text-align: right;">.794</td>
 <td style="text-align: right;">.798</td>
+<td style="text-align: right;">.789</td>
+<td style="text-align: right;">.802</td>
 <td style="text-align: right;">.803</td>
 <td style="text-align: right;">.802</td>
 <td style="text-align: right;"><strong>.805</strong></td>
-<td style="text-align: right;">.782</td>
+<td style="text-align: right;">.786</td>
 <td style="text-align: right;">.769</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Motor claims (AUC)</td>
-<td style="text-align: right;">.625</td>
-<td style="text-align: right;">.627</td>
-<td style="text-align: right;">.621</td>
-<td style="text-align: right;">.621</td>
-<td style="text-align: right;">.574</td>
+<td style="text-align: right;">.628</td>
+<td style="text-align: right;">.636</td>
+<td style="text-align: right;">.620</td>
+<td style="text-align: right;">.620</td>
+<td style="text-align: right;">.572</td>
 <td style="text-align: right;">.583</td>
 <td style="text-align: right;">.576</td>
 <td style="text-align: right;">.627</td>
 <td style="text-align: right;">.629</td>
 <td style="text-align: right;">.534</td>
-<td style="text-align: right;">.628</td>
-<td style="text-align: right;"><u>.632</u></td>
+<td style="text-align: right;">.635</td>
+<td style="text-align: right;"><u>.638</u></td>
 <td style="text-align: right;">.571</td>
 <td style="text-align: right;">.571</td>
 <td style="text-align: right;">.623</td>
 <td style="text-align: right;">.647</td>
 <td style="text-align: right;">.654</td>
+<td style="text-align: right;">.645</td>
+<td style="text-align: right;">.654</td>
 <td style="text-align: right;">.672</td>
 <td style="text-align: right;"><strong>.685</strong></td>
 <td style="text-align: right;">.677</td>
-<td style="text-align: right;">.623</td>
+<td style="text-align: right;">.622</td>
 <td style="text-align: right;">.627</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Polish bankruptcy (AUC)</td>
-<td style="text-align: right;">.824</td>
+<td style="text-align: right;">.828</td>
+<td style="text-align: right;">.823</td>
 <td style="text-align: right;">.797</td>
-<td style="text-align: right;">.795</td>
-<td style="text-align: right;">.799</td>
+<td style="text-align: right;">.798</td>
 <td style="text-align: right;">.777</td>
 <td style="text-align: right;">.768</td>
 <td style="text-align: right;">.776</td>
 <td style="text-align: right;">.775</td>
 <td style="text-align: right;">.779</td>
-<td style="text-align: right;">.723</td>
-<td style="text-align: right;">.814</td>
-<td style="text-align: right;"><u>.842</u></td>
+<td style="text-align: right;">.724</td>
+<td style="text-align: right;">.887</td>
+<td style="text-align: right;"><u>.916</u></td>
 <td style="text-align: right;">.844</td>
 <td style="text-align: right;">.802</td>
 <td style="text-align: right;">.932</td>
 <td style="text-align: right;">.959</td>
-<td style="text-align: right;"><strong>.981</strong></td>
+<td style="text-align: right;">.981</td>
+<td style="text-align: right;">.957</td>
+<td style="text-align: right;"><strong>.983</strong></td>
 <td style="text-align: right;">.937</td>
 <td style="text-align: right;">.973</td>
 <td style="text-align: right;">.967</td>
-<td style="text-align: right;">.747</td>
+<td style="text-align: right;">.783</td>
 <td style="text-align: right;">.775</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Taiwan bankruptcy (AUC)</td>
-<td style="text-align: right;">.917</td>
-<td style="text-align: right;">.924</td>
-<td style="text-align: right;">.914</td>
+<td style="text-align: right;">.922</td>
+<td style="text-align: right;"><u>.926</u></td>
+<td style="text-align: right;">.913</td>
 <td style="text-align: right;">.914</td>
 <td style="text-align: right;">.891</td>
 <td style="text-align: right;">.873</td>
@@ -1168,23 +1222,25 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.923</td>
 <td style="text-align: right;">.923</td>
 <td style="text-align: right;">.847</td>
-<td style="text-align: right;">.915</td>
-<td style="text-align: right;">.916</td>
+<td style="text-align: right;">.918</td>
+<td style="text-align: right;">.920</td>
 <td style="text-align: right;">.866</td>
 <td style="text-align: right;">.897</td>
 <td style="text-align: right;">.887</td>
 <td style="text-align: right;">.807</td>
 <td style="text-align: right;">.920</td>
+<td style="text-align: right;">.942</td>
+<td style="text-align: right;"><strong>.949</strong></td>
 <td style="text-align: right;">.932</td>
-<td style="text-align: right;"><strong>.934</strong></td>
+<td style="text-align: right;">.934</td>
 <td style="text-align: right;">.933</td>
-<td style="text-align: right;">.921</td>
-<td style="text-align: right;"><u>.925</u></td>
+<td style="text-align: right;">.911</td>
+<td style="text-align: right;">.924</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Credit default (AUC)</td>
-<td style="text-align: right;">.766</td>
-<td style="text-align: right;"><u>.776</u></td>
+<td style="text-align: right;">.767</td>
+<td style="text-align: right;">.775</td>
 <td style="text-align: right;">.767</td>
 <td style="text-align: right;">.767</td>
 <td style="text-align: right;">.763</td>
@@ -1193,81 +1249,87 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.720</td>
 <td style="text-align: right;">.720</td>
 <td style="text-align: right;">.730</td>
-<td style="text-align: right;">.769</td>
-<td style="text-align: right;">.773</td>
+<td style="text-align: right;">.771</td>
+<td style="text-align: right;">.772</td>
 <td style="text-align: right;">.714</td>
 <td style="text-align: right;">.749</td>
 <td style="text-align: right;">.768</td>
 <td style="text-align: right;">.779</td>
-<td style="text-align: right;"><strong>.783</strong></td>
+<td style="text-align: right;">.783</td>
+<td style="text-align: right;">.780</td>
+<td style="text-align: right;"><strong>.788</strong></td>
 <td style="text-align: right;">.780</td>
 <td style="text-align: right;">.782</td>
 <td style="text-align: right;">.773</td>
-<td style="text-align: right;">.774</td>
+<td style="text-align: right;"><u>.776</u></td>
 <td style="text-align: right;">.720</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Audit risk (acc.)</td>
-<td style="text-align: right;">.894</td>
-<td style="text-align: right;">.844</td>
-<td style="text-align: right;">.891</td>
-<td style="text-align: right;">.899</td>
-<td style="text-align: right;">.803</td>
+<td style="text-align: right;">.908</td>
+<td style="text-align: right;">.910</td>
+<td style="text-align: right;">.906</td>
+<td style="text-align: right;">.908</td>
+<td style="text-align: right;">.887</td>
 <td style="text-align: right;">.894</td>
 <td style="text-align: right;">.782</td>
 <td style="text-align: right;"><u>.927</u></td>
 <td style="text-align: right;">.913</td>
-<td style="text-align: right;">.653</td>
-<td style="text-align: right;">.782</td>
-<td style="text-align: right;">.769</td>
+<td style="text-align: right;">.635</td>
+<td style="text-align: right;">.922</td>
+<td style="text-align: right;">.872</td>
 <td style="text-align: right;">.882</td>
 <td style="text-align: right;">.855</td>
 <td style="text-align: right;">.740</td>
 <td style="text-align: right;">.964</td>
 <td style="text-align: right;">.931</td>
+<td style="text-align: right;">.983</td>
+<td style="text-align: right;"><strong>.990</strong></td>
 <td style="text-align: right;">.976</td>
 <td style="text-align: right;">.974</td>
-<td style="text-align: right;"><strong>.977</strong></td>
-<td style="text-align: right;">.840</td>
+<td style="text-align: right;">.977</td>
+<td style="text-align: right;">.901</td>
 <td style="text-align: right;"><u>.927</u></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Dow Jones (acc.)</td>
-<td style="text-align: right;">.501</td>
+<td style="text-align: right;">.500</td>
 <td style="text-align: right;">.491</td>
-<td style="text-align: right;">.492</td>
-<td style="text-align: right;">.504</td>
-<td style="text-align: right;">.489</td>
+<td style="text-align: right;">.493</td>
+<td style="text-align: right;">.520</td>
+<td style="text-align: right;">.501</td>
 <td style="text-align: right;">.499</td>
 <td style="text-align: right;">.499</td>
 <td style="text-align: right;">.539</td>
 <td style="text-align: right;"><strong>.545</strong></td>
 <td style="text-align: right;">.503</td>
-<td style="text-align: right;">.492</td>
-<td style="text-align: right;">.508</td>
+<td style="text-align: right;">.485</td>
+<td style="text-align: right;">.517</td>
 <td style="text-align: right;">.496</td>
 <td style="text-align: right;">.473</td>
 <td style="text-align: right;">.504</td>
 <td style="text-align: right;">.519</td>
 <td style="text-align: right;">.500</td>
+<td style="text-align: right;">.517</td>
+<td style="text-align: right;">.535</td>
 <td style="text-align: right;">.521</td>
 <td style="text-align: right;">.512</td>
 <td style="text-align: right;">.525</td>
-<td style="text-align: right;">.495</td>
+<td style="text-align: right;">.491</td>
 <td style="text-align: right;">.539</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Airline delays (acc.)</td>
 <td style="text-align: right;">.644</td>
-<td style="text-align: right;">.639</td>
+<td style="text-align: right;">.643</td>
 <td style="text-align: right;"><u>.647</u></td>
-<td style="text-align: right;">.644</td>
+<td style="text-align: right;">.643</td>
 <td style="text-align: right;">.639</td>
 <td style="text-align: right;">.640</td>
 <td style="text-align: right;">.638</td>
 <td style="text-align: right;">.641</td>
 <td style="text-align: right;">.641</td>
-<td style="text-align: right;">.626</td>
+<td style="text-align: right;">.627</td>
 <td style="text-align: right;">.640</td>
 <td style="text-align: right;">.644</td>
 <td style="text-align: right;">.629</td>
@@ -1275,16 +1337,18 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.648</td>
 <td style="text-align: right;">.653</td>
 <td style="text-align: right;">.651</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
 <td style="text-align: right;"><strong>.654</strong></td>
 <td style="text-align: right;">.654</td>
 <td style="text-align: right;">.654</td>
-<td style="text-align: right;">.635</td>
+<td style="text-align: right;">.632</td>
 <td style="text-align: right;">.625</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Loss reserving (<span class="math inline">\(R^2\)</span>)</td>
 <td style="text-align: right;">.631</td>
-<td style="text-align: right;"><u>.651</u></td>
+<td style="text-align: right;">.651</td>
 <td style="text-align: right;">.635</td>
 <td style="text-align: right;">.649</td>
 <td style="text-align: right;">.567</td>
@@ -1293,13 +1357,15 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.639</td>
 <td style="text-align: right;">.642</td>
 <td style="text-align: right;">.506</td>
-<td style="text-align: right;">.591</td>
-<td style="text-align: right;">.595</td>
+<td style="text-align: right;">.630</td>
+<td style="text-align: right;"><u>.653</u></td>
 <td style="text-align: right;">.579</td>
 <td style="text-align: right;">.600</td>
 <td style="text-align: right;"><strong>.659</strong></td>
 <td style="text-align: right;">.562</td>
 <td style="text-align: right;">.620</td>
+<td style="text-align: right;">.496</td>
+<td style="text-align: right;">.650</td>
 <td style="text-align: right;">.597</td>
 <td style="text-align: right;">.581</td>
 <td style="text-align: right;">.569</td>
@@ -1318,17 +1384,19 @@ Table&nbsp;2: Primary test score, averaged over seeds: accuracy, <span class="ma
 <td style="text-align: right;">.496</td>
 <td style="text-align: right;">.496</td>
 <td style="text-align: right;">.387</td>
-<td style="text-align: right;"><u>.517</u></td>
-<td style="text-align: right;"><u>.517</u></td>
+<td style="text-align: right;"><u>.520</u></td>
+<td style="text-align: right;">.518</td>
 <td style="text-align: right;">.496</td>
 <td style="text-align: right;">.388</td>
 <td style="text-align: right;">.515</td>
 <td style="text-align: right;">.522</td>
 <td style="text-align: right;">.527</td>
+<td style="text-align: right;">.499</td>
+<td style="text-align: right;">.513</td>
 <td style="text-align: right;">.519</td>
 <td style="text-align: right;">.529</td>
 <td style="text-align: right;"><strong>.534</strong></td>
-<td style="text-align: right;">.510</td>
+<td style="text-align: right;">.515</td>
 <td style="text-align: right;">.482</td>
 </tr>
 </tbody>
@@ -1632,9 +1700,9 @@ Table&nbsp;3: Datasets. <span class="math inline">\(C\)</span> = classes; <span 
 </div>
 </figure>
 </div>
-<p><strong>Protocol.</strong> For each dataset and seed we draw a stratified 80/20 train/test split (3 seeds for standard sets, 5 for easy ones). Inputs are standardised with training statistics, as are regression targets. Every method then follows the same selection rule: an inner 80/20 split of the training data picks the hyper-parameter from a fixed grid by the dataset’s primary score, the winner is refit on the full training split, and it is scored once on the test split. The test split is never used for clustering, scaling or selection. The read-out grids are <span class="math inline">\(C\in\{10^{-2},\dots,10^{2}\}\)</span> (logistic) and <span class="math inline">\(\alpha\in\{10^{-1},\dots,10^{3}\}\)</span> (ridge) or <span class="math inline">\(\{10^{-4},\dots,3\!\cdot\!10^{-2}\}\)</span> (lasso). The primary score is accuracy for classification, <span class="math inline">\(R^2\)</span> for regression, and ROC-AUC <span class="citation" data-cites="fawcett2006introduction">(<a href="#ref-fawcett2006introduction" role="doc-biblioref">Fawcett 2006</a>)</span> for the six imbalanced binary sets (bank marketing, motor claims, both bankruptcy sets, credit default and readmission), where accuracy rewards predicting the majority class. Log-loss, macro-F1, RMSE and MAE are in the released CSVs.</p>
-<p><strong>Baselines.</strong> <em>Linear</em> L2/L1 on standardised inputs (the floor SCF must lift); <em><span class="math inline">\(k\)</span>-means(512)+L2</em>, the naive single-partition cluster-then-predict pipeline; <em>RFF+L2</em>: random Fourier features <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008a</a>)</span> with <em>the same number of columns as SCF</em>, bandwidth tuned jointly with <span class="math inline">\(C/\alpha\)</span> over <span class="math inline">\(\{\tfrac14,1,4\}/d\)</span>, i.e.&nbsp;a kernel-approximation control at equal width; <em>RBF SVM</em> <span class="citation" data-cites="cortes1995support">(<a href="#ref-cortes1995support" role="doc-biblioref">Cortes and Vapnik 1995</a>)</span> with <span class="math inline">\(\gamma\in\{\tfrac14,1,4\}/d\)</span> and <span class="math inline">\(C\in\{1,10,100\}\)</span>, trained on at most 10,000 training points because its cost is quadratic in <span class="math inline">\(n\)</span>; <em>kNN</em> (<span class="math inline">\(k\in\{1,5,15,45\}\)</span>, distance weighted); <em>MLP</em> with one or two ReLU layers of 256 units, weight decay <span class="math inline">\(\in\{10^{-4},10^{-2}\}\)</span>, Adam <span class="citation" data-cites="kingma2015adam">(<a href="#ref-kingma2015adam" role="doc-biblioref">Kingma and Ba 2015</a>)</span> and early stopping, the neural-network reference; <em>random forest</em> (300 trees, min-leaf <span class="math inline">\(\in\{1,5\}\)</span>) <span class="citation" data-cites="breiman2001random">(<a href="#ref-breiman2001random" role="doc-biblioref">Breiman 2001</a>)</span>; and histogram <em>gradient boosting</em> (learning rate <span class="math inline">\(\in\{0.05,0.2\}\)</span>, early stopping) <span class="citation" data-cites="friedman2001greedy ke2017lightgbm">(<a href="#ref-friedman2001greedy" role="doc-biblioref">Friedman 2001</a>; <a href="#ref-ke2017lightgbm" role="doc-biblioref">Ke et al. 2017</a>)</span> as the tabular reference. These come from scikit-learn <span class="citation" data-cites="pedregosa2011scikit">(<a href="#ref-pedregosa2011scikit" role="doc-biblioref">Pedregosa et al. 2011</a>)</span> 1.9, with L1 logistic models fit by LIBLINEAR <span class="citation" data-cites="fan2008liblinear">(<a href="#ref-fan2008liblinear" role="doc-biblioref">Fan et al. 2008</a>)</span>. <em>Nyström+L2</em> is the classical random-landmark method (<a href="#sec-method" class="quarto-xref">Section&nbsp;3</a>): its own uniform sample of 2,720 landmarks, whitened by their Gram matrix, with bandwidth <span class="math inline">\(\in\{\tfrac14,1,4\}/d\)</span> and <span class="math inline">\(C/\alpha\)</span> over the middle three grid values, a nine-point grid against RTC’s five. <em>LTC+L2</em>, the control for RTC, uses the same 2,720 triangle columns around learned centres: four full-Lloyd <span class="math inline">\(k\)</span>-means restarts at each <span class="math inline">\(k\in\{8,32,128,512\}\)</span>. <em>Linear (PCA)</em> is linear L2 on the 64-dimensional space every code is built in. We add four current tabular learners with their authors’ <em>pre-tuned defaults</em> and no search, as <span class="citation" data-cites="holzmuller2024better">Holzmüller et al. (<a href="#ref-holzmuller2024better" role="doc-biblioref">2024</a>)</span> recommend: <em>CatBoost</em> <span class="citation" data-cites="prokhorenkova2018catboost">(<a href="#ref-prokhorenkova2018catboost" role="doc-biblioref">Prokhorenkova et al. 2018</a>)</span>, <em>RealMLP</em> <span class="citation" data-cites="holzmuller2024better">(<a href="#ref-holzmuller2024better" role="doc-biblioref">Holzmüller et al. 2024</a>)</span> and <em>TabM</em> <span class="citation" data-cites="gorishniy2025tabm">(<a href="#ref-gorishniy2025tabm" role="doc-biblioref">Gorishniy et al. 2025</a>)</span> (from <code>pytabkit</code>; each holds out a fifth of the training split for early stopping), and <em>TabPFN</em> v2 <span class="citation" data-cites="hollmann2025accurate">(<a href="#ref-hollmann2025accurate" role="doc-biblioref">Hollmann et al. 2025</a>)</span>, which conditions on at most 10,000 training rows and supports at most ten classes; on larger label sets it is reported as missing. Defaults are a different protocol from our grid search, and tuning plus ensembling would improve these models further <span class="citation" data-cites="erickson2025tabarena">(<a href="#ref-erickson2025tabarena" role="doc-biblioref">Erickson et al. 2025</a>)</span>; their numbers are therefore conservative.</p>
-<p><strong>Statistics.</strong> Across datasets we compare average ranks with the Friedman test and the Nemenyi critical difference, and run Holm-corrected Wilcoxon signed-rank tests of SCF-local against every other method <span class="citation" data-cites="demsar2006statistical">(<a href="#ref-demsar2006statistical" role="doc-biblioref">Demšar 2006</a>)</span>. The comparisons that the RTC analysis plans in advance (RTC against learned triangle codes, against the bank and against Nyström; RTC-local against SCF-local; and linear on the PCA space against linear on the inputs) form a second family of 5 Wilcoxon tests, Holm-corrected together. To put classification and regression on one scale we also report the <em>gap closed</em>: <span class="math inline">\((s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})\)</span>, where <span class="math inline">\(s_{\text{tree}}\)</span> is the better of random forest and gradient boosting. It is <span class="math inline">\(0\)</span> for the linear model and <span class="math inline">\(1\)</span> for the best tree ensemble.</p>
+<p><strong>Protocol.</strong> For each dataset and seed we draw a stratified 80/20 train/test split (3 seeds for standard sets, 5 for easy ones). Inputs are standardised with training statistics, as are regression targets. Every method then follows the same selection rule: an inner 80/20 split of the training data picks the hyper-parameter from a fixed grid by the dataset’s primary score, the winner is refit on the full training split, and it is scored once on the test split. The test split is never used for clustering, scaling or selection. Every <span class="math inline">\(\ell_2\)</span> read-out and both kernel-approximation baselines use nine-value penalty paths, <span class="math inline">\(C\in\{10^{-4},\dots,10^{4}\}\)</span> (logistic) and <span class="math inline">\(\alpha\in\{10^{-3},\dots,10^{5}\}\)</span> (ridge, whose whole path comes from one eigendecomposition), with ties broken by validation log-loss; <span class="math inline">\(\ell_1\)</span> read-outs use <span class="math inline">\(C\in\{10^{-2},\dots,10^{2}\}\)</span> and <span class="math inline">\(\alpha\in\{10^{-4},\dots,3\!\cdot\!10^{-2}\}\)</span>. An earlier version used five-value <span class="math inline">\(\ell_2\)</span> paths and dimension-relative bandwidths, which put most kernel fits on a grid edge; those results are kept as a sensitivity analysis. The primary score is accuracy for classification, <span class="math inline">\(R^2\)</span> for regression, and ROC-AUC <span class="citation" data-cites="fawcett2006introduction">(<a href="#ref-fawcett2006introduction" role="doc-biblioref">Fawcett 2006</a>)</span> for the six imbalanced binary sets (bank marketing, motor claims, both bankruptcy sets, credit default and readmission), where accuracy rewards predicting the majority class. Log-loss, macro-F1, RMSE and MAE are in the released CSVs.</p>
+<p><strong>Baselines.</strong> <em>Linear</em> L2/L1 on standardised inputs (the floor SCF must lift); <em><span class="math inline">\(k\)</span>-means(512)+L2</em>, the naive single-partition cluster-then-predict pipeline; <em>RFF+L2</em>: random Fourier features <span class="citation" data-cites="rahimi2007random">(<a href="#ref-rahimi2007random" role="doc-biblioref">Rahimi and Recht 2008a</a>)</span> with <em>the same number of columns as SCF</em>, bandwidth <span class="math inline">\(\gamma=m/\operatorname{med}\lVert\boldsymbol x-\boldsymbol x'\rVert^2\)</span> (the median heuristic <span class="citation" data-cites="garreau2017large">(<a href="#ref-garreau2017large" role="doc-biblioref">Garreau et al. 2017</a>)</span>) with <span class="math inline">\(m\in\{\tfrac1{64},\tfrac1{16},\dots,64\}\)</span>, crossed with the penalty path; <em>RBF SVM</em> <span class="citation" data-cites="cortes1995support">(<a href="#ref-cortes1995support" role="doc-biblioref">Cortes and Vapnik 1995</a>)</span> with <span class="math inline">\(\gamma\in\{\tfrac14,1,4\}/d\)</span> and <span class="math inline">\(C\in\{1,10,100\}\)</span> (not rerun), trained on at most 10,000 training points because its cost is quadratic in <span class="math inline">\(n\)</span>; <em>kNN</em> (<span class="math inline">\(k\in\{1,5,15,45\}\)</span>, distance weighted); <em>MLP</em> with one or two ReLU layers of 256 units, weight decay <span class="math inline">\(\in\{10^{-4},10^{-2}\}\)</span>, Adam <span class="citation" data-cites="kingma2015adam">(<a href="#ref-kingma2015adam" role="doc-biblioref">Kingma and Ba 2015</a>)</span> and early stopping, the neural-network reference; <em>random forest</em> (300 trees, min-leaf <span class="math inline">\(\in\{1,5\}\)</span>) <span class="citation" data-cites="breiman2001random">(<a href="#ref-breiman2001random" role="doc-biblioref">Breiman 2001</a>)</span>; and histogram <em>gradient boosting</em> (learning rate <span class="math inline">\(\in\{0.05,0.2\}\)</span>, early stopping) <span class="citation" data-cites="friedman2001greedy ke2017lightgbm">(<a href="#ref-friedman2001greedy" role="doc-biblioref">Friedman 2001</a>; <a href="#ref-ke2017lightgbm" role="doc-biblioref">Ke et al. 2017</a>)</span> as the tabular reference. These come from scikit-learn <span class="citation" data-cites="pedregosa2011scikit">(<a href="#ref-pedregosa2011scikit" role="doc-biblioref">Pedregosa et al. 2011</a>)</span> 1.9, with L1 logistic models fit by LIBLINEAR <span class="citation" data-cites="fan2008liblinear">(<a href="#ref-fan2008liblinear" role="doc-biblioref">Fan et al. 2008</a>)</span>. <em>Nyström+L2</em> is the classical random-landmark method (<a href="#sec-method" class="quarto-xref">Section&nbsp;3</a>): its own uniform sample of 2,720 landmarks, whitened by their Gram matrix, with the same 63 bandwidth and penalty candidates as RFF, against RTC’s nine. <em>LTC+L2</em>, the control for RTC, uses the same 2,720 triangle columns around learned centres: four full-Lloyd <span class="math inline">\(k\)</span>-means restarts at each <span class="math inline">\(k\in\{8,32,128,512\}\)</span>. <em>Linear (PCA)</em> is linear L2 on the 64-dimensional space every code is built in. We add four current tabular learners with their authors’ <em>pre-tuned defaults</em> and no search, as <span class="citation" data-cites="holzmuller2024better">Holzmüller et al. (<a href="#ref-holzmuller2024better" role="doc-biblioref">2024</a>)</span> recommend: <em>CatBoost</em> <span class="citation" data-cites="prokhorenkova2018catboost">(<a href="#ref-prokhorenkova2018catboost" role="doc-biblioref">Prokhorenkova et al. 2018</a>)</span>, <em>RealMLP</em> <span class="citation" data-cites="holzmuller2024better">(<a href="#ref-holzmuller2024better" role="doc-biblioref">Holzmüller et al. 2024</a>)</span> and <em>TabM</em> <span class="citation" data-cites="gorishniy2025tabm">(<a href="#ref-gorishniy2025tabm" role="doc-biblioref">Gorishniy et al. 2025</a>)</span> (from <code>pytabkit</code>; each holds out a fifth of the training split for early stopping), and the in-context foundation models <em>TabPFN</em> v2 <span class="citation" data-cites="hollmann2025accurate">(<a href="#ref-hollmann2025accurate" role="doc-biblioref">Hollmann et al. 2025</a>)</span> and <em>TabICL</em> <span class="citation" data-cites="qu2025tabicl">(<a href="#ref-qu2025tabicl" role="doc-biblioref">Qu et al. 2025</a>)</span>, which condition on at most 10,000 training rows (a stratified subsample on larger sets). TabPFN v2 is missing on sets with more than 10 classes or 500 columns, and TabICL on sets with more than 200 columns (memory), so the two foundation models are left out of the average ranks and the planned tests and serve as context. Defaults are a different protocol from our grid search, and tuning plus ensembling would improve these models further <span class="citation" data-cites="erickson2025tabarena">(<a href="#ref-erickson2025tabarena" role="doc-biblioref">Erickson et al. 2025</a>)</span>; their numbers are therefore conservative.</p>
+<p><strong>Statistics.</strong> Across datasets we compare average ranks with the Friedman test and the Nemenyi critical difference, and run Holm-corrected Wilcoxon signed-rank tests of SCF-local against every other method <span class="citation" data-cites="demsar2006statistical">(<a href="#ref-demsar2006statistical" role="doc-biblioref">Demšar 2006</a>)</span>. RTC came out of an exploratory study on eight datasets (Phoneme, Letter, Covertype, HIGGS, kin8nm, California, Credit default, Loss reserving (CAS)), and the comparisons it suggested (RTC against learned triangle codes, against the bank and against Nyström; RTC-local against SCF-local; and linear on the PCA space against linear on the inputs) were fixed after it. We test them as one family, with sign and Wilcoxon tests Holm-corrected together, on the 22 datasets that played no part in developing RTC (some appear in side studies that do not compare centres), and report Hodges–Lehmann intervals <span class="citation" data-cites="hodges1963estimates">(<a href="#ref-hodges1963estimates" role="doc-biblioref">Hodges and Lehmann 1963</a>)</span>; the same family on all 30 datasets is descriptive. To put classification and regression on one scale we also report the <em>gap closed</em>: <span class="math inline">\((s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})\)</span>, where <span class="math inline">\(s_{\text{tree}}\)</span> is the better of random forest and gradient boosting. It is <span class="math inline">\(0\)</span> for the linear model and <span class="math inline">\(1\)</span> for the best tree ensemble.</p>
 </section>
 <section id="sec-results" class="level1" data-number="6">
 <h1 data-number="6"><span class="header-section-number">6</span> Results</h1>
@@ -1645,19 +1713,19 @@ Table&nbsp;3: Datasets. <span class="math inline">\(C\)</span> = classes; <span 
 <section id="sec-benchmark" class="level2" data-number="6.2">
 <h2 data-number="6.2" class="anchored" data-anchor-id="sec-benchmark"><span class="header-section-number">6.2</span> Benchmark</h2>
 <p><a href="#tbl-benchmark" class="quarto-xref">Table&nbsp;2</a> lists every score and <a href="#fig-benchmark" class="quarto-xref">Figure&nbsp;4</a> puts them on one scale, as the share of the linear-to-tree gap each method closes. Five findings stand out.</p>
-<p><em>1. Stacked clustering lifts a linear model, and stacking matters.</em> With the same ridge read-out, the stacked code beats a single 512-cell <span class="math inline">\(k\)</span>-means on 28 of 30 datasets (mean 8.0 points) and linear L2 on 16; the hard-only bank of <a href="#sec-ablation" class="quarto-xref">Section&nbsp;6.6</a> alone beats <span class="math inline">\(k\)</span>-means(512) on 6 of 6. SCF-local beats linear L2 on 21 of 30 datasets (W/T/L 21/1/8, Holm-corrected Wilcoxon <span class="math inline">\(p=0.045\)</span>), with large gains where the target is far from linear: Letter 76.7<span class="math inline">\(\to\)</span>90.9%, Phoneme 75.1<span class="math inline">\(\to\)</span>87.7%, kin8nm <span class="math inline">\(R^2\)</span> 0.407<span class="math inline">\(\to\)</span>0.804. It closes a median 49.1% of the gap to the best tree ensemble.</p>
-<p><em>2. The pure code is not enough on high-dimensional or nearly linear data.</em> On Adult, Fashion-MNIST, MSD Year and several business tables, plain SCF+L2 is <em>worse</em> than linear (Fashion-MNIST 84.1 vs 85.7%). Two causes are plausible: one-hot codes are constant inside a cell, and the 64-dimensional PCA space every code is built in may lose signal. The second is measurable: linear L2 on that space differs from linear L2 on the inputs by -0.5 points on average (1/21/8; the ties are datasets with at most 64 inputs, where the projection loses nothing). Where it does lose, it can account for the whole deficit: on Fashion-MNIST linear L2 on the PCA space reaches 83.8%, below the code built in it. Adding the inputs and the cluster-gated linear block repairs this (Fashion-MNIST 87.6%); SCF-local beats SCF+L2 on 27/2/1 (W/T/L) datasets (<span class="math inline">\(p=0.00012\)</span>).</p>
-<p><em>3. Random centres beat learned ones.</em> Random triangle codes, which fit no clustering at all (<a href="#sec-method" class="quarto-xref">Section&nbsp;3</a>), beat the learned bank under the same read-out: RTC+L2 against SCF+L2 is 26/0/4 (W/T/L, mean +2.5 points, Holm-corrected Wilcoxon <span class="math inline">\(p=0.0002\)</span> within the planned family of <a href="#sec-setup" class="quarto-xref">Section&nbsp;5</a>). That comparison changes two things at once: the bank has only 680 triangle columns among about 2,600, most of them one-hot, and its <span class="math inline">\(k\)</span>-means switches to mini-batch updates above 20,000 rows. The like-for-like control holds everything but the centres fixed: LTC, the same 2,720 triangle columns around full-Lloyd <span class="math inline">\(k\)</span>-means centres. RTC+L2 against LTC+L2 is 25/0/5 (+1.0 points, <span class="math inline">\(p=0.00061\)</span>). The lead shrinks, so part of it came from the bank’s make-up, but it survives with the centres as the only difference: fitting the centres with <span class="math inline">\(k\)</span>-means makes the code worse. With the raw and gated terms added the edge is smaller and not significant after correction: RTC-local against SCF-local is 19/0/11 (+0.8 points, <span class="math inline">\(p=0.073\)</span>). The gains over the bank are largest on Letter (90.9<span class="math inline">\(\to\)</span>93.5%), kin8nm (0.804<span class="math inline">\(\to\)</span>0.858), California (0.688<span class="math inline">\(\to\)</span>0.722) and Polish bankruptcy (79.5<span class="math inline">\(\to\)</span>82.4%). The random code also needs the raw and gated terms less: RTC-local is only +0.3 points ahead of RTC (14/3/13). <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> examines why.</p>
-<p><em>4. A Gaussian kernel and learned representations are stronger still.</em> With its own uniform landmarks, whitening and a tuned bandwidth (<a href="#sec-setup" class="quarto-xref">Section&nbsp;5</a>), a Gaussian Nyström map is ahead of the triangle code on most datasets, though the difference falls just short of significance after correction: RTC+L2 against Nyström+L2 is 9/0/21 (-0.7 points, <span class="math inline">\(p=0.052\)</span>). Nyström, RFF and RTC-local close a median 58.7%, 61.3% and 44.3% of the gap, and RTC-local is level with RFF (12/0/18, -0.0 points). The MLP closes 76.5% (average rank 9.13; SCF-local’s record against it is 8/1/21). The RBF SVM, limited to 10,000 training points, closes 37.1% and is on par with SCF-local (14/0/16) and RTC-local (17/1/12); a hinge-loss read-out on the code (rank 16.02) is no better than ridge.</p>
-<p><em>5. Modern tabular learners and tree ensembles remain the reference.</em> At their pre-tuned defaults RealMLP, TabM and CatBoost have the three best average ranks (4.98, 5.78 and 6.05), followed by gradient boosting (6.15) and random forest (6.25), against 9.12 for Nyström, 10.73 for RTC-local and 11.02 for SCF-local (<a href="#fig-cd" class="quarto-xref">Figure&nbsp;5</a>). The Friedman test rejects equal ranks (<span class="math inline">\(p=5.0e-41\)</span>), but with 30 datasets the Nemenyi critical difference is 6.02 ranks, so it does not order the kernel-type methods; the naive <span class="math inline">\(k\)</span>-means(512) pipeline is last (rank 19.80). Against gradient boosting RTC-local wins 6/1/23 (W/T/L) and SCF-local 6/0/24. On the 5 large sets (up to 100,000 rows) the picture is unchanged: the code-based methods trail the best tree ensemble by about a point on MiniBooNE, Airlines and Black Friday, and by far on SGEMM, a sharply interacting runtime surface (<span class="math inline">\(R^2\)</span> 0.862 for RTC-local, 0.908 for Nyström, 0.994 for boosting).</p>
-<p><em>6. The modern learners widen the gap but do not change the picture.</em> Against RealMLP, TabM and CatBoost, RTC-local’s record is 3/0/27, 5/0/25 and 5/0/25 (W/T/L); the two networks close 95.1% and 98.5% of the linear-to-tree gap, CatBoost 98.4%. They run at published defaults rather than through our selection grid, which if anything favours them less than tuning would. TabPFN is not reported: its weights are licence-gated and were not available for this run.</p>
+<p><em>1. Stacked clustering lifts a linear model, and stacking matters.</em> With the same ridge read-out, the stacked code beats a single 512-cell <span class="math inline">\(k\)</span>-means on 27 of 30 datasets (mean 8.4 points) and linear L2 on 16; the hard-only bank of <a href="#sec-ablation" class="quarto-xref">Section&nbsp;6.6</a> alone beats <span class="math inline">\(k\)</span>-means(512) on 6 of 6. SCF-local beats linear L2 on 20 of 30 datasets (W/T/L 20/0/10, Holm-corrected Wilcoxon <span class="math inline">\(p=0.046\)</span>), with large gains where the target is far from linear: Letter 76.8<span class="math inline">\(\to\)</span>91.1%, Phoneme 75.2<span class="math inline">\(\to\)</span>87.7%, kin8nm <span class="math inline">\(R^2\)</span> 0.407<span class="math inline">\(\to\)</span>0.804. It closes a median 48.7% of the gap to the best tree ensemble.</p>
+<p><em>2. The pure code is not enough on high-dimensional or nearly linear data.</em> On Adult, Fashion-MNIST, MSD Year and several business tables, plain SCF+L2 is <em>worse</em> than linear (Fashion-MNIST 84.2 vs 85.7%). Two causes are plausible: one-hot codes are constant inside a cell, and the 64-dimensional PCA space every code is built in may lose signal. The second is measurable: linear L2 on that space differs from linear L2 on the inputs by -0.5 points on average (1/21/8; the ties are datasets with at most 64 inputs, where the projection loses nothing). Where it does lose, it can account for the whole deficit: on Fashion-MNIST linear L2 on the PCA space reaches 83.9%, below the code built in it. Adding the inputs and the cluster-gated linear block repairs this (Fashion-MNIST 87.7%); SCF-local beats SCF+L2 on 26/2/2 (W/T/L) datasets (<span class="math inline">\(p=0.00025\)</span>).</p>
+<p><em>3. Random centres beat learned ones.</em> Random triangle codes, which fit no clustering at all (<a href="#sec-method" class="quarto-xref">Section&nbsp;3</a>), beat the learned bank under the same read-out: RTC+L2 against SCF+L2 is 26/1/3 (W/T/L, mean +3.1 points, Holm-corrected Wilcoxon <span class="math inline">\(p=4e-05\)</span> within the planned family of <a href="#sec-setup" class="quarto-xref">Section&nbsp;5</a>). That comparison changes two things at once: the bank has only 680 triangle columns among about 2,600, most of them one-hot, and its <span class="math inline">\(k\)</span>-means switches to mini-batch updates above 20,000 rows. The like-for-like control holds everything but the centres fixed: LTC, the same 2,720 triangle columns around full-Lloyd <span class="math inline">\(k\)</span>-means centres. RTC+L2 against LTC+L2 is 24/2/4 (+1.1 points, <span class="math inline">\(p=0.00017\)</span>). The lead shrinks, so part of it came from the bank’s make-up, but it survives with the centres as the only difference: fitting the centres with <span class="math inline">\(k\)</span>-means makes the code worse. With the raw and gated terms added the edge is smaller, and on the held-out datasets it is not significant after correction: over all datasets RTC-local against SCF-local is 21/1/8 (+1.2 points, <span class="math inline">\(p=0.005\)</span>). The gains over the bank are largest on Letter (91.1<span class="math inline">\(\to\)</span>94.3%), kin8nm (0.804<span class="math inline">\(\to\)</span>0.858), California (0.688<span class="math inline">\(\to\)</span>0.724) and Polish bankruptcy (79.7<span class="math inline">\(\to\)</span>82.8%). The random code also needs the raw and gated terms less: RTC-local is only -0.2 points ahead of RTC (9/1/20). <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> examines why.</p>
+<p><em>4. A Gaussian kernel and learned representations are stronger still.</em> With its own uniform landmarks, whitening and a tuned bandwidth (<a href="#sec-setup" class="quarto-xref">Section&nbsp;5</a>), a Gaussian Nyström map is ahead of the triangle code on most datasets, significantly after correction: RTC+L2 against Nyström+L2 is 5/1/24 (-1.3 points, <span class="math inline">\(p=0.0028\)</span>). Nyström, RFF and RTC-local close a median 71.3%, 64.6% and 51.5% of the gap, and RTC-local is level with RFF (7/1/22, -1.1 points). The MLP closes 78.4% (average rank 9.52; SCF-local’s record against it is 8/1/21). The RBF SVM, limited to 10,000 training points, closes 37.1% and is on par with SCF-local (13/1/16) and RTC-local (18/0/12); a hinge-loss read-out on the code (rank 16.58) is no better than ridge.</p>
+<p><em>5. Modern tabular learners and tree ensembles remain the reference.</em> Among the methods run on every dataset, RealMLP, TabM and CatBoost, at their pre-tuned defaults, have the three best average ranks (5.27, 6.17 and 6.43), followed by gradient boosting (6.70) and random forest (6.73), against 6.85 for Nyström, 10.62 for RTC-local and 11.83 for SCF-local (<a href="#fig-cd" class="quarto-xref">Figure&nbsp;5</a>). The Friedman test rejects equal ranks (<span class="math inline">\(p=7.2e-44\)</span>), but with 30 datasets the Nemenyi critical difference is 6.02 ranks, so it does not order the kernel-type methods; the naive <span class="math inline">\(k\)</span>-means(512) pipeline is last (rank 19.95). Against gradient boosting RTC-local wins 6/0/24 (W/T/L) and SCF-local 5/1/24. On the 5 large sets (up to 100,000 rows) the picture is unchanged: the code-based methods trail the best tree ensemble by about a point on MiniBooNE, Airlines and Black Friday, and by far on SGEMM, a sharply interacting runtime surface (<span class="math inline">\(R^2\)</span> 0.862 for RTC-local, 0.932 for Nyström, 0.994 for boosting).</p>
+<p><em>6. The modern learners widen the gap but do not change the picture.</em> Against RealMLP, TabM and CatBoost, RTC-local’s record is 4/0/26, 6/2/22 and 5/0/25 (W/T/L); the two networks close 93.9% and 98.5% of the linear-to-tree gap, CatBoost 98.4%. They run at published defaults rather than through our selection grid, which if anything favours them less than tuning would. The two foundation models, unranked because they skip a few sets, are stronger still. On the 27 sets it ran on, TabICL beats RTC on 26, CatBoost on 22, RealMLP on 20 and TabM on 21; TabPFN v2 is level with CatBoost (14/0/13).</p>
 <div id="fig-benchmark" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-env="figure*">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-benchmark-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="figures/fig_benchmark.png" class="img-fluid figure-img" style="width:78.0%" data-fig-env="figure*">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-benchmark-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4: Share of the linear-to-tree gap closed per dataset (<span class="math inline">\(0\)</span> = linear L2, <span class="math inline">\(1\)</span> = the better of RF and gradient boosting). The light bar joins SCF+L2 to SCF-local and shows what the raw and gated terms add. Datasets where neither tree ensemble beats linear by more than half a point (Wine, Breast cancer, Digits, Diabetes, Dow Jones (next week), Loss reserving (CAS)) are omitted because the gap is undefined there; values are clipped to <span class="math inline">\([-0.6,1.25]\)</span>.
+Figure&nbsp;4: Share of the linear-to-tree gap closed per dataset (<span class="math inline">\(0\)</span> = linear L2, <span class="math inline">\(1\)</span> = the better of RF and gradient boosting). The light bar joins SCF+L2 to SCF-local and shows what the raw and gated terms add. Datasets where neither tree ensemble beats linear by more than half a point (Iris, Breast cancer, Digits, Diabetes, Dow Jones (next week), Loss reserving (CAS)) are omitted because the gap is undefined there; values are clipped to <span class="math inline">\([-0.6,1.25]\)</span>.
 </figcaption>
 </figure>
 </div>
@@ -1671,7 +1739,7 @@ Figure&nbsp;5: Critical-difference diagram over 30 datasets (average rank, lower
 </figcaption>
 </figure>
 </div>
-<p><strong>Cost.</strong> Fitting the whole bank is cheap: a median of 6 s on the standard datasets, with two cores. The read-out is not. Model selection for the multinomial logistic read-out over about 2.6k mixed sparse and dense columns takes a median of 17 s, so SCF+L2 needs 24 s end to end, RTC+L2, whose 2,720 columns are all dense, 50 s, and Nyström+L2, which also tunes a bandwidth, 74 s, against 10 s for RFF and 3 s for histogram boosting. None of the code-based methods is on the accuracy–time Pareto front for a single task. The many-task setting of <a href="#sec-multitask" class="quarto-xref">Section&nbsp;6.5</a> changes the accounting.</p>
+<p><strong>Cost.</strong> Fitting the whole bank is cheap: a median of 8 s on the standard datasets, with two cores. The read-out is not. Model selection for the multinomial logistic read-out over about 2.6k mixed sparse and dense columns takes a median of 16 s, so SCF+L2 needs 23 s end to end, RTC+L2, whose 2,720 columns are all dense, 33 s, and Nyström+L2, which also tunes a bandwidth, 165 s, against 69 s for RFF and 3 s for histogram boosting. None of the code-based methods is on the accuracy–time Pareto front for a single task. The many-task setting of <a href="#sec-multitask" class="quarto-xref">Section&nbsp;6.5</a> changes the accounting.</p>
 </section>
 <section id="sec-winners" class="level2" data-number="6.3">
 <h2 data-number="6.3" class="anchored" data-anchor-id="sec-winners"><span class="header-section-number">6.3</span> Which method wins where</h2>
@@ -1685,7 +1753,7 @@ Figure&nbsp;6: Rank of every method on every dataset (1 = best; ties share a ran
 </figcaption>
 </figure>
 </div>
-<p><a href="#fig-winners" class="quarto-xref">Figure&nbsp;6</a> maps the ranks. Neural networks win 14 of 30 datasets, almost all through RealMLP and TabM: Iris, the image-like and physics sets (Digits, Letter, Fashion-MNIST, HIGGS, MiniBooNE), Covertype, YearPredictionMSD, the smooth regressions (Friedman 1, kin8nm, SGEMM) and two credit-risk sets; the plain MLP wins only loss reserving. Tree ensembles win 11, including 6 of the 10 business sets, Adult, California, Superconduct and Phoneme. Nyström wins one (Diabetes), SCF-local one (Spirals), linear models 3 (Wine, Breast cancer, Dow Jones), and RTC none. On the business block the average ranks are 3.8 for boosting, 4.1 for random forest, 9.5 for Nyström, 10.6 for RTC-local, 11.7 for SCF-local and 11.3 for the linear model. The weekly stock direction is near chance for every method (from 47.3% for kNN to 54.5% for linear L1, on a test set of about 150 weeks), as market efficiency would suggest.</p>
+<p><a href="#fig-winners" class="quarto-xref">Figure&nbsp;6</a> maps the ranks, with the foundation models placed on the sets they ran. They win 11 of 30 datasets (TabICL 8, TabPFN v2 3), other neural networks 8 (RealMLP 2, TabM 5, MLP 1) and tree ensembles 7, including 4 of the 10 business sets. Linear models win 3, kernel methods 1 and code-based methods none. On the business block the average ranks are 4.9 for boosting, 5.4 for random forest, 9.3 for Nyström, 12.2 for RTC-local, 13.5 for SCF-local and 13.4 for the linear model. The weekly stock direction is near chance for every method (from 47.3% for kNN to 54.5% for linear L1, on a test set of about 150 weeks), as market efficiency would suggest.</p>
 </section>
 <section id="sec-mechanism" class="level2" data-number="6.4">
 <h2 data-number="6.4" class="anchored" data-anchor-id="sec-mechanism"><span class="header-section-number">6.4</span> Why do random centres work?</h2>
@@ -1695,16 +1763,17 @@ Figure&nbsp;6: Rank of every method on every dataset (1 = best; ties share a ran
 <img src="figures/fig_mechanism.png" class="img-fluid figure-img" style="width:100.0%" data-fig-env="figure*">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mechanism-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;7: Why random centres work, on 8 datasets (training sets capped at 20,000 rows). All variants use triangle codes in the SCF space and the same ridge read-out unless stated, and are shown as the change in test score (<span class="math inline">\(\times100\)</span>) against one <span class="math inline">\(k\)</span>-means centre set at each <span class="math inline">\(k\in\{8,32,128,512\}\)</span>. (a) <span class="math inline">\(M\)</span> centre sets per <span class="math inline">\(k\)</span>: <span class="math inline">\(k\)</span>-means restarts against independent random draws, with bagged <span class="math inline">\(k\)</span>-means, <span class="math inline">\(k\)</span>-means++ seeds without Lloyd steps and a Gaussian code on the random centres at <span class="math inline">\(M=4\)</span>. (b) About 2,720 centres in total, all at one <span class="math inline">\(k\)</span>. (c) Principal directions holding 99% of the stacked code’s variance on 2,000 training points. (d) Four codes on the same random centres: triangle and Gaussian, each raw or normalised to sum to one (the softmax).
+Figure&nbsp;7: Why random centres work, on 8 datasets (training sets capped at 20,000 rows). All variants use triangle codes in the SCF space and the same ridge read-out unless stated, and are shown as the change in test score (<span class="math inline">\(\times100\)</span>) against one <span class="math inline">\(k\)</span>-means centre set at each <span class="math inline">\(k\in\{8,32,128,512\}\)</span>. (a) <span class="math inline">\(M\)</span> centre sets per <span class="math inline">\(k\)</span>: <span class="math inline">\(k\)</span>-means restarts against independent random draws, with bagged <span class="math inline">\(k\)</span>-means, <span class="math inline">\(k\)</span>-means++ seeds without Lloyd steps and a Gaussian code on the random centres at <span class="math inline">\(M=4\)</span>. (b) About 2,720 centres in total, all at one <span class="math inline">\(k\)</span>. (c) Principal directions holding 99% of the stacked code’s variance on 2,000 training points: thin lines are datasets, thick lines medians. (d) Four codes on the same random centres: triangle and Gaussian, each raw or normalised to sum to one (the softmax).
 </figcaption>
 </figure>
 </div>
-<p><a href="#fig-mechanism" class="quarto-xref">Figure&nbsp;7</a> tests the predictions of <a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a> on 8 datasets.</p>
-<p><strong>Random centres lead at every <span class="math inline">\(M\)</span>; restarts add few new directions</strong> (panels a, c). A single random draw is already +0.9 points ahead of a single <span class="math inline">\(k\)</span>-means fit, and at <span class="math inline">\(M=8\)</span> random centres lead by +1.5 points, on 7 of 8 datasets. Restarts do help (one to eight gains 1.4 points, against 2.0 for random draws, which saturate by <span class="math inline">\(M=4\)</span>), but they stay behind, so random centres do not overtake learned ones as <span class="math inline">\(M\)</span> grows: they lead from the start. The spectra show restarts adding few new directions: eight random draws span 110 principal directions (99% of the variance), up from 79 for one, while eight restarts span 53, up from 50. The kernels of two draws are close in either case (one minus their centred alignment is 0.0180 for random draws and 0.0146 for restarts). Since most of the random advantage is present at <span class="math inline">\(M=1\)</span>, where the centres sit matters at least as much as their independence.</p>
-<p><strong>Two other predictions fail.</strong> One learned centre set is <em>not</em> the better estimate: a single random draw is ahead by +0.9 points on average, and <span class="math inline">\(k\)</span>-means wins at <span class="math inline">\(M=1\)</span> on 4 of 8 datasets. Nor does bagging restore independence: <span class="math inline">\(k\)</span>-means on random halves of the data is +0.2 points from plain restarts and -1.5 from random draws, so restarts are alike because the objective has similar optima on any large sample, not because they share the sample. <span class="math inline">\(k\)</span>-means++ seeds without Lloyd steps, which are random but spread out (sampled in proportion to squared distance), fall -1.3 points behind uniform draws. All three results point the same way: uniform samples of the training points make better centres here than optimised or spread-out ones, for reasons the asymptotic argument of <a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a> does not settle (in 64 dimensions the Gersho exponent is close to one).</p>
-<p><strong>The number of cells is not a scale</strong> (panel b). With about 2,720 random centres in total, putting all of them at <span class="math inline">\(k=8\)</span> (340 draws) or at <span class="math inline">\(k=512\)</span> (5 draws) changes the mean score by at most 0.3 points (median range per dataset 0.6), as <a href="#prp-random" class="quarto-xref">Proposition&nbsp;2</a> suggests: every <span class="math inline">\(k\)</span> estimates nearly the same kernel. Learned centres behave differently: 85 restarts at <span class="math inline">\(k=32\)</span> are +3.3 points behind 5 at <span class="math inline">\(k=512\)</span>: restarts at small <span class="math inline">\(k\)</span> find nearly the same centres, so more of them add little.</p>
-<p><strong>The activation</strong> (panels a, d). On the same random centres a Gaussian code with a tuned bandwidth beats the triangle code on 6 of 8 datasets (median +1.3 points; the mean, -0.8, is pulled down by one collapse on the small loss-reserving set). In the full comparison of panel d, over 8 datasets and with each bandwidth chosen on the inner split, the Gaussian code changes the score by +0.0 points relative to the triangle code (better on 6), its normalised form, the softmax, by -0.9, and the normalised triangle code by -4.0 (better on 0). Normalising to sum to one, as a mixture’s responsibilities do, keeps how close a point is to each centre <em>relative to the others</em> and discards how far it is from all of them: it costs the triangle code -4.0 and the Gaussian -0.9 points. Graded codes for a linear read-out should not be probabilities. On the same centres the evidence for the Gaussian is mixed; with its own landmarks, whitening and a tuned bandwidth, the benchmark’s Nyström map is better than RTC.</p>
-<p><strong>Centres against codes.</strong> A further exploratory study on the same 8 datasets varies the centres and the code separately, at 2,720 columns throughout, and reports medians against RTC because every Gaussian code collapses on loss reserving. For the triangle code, draws from a Gaussian with the data’s mean and covariance do as well as random training points (+0.8), while uniform draws from the bounding box lose heavily on three datasets (down to -11.6). A Gaussian code on random centres gains +1.1 over the triangle code and whitening it a further +1.3. <span class="math inline">\(k\)</span>-means centres lose to random ones under the triangle code (+0.9 for random, 7 of 8) and the plain Gaussian (+0.7), but after whitening they are level or slightly ahead (+0.2, 6 of 8), as work on Nyström landmark selection suggests <span class="citation" data-cites="zhang2008improved kumar2012sampling">(<a href="#ref-zhang2008improved" role="doc-biblioref">Zhang et al. 2008</a>; <a href="#ref-kumar2012sampling" role="doc-biblioref">Kumar et al. 2012</a>)</span>. The clustering’s main contribution is landmarks with the data’s location and spread, and the advantage of random ones over <span class="math inline">\(k\)</span>-means centres belongs to unwhitened codes.</p>
+<p><a href="#fig-mechanism" class="quarto-xref">Figure&nbsp;7</a> tests the hypotheses of <a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a> on 8 datasets.</p>
+<p><strong>Random centres pull ahead as <span class="math inline">\(M\)</span> grows; restarts add few new directions</strong> (panels a, c). With one set per <span class="math inline">\(k\)</span> the two are level (+0.1 points for random, and <span class="math inline">\(k\)</span>-means wins on 4 of 8 datasets). At <span class="math inline">\(M=8\)</span> random centres lead by +1.4 points, on 7 of 8. Restarts do help (one to eight gains 1.1 points), but less than random draws, which gain 2.3, most of it by <span class="math inline">\(M=4\)</span>. The spectra show restarts adding few new directions: eight random draws span a median 67 principal directions (99% of the variance), up from 55 for one, while eight restarts span 46, up from 45. But the lead in directions does not predict the lead in score (rank correlation -0.62 over the datasets at <span class="math inline">\(M=4\)</span>). Post hoc controls on the same datasets suggest that the repetition is what costs <span class="math inline">\(k\)</span>-means: one set of up to 2,720 centres does as well fitted as random (4/0/4), and with only 8 centres <span class="math inline">\(k\)</span>-means is ahead on 7 of 8.</p>
+<p><strong>Two other hypotheses fail.</strong> One learned centre set is <em>not</em> the better estimate: at <span class="math inline">\(M=1\)</span> the two are level. Nor does bagging restore independence: <span class="math inline">\(k\)</span>-means on random halves of the data is +0.4 points from plain restarts and -1.2 from random draws. <span class="math inline">\(k\)</span>-means++ seeds without Lloyd steps, which are random but spread out, fall -0.8 points behind uniform draws. A centre law flatter than the data’s (<a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a>) could explain such losses, but the study below finds little support for it.</p>
+<p><strong>The number of cells is not a scale</strong> (panel b). With about 2,720 random centres in total, putting all of them at <span class="math inline">\(k=8\)</span> (340 draws) or at <span class="math inline">\(k=512\)</span> (5 draws) changes the mean score by at most 0.3 points (median range per dataset 0.5), as <a href="#prp-random" class="quarto-xref">Proposition&nbsp;2</a> suggests: every <span class="math inline">\(k\)</span> estimates nearly the same kernel. Learned centres behave differently: 85 restarts at <span class="math inline">\(k=32\)</span> are +3.6 points behind 5 at <span class="math inline">\(k=512\)</span>.</p>
+<p><strong>The activation</strong> (panels a, d). On the same random centres a Gaussian code with a tuned bandwidth beats the triangle code on 4 of 8 datasets (median +0.3 points; the mean, -0.2, is pulled down by one collapse on the small loss-reserving set). In the full comparison of panel d, over 8 datasets and with each bandwidth chosen on the inner split, the Gaussian code changes the score by +0.4 points relative to the triangle code (better on 4), its normalised form, the softmax, by -4.1, and the normalised triangle code by -2.1 (better on 0). Normalising to sum to one, as a mixture’s responsibilities do, keeps how close a point is to each centre <em>relative to the others</em> and discards how far it is from all of them: it costs the triangle code -2.1 and the Gaussian -4.5 points. Graded codes for a linear read-out should not be probabilities. Cutting the triangle code at the median distance instead of <span class="math inline">\(\bar d\)</span> (post hoc, exploration sets) changes the score by -0.5 points (W/T/L 0/1/7). On the same centres the evidence for the Gaussian is mixed; with its own landmarks, whitening and a tuned bandwidth, the benchmark’s Nyström map is better than RTC.</p>
+<p><strong>Centres against codes.</strong> A further exploratory study on the same 8 datasets varies the centres and the code separately, at 2,720 columns throughout, and reports medians against RTC because every Gaussian code collapses on loss reserving. For the triangle code, draws from a Gaussian with the data’s mean and covariance do as well as random training points (+0.4), while uniform draws from the bounding box lose heavily on three datasets (down to -8.7). A Gaussian code on random centres gains 0.0 over the triangle code and whitening it a further +0.9. <span class="math inline">\(k\)</span>-means centres lose to random ones under the triangle code (+1.3 for random, 7 of 8) and the plain Gaussian (+0.5), but after whitening they are level or slightly ahead (-0.1, 4 of 8), as work on Nyström landmark selection suggests <span class="citation" data-cites="zhang2008improved kumar2012sampling">(<a href="#ref-zhang2008improved" role="doc-biblioref">Zhang et al. 2008</a>; <a href="#ref-kumar2012sampling" role="doc-biblioref">Kumar et al. 2012</a>)</span>. The advantage of random centres over <span class="math inline">\(k\)</span>-means centres belongs to unwhitened codes.</p>
+<p><strong>Testing the centre law.</strong> On the 22 other datasets (one seed each), random centres beat <span class="math inline">\(k\)</span>-means centres under the triangle code by +0.66 points (Hodges–Lehmann), but centres drawn from the limiting law of optimal quantisers, <span class="math inline">\(q^{d/(d+2)}\)</span>, trail them by only +0.05 [-0.31, +0.42]: a flatter law does not explain the deficit. After whitening the two are level (+0.01), and per-column or per-block rescaling leaves RTC’s lead over LTC at +0.88 and +0.77 points.</p>
 </section>
 <section id="sec-multitask" class="level2" data-number="6.5">
 <h2 data-number="6.5" class="anchored" data-anchor-id="sec-multitask"><span class="header-section-number">6.5</span> Many targets, one fit</h2>
@@ -1723,23 +1792,23 @@ Figure&nbsp;8: Many targets on one input table: the one-vs-rest detectors of thr
 <section id="sec-ablation" class="level2" data-number="6.6">
 <h2 data-number="6.6" class="anchored" data-anchor-id="sec-ablation"><span class="header-section-number">6.6</span> Which partitions matter?</h2>
 <p>Ablations on six standard datasets (<a href="#fig-ablation" class="quarto-xref">Figure&nbsp;9</a>, <a href="#sec-app-ablation" class="quarto-xref">Section&nbsp;9.1</a>) point the same way as <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a>. <strong>The triangle <span class="math inline">\(k\)</span>-means code carries most of the signal.</strong> Alone it matches the full bank (+0.8 points on average); removing it costs -3.7, while dropping any other single family changes the score by between -0.1 and +0.2 points. A coarse bank (<span class="math inline">\(k\le32\)</span>) loses -6.6 points and a fine-only bank +0.1. <strong>Stacking beats merging:</strong> collapsing the stack into one consensus partition loses on all 8 datasets (-10.3 points), as the identity of <a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a> predicts, and crossed cells do not help (<a href="#sec-random" class="quarto-xref">Section&nbsp;9.2</a>).</p>
-<p><strong>Other results in brief.</strong> The default bank is slightly too coarse: doubling every family’s <span class="math inline">\(k\)</span> is best on 5 of 8 datasets, and the scale can be chosen on the inner split (<a href="#sec-knobs" class="quarto-xref">Section&nbsp;9.3</a>). Families that cluster single features and random feature triples, rather than all inputs at once, add +3.0 points on average with the raw inputs, mostly on wide business tables, and close a median 68.5% of the gap (<a href="#sec-knobs" class="quarto-xref">Section&nbsp;9.3</a>). An <span class="math inline">\(\ell_1\)</span> read-out puts most of its coefficient mass on the triangle block on 16 of 23 datasets (<a href="#sec-sparsity" class="quarto-xref">Section&nbsp;9.6</a>). Clusterings fit on all unlabelled inputs gave no clear label-efficiency gain: with 0.5% of the labels SCF+L2 is below linear on Letter, Covertype and Fashion-MNIST (<a href="#sec-label" class="quarto-xref">Section&nbsp;9.7</a>). Clusterings weigh every input equally, so useless inputs hurt: one noise column per real input changes SCF+L2 by a median -6.8 points and boosting by -1.1. Appended to the raw inputs, codes help a linear model (+6.3) but neither boosting (+0.1) nor kNN (-3.9) (<a href="#sec-noise" class="quarto-xref">Section&nbsp;9.4</a>). Read-outs that select cells or whole partitions barely beat ridge (group lasso +0.5 points, keeping a median 90% of the partitions; <a href="#sec-readouts" class="quarto-xref">Section&nbsp;9.5</a>).</p>
+<p><strong>Other results in brief.</strong> The default bank is slightly too coarse: doubling every family’s <span class="math inline">\(k\)</span> is best on 5 of 8 datasets, and the scale can be chosen on the inner split (<a href="#sec-knobs" class="quarto-xref">Section&nbsp;9.3</a>). Families that cluster single features and random feature triples, rather than all inputs at once, add +3.0 points on average with the raw inputs, mostly on wide business tables, and close a median 70.7% of the gap (<a href="#sec-knobs" class="quarto-xref">Section&nbsp;9.3</a>). An <span class="math inline">\(\ell_1\)</span> read-out puts most of its coefficient mass on the triangle block on 16 of 23 datasets (<a href="#sec-sparsity" class="quarto-xref">Section&nbsp;9.6</a>). Clusterings fit on all unlabelled inputs gave no clear label-efficiency gain: with 0.5% of the labels SCF+L2 is below linear on Letter, Covertype and Fashion-MNIST (<a href="#sec-label" class="quarto-xref">Section&nbsp;9.7</a>). Clusterings weigh every input equally, so useless inputs hurt: one noise column per real input changes SCF+L2 by a median -6.8 points and boosting by -1.1. Appended to the raw inputs, codes help a linear model (+6.3) but neither boosting (+0.1) nor kNN (-3.9) (<a href="#sec-noise" class="quarto-xref">Section&nbsp;9.4</a>). Read-outs that select cells or whole partitions barely beat ridge (group lasso +0.5 points, keeping a median 90% of the partitions; <a href="#sec-readouts" class="quarto-xref">Section&nbsp;9.5</a>).</p>
 </section>
 </section>
 <section id="sec-discussion" class="level1" data-number="7">
 <h1 data-number="7"><span class="header-section-number">7</span> Discussion</h1>
-<p><strong>What we learned.</strong> Partitions fit without labels make a linear read-out a real nonlinear learner, but the reason is not the one the method was built on. Heterogeneous clusterings matter less than the triangle code, and the triangle code works better around random training points than around <span class="math inline">\(k\)</span>-means centres. <a href="#prp-random" class="quarto-xref">Proposition&nbsp;2</a> and <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> explain this: random triangle codes are random features of one kernel, the number of cells is not a scale, and for an unwhitened code random training points make better centres than <span class="math inline">\(k\)</span>-means, whose restarts also add few new directions; with Nyström’s whitening the difference disappears. Seen this way, stacked clustering is a random-feature kernel approximation with landmarks and an unusual activation, and a Gaussian Nyström map on random landmarks does slightly better. Partitions should still be stacked, not merged, and the code needs raw and cluster-gated linear terms when targets are near-linear or high-dimensional. Random Fourier features, modern tabular networks and tree ensembles remain stronger on accuracy alone.</p>
-<p><strong>When to use it.</strong> We would reach for a fixed code with a linear read-out, and then for random centres rather than a fitted bank, when (i) a linear or GLM read-out is required, for calibration, monotone auditing or deployment in a system that only scores linear models, and some nonlinearity is wanted without trees; (ii) one table feeds many targets, where a shared ridge fit makes every extra target almost free (<a href="#sec-multitask" class="quarto-xref">Section&nbsp;6.5</a>), at some cost in accuracy against per-task trees; or (iii) one wants a geometric diagnostic of a fitted bank. The <span class="math inline">\(\ell_1\)</span> attribution says whether a problem rewards coarse non-convex regions or fine resolution, and at which scale. We would not use it to chase the last point of accuracy on a single tabular task, where a modern tabular network or gradient boosting remains the better tool, nor, on our evidence, as a semi-supervised method on data without clear gaps, nor on tables with many uninformative columns unless they are screened first (<a href="#sec-noise" class="quarto-xref">Section&nbsp;9.4</a>).</p>
-<p><strong>Limitations.</strong> Our benchmark has 30 datasets and 3–5 seeds, and the RBF SVM sees at most 10,000 training points. That is enough to separate the code-based methods from linear and from naive cluster-then-predict, but not to order the kernel-type methods among themselves. The mechanism experiments use 8 datasets with training sets capped at 20,000 rows. The modern tabular baselines run with their published defaults, not tuned or ensembled, so their scores are conservative. All clusterings use Euclidean geometry on standardised inputs (PCA-reduced to 64 dimensions when wider), and a learned or task-appropriate metric (cosine for text, a CNN embedding for images) could change the picture, as it did for <span class="math inline">\(k\)</span>-means features on images <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>. The bank’s granularities were set once; <a href="#sec-knobs" class="quarto-xref">Section&nbsp;9.3</a> shows that a finer bank is often slightly better, and that scale can be chosen on the inner split. Spectral clustering, Ward and HDBSCAN are fit on subsamples and extended by nearest neighbours, which blurs their cells. We did not tune RFF beyond three bandwidths, nor try deeper stacks (clustering the codes) or supervised cell refinement; read-outs that select whole partitions keep most of them (<a href="#sec-readouts" class="quarto-xref">Section&nbsp;9.5</a>). Each of these is a natural next step.</p>
-<p><strong>Reproducibility.</strong> The repository holds the code, configuration, data fingerprints and raw per-task results. <code>make all</code> reruns everything (about 10 h on a 10-core laptop, resumable); <code>make verify</code> checks the benchmark to within <span class="math inline">\(0.015\)</span> per entry, which covers BLAS thread nondeterminism; and <code>scripts/reproduce_with_claude.sh</code> reruns it headlessly with a coding agent that may run the pipeline but not edit the method or the paper.</p>
+<p><strong>What we learned.</strong> Partitions fit without labels make a linear read-out a real nonlinear learner, but the reason is not the one the method was built on. Heterogeneous clusterings matter less than the triangle code, and the triangle code works better around random training points than around <span class="math inline">\(k\)</span>-means centres. <a href="#prp-random" class="quarto-xref">Proposition&nbsp;2</a> and <a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a> explain part of this: random triangle codes are random features of one kernel, the number of cells is not a scale, and <span class="math inline">\(k\)</span>-means loses when its restarts are stacked, not as a single large set. Stacked clustering is thus a random-feature kernel approximation with an unusual activation. Partitions should still be stacked, not merged, and the code needs raw and cluster-gated linear terms when targets are near-linear or high-dimensional. Kernel approximations, trees, modern tabular networks and, most of all, tabular foundation models remain more accurate.</p>
+<p><strong>When to use it.</strong> We would reach for a fixed code with a linear read-out, and then for random centres rather than a fitted bank, when (i) a linear or GLM read-out is required (calibration, auditing, or a system that only scores linear models) and some nonlinearity is wanted without trees; (ii) one table feeds many targets, where a shared ridge fit makes every extra target almost free (<a href="#sec-multitask" class="quarto-xref">Section&nbsp;6.5</a>); or (iii) one wants a geometric diagnostic of a fitted bank. We would not use it to chase accuracy on a single tabular task, where a tabular foundation model, a modern tabular network or gradient boosting remains the better tool, nor as a semi-supervised method on data without clear gaps, nor on tables with many uninformative columns unless they are screened first (<a href="#sec-noise" class="quarto-xref">Section&nbsp;9.4</a>).</p>
+<p><strong>Limitations.</strong> Our benchmark has 30 datasets and 3–5 seeds, and the RBF SVM sees at most 10,000 training points. That is enough to separate the code-based methods from linear and from naive cluster-then-predict, but not to order the kernel-type methods among themselves. The mechanism experiments use 8 datasets with training sets capped at 20,000 rows. The modern tabular baselines run with their published defaults, not tuned or ensembled, so their scores are conservative. All clusterings use Euclidean geometry on standardised inputs (PCA-reduced to 64 dimensions when wider); a task-appropriate metric could change the picture, as it did for <span class="math inline">\(k\)</span>-means features on images <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>. The bank’s granularities were set once (<a href="#sec-knobs" class="quarto-xref">Section&nbsp;9.3</a>: a finer bank is often slightly better). We did not try deeper stacks (clustering the codes) or supervised cell refinement.</p>
+<p><strong>Reproducibility.</strong> The repository holds the code, configuration, data fingerprints and raw results; <code>make all</code> reruns everything.</p>
 </section>
 <section id="sec-conclusion" class="level1" data-number="8">
 <h1 data-number="8"><span class="header-section-number">8</span> Conclusion</h1>
-<p>Classification and regression by stacked clustering works: label-free partitions read out by one penalised linear model turn a linear learner into a useful nonlinear one, and the kernel view explains both its successes and its failure modes. The honest lesson of our experiments is that the clustering is the least important part. A triangle code around random training points does as well or better, because it estimates one smooth kernel around centres with the data’s location and spread, and classical kernel approximations, neural networks and tree ensembles remain stronger on accuracy alone. Clusterings are best seen as a convenient, inspectable and reusable basis for linear models, and their centres as landmarks that need not be learned.</p>
+<p>Label-free partitions read out by one penalised linear model turn a linear learner into a useful nonlinear one, but with several hundred centres the clustering itself is not needed: a triangle code around random training points does as well or better. Clusterings are best seen as an inspectable, reusable basis for linear models.</p>
 </section>
 <section id="sec-ai-usage" class="level1 unnumbered">
 <h1 class="unnumbered">AI usage statement</h1>
-<p>This project was carried out with Claude Code, using Anthropic’s Claude Opus 5.5, as a coding and writing assistant. It was used to write and revise the code and experiment pipeline, to produce the figures and this paper’s companion website, and to draft and edit the text. The author directed the work, checked its output, and takes full responsibility for the content. The reported results come from the released code, not from the model: the benchmark scores, test statistics, tables and figures are read into the paper from files that the pipeline generates, so each one can be checked by rerunning it. Separately, <code>scripts/reproduce_with_claude.sh</code> uses the same assistant as a tool to rerun and verify the pipeline (see the reproducibility paragraph in <a href="#sec-discussion" class="quarto-xref">Section&nbsp;7</a>).</p>
+<p>Claude Code (Anthropic’s Claude Opus 5.5) was used to write the code and pipeline, produce the figures and website, and draft and edit the text. The author directed the work, checked its output, and takes full responsibility for it. Every reported number is read from files the released pipeline generates.</p>
 </section>
 <section id="references" class="level1 unnumbered">
 <h1 class="unnumbered">References</h1>
@@ -1873,6 +1942,9 @@ Friedman, Jerome H. 2001. <span>“Greedy Function Approximation: A Gradient Boo
 <div id="ref-friedman2010regularization" class="csl-entry" role="listitem">
 Friedman, Jerome, Trevor Hastie, and Robert Tibshirani. 2010. <span>“Regularization Paths for Generalized Linear Models via Coordinate Descent.”</span> <em>Journal of Statistical Software</em> 33 (1): 1–22.
 </div>
+<div id="ref-garreau2017large" class="csl-entry" role="listitem">
+Garreau, Damien, Wittawat Jitkrittum, and Motonobu Kanagawa. 2017. <span>“Large Sample Analysis of the Median Heuristic.”</span> <em>arXiv Preprint arXiv:1707.07269</em>.
+</div>
 <div id="ref-gersho1979asymptotically" class="csl-entry" role="listitem">
 Gersho, A. 1979. <span>“Asymptotically Optimal Block Quantization.”</span> <em><span>IEEE</span> Transactions on Information Theory</em> 25 (4): 373–80.
 </div>
@@ -1888,6 +1960,9 @@ Gorishniy, Yury, Akim Kotelnikov, and Artem Babenko. 2025. <span>“<span>TabM</
 <div id="ref-gorishniy2021revisiting" class="csl-entry" role="listitem">
 Gorishniy, Yury, Ivan Rubachev, Valentin Khrulkov, and Artem Babenko. 2021. <span>“Revisiting Deep Learning Models for Tabular Data.”</span> <em>Advances in Neural Information Processing Systems</em> 34: 18932–43.
 </div>
+<div id="ref-graf2000foundations" class="csl-entry" role="listitem">
+Graf, Siegfried, and Harald Luschgy. 2000. <em>Foundations of Quantization for Probability Distributions</em>. Vol. 1730. Lecture Notes in Mathematics. Springer.
+</div>
 <div id="ref-grinsztajn2022why" class="csl-entry" role="listitem">
 Grinsztajn, Léo, Edouard Oyallon, and Gaël Varoquaux. 2022. <span>“Why Do Tree-Based Models Still Outperform Deep Learning on Typical Tabular Data?”</span> <em>Advances in Neural Information Processing Systems 35 (Datasets and Benchmarks Track)</em>.
 </div>
@@ -1902,6 +1977,9 @@ He, Xinran, Junfeng Pan, Ou Jin, et al. 2014. <span>“Practical Lessons from Pr
 </div>
 <div id="ref-ho1998random" class="csl-entry" role="listitem">
 Ho, Tin Kam. 1998. <span>“The Random Subspace Method for Constructing Decision Forests.”</span> <em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em> 20 (8): 832–44.
+</div>
+<div id="ref-hodges1963estimates" class="csl-entry" role="listitem">
+Hodges, J. L., and E. L. Lehmann. 1963. <span>“Estimates of Location Based on Rank Tests.”</span> <em>The Annals of Mathematical Statistics</em> 34 (2): 598–611.
 </div>
 <div id="ref-hoerl1970ridge" class="csl-entry" role="listitem">
 Hoerl, Arthur E., and Robert W. Kennard. 1970. <span>“Ridge Regression: Biased Estimation for Nonorthogonal Problems.”</span> <em>Technometrics</em> 12 (1): 55–67.
@@ -1926,6 +2004,9 @@ Jacobs, Robert A., Michael I. Jordan, Steven J. Nowlan, and Geoffrey E. Hinton. 
 </div>
 <div id="ref-johnson1984extensions" class="csl-entry" role="listitem">
 Johnson, William B., and Joram Lindenstrauss. 1984. <span>“Extensions of <span>L</span>ipschitz Mappings into a <span>H</span>ilbert Space.”</span> <em>Contemporary Mathematics</em> 26: 189–206.
+</div>
+<div id="ref-jurie2005creating" class="csl-entry" role="listitem">
+Jurie, Frédéric, and Bill Triggs. 2005. <span>“Creating Efficient Codebooks for Visual Recognition.”</span> <em>Proceedings of the 10th <span>IEEE</span> International Conference on Computer Vision (<span>ICCV</span>)</em> 1: 604–10.
 </div>
 <div id="ref-ke2017lightgbm" class="csl-entry" role="listitem">
 Ke, Guolin, Qi Meng, Thomas Finley, et al. 2017. <span>“<span>LightGBM</span>: A Highly Efficient Gradient Boosting Decision Tree.”</span> <em>Advances in Neural Information Processing Systems 30</em>, 3146–54.
@@ -2002,6 +2083,12 @@ Prokhorenkova, Liudmila, Gleb Gusev, Aleksandr Vorobev, Anna Veronika Dorogush, 
 <div id="ref-qin2019nearest" class="csl-entry" role="listitem">
 Qin, Xiaoyu, Kai Ming Ting, Ye Zhu, and Vincent C. S. Lee. 2019. <span>“Nearest-Neighbour-Induced Isolation Similarity and Its Impact on Density-Based Clustering.”</span> <em>Proceedings of the <span>AAAI</span> Conference on Artificial Intelligence</em> 33: 4755–62. <a href="https://doi.org/10.1609/aaai.v33i01.33014755">https://doi.org/10.1609/aaai.v33i01.33014755</a>.
 </div>
+<div id="ref-qu2025tabicl" class="csl-entry" role="listitem">
+Qu, Jingang, David Holzmüller, Gaël Varoquaux, and Marine Le Morvan. 2025. <span>“<span>TabICL</span>: A Tabular Foundation Model for in-Context Learning on Large Data.”</span> <em>Proceedings of the 42nd International Conference on Machine Learning</em>, PMLR, vol. 267.
+</div>
+<div id="ref-que2016back" class="csl-entry" role="listitem">
+Que, Qichao, and Mikhail Belkin. 2016. <span>“Back to the Future: Radial Basis Function Networks Revisited.”</span> <em>Proceedings of the 19th International Conference on Artificial Intelligence and Statistics (<span>AISTATS</span>)</em>, PMLR, vol. 51: 1375–83.
+</div>
 <div id="ref-rahimi2007random" class="csl-entry" role="listitem">
 Rahimi, Ali, and Benjamin Recht. 2008a. <span>“Random Features for Large-Scale Kernel Machines.”</span> <em>Advances in Neural Information Processing Systems 20</em>, 1177–84.
 </div>
@@ -2040,6 +2127,9 @@ Späth, Helmuth. 1979. <span>“Algorithm 39: Clusterwise Linear Regression.”<
 </div>
 <div id="ref-steinbach2000comparison" class="csl-entry" role="listitem">
 Steinbach, Michael, George Karypis, and Vipin Kumar. 2000. <span>“A Comparison of Document Clustering Techniques.”</span> <em>KDD Workshop on Text Mining</em>.
+</div>
+<div id="ref-steinwart2008support" class="csl-entry" role="listitem">
+Steinwart, Ingo, and Andreas Christmann. 2008. <em>Support Vector Machines</em>. Springer.
 </div>
 <div id="ref-strack2014impact" class="csl-entry" role="listitem">
 Strack, Beata, Jonathan P. DeShazo, Chris Gennings, et al. 2014. <span>“Impact of <span>HbA1c</span> Measurement on Hospital Readmission Rates: Analysis of 70,000 Clinical Database Patient Records.”</span> <em>BioMed Research International</em> 2014: 781670.
@@ -2111,7 +2201,7 @@ Zou, Hui, and Trevor Hastie. 2005. <span>“Regularization and Variable Selectio
 </section>
 <section id="sec-appendix" class="level1" data-number="9">
 <h1 data-number="9"><span class="header-section-number">9</span> Supplementary results</h1>
-<p>Figures and details behind the summaries in <a href="#sec-ablation" class="quarto-xref">Section&nbsp;6.6</a>.</p>
+<p>Figures and details behind the summaries in <a href="#sec-ablation" class="quarto-xref">Section&nbsp;6.6</a>. The studies in this section were run before the main ones, with narrower grids (the <em>first protocol</em>: five penalties per read-out, three bandwidths, and logistic fits stopped at a gradient tolerance of <span class="math inline">\(10^{-4}\)</span> or after 500 iterations), and were not rerun. Compare their numbers within a study, not with the benchmark.</p>
 <section id="sec-app-ablation" class="level2" data-number="9.1">
 <h2 data-number="9.1" class="anchored" data-anchor-id="sec-app-ablation"><span class="header-section-number">9.1</span> Ablations and re-seeding</h2>
 <div id="fig-ablation" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-env="figure*">
@@ -2124,7 +2214,7 @@ Figure&nbsp;9: Ablations: change in test score (<span class="math inline">\(\tim
 </figcaption>
 </figure>
 </div>
-<p><a href="#fig-ablation" class="quarto-xref">Figure&nbsp;9</a> removes and isolates families on six standard datasets, and its clearest message is that the clustering families matter little. <strong>The triangle <span class="math inline">\(k\)</span>-means code (“triangle” activation <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>) carries most of the signal.</strong> Alone it matches the full bank (on average +0.8 points). Removing it costs -3.7 points, while dropping any other single family changes the score by between -0.1 and +0.2 points: the families are largely redundant given the others. On Letter the triangle code alone reaches 93.0% against 89.3% for the full bank, which suggests that the extra columns slightly hurt the read-out’s model selection. Every single hard family alone is far worse, especially HDBSCAN, whose cells are few and include a large noise cell. Granularity matters too: a coarse bank (<span class="math inline">\(k\le32\)</span>) loses -6.6 points, while a fine-only bank loses nothing (+0.1).</p>
+<p><a href="#fig-ablation" class="quarto-xref">Figure&nbsp;9</a> removes and isolates families on six standard datasets, and its clearest message is that the clustering families matter little. <strong>The triangle <span class="math inline">\(k\)</span>-means code (“triangle” activation <span class="citation" data-cites="coates2011analysis">(<a href="#ref-coates2011analysis" role="doc-biblioref">Coates et al. 2011</a>)</span>) carries most of the signal.</strong> Alone it matches the full bank (on average +0.8 points). Removing it changes the score by -3.7 points, while dropping any other single family changes the score by between -0.1 and +0.2 points: the families are largely redundant given the others. On Letter the triangle code alone reaches 93.0% against 89.3% for the full bank, which suggests that the extra columns slightly hurt the read-out’s model selection. Every single hard family alone is far worse, especially HDBSCAN, whose cells are few and include a large noise cell. Granularity matters too: a coarse bank (<span class="math inline">\(k\le32\)</span>) changes the score by -6.6 points, while a fine-only bank loses nothing (+0.1).</p>
 <p><strong>Diversity versus re-seeding.</strong> We also grow the bank by whole families, against <span class="math inline">\(M\)</span> re-seeded <span class="math inline">\(k\)</span>-means partitions at <span class="math inline">\(k=64\)</span> (figure in the released code). The <span class="math inline">\(\approx 20\)</span> hard partitions of the bank reach 85.9% on Letter, against 79.1% for 64 re-seeded partitions <span class="citation" data-cites="kuncheva2003measures">(the ensemble-diversity effect, <a href="#ref-kuncheva2003measures" role="doc-biblioref">Kuncheva and Whitaker 2003</a>)</span>, but on kin8nm re-seeding is slightly better (<span class="math inline">\(R^2\)</span> 0.714 against 0.696). The family curve jumps when the triangle <span class="math inline">\(k\)</span>-means block enters (Letter 79.6%<span class="math inline">\(\to\)</span>90.7%) and is flat afterwards: a triangle code approximates a smooth kernel better than more hard partitions do.</p>
 </section>
 <section id="sec-random" class="level2" data-number="9.2">
@@ -2139,11 +2229,11 @@ Figure&nbsp;10: Left: ways of combining partitions, as the change in test score 
 </figcaption>
 </figure>
 </div>
-<p><strong>Random versus learned cells.</strong> On 8 standard datasets (<a href="#fig-combine-random" class="quarto-xref">Figure&nbsp;10</a>, right), random Voronoi partitions change the score by +1.0 points on average relative to <span class="math inline">\(k\)</span>-means partitions of the same sizes and number, and are better on 7 of 8. Triangle codes around random centres beat triangle codes around learned ones by +1.3 points (8 of 8). Axis-aligned random trees, which ignore the data density, change the score by -7.8, and the full heterogeneous bank is +3.1 points ahead of hard <span class="math inline">\(k\)</span>-means. The surprise is that a bank of triangle codes around <em>random</em> centres beats the full learned bank by +4.3 points on 7 of 8 datasets. Together with the ablation this says that, on these datasets, a smooth code matters more than fitting the partitions carefully (<a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a>). Growing the number of partitions at <span class="math inline">\(k=64\)</span>, random Voronoi banks reach 101% of the full bank’s score at <span class="math inline">\(M=64\)</span>, against 91% for re-seeded <span class="math inline">\(k\)</span>-means: random partitions disagree more, so their average is smoother.</p>
-<p><strong>Stacking beats merging.</strong> Collapsing the stack into one consensus partition (<a href="#fig-combine-random" class="quarto-xref">Figure&nbsp;10</a>, left) changes the score by -10.3 points and loses on all 8 datasets (a ladder of three consensus sizes: -10.1), as expected: by the identity of <a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a> a consensus is one look-up table, which discards the disagreement the read-out exploits. Crossed pairs alone change it by -9.7 points; added to the stack, crossed cells change it by -0.4 and consensus cells by -0.0, so neither helps. The triangle and mixture codes in the full stack add +3.7 points over hard partitions alone, in line with the ablation.</p>
+<p><strong>Random versus learned cells.</strong> On 8 standard datasets (<a href="#fig-combine-random" class="quarto-xref">Figure&nbsp;10</a>, right), random Voronoi partitions change the score by +1.0 points on average relative to <span class="math inline">\(k\)</span>-means partitions of the same sizes and number, and are better on 7 of 8. Triangle codes around random centres beat triangle codes around learned ones by +1.3 points (8 of 8); this first study fitted <span class="math inline">\(k\)</span>-means by mini-batches above 10,000 training rows, unlike the comparison in the main text. Axis-aligned random trees, which ignore the data density, change the score by -7.8, and the full heterogeneous bank is +3.1 points ahead of hard <span class="math inline">\(k\)</span>-means. A bank of triangle codes around <em>random</em> centres beats the full learned bank by +4.3 points on 7 of 8 datasets. Together with the ablation this says that, on these datasets, a smooth code matters more than fitting the partitions carefully (<a href="#sec-mechanism" class="quarto-xref">Section&nbsp;6.4</a>). Growing the number of partitions at <span class="math inline">\(k=64\)</span>, random Voronoi banks reach 101% of the full bank’s score at <span class="math inline">\(M=64\)</span>, against 91% for re-seeded <span class="math inline">\(k\)</span>-means: random partitions disagree more, so their average is smoother.</p>
+<p><strong>Stacking beats merging.</strong> Collapsing the stack into one consensus partition (<a href="#fig-combine-random" class="quarto-xref">Figure&nbsp;10</a>, left) changes the score by -10.3 points and loses on all 8 datasets (a ladder of three consensus sizes: -10.1), as expected: by the identity of <a href="#sec-theory" class="quarto-xref">Section&nbsp;4</a> a consensus is one look-up table, which discards the disagreement the read-out exploits. Crossed pairs alone change it by -9.7 points; added to the stack, crossed cells change it by -0.4 and consensus cells by 0.0, so neither helps. The triangle and mixture codes in the full stack add +3.7 points over hard partitions alone, in line with the ablation.</p>
 </section>
 <section id="sec-knobs" class="level2" data-number="9.3">
-<h2 data-number="9.3" class="anchored" data-anchor-id="sec-knobs"><span class="header-section-number">9.3</span> Granularity, per-feature cells and class weights</h2>
+<h2 data-number="9.3" class="anchored" data-anchor-id="sec-knobs"><span class="header-section-number">9.3</span> Granularity and per-feature cells</h2>
 <div id="fig-granularity" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-env="figure*">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-granularity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2154,18 +2244,18 @@ Figure&nbsp;11: Granularity on 8 datasets. Grey: one hard <span class="math inli
 </figcaption>
 </figure>
 </div>
-<p><strong>How many cells?</strong> One hard <span class="math inline">\(k\)</span>-means partition improves steadily with <span class="math inline">\(k\)</span> (<a href="#fig-granularity" class="quarto-xref">Figure&nbsp;11</a>): over <span class="math inline">\(k\)</span> = 2, 8, 32, 128, 512, 2048 (capped at a quarter of the training rows), the best <span class="math inline">\(k\)</span> is the largest one tried on 6 of 8 datasets, and choosing <span class="math inline">\(k\)</span> on the inner validation split finds it (mean -0.0 points against the best <span class="math inline">\(k\)</span> in hindsight). The best single partition still falls short of the bank on 7 of 8 datasets, by a median of 3.7 points (mean 6.0, inflated by kin8nm: <span class="math inline">\(R^2\)</span> 0.524 at <span class="math inline">\(k\)</span> = 512 against 0.798). On Letter one 2,048-cell partition matches it (89.5 against 89.3%). Width alone does not explain the gap: the bank has about 2,600 columns, and at half scale (about 1,300) it still wins on 6 datasets. This experiment does not separate many partitions from triangle codes (the ablation suggests the triangle code). Scaling every family’s <span class="math inline">\(k\)</span> together, doubling is best on 5 datasets, the default on 1 and a coarser bank on 2. Choosing the scale on the inner split adds +0.8 points (better on 6, worse on 1). The default bank is slightly too coarse for these targets, so the scale is worth selecting.</p>
+<p><strong>How many cells?</strong> One hard <span class="math inline">\(k\)</span>-means partition improves steadily with <span class="math inline">\(k\)</span> (<a href="#fig-granularity" class="quarto-xref">Figure&nbsp;11</a>): over <span class="math inline">\(k\)</span> = 2, 8, 32, 128, 512, 2048 (capped at a quarter of the training rows), the best <span class="math inline">\(k\)</span> is the largest one tried on 6 of 8 datasets, and choosing <span class="math inline">\(k\)</span> on the inner validation split finds it (mean 0.0 points against the best <span class="math inline">\(k\)</span> in hindsight). The best single partition still falls short of the bank on 7 of 8 datasets, by a median of 3.7 points (mean 6.0, inflated by kin8nm: <span class="math inline">\(R^2\)</span> 0.524 at <span class="math inline">\(k\)</span> = 512 against 0.798). On Letter one 2,048-cell partition matches it (89.5 against 89.3%). Width alone does not explain the gap: the bank has about 2,600 columns, and at half scale (about 1,300) it still wins on 6 datasets. This experiment does not separate many partitions from triangle codes (the ablation suggests the triangle code). Scaling every family’s <span class="math inline">\(k\)</span> together, doubling is best on 5 datasets, the default on 1 and a coarser bank on 2. Choosing the scale on the inner split adds +0.8 points (better on 6, worse on 1). The default bank is slightly too coarse for these targets, so the scale is worth selecting.</p>
 <div id="fig-extensions" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-extensions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="figures/fig_extensions.png" class="img-fluid figure-img" style="width:88.0%">
+<img src="figures/fig_extensions.png" class="img-fluid figure-img" style="width:62.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-extensions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;12: Change in test score (<span class="math inline">\(\times100\)</span>) against SCF+L2 when per-feature bins, feature-triple <span class="math inline">\(k\)</span>-means, both, and both plus the raw inputs are added to the code, and for bins alone and raw inputs plus bins. Black Friday has only one-hot inputs, so there are no bins to fit.
 </figcaption>
 </figure>
 </div>
-<p><strong>Per-feature and feature-triple cells.</strong> Every family in the default bank clusters the same space (the standardised inputs, reduced by PCA when <span class="math inline">\(d&gt;64\)</span>), so every input enters every distance, whereas a tree splits one feature at a time. When a few of many columns matter, distances are dominated by the rest. We add two families that cluster <em>original</em> features (<a href="#fig-extensions" class="quarto-xref">Figure&nbsp;12</a>): per-feature bins (1-D <span class="math inline">\(k\)</span>-means on each standardised feature) and feature triples (<span class="math inline">\(k\)</span>-means on random sets of three features). Over 30 datasets, bins add +2.2 points on average (better on 25, worse on 3), triples +1.1 (21/5), and both together with the raw inputs +3.0 (median +2.0; better on 26, worse on 3). The largest gains are on business tables with many heterogeneous columns: Audit risk 80.3<span class="math inline">\(\to\)</span>92.6%, Polish bankruptcy 77.7<span class="math inline">\(\to\)</span>85.9% and motor claims 57.4<span class="math inline">\(\to\)</span>65.0%, and on California (<span class="math inline">\(R^2\)</span> 0.665<span class="math inline">\(\to\)</span>0.733). The Audit risk gain partly recovers what the PCA code lost (linear L2 reaches 92.7%). SCF+L2 with bins, triples and raw inputs (SCF-ext, the best of the six variants, so the comparison favours it) closes a median 68.5% of the linear-to-tree gap, against 49.1% for SCF-local, 61.3% for RFF and 76.5% for the MLP. Per dataset it beats SCF-local on 18 of 30, RFF on 14 and gradient boosting on only 5. Bins <em>alone</em>, an additive model, are -3.1 points worse than the default code and collapse where the target is an interaction (Spirals 66.5% against 99.7%; kin8nm, SGEMM). Per-feature cells carry main effects, joint cells carry interactions, and a bank needs both.</p>
+<p><strong>Per-feature and feature-triple cells.</strong> Every family in the default bank clusters the same space (the standardised inputs, reduced by PCA when <span class="math inline">\(d&gt;64\)</span>), so every input enters every distance, whereas a tree splits one feature at a time. When a few of many columns matter, distances are dominated by the rest. We add two families that cluster <em>original</em> features (<a href="#fig-extensions" class="quarto-xref">Figure&nbsp;12</a>): per-feature bins (1-D <span class="math inline">\(k\)</span>-means on each standardised feature) and feature triples (<span class="math inline">\(k\)</span>-means on random sets of three features). Over 30 datasets, bins add +2.2 points on average (better on 25, worse on 3), triples +1.1 (21/5), and both together with the raw inputs +3.0 (median +2.0; better on 26, worse on 3). The largest gains are on business tables with many heterogeneous columns: Audit risk 80.3<span class="math inline">\(\to\)</span>92.6%, Polish bankruptcy 77.7<span class="math inline">\(\to\)</span>85.9% and motor claims 57.4<span class="math inline">\(\to\)</span>65.0%, and on California (<span class="math inline">\(R^2\)</span> 0.665<span class="math inline">\(\to\)</span>0.733). The Audit risk gain partly recovers what the PCA code lost (linear L2 reaches 92.7%). Against the benchmark’s rows, which use the final protocol, SCF+L2 with bins, triples and raw inputs (SCF-ext, the best of the six variants, so the comparison favours it) beats SCF-local on 18 of 30, RFF on 10 and gradient boosting on only 5. Bins <em>alone</em>, an additive model, are -3.1 points worse than the default code and collapse where the target is an interaction (Spirals 66.5% against 99.7%; kin8nm, SGEMM). Per-feature cells carry main effects, joint cells carry interactions, and a bank needs both.</p>
 <p><strong>Class weights.</strong> On the 8 binary sets whose rarer class is under 30% of rows, we refit SCF+L2, linear L2 and gradient boosting with class weights that give both classes equal total weight. For SCF, AUC changes by +0.3 points on the 6 sets scored by AUC, which ignores the threshold, and accuracy by -2.6 on the 2 scored by accuracy, which counts the extra false alarms. Balanced accuracy rises by +11.1 and minority recall by +42.2 points on average, rising on each of the 8 sets, while log-loss worsens on every set (mean +0.229). The linear model and boosting behave alike (minority recall +46.7 and +33.3). Re-weighting trades calibration for recall; it is a choice of error costs, not a better ranking.</p>
 </section>
 <section id="sec-noise" class="level2" data-number="9.4">
@@ -2181,7 +2271,7 @@ Figure&nbsp;13: (a) Median change in test score (<span class="math inline">\(\ti
 </figure>
 </div>
 <p><strong>Useless inputs.</strong> Clusterings weigh every input equally, so inputs that carry no signal shape the cells as much as those that do, and the read-out cannot undo that: it sees only the code. On 8 datasets (the mechanism set, training sets capped at 20,000 rows) we appended one or four columns of standard-normal noise per real input, to the training and the test rows alike, and refit every method with the shared protocol (<a href="#fig-v5" class="quarto-xref">Figure&nbsp;13</a>, left). With one noise column per input the median change is -0.1 points for linear L2, -1.1 for gradient boosting, -6.8 for SCF+L2 and -6.8 for RTC; with four it is -0.3, -1.9, -9.2 and -12.8. kNN, which shares the codes’ Euclidean geometry, suffers most (-20.0). Boosting, which chooses its inputs split by split, degrades less than SCF on 8 of 8 datasets. The damage is largest where the target needs fine cells: at four noise columns per input the change for SCF+L2 is -42.9 points on Letter and -41.1 on kin8nm. Random centres do not help: RTC draws them in the same noisy space and degrades less than the learned bank on only 1 of 8 datasets. Clustering few inputs at a time helps partly. The extended bank (<a href="#sec-knobs" class="quarto-xref">Section&nbsp;9.3</a>) degrades less than the default on 7 of 8 datasets (median -6.1 at four noise columns per input), most clearly on Letter (-16.6 against -42.9), where single features carry signal that per-feature bins keep, but hardly on kin8nm (-36.1), whose target is an interaction that bins cannot express and whose random feature triples almost never consist of real inputs only. Random subspaces soften the problem without removing it; on tables with many uninformative columns, inputs should be screened before they are clustered.</p>
-<p><strong>Codes for other learners.</strong> Appending cluster codes to the raw inputs is a common recipe for any learner. We fit linear L2, kNN and gradient boosting, each with its usual grid, on the raw inputs alone, on the raw inputs plus the triangle codes of the bank’s two coarse <span class="math inline">\(k\)</span>-means (<span class="math inline">\(k\)</span> = 8 and 32: 40 graded columns, the “distance to centroid” features often given to trees), and, for the linear model and kNN, on the raw inputs plus the whole stacked code (<a href="#fig-v5" class="quarto-xref">Figure&nbsp;13</a>, right; boosting on thousands of sparse columns is too slow at this scale). The linear model gains from either: +6.3 points from the whole code (better on 7 of 8 datasets, up to +39.1 on kin8nm) and +3.5 from the 40 triangle columns alone (better on 8). Boosting gains +0.1 from the same 40 columns (better on 5, from -1.1 to +3.9): it gains on kin8nm (+3.9), whose target is a smooth function of distances that axis-aligned splits approximate poorly, but not on Letter (-1.1). kNN is unchanged by the 40 columns (-0.0) and worse with the whole code on every dataset (median -3.9, at worst -7.8): thousands of code columns swamp the distances between raw inputs. Cluster codes are a way to make a <em>linear</em> model nonlinear; a learner that is already nonlinear gains little from them.</p>
+<p><strong>Codes for other learners.</strong> Appending cluster codes to the raw inputs is a common recipe for any learner. We fit linear L2, kNN and gradient boosting, each with its usual grid, on the raw inputs alone, on the raw inputs plus the triangle codes of the bank’s two coarse <span class="math inline">\(k\)</span>-means (<span class="math inline">\(k\)</span> = 8 and 32: 40 graded columns, the “distance to centroid” features often given to trees), and, for the linear model and kNN, on the raw inputs plus the whole stacked code (<a href="#fig-v5" class="quarto-xref">Figure&nbsp;13</a>, right; boosting on thousands of sparse columns is too slow at this scale). The linear model gains from either: +6.3 points from the whole code (better on 7 of 8 datasets, up to +39.1 on kin8nm) and +3.5 from the 40 triangle columns alone (better on 8). Boosting gains +0.1 from the same 40 columns (better on 5, from -1.1 to +3.9): it gains on kin8nm (+3.9), whose target is a smooth function of distances that axis-aligned splits approximate poorly, but not on Letter (-1.1). kNN is unchanged by the 40 columns (0.0) and worse with the whole code on every dataset (median -3.9, at worst -7.8): thousands of code columns swamp the distances between raw inputs. Cluster codes are a way to make a <em>linear</em> model nonlinear; a learner that is already nonlinear gains little from them.</p>
 </section>
 <section id="sec-readouts" class="level2" data-number="9.5">
 <h2 data-number="9.5" class="anchored" data-anchor-id="sec-readouts"><span class="header-section-number">9.5</span> Read-outs that select partitions</h2>
@@ -2282,7 +2372,7 @@ Table&nbsp;4: Read-outs of one stacked code on 8 datasets (training sets capped 
 </figure>
 </div>
 <p>Ridge is the paper’s read-out because it makes the method a kernel machine (<a href="#prp-kernel" class="quarto-xref">Proposition&nbsp;1</a>), but the code’s block structure invites read-outs that select. The <strong>group lasso</strong> <span class="citation" data-cites="yuan2006model">(<a href="#ref-yuan2006model" role="doc-biblioref">Yuan and Lin 2006</a>)</span> penalises <span class="math inline">\(\lambda\sum_m\sqrt{k_m}\,\lVert\boldsymbol W_m\rVert_F\)</span>, with one group per block of the code that spans every class, so a clustering is used for all classes or dropped, and a dropped block need not be computed at prediction time. It is multiple kernel learning <span class="citation" data-cites="bach2004multiple bach2008consistency">(<a href="#ref-bach2004multiple" role="doc-biblioref">Bach et al. 2004</a>; <a href="#ref-bach2008consistency" role="doc-biblioref">Bach 2008</a>)</span>: since <span class="math inline">\((\sum_m a_m)^2=\min_{\boldsymbol\eta\in\Delta}\sum_m a_m^2/\eta_m\)</span> over the simplex <span class="math inline">\(\Delta\)</span>, its squared penalty, which traces the same path, gives the kernel machine with the learned kernel <span class="math inline">\(\sum_m(\eta_m/k_m)\,k_m(\boldsymbol x,\boldsymbol x')\)</span>, for hard blocks a <em>weighted</em> count of shared cells <span class="math inline">\(\sum_m(\eta_m/k_m)\,\mathbb 1[\pi_m(\boldsymbol x)=\pi_m(\boldsymbol x')]\)</span>, in place of <a href="#prp-kernel" class="quarto-xref">Proposition&nbsp;1</a>’s equal weights. The <strong>elastic net</strong> <span class="citation" data-cites="zou2005regularization">(<a href="#ref-zou2005regularization" role="doc-biblioref">Zou and Hastie 2005</a>)</span> mixes the <span class="math inline">\(\ell_1\)</span> and <span class="math inline">\(\ell_2\)</span> penalties equally, so that the strongly correlated cells of nested and overlapping partitions can share weight instead of one being picked at random. Both are fit by one accelerated proximal-gradient solver <span class="citation" data-cites="beck2009fast">(<a href="#ref-beck2009fast" role="doc-biblioref">Beck and Teboulle 2009</a>)</span> with the multinomial (or squared) loss, on a grid of six penalties relative to each problem’s <span class="math inline">\(\lambda_{\max}\)</span>, with the same inner split as ridge (L-BFGS) and the lasso (LIBLINEAR). We checked the solver against long reference runs and, for the elastic net, against scikit-learn.</p>
-<p>Selection changes little (<a href="#tbl-readouts" class="quarto-xref">Table&nbsp;4</a>). Against ridge, the median change is +0.2 points for the lasso (better on 5 of 8), -0.0 for the elastic net (4) and +0.5 for the group lasso (5; worst -2.2, on loss reserving). The group lasso keeps a median 90% of the 26 blocks (at least 69%), holding a median 94% of the code’s columns, so on most sets the data want nearly every partition and pruning shrinks the code little. The exception is Credit default, where it drops the finest partitions and keeps only 27% of the columns, a much smaller code to compute at prediction time. On Letter, Covertype, California, the sets that need the finest cells, both sparse read-outs chose the weakest penalty in the grid (17 of 48 fits in all), and 5 group-lasso fits there (California, Covertype) stopped at 10,000 iterations, so the grid may understate them on those sets. Either way the selecting read-outs drift toward the dense one, consistent with <a href="#sec-sparsity" class="quarto-xref">Section&nbsp;9.6</a>: these targets reward many fine cells, not a few well-chosen partitions. By not selecting, ridge gives up a median of +0.5 points and keeps the kernel view.</p>
+<p>Selection changes little (<a href="#tbl-readouts" class="quarto-xref">Table&nbsp;4</a>). Against ridge, the median change is +0.2 points for the lasso (better on 5 of 8), 0.0 for the elastic net (4) and +0.5 for the group lasso (5; worst -2.2, on loss reserving). The group lasso keeps a median 90% of the 26 blocks (at least 69%), holding a median 94% of the code’s columns, so on most sets the data want nearly every partition and pruning shrinks the code little. The exception is Credit default, where it drops the finest partitions and keeps only 27% of the columns, a much smaller code to compute at prediction time. On Letter, Covertype, California, the sets that need the finest cells, both sparse read-outs chose the weakest penalty in the grid (17 of 48 fits in all), and 5 group-lasso fits there (California, Covertype) stopped at 10,000 iterations, so the grid may understate them on those sets. Either way the selecting read-outs drift toward the dense one, consistent with <a href="#sec-sparsity" class="quarto-xref">Section&nbsp;9.6</a>: these targets reward many fine cells, not a few well-chosen partitions. By not selecting, ridge gives up a median of +0.5 points and keeps the kernel view.</p>
 </section>
 <section id="sec-sparsity" class="level2" data-number="9.6">
 <h2 data-number="9.6" class="anchored" data-anchor-id="sec-sparsity"><span class="header-section-number">9.6</span> What an <span class="math inline">\(\ell_1\)</span> read-out selects</h2>
@@ -2302,7 +2392,16 @@ Figure&nbsp;14: Test score against the number of labelled training examples. The
 </figure>
 </div>
 <p>The cluster assumption predicts that partitions fit on all inputs should let a read-out learn from very few labels <span class="citation" data-cites="seeger2000learning chapelle2006semi">(<a href="#ref-seeger2000learning" role="doc-biblioref">Seeger 2000</a>; <a href="#ref-chapelle2006semi" role="doc-biblioref">Chapelle et al. 2006</a>)</span>. We give SCF that advantage: its clusterings see every training input, and only the read-out is restricted to a labelled subset of 0.5%–100%. <a href="#fig-label" class="quarto-xref">Figure&nbsp;14</a> shows <strong>no clear head start</strong> on our classification datasets. With 0.5% of the labels, SCF+L2 is <em>below</em> the linear model on Letter (39.5 vs 46.5%), Covertype (58.7 vs 62.3%) and Fashion-MNIST (72.5 vs 75.6%). On Letter it overtakes linear only at 5% of the labels (72.0 vs 70.2%), and it never catches RFF or boosting. Regression on California is the exception: with 0.5% of the labels SCF reaches <span class="math inline">\(R^2\)</span> 0.361 against 0.191 for linear, although RFF is higher still (0.479).</p>
-<p>Our explanation is consistent with <a href="#sec-sparsity" class="quarto-xref">Section&nbsp;9.6</a>, though we did not run the control in which the clusterings see only the labelled subset. A read-out over about 2.6k cells needs roughly one label per useful cell, and these targets need thousands of fine cells. The cluster assumption holds only weakly: letters, cover types and garments are not separated by low-density gaps in a 64-dimensional PCA space. Unlabelled data help when the cells are few and the classes align with them. That is the regime of the spirals, not of these benchmarks.</p>
+<p>Our explanation is a conjecture: we did not run the control in which the clusterings see only the labelled subset. A read-out over about 2.6k cells needs roughly one label per useful cell, and these targets need thousands of fine cells. The cluster assumption holds only weakly: letters, cover types and garments are not separated by low-density gaps in a 64-dimensional PCA space. Unlabelled data help when the cells are few and the classes align with them. That is the regime of the spirals, not of these benchmarks.</p>
+</section>
+<section id="sec-app-proof-random" class="level2" data-number="9.8">
+<h2 data-number="9.8" class="anchored" data-anchor-id="sec-app-proof-random"><span class="header-section-number">9.8</span> Proof of <a href="#prp-random" class="quarto-xref">Proposition&nbsp;2</a></h2>
+<p>Write <span class="math inline">\(d_l=\lVert\boldsymbol x-\boldsymbol c_l\rVert\)</span>, and <span class="math inline">\(d_l'\)</span> likewise for <span class="math inline">\(\boldsymbol x'\)</span>. <em>Ranges.</em> By the triangle inequality <span class="math inline">\(\lVert\boldsymbol x-\boldsymbol c_l\rVert-\lVert\boldsymbol x-\boldsymbol c_j\rVert\le\lVert\boldsymbol c_l-\boldsymbol c_j\rVert\le D\)</span>, so <span class="math inline">\(0\le t_j(\boldsymbol x;C)\le D\)</span>; likewise <span class="math inline">\(0\le s_Q(\boldsymbol x,\boldsymbol c)\le D\)</span>. Both kernels are expectations of Gram kernels, hence positive semi-definite.</p>
+<p><em>(i)</em> <span class="math inline">\(\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')\)</span> is a function of <span class="math inline">\(Mk\)</span> independent centres with mean <span class="math inline">\(\kappa_k\)</span>. Replacing one centre of draw <span class="math inline">\(r\)</span> changes its own product <span class="math inline">\(t_jt_j'\)</span> by at most <span class="math inline">\(D^2\)</span> and moves <span class="math inline">\(\bar d_{C_r}\)</span> by at most <span class="math inline">\(D/k\)</span>. Since <span class="math inline">\(u\mapsto(u-v)_+\)</span> is 1-Lipschitz, each of the other <span class="math inline">\(k-1\)</span> products of that draw changes by at most <span class="math inline">\(2D^2/k\)</span>. After the <span class="math inline">\((Mk)^{-1}\)</span> scaling the function changes by at most <span class="math inline">\(3D^2/(Mk)\)</span>, and McDiarmid’s inequality gives (i).</p>
+<p><em>(ii)</em> By the same step, replacing one of the <span class="math inline">\(Mk\)</span> centres changes every entry of <span class="math inline">\(\hat{\boldsymbol K}\)</span> by at most <span class="math inline">\(3D^2/(Mk)\)</span>, so it changes <span class="math inline">\(g=\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert_F\)</span> by at most <span class="math inline">\(3nD^2/(Mk)\)</span>. McDiarmid’s inequality gives <span class="math inline">\(g\le\mathbb Eg+3nD^2\sqrt{\log(1/\delta)/(2Mk)}\)</span> with probability at least <span class="math inline">\(1-\delta\)</span>. By the Efron–Stein inequality for bounded differences, <span class="math inline">\(\operatorname{Var}\hat K_{ij}\le\tfrac14Mk\,(3D^2/(Mk))^2=9D^4/(4Mk)\)</span>, so <span class="math inline">\(\mathbb Eg\le\big(\sum_{ij}\operatorname{Var}\hat K_{ij}\big)^{1/2}\le3nD^2/(2\sqrt{Mk})\)</span>. The operator norm is at most the Frobenius norm, which gives (ii).</p>
+<p><em>(iii)</em> By exchangeability <span class="math inline">\(\kappa_k(\boldsymbol x,\boldsymbol x')=\mathbb E[t_1t_1']\)</span> with <span class="math inline">\(t_1=t_1(\boldsymbol x;C)\)</span> and <span class="math inline">\(t_1'=t_1(\boldsymbol x';C)\)</span>, and <span class="math inline">\(\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E[s_1s_1']\)</span> with <span class="math inline">\(s_1=s_Q(\boldsymbol x,\boldsymbol c_1)\)</span>. Let <span class="math inline">\(\varepsilon=\bar d_C(\boldsymbol x)-\mu_Q(\boldsymbol x)=\frac1k\sum_l(d_l-\mu_Q)\)</span>, so <span class="math inline">\(\mathbb E\varepsilon^2=\sigma_{\boldsymbol x}^2/k\)</span>, and split <span class="math inline">\(\varepsilon=A/k+\eta\)</span> with <span class="math inline">\(A=d_1-\mu_Q(\boldsymbol x)\)</span> and <span class="math inline">\(\eta\)</span> independent of <span class="math inline">\(\boldsymbol c_1\)</span> with mean zero and <span class="math inline">\(\mathbb E\eta^2\le\sigma_{\boldsymbol x}^2/k\)</span>. Since <span class="math inline">\(t_1=(\mu_Q(\boldsymbol x)+\varepsilon-d_1)_+\)</span>, <span class="math inline">\(s_1=(\mu_Q(\boldsymbol x)-d_1)_+\)</span> and <span class="math inline">\(u\mapsto u_+\)</span> is 1-Lipschitz, <span class="math inline">\(\lvert t_1-s_1\rvert\le\lvert\varepsilon\rvert\)</span>, and <span class="math display">\[
+t_1t_1'-s_1s_1'=s_1(t_1'-s_1')+s_1'(t_1-s_1)+(t_1-s_1)(t_1'-s_1').
+\]</span> The first claim follows from <span class="math inline">\(\lvert t_1t_1'-s_1s_1'\rvert\le D(\lvert\varepsilon\rvert+\lvert\varepsilon'\rvert)\)</span> and <span class="math inline">\(\mathbb E\lvert\varepsilon\rvert\le\sigma_{\boldsymbol x}/\sqrt k\)</span>. For the second, the last term has mean at most <span class="math inline">\(\sqrt{\mathbb E\varepsilon^2\,\mathbb E\varepsilon'^2}=\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}/k\)</span>. Away from the kink, <span class="math inline">\(t_1'-s_1'=\varepsilon'I'\)</span> with <span class="math inline">\(I'=\mathbb 1[d_1'&lt;\mu_Q(\boldsymbol x')]\)</span>; in general <span class="math inline">\(t_1'-s_1'=\varepsilon'I'+R'\)</span> with <span class="math inline">\(\lvert R'\rvert\le\lvert\varepsilon'\rvert\)</span>, and <span class="math inline">\(R'\ne0\)</span> only if <span class="math inline">\(\lvert d_1'-\mu_Q(\boldsymbol x')\rvert\le\lvert\varepsilon'\rvert\)</span>. Now <span class="math inline">\(\mathbb E[s_1\varepsilon'I']=\mathbb E[s_1I'A']/k\)</span> because <span class="math inline">\(\eta'\)</span> is independent of <span class="math inline">\(\boldsymbol c_1\)</span> with mean zero, and <span class="math inline">\(\lvert\mathbb E[s_1I'A']\rvert\le\sqrt{\mathbb Es_1^2\,\mathbb EA'^2}\le\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}\)</span> since <span class="math inline">\(s_1\le\lvert d_1-\mu_Q(\boldsymbol x)\rvert\)</span>. For the remainder, <span class="math inline">\(\lvert\varepsilon'\rvert\le D/k+\lvert\eta'\rvert\)</span>, and conditionally on <span class="math inline">\(\eta'\)</span> the density bound gives <span class="math inline">\(\Pr(\lvert d_1'-\mu_Q(\boldsymbol x')\rvert\le r)\le2f_{\boldsymbol x'}r\)</span>, so <span class="math inline">\(\mathbb E\lvert R'\rvert\le2f_{\boldsymbol x'}\mathbb E(D/k+\lvert\eta'\rvert)^2\le4f_{\boldsymbol x'}(D^2/k^2+\sigma_{\boldsymbol x'}^2/k)\)</span> and <span class="math inline">\(\lvert\mathbb E[s_1R']\rvert\le D\,\mathbb E\lvert R'\rvert\)</span>. Adding the symmetric terms, <span class="math inline">\(\lvert\kappa_k-\kappa_Q\rvert\le3\sigma_{\boldsymbol x}\sigma_{\boldsymbol x'}/k+4D(f_{\boldsymbol x}\sigma_{\boldsymbol x}^2+f_{\boldsymbol x'}\sigma_{\boldsymbol x'}^2)/k+4D^3(f_{\boldsymbol x}+f_{\boldsymbol x'})/k^2\)</span>, which is at most the stated bound, with <span class="math inline">\(\bar f=\max(f_{\boldsymbol x},f_{\boldsymbol x'})\)</span>. <span class="math inline">\(\square\)</span></p>
 
 
 </section>

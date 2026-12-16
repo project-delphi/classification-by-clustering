@@ -6,9 +6,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Classification and regression by stacking many clusterings and reading them out with one linear model. An interactive explainer, results on scientific and business datasets, and a Python library.">
+<meta name="description" content="Features from clusterings, read out by one linear model, and why distances to training points picked at random work as well as the clusterings. An interactive explainer, results on scientific and business datasets, and a Python library.">
 
-<title>Stacked Clustering: many clusterings, one linear model – Partitions All the Way Down</title>
+<title>Clustering Features Without Clustering</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -34,19 +34,19 @@ ul.task-list li input[type="checkbox"] {
 <link href="./site/assets/favicon.svg" rel="icon" type="image/svg+xml">
 <link rel="canonical" href="https://project-delphi.github.io/classification-by-clustering/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Partitions All the Way Down">
-<meta property="og:title" content="Stacked Clustering: many clusterings, one linear model">
-<meta property="og:description" content="Classification and regression by stacking many clusterings and reading them out with one linear model. An interactive explainer, results on scientific and business datasets, and a Python library.">
+<meta property="og:site_name" content="Clustering Features Without Clustering">
+<meta property="og:title" content="Clustering Features Without Clustering">
+<meta property="og:description" content="Features from clusterings, read out by one linear model, and why distances to training points picked at random work as well as the clusterings. An interactive explainer, results on scientific and business datasets, and a Python library.">
 <meta property="og:url" content="https://project-delphi.github.io/classification-by-clustering/">
 <meta property="og:image" content="https://project-delphi.github.io/classification-by-clustering/site/assets/img/fig_hero.png">
 <meta property="og:image:width" content="1260">
 <meta property="og:image:height" content="520">
-<meta property="og:image:alt" content="One linear model on the two-spirals data: on raw inputs it draws one straight boundary, on one clustering it paints flat cells, and on stacked cluster codes it follows both spiral arms.">
+<meta property="og:image:alt" content="One linear model on the two-spirals data: on raw inputs it draws one straight boundary; on codes from many clusterings, and on graded scores around random training points with no clustering fitted, it follows both spiral arms.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stacked Clustering: many clusterings, one linear model">
-<meta name="twitter:description" content="Classification and regression by stacking many clusterings and reading them out with one linear model. An interactive explainer, results on scientific and business datasets, and a Python library.">
+<meta name="twitter:title" content="Clustering Features Without Clustering">
+<meta name="twitter:description" content="Features from clusterings, read out by one linear model, and why distances to training points picked at random work as well as the clusterings. An interactive explainer, results on scientific and business datasets, and a Python library.">
 <meta name="twitter:image" content="https://project-delphi.github.io/classification-by-clustering/site/assets/img/fig_hero.png">
-<meta name="twitter:image:alt" content="One linear model on the two-spirals data: on raw inputs it draws one straight boundary, on one clustering it paints flat cells, and on stacked cluster codes it follows both spiral arms.">
+<meta name="twitter:image:alt" content="One linear model on the two-spirals data: on raw inputs it draws one straight boundary; on codes from many clusterings, and on graded scores around random training points with no clustering fitted, it follows both spiral arms.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
@@ -77,7 +77,7 @@ ul.task-list li input[type="checkbox"] {
 <div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The 3-D scenes and the live result cards on this page need it. The full numbers, tables and static figures are in the <a href="paper/stacked-clustering-journal.pdf">paper PDF</a> and the <a href="paper/">HTML paper</a>.</div></div>
 </noscript>
 <nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
-  <a class="brand" href="#"><span>Partitions all the way down</span></a>
+  <a class="brand" href="#"><span>Clustering features without clustering</span></a>
   <button class="navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="navsec">Contents</button>
   <div class="navpanel" id="navpanel">
     <div class="navsec" id="navsec"><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels</a><a href="#results">Results</a><a href="#who">Winners</a><a href="#realdata">Real data</a><a href="#works">What works</a><a href="#knobs">Knobs</a><a href="#findings">Take-aways</a><a href="#use">Use it</a><a href="#read">Read more</a></div>
@@ -89,19 +89,19 @@ ul.task-list li input[type="checkbox"] {
   <div class="top">
     <div>
       <p class="kicker">An interactive explainer</p>
-      <h1>Many clusterings, one linear model</h1>
-      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. If we group the same data in many different ways, then describe each point by which groups it belongs to, a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> on that description can learn curved, complicated patterns. This page shows how, and how well it works on <span data-n="datasets">many</span> datasets.</p>
-      <p class="spoiler"><b>The short version:</b> <span id="spoiler">a plain linear model on many clusterings can follow curved patterns. The findings say which ingredients matter.</span> <a href="#findings">Skip to the findings ↓</a></p>
+      <h1>Clustering features, without the clustering</h1>
+      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. An old recipe clusters the same data in many different ways, describes each point by the groups it falls in, and fits a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> to these <i>clustering features</i>, which can then follow curved patterns. This page builds the recipe, tests it on <span data-n="datasets">many</span> datasets and takes it apart. The surprise is that the clustering is not needed: scoring each point by how close it is to training points picked at random does as well or better. Kernel methods, trees and neural networks still score higher on most datasets.</p>
+      <p class="spoiler"><b>The short version:</b> <span id="spoiler">a plain linear model on clustering features can follow curved patterns. The findings say which ingredients matter, and whether the clustering is one of them.</span> <a href="#findings">Skip to the findings ↓</a></p>
       <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a></div>
     </div>
     <div class="heroright">
       <figure class="herofig">
-        <img src="site/assets/img/fig_hero.png" width="1260" height="520" alt="Three panels on the same two-spirals data. A linear model on the raw inputs cuts the plane with one straight line. A linear model on one clustering paints flat cells. The same linear model on stacked cluster codes follows both spiral arms. Held-out accuracy is printed in each panel.">
-        <figcaption>One linear model, three descriptions of the same two spirals. Only the right-hand model sees the stacked cluster codes. Numbers are held-out accuracy.</figcaption>
+        <img src="site/assets/img/fig_hero.png" width="1260" height="520" alt="Three panels on the same two-spirals data. A linear model on the raw inputs cuts the plane with one straight line. The same linear model on codes from many clusterings follows both spiral arms, and so it does on graded scores around training points picked at random, with no clustering fitted. Held-out accuracy is printed in each panel.">
+        <figcaption>One linear model, three descriptions of the same two spirals: the raw inputs, codes from eight fitted clustering algorithms, and graded scores around training points picked at random, with no clustering at all (<a href="#works">section 10</a>). Numbers are held-out accuracy.</figcaption>
       </figure>
       <div class="figs" id="figs">
         <div><strong data-count="datasets">–</strong><span>datasets<span data-needs="business">, including <span data-n="business">several</span> from business and finance</span></span></div>
-        <div><strong data-count="families">8</strong><span>clustering algorithms stacked</span></div>
+        <div><strong data-count="families">8</strong><span>clustering algorithms, tested against centres picked at random</span></div>
         <div><strong data-count="methods">–</strong><span>methods compared, from linear models to neural networks</span></div>
       </div>
     </div>
@@ -110,9 +110,9 @@ ul.task-list li input[type="checkbox"] {
     <ol>
       <li>say where the labels enter, and why everything before that is unsupervised;</li>
       <li>explain codebook, code and cell, and how a clustering turns a point into features;</li>
-      <li>explain how one weight per cell lets a linear model draw a curved boundary;</li>
-      <li>explain why a linear model on cluster codes is a kernel method, a cousin of the RBF SVM;</li>
-      <li>read the benchmark: say when trees and neural networks still win, and which part of the method does the work.</li>
+      <li>explain how one weight per cell lets a linear model draw a curved boundary, and why that makes it a kernel method, a cousin of the RBF SVM;</li>
+      <li>explain what a graded (triangle) code adds to a one-hot code, and why centres picked at random can replace the clustering;</li>
+      <li>read the benchmark: say when trees, neural networks and kernel methods still win, and when these codes are worth using.</li>
     </ol>
     <p class="tag">You need: linear and logistic regression, train/test splits, over-fitting, and k-means. Everything else is explained on the way (hover or tap <span class="term" data-def="Like this: a short definition.">dotted words</span>).</p>
   </div>
@@ -299,6 +299,7 @@ ul.task-list li input[type="checkbox"] {
     <dl class="gloss">
       <dt>CatBoost</dt><dd>A gradient-boosted tree library.</dd>
       <dt>RealMLP, TabM</dt><dd>Two neural networks built for tables.</dd>
+      <dt>TabPFN v2, TabICL</dt><dd>Tabular foundation models: networks pre-trained on many synthetic tables. Given a new table, they take its training rows as input and predict the test rows in one forward pass, with no weights updated and nothing tuned (<i>in-context learning</i>). Larger training sets are cut to a random <span data-n="tabpfn">10,000</span> rows. Datasets with too many input columns are skipped (more than <span data-n="tabpfnfeat">500</span> for TabPFN v2; more than <span data-n="tabiclfeat">200</span> for TabICL, the most this laptop's memory allowed), and TabPFN v2 also skips those with more than <span data-n="tabpfncls">10</span> classes. They run at their defaults, as context.</dd>
     </dl>
   </details>
   <div class="seg" id="gapf" role="group" aria-label="Filter datasets"></div>
@@ -380,7 +381,7 @@ ul.task-list li input[type="checkbox"] {
       <tr><td>Then</td><td colspan="2">The same step 3: one penalised linear model on the code, fitted with the labels.</td></tr>
     </tbody>
   </table></div>
-  <details class="check"><summary>Predict before you read on: on how many datasets will random codewords beat the fitted bank? Fewer than a third, about half, or more than two thirds? Then open.</summary>
+  <details class="check"><summary>Predict before you read on: the title gave away that random codewords can stand in for the clustering. But do they only match the fitted bank, or beat it? On how many datasets will they win: fewer than half, about half, or more than two thirds? Then open.</summary>
     <p>Hint: in the section 6 scene, <i>Random Voronoi centres</i> averaged into a smooth bump, while <i>Re-seeded k-means</i> barely blurred.</p>
     <p class="ans" id="rtcres">The results are loading.</p>
   </details>
@@ -460,7 +461,7 @@ ul.task-list li input[type="checkbox"] {
   <p class="kicker">12 · Take-aways</p>
   <h2>What we found</h2>
   <ul class="find" id="find"></ul>
-  <div class="aside" style="margin-top:28px"><b>So when would you use this?</b> For the best score on one table of data, use gradient boosting. Consider stacked clustering when (1) you must deploy a <i>linear</i> model, for example for a regulator, a scorecard or very fast scoring, but the pattern is nonlinear; (2) many prediction tasks share the same inputs, because the clusterings are fitted once without labels and each new task needs only a cheap linear fit; or (3) you want to know at which scale the structure lives: <code>attribution()</code> reports how much weight each clustering and cell size gets.</div>
+  <div class="aside" style="margin-top:28px"><b>So when would you use this?</b> For the best score on one table of data, use gradient boosting, a network built for tables such as RealMLP, or a tabular foundation model such as TabICL. A linear model on these codes is worth considering when (1) you must deploy a <i>linear</i> model, for example for a regulator, a scorecard (a points table, as used in credit scoring) or very fast scoring, but the pattern is nonlinear; (2) many prediction tasks share the same inputs, because the code is built once without labels and each new task needs only a cheap linear fit; or (3) you want to know at which scale the structure lives: <code>attribution()</code> reports the share of weight at each cell size k (and, for the clustering bank, each algorithm). Start with random triangle codes (<code>bank="random-triangle"</code>): nothing is fitted, there is no width to tune, and on this benchmark they did as well as the clustering bank or better. If you only want the best score of this kind, a Nyström kernel map (scikit-learn's <code>Nystroem</code>) scored higher still.</div>
 </div></section>
 
 <section class="band" id="use"><div class="wrap">
@@ -540,9 +541,9 @@ GridSearchCV(pipe, grid, cv=3).fit(X_tr, y_tr).best_params_</code></pre>
   <p class="kicker">Read more</p>
   <h2>The paper, the guide and the code</h2>
   <div class="readgrid">
-    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Journal version · PDF</span><b>Do Clustering Features Need Clustering?</b><span>The paper in TMLR journal format: the method, why random triangle codes are random features of one kernel, and a controlled experiment for each claim.</span></a>
+    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Short paper · PDF</span><b>Do Clustering Features Need Clustering?</b><span>The research paper: the method, what random triangle codes estimate, why random centres beat learned ones, and a controlled experiment for each claim.</span></a>
     <a class="readcard" href="companion/"><span class="tag">Student guide · HTML and <span class="nowrap">PDF</span></span><b>A Student's Guide</b><span>The method from first principles, with worked examples, exercises and answers. Start here if this page was your first look.</span></a>
-    <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Partitions All the Way Down</b><span>The long version: every experiment on this page, with tables, figures and significance tests.</span></a>
+    <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Clustering Features Without Clustering</b><span>The long version of the short paper: every experiment on this page, with tables, figures and significance tests.</span></a>
     <a class="readcard" href="api/"><span class="tag">API reference</span><b>The scikit-learn estimators</b><span>Every parameter, its default, the fitted attributes and the clustering algorithms.</span></a>
   </div>
   <div class="split repro">

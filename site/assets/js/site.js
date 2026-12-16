@@ -1,4 +1,4 @@
-// Microsite for "Partitions all the way down". Every number shown comes from site/data/*.json (written by `cbc report`).
+// Microsite for "Clustering features without clustering". Every number shown comes from site/data/*.json (written by `cbc report`).
 import * as THREE from "three";
 import { $, css, esc, pct, getJSON, pressed, reduce, nice, onFirstView, visibleLoop, makeRenderer, fit, orbit, lights, cellColor, ramp, countUp, PINK, TEAL } from "./common.js";
 import { codebook, softcodes, probe, families, kernel, highlight } from "./explainers.js";
@@ -170,7 +170,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     const B = R.benchmark, ds = B.datasets, nm = Object.fromEntries(B.methods.map((m) => [m.id, m.name]));
     const bus = ds.filter((d) => d.domain === "business");
     // counts in the text
-    const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString(), tabpfn: (R.tabpfn_max_n || 10000).toLocaleString(), tabpfncls: R.tabpfn_max_classes || 10 };
+    const nums = { datasets: ds.length, business: bus.length, svm: (R.svm_max_n || 10000).toLocaleString(), tabpfn: (R.tabpfn_max_n || 10000).toLocaleString(), tabpfncls: R.tabpfn_max_classes || 10, tabpfnfeat: R.tabpfn_max_features || 500, tabiclfeat: R.tabicl_max_features || 200 };
     const have = { business: bus.length > 0, combine: !!R.combine, large: ds.some((d) => d.large), realdata: bus.length > 0 || ds.some((d) => d.large), ablation: !!R.ablation,
       granularity: !!R.granularity, extensions: !!R.extensions,
       knobs: !!(R.granularity || R.extensions || R.combine || R.label_eff) };
@@ -238,7 +238,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     new ResizeObserver(draw).observe(fig);
 
     // ---- who wins where: rank matrix + per-dataset scoreboard
-    const order = ["scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "rsc_l2", "linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "rf", "hgb", "catboost", "tabpfn"].filter((m) => nm[m]);
+    const order = ["scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "rsc_l2", "linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "rf", "hgb", "catboost", "tabpfn", "tabicl"].filter((m) => nm[m]);
     const rank = (d) => { // rank only the methods that ran; ties share a rank
       const row = B.mean[d.id], v = order.map((m) => row[m]).filter((x) => x !== null && x !== undefined);
       return Object.fromEntries(order.map((m) => [m, row[m] === null || row[m] === undefined ? null : 1 + v.filter((x) => x > row[m] + 1e-9).length]));
@@ -438,7 +438,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     const both = (a, b) => ds.filter((d) => B.mean[d.id][a] != null && B.mean[d.id][b] != null);
     const versus = (a, b) => { const D = both(a, b), df = D.map((d) => B.mean[d.id][a] - B.mean[d.id][b]); return { n: D.length, win: df.filter((v) => v > 0.001).length, tie: df.filter((v) => Math.abs(v) <= 0.001).length, mean: df.reduce((x, y) => x + y, 0) / (df.length || 1) }; };
     const codeLin = versus("scf_l2", "linear_l2"), locLin = versus("scf_local_l2", "linear_l2"), stackKm = versus("scf_l2", "kmeans_l2"), rff = versus("scf_local_l2", "rff_l2");
-    const winners = Object.values(R.winners || {}), treeWins = winners.filter((m) => (R.kinds || {})[m] === "trees").length, netWins = winners.filter((m) => (R.kinds || {})[m] === "neural network").length;
+    const winners = Object.values(R.winners || {}), treeWins = winners.filter((m) => (R.kinds || {})[m] === "trees").length, netWins = winners.filter((m) => (R.kinds || {})[m] === "neural network").length, fmWins = winners.filter((m) => (R.kinds || {})[m] === "foundation model").length;
     const tieTxt = (v) => (v.tie ? `, tied on ${v.tie}` : "");
     const spoil = []; // the hero's one-line summary, from the same numbers as the findings below
     const F = [
@@ -451,7 +451,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       if ($("ablres")) $("ablres").innerHTML = `<b>The result${nAbl}.</b> Leaving out any one of the eight algorithms changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points. One ingredient was different: k-means' <i>graded</i> code.` +
         (dt !== undefined ? ` Taking it out ${dt < 0 ? "cost" : "added"} ${(100 * Math.abs(dt)).toFixed(1)} points,` : "") +
         ` and used on its own, at four sizes, it scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} than the whole bank. So what is a graded code?`;
-      if (x >= 0) spoil.push("most of the gain comes from scoring a point smoothly inside its cluster, not from stacking many algorithms.");
+      if (x >= 0) spoil.push("What matters is a graded score of how close a point is to each centre, not how many clustering algorithms are stacked.");
       F.push(["A graded code, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. The graded code matters more than the variety of algorithms.`]);
     }
     if (both("rsc_l2", "scf_l2").length) {
@@ -460,7 +460,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       const lt = both("rsc_l2", "kmtri_l2").length ? versus("rsc_l2", "kmtri_l2") : null;
       const fair = lt ? ` The bank also has one-hot columns, so in a fairer test the same number of triangle columns sat around k-means centres instead: random ${lt.win > lt.n / 2 ? "still won" : "won only"} on ${lt.win} of ${lt.n}, ${avg(lt.mean)}.` : "";
       if ($("rtcres")) $("rtcres").textContent = `${rWon ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, ${avg(rs.mean)}.` + fair;
-      spoil.push(rWon ? `Centres picked at random from the training data beat fitted clusterings on ${rs.win} of ${rs.n} datasets.`
+      spoil.unshift(rWon ? `Centres picked at random from the training data beat fitted clusterings on ${rs.win} of ${rs.n} datasets.`
         : `Fitted clusterings held their own against centres picked at random (random won on ${rs.win} of ${rs.n} datasets).`);
       F.push([`${rs.win} of ${rs.n}: random ${rWon ? "beats" : "against"} fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, ${avg(rs.mean)}.${fair}${rWon ? " Fitting the clusterings is not what makes the method work." : ""}`]);
     }
@@ -476,7 +476,11 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       if (nr) nr.textContent = `On the benchmark Nyström scores higher than RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)} (gaps under 0.1 points count as ties), by ${(100 * ny.mean).toFixed(1)} percentage points on average. After correcting for the many comparisons the paper makes, that gap could still be chance.`;
       F.push(["Nyström, a corrected Gaussian kernel on random points, does better still", `Nyström also picks random training points, but scores each point with Gaussian bumps around them instead of the triangle code. It beats RTC on ${ny.win} of ${ny.n} datasets${tieTxt(ny)}, though by only ${(100 * ny.mean).toFixed(1)} points on average. Random Fourier features (random waves) beat RTC on ${rf.win}. What matters is random codewords.` + (R.activation && Math.abs(R.activation.gaussian) < 0.3 ? " Nyström's edge seems to come from its correction for overlapping landmarks and its tuned width, not the bump shape: a Gaussian bump on the same codewords scored about the same as the triangle code (section 10)." : " Nyström also differs in its bump shape, its correction and its tuning (section 10).")]);
     }
-    F.push([`${netWins + treeWins} of ${winners.length} won by networks or trees`, `Modern neural networks built for tables (RealMLP, TabM) win ${netWins} datasets and tree ensembles (random forest, gradient boosting, CatBoost) ${treeWins}: they are still the best single choice for one table of data. On the ${hard.length} datasets that are not small classroom sets (such as Iris and Wine), SCF-local closes a median ${(100 * med(hard.map((d) => R.gap[d]?.scf_local_l2 ?? null))).toFixed(0)}% of the gap between a linear model and the best of random forest and gradient boosting.`]);
+    const restKinds = Object.entries(winners.reduce((a, m) => { const k = (R.kinds || {})[m]; if (!["foundation model", "neural network", "trees"].includes(k)) a[k] = (a[k] || 0) + 1; return a; }, {}));
+    const kindName = { linear: "linear models", kernel: "kernel methods", neighbours: "nearest neighbours" };
+    const codeWins = winners.filter((m) => ["random triangle codes", "stacked clusters", "single clustering"].includes((R.kinds || {})[m])).length;
+    const rest = restKinds.length ? ` The other ${winners.length - fmWins - netWins - treeWins} went to ${restKinds.map(([k, n]) => `${kindName[k] || k} (${n})`).join(" and ")}${codeWins ? "" : "; no code-based method won a dataset"}.` : "";
+    F.push([`${fmWins + netWins + treeWins} of ${winners.length} won by foundation models, networks or trees`, `Tabular foundation models (TabPFN v2, TabICL, run at their defaults as context) win ${fmWins} datasets, other neural networks (RealMLP, TabM, MLP) ${netWins} and tree ensembles (random forest, gradient boosting, CatBoost) ${treeWins}: they are still the best choice for one table of data.${rest} On the ${hard.length} datasets that are not small classroom sets (such as Iris and Wine), SCF-local closes a median ${(100 * med(hard.map((d) => R.gap[d]?.scf_local_l2 ?? null))).toFixed(0)}% of the gap between a linear model and the better of random forest and gradient boosting (not the foundation models or networks).`]);
     if (R.multitask && R.multitask.length) {
       const fm = R.multitask.filter((r) => r.dataset === "fashion_mnist"), g = (m) => fm.find((r) => r.method === m);
       if (g("rsc_shared") && g("hgb")) {
