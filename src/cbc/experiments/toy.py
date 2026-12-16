@@ -21,7 +21,7 @@ from sklearn.preprocessing import StandardScaler
 from ..data import _spirals
 from ..heads import linear_head, select_and_fit
 from ..methods import _RFFModel
-from ..stack import ClusterStackFeaturizer
+from ..stack import RANDOM_TRIANGLE_BANK, ClusterStackFeaturizer
 
 GRID = 160
 TOY_BANK = {
@@ -87,6 +87,11 @@ def run(task, cfg):
         rows.append({"method": "kmeans32_l2", "accuracy": acc})
         acc, out["scf"] = l2(Ftr, Fte, FG)
         rows.append({"method": "scf_l2", "accuracy": acc})
+        # RTC: the same read-out on triangle codes around random training points, with no clustering fitted
+        # (the site's hero figure sets it beside the clustering bank)
+        r = ClusterStackFeaturizer(RANDOM_TRIANGLE_BANK, pca_dim=None, random_state=0).fit(Xtr)
+        acc, out["rtc"] = l2(r.transform(Xtr), r.transform(Xte), r.transform(G))
+        rows.append({"method": "rsc_l2", "accuracy": acc})
         rff = select_and_fit(lambda p: _RFFModel("classification", p, 10.0, Ftr.shape[1], 0, {}),
                              [0.5, 2.0, 8.0], Xtr, ytr, "classification", 0).model
         out["rff"] = rff.predict_proba(G)[:, 1]
