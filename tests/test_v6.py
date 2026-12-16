@@ -246,6 +246,31 @@ def test_whitening_ignores_duplicated_landmarks():
     assert not np.allclose(Ridge(alpha=1.0).fit(U1, y).predict(U1), Ridge(alpha=1.0).fit(U2, y).predict(U2), atol=1e-3)
 
 
+def test_median_triangle_switches_on_half_the_centres():
+    rng = np.random.default_rng(0)
+    for k in (8, 9):
+        D = rng.random((40, k))
+        on = (triangle(D, "median") > 0).sum(1)
+        assert (on == k // 2).all()  # strictly below the median: k/2 for even k, (k-1)/2 for odd k
+    D = np.array([[1.0, 2.0, 3.0, 100.0]])  # one far centre pulls the mean (26.5) up, not the median (2.5)
+    assert (triangle(D) > 0).sum() == 3 and (triangle(D, "median") > 0).sum() == 2
+    assert np.allclose(triangle(D, "mean"), triangle(D))
+    with pytest.raises(ValueError):
+        triangle(D, "mode")
+
+
+def test_tri_threshold_mean_arm_is_the_e14_triangle_code():
+    """The study's mean arm must be E14's triangle code, so the two studies share their centres and code."""
+    from cbc.experiments import soft_random, tri_threshold
+
+    rng = np.random.default_rng(1)
+    C, Ztr, Zte = rng.standard_normal((16, 5)), rng.standard_normal((60, 5)), rng.standard_normal((20, 5))
+    for a, b in zip(tri_threshold._code("mean", C, Ztr, Zte), soft_random._tri_code(C, Ztr, Zte)):
+        assert np.array_equal(a, b)
+    a, _ = tri_threshold._code("median", C, Ztr, Zte)
+    assert a.max() == pytest.approx(1.0) and ((a > 0).sum(1) == 8).all()
+
+
 def test_label_efficiency_gives_the_read_out_only_the_labelled_rows():
     """The clusterings see every training input, the read-out only the labelled subset (a stale cache key broke this)."""
     from cbc.experiments import label_efficiency

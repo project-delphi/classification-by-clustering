@@ -30,6 +30,7 @@ from . import (
     soft_random,
     sparsity,
     toy,
+    tri_threshold,
 )
 
 EXPERIMENTS = {
@@ -54,4 +55,5 @@ EXPERIMENTS = {
     "readouts": readouts,
     "simulation": simulation,
     "kernel_bias": kernel_bias,
+    "tri_threshold": tri_threshold,
 }
