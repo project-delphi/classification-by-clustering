@@ -3,19 +3,19 @@
 **What we learned.** Partitions fit without labels make a linear read-out a real nonlinear learner, but
 the reason is not the one the method was built on. Heterogeneous clusterings matter less than the triangle
 code, and the triangle code works better around random training points than around $k$-means centres.
-@prp-random and @sec-mechanism explain this: random triangle codes are random features of one kernel, the
-number of cells is not a scale, and for an unwhitened code random training points make better centres than
-$k$-means, whose restarts also add few new directions; with Nyström's whitening the difference disappears.
+@prp-random and @sec-mechanism explain part of this: random triangle codes are random features of one kernel, the
+number of cells is not a scale, and $k$-means loses when its restarts are stacked, not as a single large set.
 Stacked clustering is thus a random-feature kernel approximation with an unusual activation. Partitions should still be stacked, not
 merged, and the code needs raw and cluster-gated linear terms when targets are near-linear or
-high-dimensional. Kernel approximations, modern tabular networks and trees remain more accurate.
+high-dimensional. Kernel approximations, trees, modern tabular networks and, most of all, tabular foundation models
+remain more accurate.
 
 **When to use it.** We would reach for a fixed code with a linear read-out, and then for random
 centres rather than a fitted bank, when (i) a linear or GLM read-out is required (calibration, auditing, or a system that only scores
 linear models) and some nonlinearity is wanted without trees; (ii) one table feeds many targets, where a
 shared ridge fit makes every extra target almost free (@sec-multitask); or (iii) one wants a geometric
-diagnostic of a fitted bank. We would not use it to chase accuracy on a single tabular task, where a modern
-tabular network or gradient boosting remains the better tool, nor as a semi-supervised method on data without clear gaps, nor on
+diagnostic of a fitted bank. We would not use it to chase accuracy on a single tabular task, where a tabular
+foundation model, a modern tabular network or gradient boosting remains the better tool, nor as a semi-supervised method on data without clear gaps, nor on
 tables with many uninformative columns unless they are screened first (@sec-noise).
 
 **Limitations.** Our benchmark has {{< var NDatasets >}} datasets and 3--5 seeds, and the RBF SVM sees at most
@@ -28,14 +28,13 @@ a task-appropriate metric could change the picture, as it did for $k$-means feat
 [@coates2011analysis]. The bank's granularities were set once (@sec-knobs: a finer bank is often slightly
 better). We did not try deeper stacks (clustering the codes) or supervised cell refinement.
 
-**Reproducibility.** The repository holds the code, configuration, data fingerprints and raw per-task
-results; `make all` reruns everything and `make verify` checks the benchmark to within $0.015$ per entry.
+**Reproducibility.** The repository holds the code, configuration, data fingerprints and raw
+results; `make all` reruns everything.
 
 # Conclusion {#sec-conclusion}
 Label-free partitions read out by one penalised linear model turn a linear learner into a useful nonlinear
-one, but the clustering is the least important part: a triangle code around random training points does as
-well or better, because it estimates one smooth kernel. Clusterings are best seen as an inspectable,
-reusable basis for linear models, and their centres as landmarks that need not be learned.
+one, but with several hundred centres the clustering itself is not needed: a triangle code around random training points does as
+well or better. Clusterings are best seen as an inspectable, reusable basis for linear models.
 
 # AI usage statement {#sec-ai-usage .unnumbered}
 Claude Code (Anthropic's Claude Opus 5.5) was used to write the code and pipeline, produce the figures and
