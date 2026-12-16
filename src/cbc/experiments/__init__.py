@@ -10,9 +10,11 @@ interrupted runs resume where they stopped.
 
 from . import (
     ablation,
+    ablation_wide,
     append,
     balance,
     benchmark,
+    budget,
     combine,
     extensions,
     granularity,
@@ -24,12 +26,14 @@ from . import (
     noise,
     random_partitions,
     readouts,
+    restarts,
     scaling,
     simulation,
     soft_activation,
     soft_random,
     sparsity,
     toy,
+    tri_threshold,
 )
 
 EXPERIMENTS = {
@@ -54,4 +58,8 @@ EXPERIMENTS = {
     "readouts": readouts,
     "simulation": simulation,
     "kernel_bias": kernel_bias,
+    "tri_threshold": tri_threshold,
+    "restarts": restarts,
+    "budget": budget,
+    "ablation_wide": ablation_wide,
 }

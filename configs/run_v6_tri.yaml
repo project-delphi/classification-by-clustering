@@ -1,0 +1,6 @@
+# v6 post hoc (exploratory): the triangle code's threshold, mean (RTC) vs median, on the eight exploration sets.
+# CPU only; run after the foundation-model chain, not alongside it (swap on a 16 GB laptop).
+extends: full.yaml
+n_workers: 4
+threads_per_worker: 2
+experiments: [tri_threshold]

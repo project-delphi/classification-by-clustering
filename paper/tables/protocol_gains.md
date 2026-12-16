@@ -1,4 +1,4 @@
-| Method | wider grid (at tol 1e-4) | convergence | both |
+| Method | Wider grids | Convergence | Both |
 |:--|:-:|:-:|:-:|
 | RTC | +0.33 | +0.70 | +1.02 |
 | Nyström | +0.18 | +0.69 | +0.87 |

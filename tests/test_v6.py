@@ -246,6 +246,73 @@ def test_whitening_ignores_duplicated_landmarks():
     assert not np.allclose(Ridge(alpha=1.0).fit(U1, y).predict(U1), Ridge(alpha=1.0).fit(U2, y).predict(U2), atol=1e-3)
 
 
+def test_median_triangle_switches_on_half_the_centres():
+    rng = np.random.default_rng(0)
+    for k in (8, 9):
+        D = rng.random((40, k))
+        on = (triangle(D, "median") > 0).sum(1)
+        assert (on == k // 2).all()  # strictly below the median: k/2 for even k, (k-1)/2 for odd k
+    D = np.array([[1.0, 2.0, 3.0, 100.0]])  # one far centre pulls the mean (26.5) up, not the median (2.5)
+    assert (triangle(D) > 0).sum() == 3 and (triangle(D, "median") > 0).sum() == 2
+    assert np.allclose(triangle(D, "mean"), triangle(D))
+    with pytest.raises(ValueError):
+        triangle(D, "mode")
+
+
+def test_tri_threshold_mean_arm_is_the_e14_triangle_code():
+    """The study's mean arm must be E14's triangle code, so the two studies share their centres and code."""
+    from cbc.experiments import soft_random, tri_threshold
+
+    rng = np.random.default_rng(1)
+    C, Ztr, Zte = rng.standard_normal((16, 5)), rng.standard_normal((60, 5)), rng.standard_normal((20, 5))
+    for a, b in zip(tri_threshold._code("mean", C, Ztr, Zte), soft_random._tri_code(C, Ztr, Zte)):
+        assert np.array_equal(a, b)
+    a, _ = tri_threshold._code("median", C, Ztr, Zte)
+    assert a.max() == pytest.approx(1.0) and ((a > 0).sum(1) == 8).all()
+
+
+def test_restart_arms_run_from_random_points_to_full_kmeans():
+    """E19: k-means on k points returns those points, so the subsample dial starts at random centres."""
+    from cbc.experiments import restarts
+
+    rng = np.random.default_rng(0)
+    Z = rng.standard_normal((400, 4)).astype(np.float32)
+    C = restarts._kmeans(Z[:16], 16, 0, rng)
+    assert np.allclose(np.sort(C, axis=0), np.sort(Z[:16], axis=0), atol=1e-5)
+    arms = restarts.centre_sets(Z, [8, 16], rng)
+    assert all(len(v) == restarts.DRAWS for k, v in arms.items() if k.endswith("@4"))
+    assert arms["one-random"][0][0].shape == arms["one-learned"][0][0].shape == (100, 4)
+
+
+def test_budget_compares_one_set_of_each_size():
+    """E21: repeated single sets in both arms, with matched columns and no size above a quarter of the rows."""
+    from cbc.experiments import budget
+
+    rows = budget.run({"dataset": "iris", "seed": 0}, {"budget": {"wide": True}})
+    got = sorted((r["variant"], r["repeat"]) for r in rows)
+    assert got == sorted((f"{a}-8", r) for a in ("random", "learned") for r in range(budget.REPEATS))  # 120 rows: k = 8 only
+    assert all(r["n_features"] == r["k"] <= r["n_train"] // 4 for r in rows)
+
+
+def test_label_efficiency_gives_the_read_out_only_the_labelled_rows(monkeypatch):
+    """The clusterings see every training input, the read-out only the labelled subset (a stale cache key broke this:
+    the read-out then got the code of all 120 training rows against 60 labels)."""
+    from cbc import stack
+    from cbc.experiments import label_efficiency
+
+    fitted, fit = [], stack.ClusterStackFeaturizer.fit
+
+    def counting_fit(self, X, *a, **k):
+        fitted.append(len(X))
+        return fit(self, X, *a, **k)
+
+    monkeypatch.setattr(stack.ClusterStackFeaturizer, "fit", counting_fit)
+    rows = label_efficiency.run({"dataset": "iris", "fraction": 0.5, "seed": 0},
+                                {"label_efficiency": {"methods": ["scf_l2"]}})
+    assert len(rows) == 1 and rows[0]["n_labelled"] == 60 and rows[0]["score"] > 0.6
+    assert fitted == [120]  # one bank, fitted on every training input and not refitted on the labelled rows
+
+
 def test_triangle_kernel_bias_falls_like_one_over_k():
     """Proposition 2(iii) on a smooth law: the bias of the k-cell kernel falls faster than 1/sqrt(k)."""
     rng = np.random.default_rng(2)
@@ -288,8 +355,12 @@ def test_edge_row():
     assert _edge_row({"task": "classification", "grid": "wide", "method": "rsc_l2", "param": 1e4})["pen"] == "weak"
     assert _edge_row({"task": "regression", "grid": "wide", "method": "rsc_l2", "param": 1e-3})["pen"] == "weak"
     assert _edge_row({"task": "regression", "method": "rsc_l2", "param": 10.0})["pen"] is None
-    e = _edge_row({"task": "classification", "method": "nystrom_l2", "param": [4.0, 1.0]})  # v5: multiplier, C
+    e = _edge_row({"task": "classification", "method": "nystrom_l2", "param": [0.4, 1.0], "d": 10})  # 4 / d, C
     assert e["bw"] is True and e["pen"] is None
+    # wider than 64 inputs: Nystrom's grid was built in the 64-d clustering space, RFF's on the raw inputs
+    assert _edge_row({"task": "classification", "method": "nystrom_l2", "param": [0.25 / 64, 1.0], "d": 108})["bw"]
+    assert not _edge_row({"task": "classification", "method": "nystrom_l2", "param": [1 / 64, 1.0], "d": 108})["bw"]
+    assert _edge_row({"task": "classification", "method": "rff_l2", "param": [4 / 108, 1.0], "d": 108})["bw"]
     e = _edge_row({"task": "classification", "grid": "wide", "method": "nystrom_l2", "param": [0.3, 1e-4],
                    "gamma_index": 3, "n_gammas": 7})
     assert e["bw"] is False and e["pen"] == "strong"

@@ -1,41 +1,37 @@
 # Discussion {#sec-discussion}
 
-**What we learned.** Partitions fit without labels make a linear read-out a real nonlinear learner, but not for
-the reason the method was built on. The heterogeneous bank matters less than one code, and that code works
-better around random training points than around $k$-means centres, with everything else held fixed. Random
-triangle codes are random features of one kernel whose width follows the data, so the number of cells is not a
-scale; $k$-means restarts add few new directions; and neither the "one learned set is the better estimate"
-nor the "bagging restores independence" prediction is supported. Why random centres beat learned ones is only
-partly explained: a single random set spans more directions, the Lloyd iterations themselves cost accuracy, and
-the advantage disappears once the code is whitened, which points to how an unwhitened ridge penalty weighs
-crowded centres. Seen this way, clustering-based features are a
-random-feature kernel approximation with data landmarks and an unusual activation, and a Gaussian Nyström map
-on the same kind of landmarks does slightly better (not significantly, and with a larger grid). The parts that remain useful are generic: stack rather than
-merge, keep codes unnormalised, and add raw and gated linear terms when the target is nearly linear or the
-inputs are wide.
+**What we learned.** For large triangle codes on tabular data, the answer to the title's question is no. Centres drawn at random from
+the training inputs do better than stacked runs of $k$-means, and our controls show no difference between single sets of 128 centres
+or more, though at 128 and 512 the intervals still allow a point or more either way. With fewer centres, fitting them seems to help. Where the
+balance tips may depend on the data and the code: with 1,000 Gaussian units, @que2016back found $k$-means centres ahead on images of digits and
+on Cover Type, a tabular set that is also one of ours. So a pipeline that has room for many centres can draw them at random, or run $k$-means
+once. Columns seem better spent on one larger $k$-means set than on restarts. As landmarks for a fixed triangle kernel, random and $k$-means centres are practically equivalent. A code around random training
+points is a random-feature map with landmarks at the data, and the tools for such maps apply: more centres reduce the
+variance, whitening lets the landmarks act only through their span, and the number of centres per set is not a scale to tune.
 
-**When to use it.** We would reach for random triangle codes with a linear read-out, rather than a fitted bank,
-when a linear or GLM read-out is required (for calibration, or deployment in a system that only scores linear
-models) and some nonlinearity is wanted without trees, or when one table feeds many targets and cost matters
-more than a few points of AUC. We would not use it to chase accuracy on a single
-tabular task, where a modern tabular network or gradient boosting remains the better tool, nor, on our evidence, as a semi-supervised method,
-nor on tables with many uninformative columns unless they are screened first (@sec-noise).
+**What we could not explain.** That stacked runs repeat each other fits our controls, but the number of new directions, our measure
+of repetition, does not predict the loss from one dataset to the next. Another candidate, that $k$-means spreads its centres more evenly than
+the data, fails our test: centres sampled from such a law do as well as random ones.
 
-**Limitations.** {{< var NDatasets >}} datasets and 3--5 seeds suffice to separate the code-based methods from
-linear and from naive cluster-then-predict, and the planned comparisons resolve random against learned centres,
-but they do not order the kernel-type methods among themselves, and the effects we report for the triangle
-code are modest (a median of {{< var PairRscLTwoVsKmtriLTwoMedian >}} points for random against learned centres).
-The Wilcoxon test ranks differences across accuracy, $R^2$ and AUC; the sign tests, which do not, agree. The mechanism study uses
-{{< var NMechDatasets >}} datasets with training sets capped at 20,000 rows. All codes use Euclidean geometry on
-standardised inputs, PCA-reduced to 64 dimensions; a learned or task-specific metric could change the picture,
-as it did for $k$-means features on images [@coates2011analysis]. The modern baselines run at their published
-defaults, not tuned or ensembled. We did not try deeper stacks or supervised refinement
-of cells; read-outs that select whole partitions keep most of them (@sec-readouts).
+**When to use it.** Random triangle codes suit a setting that requires a linear read-out, such as a deployed scoring system
+that accepts only linear models, and that needs some nonlinearity without a bandwidth search. A Gaussian Nyström map is the
+more accurate choice when its tuning and whitening are affordable. For accuracy alone on one table, a
+tabular foundation model, a recent tabular network or boosted trees are better tools. Like every distance-based code, triangle codes
+suffer when many inputs carry no signal (@sec-noise).
+
+**Limitations.** (1) The effects are modest: the HL gain of random over $k$-means centres is {{< var HoRscLTwoVsKmtriLTwoHL >}} points,
+and it was not significant under our first protocol. (2) The held-out sets were held out from the development of RTC, not
+unseen, and {{< var NEasy >}} of the {{< var NHeldOut >}} are easy sets on which methods differ little. (3) The planned comparison sets random
+centres against four stacked runs of $k$-means, which our controls suggest is a poor way to use $k$-means. We compared single sets only on the exploration sets. (4) The mechanism studies, the post hoc controls among
+them, use eight datasets and training sets capped at 20,000 rows; the tests of centre laws on held-out sets use one seed. (5) The whitened comparison uses
+a kernel estimated from random centres. (6) All codes use Euclidean distances on standardised inputs, reduced to at most 64
+dimensions. Learned metrics, images and text may behave differently. (7) Published defaults of modern learners
+are compared with our searched grids, and the kernel baselines still often select the edge of theirs. (8) We study codes read out by a
+linear model; clustering may serve other ends, such as summarising data, that we do not test.
 
 # Conclusion {#sec-conclusion}
 
-Clustering-based features work, in that label-free partitions read out by one penalised linear model turn a
-linear learner into a useful nonlinear one. But the clustering is the least important part. A triangle code
-around random training points does better than the same code around learned centres; it estimates one kernel
-whose number of cells barely matters, and classical kernel approximations, neural networks and tree ensembles
-rank above it. The centres of clustering-based features are landmarks, and they need not be learned.
+Do clustering features need clustering? For triangle codes with many centres, we find that they do not. Centres drawn at random from the training
+inputs do better than stacked runs of $k$-means on held-out datasets, and about as well as one large $k$-means set on the development
+datasets. With only a few centres, fitting them seems to help. The centres act as landmarks, and once a code has room for several hundred of them,
+drawing them at random is the simpler choice.

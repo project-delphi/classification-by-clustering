@@ -95,17 +95,19 @@ We add four current tabular learners with their authors' *pre-tuned defaults* an
 [@holzmuller2024better] and *TabM* [@gorishniy2025tabm] (from `pytabkit`; each holds out a fifth of the
 training split for early stopping), and the in-context foundation models *TabPFN* v2 [@hollmann2025accurate] and
 *TabICL* [@qu2025tabicl], which condition on at most {{< var TabpfnMaxN >}} training rows (a stratified subsample on
-larger sets); TabPFN supports at most ten classes and is reported as missing on larger label sets.
-Defaults are a different protocol from our grid search, and tuning plus ensembling would improve these
-models further [@erickson2025tabarena]; their numbers are therefore conservative.
+larger sets). TabPFN v2 is missing on sets with more than {{< var TabpfnMaxClasses >}} classes or
+{{< var TabpfnMaxFeatures >}} columns, and TabICL on sets with more than {{< var TabiclMaxFeatures >}} columns
+(memory), so the two foundation models are left out of the average ranks and the
+planned tests and serve as context. Defaults are a different protocol from our grid search, and tuning plus
+ensembling would improve these models further [@erickson2025tabarena]; their numbers are therefore conservative.
 
 **Statistics.** Across datasets we compare average ranks with the Friedman test and the Nemenyi critical difference,
 and run Holm-corrected Wilcoxon signed-rank tests of SCF-local against every other
 method [@demsar2006statistical]. RTC came out of an exploratory study on eight datasets ({{< var ExplorationSets >}}), and the comparisons it
 suggested (RTC against learned triangle codes, against the bank and against Nyström; RTC-local against SCF-local;
 and linear on the PCA space against linear on the inputs) were fixed after it. We test them as one family, with
-sign and Wilcoxon tests Holm-corrected together, on the {{< var NHeldOut >}} datasets that no exploratory study used,
-and report Hodges–Lehmann intervals [@hodges1963estimates]; the same family on all {{< var NDatasets >}} datasets is
+sign and Wilcoxon tests Holm-corrected together, on the {{< var NHeldOut >}} datasets that played no part in developing
+RTC (some appear in side studies that do not compare centres), and report Hodges–Lehmann intervals [@hodges1963estimates]; the same family on all {{< var NDatasets >}} datasets is
 descriptive. To put classification and regression on one scale we also report
 the *gap closed*:
 $(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, where $s_{\text{tree}}$ is

@@ -1,0 +1,6 @@
+# Post hoc (exploratory): learned centres against repeated restarts on the eight exploration sets, then the ablation's
+# main contrast under the wide protocol. CPU only.
+extends: full.yaml
+n_workers: 4
+threads_per_worker: 2
+experiments: [restarts, ablation_wide]

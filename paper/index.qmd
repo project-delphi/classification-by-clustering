@@ -1,6 +1,6 @@
 ---
-title: "Partitions All the Way Down"
-subtitle: "Classification and Regression by Stacked Clustering"
+title: "Clustering Features Without Clustering"
+subtitle: "Classification and Regression by Stacked Clustering and Random Landmarks"
 author: Ravi Kalia
 date: 2026-12-05
 date-format: "MMMM YYYY"
@@ -17,10 +17,10 @@ abstract: |
   {{< var PairRscLTwoVsScfLTwoWins >}} of {{< var NDatasets >}} datasets, and $k$-means triangle codes of the same width on
   {{< var PairRscLTwoVsKmtriLTwoWins >}}. We show that triangle codes around random centres estimate one kernel,
   up to a bias that falls as $1/k$ in the number of cells $k$, and find experimentally that for random centres the
-  number of cells barely matters and that random centres lead $k$-means at every number of draws, while
-  $k$-means restarts span few new directions; several predictions about learned centres fail. A Gaussian Nyström map on random
-  landmarks is ahead on most datasets, and random Fourier features, modern tabular networks (RealMLP, TabM) and tree ensembles remain
-  stronger on accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a
+  number of cells barely matters. One set of random centres is level with one set of $k$-means centres, and random
+  centres pull ahead as sets are added, while $k$-means restarts span few new directions. A Gaussian Nyström map on random
+  landmarks is ahead on most datasets, and random Fourier features, tree ensembles, modern tabular networks (RealMLP, TabM) and, most of all, the tabular
+  foundation model TabICL remain stronger on accuracy alone. A fixed code pays off on cost when one table feeds many targets. Merging partitions into a
   consensus loses accuracy, and clusterings fit on unlabelled inputs gave no clear label-efficiency
   gain. A scikit-learn estimator and a one-command reproduction are released.
 thanks: |

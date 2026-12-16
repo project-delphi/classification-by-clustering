@@ -87,40 +87,40 @@ $s_Q(\boldsymbol x,\boldsymbol c)=(\mu_Q(\boldsymbol x)-\lVert\boldsymbol x-\bol
 and $\sigma_{\boldsymbol x}^2=\operatorname{Var}_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert$. Both kernels are positive semi-definite, and:
 (i) for any $\boldsymbol x,\boldsymbol x'$, with probability at least $1-\delta$,
 $\big\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\big\rvert\le 3D^2\sqrt{\log(2/\delta)/(2Mk)}$;
-(ii) on $n$ inputs, with probability at least $1-\delta$ and $\ell=\log(2n/\delta)$, the Gram matrices satisfy
-$n^{-1}\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le D^2\big(\sqrt{2\ell/M}+2\ell/(3M)\big)$;
+(ii) on $n$ fixed inputs, with probability at least $1-\delta$, the Gram matrices satisfy
+$n^{-1}\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le 3D^2(Mk)^{-1/2}\big(\tfrac12+\sqrt{\log(1/\delta)/2}\big)$;
 (iii) $\lvert\kappa_k-\kappa_Q\rvert\le D(\sigma_{\boldsymbol x}+\sigma_{\boldsymbol x'})/\sqrt k$, and if the law of
 $\lVert\boldsymbol x-\boldsymbol c\rVert$ has a density bounded by $f_{\boldsymbol x}$ (likewise for $\boldsymbol x'$), with $\bar f=\max(f_{\boldsymbol x},f_{\boldsymbol x'})$ and $\bar\sigma=\max(\sigma_{\boldsymbol x},\sigma_{\boldsymbol x'})$,
 $\lvert\kappa_k-\kappa_Q\rvert\le(3\bar\sigma^2+8D\bar f\bar\sigma^2)/k+8\bar fD^3/k^2$.
 :::
 
-The proof is in @sec-app-proofs. Three consequences follow. First, the stacked code is a random-feature map for $\kappa_k$
-[@rahimi2008weighted]. The columns of one draw are dependent, since each depends on all centres through
-$\bar d_C$, so for the whole Gram matrix the independent unit is the draw: by (ii), ridge on RTC fits the training
-data as kernel ridge regression with $\kappa_k$ does, up to an error that shrinks as $M^{-1/2}$. At four draws per $k$ the
-bound is vacuous (it gives only the rate in $M$), and we do *not* claim that the read-out inherits the generalisation rates of random features
+The proof is in @sec-app-proof-random. Three consequences follow. First, the stacked code is a random-feature map for $\kappa_k$
+[@rahimi2008weighted]. The columns of one draw are dependent, but only through their common mean $\bar d_C$, so
+the error depends on the total number of centres: by (ii), ridge on RTC fits the training
+data as kernel ridge regression with $\kappa_k$ does, up to an error that shrinks as $(Mk)^{-1/2}$. The constants are
+worst-case and at our sizes the bound is vacuous (it gives only the rate), and we do *not* claim that the read-out inherits the generalisation rates of random features
 [@rudi2017generalization], which would need control of the kernel's spectrum. Nor is the code a Nyström map: there
 is no whitening by the landmarks' Gram matrix. It is closest to similarity features to random landmarks
 [@balcan2008theory] and to RBF networks whose centres are drawn from the data [@broomhead1988radial]; since
 $\mu_Q(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert$ is a centred distance, $\kappa_Q$ is a rectified relative of the
 distance-induced kernels of @sejdinovic2013equivalence. Second, by (iii) every $k$ estimates nearly the same
 kernel $\kappa_Q$, whose width is set by the mean distance to the centres rather than by $k$, and under the density
-condition the bias falls as $1/k$; @sec-mechanism tests whether a budget of centres may be split freely across $k$.
+condition the bias falls as $1/k$ (for $Q$ uniform on $n$ training points the condition holds up to a term of order
+$n^{-1/2}$, which keeps the rate for $k\le n$); @sec-mechanism tests whether a budget of centres may be split freely across $k$.
 Third, the implemented code draws centres without replacement, divides each block by its maximum on the
 training set (which makes it scale-invariant, so it needs no bandwidth) and stacks four values of $k$, so the
 read-out sees a weighted sum of $\kappa_8,\dots,\kappa_{512}$.
 
 **Learned versus random centres.** A $k$-means centre set is not a sample from $q$, so learned triangle
-codes estimate a different kernel. With many centres, optimal quantiser points have density proportional to
+codes estimate a different kernel. As $k\to\infty$, *optimal* quantiser points have density proportional to
 $q^{d/(d+2)}$ [@gersho1979asymptotically; @graf2000foundations], *flatter* than the density $q$ of random training
-points: $k$-means moves centres out of dense regions into sparse ones. The $d$ that matters is the data's intrinsic
+points. This is a limit: at $k\le512$ a centroid averages over a large cell, which pulls it towards the bulk. The $d$ that matters is the data's intrinsic
 dimension, not 64, and its estimates on our datasets put the exponent between {{< var LmAlphaKmMin >}} and
 {{< var LmAlphaKmMax >}}. This matters because the centre law sets the price of variation. With the profile $s$ held
 fixed, the RKHS norm of $f=\int s(\cdot,\boldsymbol c)\,g(\boldsymbol c)\,Q(d\boldsymbol c)$ is the smallest such $\int g^2dQ$
 [@steinwart2008support, Thm. 4.21], so moving from centre law $Q$ to $Q'$ (write $g\,dQ=(g\,dQ/dQ')\,dQ'$) multiplies the
-price of building $f$ from centres near $\boldsymbol c$ by $dQ/dQ'(\boldsymbol c)$. Relative to random centres, $k$-means multiplies it
-by a constant times $q(\boldsymbol c)^{2/(d+2)}$, so an unwhitened read-out on learned centres bends least readily where
-test points are dense. Restarts of $k$-means reach similar optima, so
+price of building $f$ from centres near $\boldsymbol c$ by $dQ/dQ'(\boldsymbol c)$. Relative to random centres, the limiting law multiplies it
+by a constant times $q(\boldsymbol c)^{2/(d+2)}$, which makes centres dear where the data are dense. Restarts of $k$-means reach similar optima, so
 their codes are strongly dependent: averaging $M$ estimates with pairwise correlation $\rho$ reduces the variance
 only by $(1+(M-1)\rho)/M$. On the other hand one learned set may be the better single estimate, as $k$-means
 landmarks are for Nyström [@zhang2008improved; @oglic2017nystrom]. This gives four hypotheses: centres drawn from

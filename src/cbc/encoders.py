@@ -52,9 +52,20 @@ def gated_block(labels: np.ndarray, k: int, Z: np.ndarray):
     return sp.csr_matrix((Z.ravel() / 3.0, (rows, cols)), shape=(n, k * d), dtype=np.float32)
 
 
-def triangle(dist: np.ndarray) -> np.ndarray:
-    """Coates et al. (2011) 'triangle' activation: max(0, mean(z) - z_j)."""
-    return np.maximum(0.0, dist.mean(axis=1, keepdims=True) - dist).astype(np.float32)
+def triangle(dist: np.ndarray, threshold: str = "mean") -> np.ndarray:
+    """Coates et al. (2011) 'triangle' activation: max(0, mean(z) - z_j).
+
+    ``threshold="median"`` (a post hoc variant, used only by the ``tri_threshold`` study) replaces the mean distance by
+    the median one, which switches on exactly half the centres for every point and is not pulled up by a few far
+    centres, as the mean is.
+    """
+    if threshold == "mean":
+        thr = dist.mean(axis=1, keepdims=True)
+    elif threshold == "median":
+        thr = np.median(dist, axis=1, keepdims=True)
+    else:
+        raise ValueError(f"unknown triangle threshold {threshold!r}")
+    return np.maximum(0.0, thr - dist).astype(np.float32)
 
 
 def _sub(X, m, rng):

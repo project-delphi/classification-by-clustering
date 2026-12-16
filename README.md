@@ -1,4 +1,4 @@
-# Partitions All the Way Down: Classification & Regression by Stacked Clustering
+# Clustering Features Without Clustering: Classification & Regression by Stacked Clustering and Random Landmarks
 
 Fit many clustering algorithms **without labels** (k-means, bisecting k-means,
 random-projection k-means, Gaussian mixtures, Ward, BIRCH, spectral, HDBSCAN), each at

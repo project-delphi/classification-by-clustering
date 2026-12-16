@@ -1,76 +1,64 @@
 # Experimental protocol {#sec-setup}
 
-**Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets, @sec-app-data).
-{{< var NScience >}} are scientific benchmarks ({{< var NEasy >}} deliberately easy, such as Iris and two spirals,
-and {{< var NHardScience >}} standard ones from physics, ecology, vision, speech, census, robotics, housing,
-materials, audio, medicine and GPU engineering). {{< var NBusiness >}} come from business and finance: bank
-telemarketing, motor-insurance claims, insurance loss reserving, two corporate-bankruptcy sets, credit default,
-audit risk, equity direction, airline delay and retail purchases. {{< var NLarge >}} sets are capped at
-{{< var LargeRows >}} rows. We use the business sets as generic tabular benchmarks, not as faithful versions of
-their applications. Three have a time or group structure that our random split ignores. Dow Jones rows are
-stock-weeks, so other stocks' moves in the same week sit in training, and every method scores at chance. A
-loss-reserving company's other accident years sit in training, although reserving is a forecasting problem usually
-evaluated on later periods against the chain ladder [@mack1993distribution], which we do not fit. Airline flights
-are split across dates. We repeat every confirmatory result without these three sets. Motor claims are reduced
-to whether a policy claims, with exposure as a covariate rather than an offset. Columns known only after the
-outcome are removed, and every processed array is fingerprinted. The datasets are a convenience collection, not a
-sample from a population we could describe, so we read tests across them as descriptive summaries of how
-consistently a difference appears, not as inference about tabular data in general.
+**Datasets.** We use {{< var NDatasets >}} public datasets (@tbl-datasets, @sec-app-data): {{< var NScience >}} scientific
+benchmarks, {{< var NEasy >}} of them deliberately easy, and {{< var NBusiness >}} from business and finance.
+Of these, {{< var NLarge >}} are capped at {{< var LargeRows >}} rows. They are a convenience collection, not a sample from a
+population we could describe, so we read tests across datasets as summaries of how consistently a difference appears,
+not as inference about tabular data in general.
 
-**Protocol.** For each dataset and seed (3 seeds, 5 for easy and small sets) we draw a stratified 80/20
-train/test split. Every method follows one rule. An inner 80/20 split of the training data picks the
-hyper-parameters from a fixed grid by the dataset's primary score, the winner is refit on the full training split,
-and it is scored once on the test split. The test split never touches clustering, scaling or selection. The
-primary score is accuracy for classification, $R^2$ for regression and ROC-AUC for the six imbalanced binary
-sets.
+**Selection and scoring.** For each dataset and seed (3 seeds, 5 for the small and easy sets) we draw an 80/20 train/test split,
+stratified for classification. An inner 80/20 split of the training data picks the hyper-parameters from a fixed grid
+by the dataset's primary score, the winner is refit on the full training split, and it is scored once on the test split.
+The test split never touches clustering, scaling or selection. The primary score is accuracy for classification, $R^2$
+for regression and ROC-AUC for the six imbalanced binary sets; differences are in points ($\times100$). Every $\ell_2$
+read-out has nine penalties over eight decades. Ridge is solved exactly, and logistic regression runs to a gradient
+tolerance of $10^{-6}$: none of the {{< var ConvNFits >}} final logistic fits reached the limit of {{< var ConvLimit >}}
+iterations. Random Fourier features and Nyström maps also search seven bandwidths around the median heuristic
+[@garreau2017large], 63 candidates against the triangle codes' nine. Even so, their selected value lies on an edge of
+the grid in {{< var EdgeRffLTwoAnyWide >}}% and {{< var EdgeNystromLTwoAnyWide >}}% of fits (@tbl-edges), so wider grids might
+still help them.
 
-**Grids that contain their optima.** An earlier version of this work used five penalty values per read-out and
-three bandwidths, set relative to the input dimension, for the kernel baselines. The selected values sat on a grid
-edge in up to {{< var EdgeNystromLTwoAnyNarrow >}}% of fits (@tbl-edges). Every $\ell_2$ read-out and kernel baseline
-is now rerun on wider grids. Penalty paths have nine values, two decades wider on each side:
-$C\in\{10^{-4},\dots,10^{4}\}$ for logistic and $\alpha\in\{10^{-3},\dots,10^{5}\}$ for ridge, whose whole path comes
-exactly from one eigendecomposition. Bandwidths are $\gamma=m/\operatorname{med}\lVert\boldsymbol x-\boldsymbol x'\rVert^2$, the
-median heuristic [@garreau2017large] over training pairs, with $m\in\{\tfrac1{64},\tfrac1{16},\tfrac14,1,4,16,64\}$,
-crossed with the full penalty path. That gives the kernel baselines 63 candidates against the triangle codes'
-nine, which can only favour the kernels. Equal validation scores are broken by validation log-loss. After the
-change, the most frequent edge hit is {{< var EdgeWideMax >}}% ({{< var EdgeWideMaxMethod >}}). The v5 results are
-kept as a sensitivity analysis.
+**Two protocols.** These are not our first results on these datasets. A *first protocol* used five penalties (three for
+the kernel baselines), three bandwidths, and the solver's default tolerance of $10^{-4}$ with at most 500 iterations. We replaced
+it with the *final protocol* above for two reasons. The kernel baselines had selected a grid edge in more than nine fits out of ten
+(@tbl-edges), and one Nyström fit on motor claims had stopped almost at once, at an AUC of {{< var ProtoStallOld >}}
+where the converged fit on the same split reaches {{< var ProtoStallNew >}}. The change matters for the verdicts. Under the first protocol RTC
+led LTC on the held-out sets in the same direction, but not significantly by our rule
+({{< var NarRscLTwoVsKmtriLTwoWL >}} wins/ties/losses, Holm-corrected $p={{< var NarRscLTwoVsKmtriLTwoSignP >}}$), and the difference
+from Nyström was not significant either ($p={{< var NarRscLTwoVsNystromLTwoSignP >}}$). RTC is also the method that gained most from
+the change: {{< var ProtoGainRscLTwoBoth >}} points on average over {{< var ProtoN >}} classification sets, against
+{{< var ProtoGainNystromLTwoBoth >}} for Nyström, {{< var ProtoGainKmtriLTwoBoth >}} for LTC and {{< var ProtoGainScfLTwoBoth >}}
+for SCF, mostly because its fits now converge (@sec-app-protocol). All results in @sec-results use the final protocol
+unless we say otherwise; the supplementary studies of @sec-appendix use the first. @tbl-studies lists every study with its datasets and protocol.
 
-**Baselines.** Linear L2 on the inputs; *Linear (PCA)*, linear L2 on the 64-d space every code is built in;
-$k$-means(512)+L2, the naive single-partition pipeline; RFF+L2 [@rahimi2007random] with as many columns as SCF;
-Nyström+L2 (@sec-method); an RBF SVM [@cortes1995support] on at most {{< var SvmMaxN >}} training points; kNN; an
-MLP with one or two ReLU layers of 256 units; random forest [@breiman2001random]; and histogram gradient boosting
-[@ke2017lightgbm], all from scikit-learn [@pedregosa2011scikit]. Current tabular learners run at their authors'
-defaults, with no search: CatBoost [@prokhorenkova2018catboost], RealMLP [@holzmuller2024better] and TabM
-[@gorishniy2025tabm], as @holzmuller2024better recommend, and the in-context foundation models TabPFN v2
-[@hollmann2025accurate] and TabICL [@qu2025tabicl], which see at most {{< var TabpfnMaxN >}} training rows (a
-stratified subsample on larger sets); TabPFN v2 handles at most ten classes and is missing on larger label sets. Defaults are a different protocol from our grid search, and tuning and
-ensembling would improve them [@erickson2025tabarena], so their scores are conservative. All grids are in
-@sec-app-data.
+**What the held-out datasets were held out from.** RTC came out of a study of random partitions on eight *exploration
+sets* ({{< var ExplorationSets >}}), and the studies that shaped it ran on those eight. The other
+{{< var NHeldOut >}} *held-out sets* played no part in developing RTC, LTC or the comparison between them. They were not
+unseen. The first-protocol benchmark had covered all {{< var NDatasets >}}, and some held-out sets appear in side studies that do not
+compare centres (@tbl-studies).
 
-**Calibration.** Besides the primary score we record the test log-loss and the Brier score [@brier1950verification],
-both strictly proper [@gneiting2007strictly], and the expected calibration error over 15 equal-width bins
-[@guo2017calibration].
+**The analysis plan.** We wrote an analysis plan (in the supplementary material) when 41 of the 237 classification tasks of the final run were
+done, and committed it 16 hours later with one amendment, the higher iteration limit. It fixes the five *planned comparisons* of
+@tbl-planned, the decision rule, the split into exploration and held-out sets, the metrics and the seeds. When we wrote it we had
+seen the first-protocol results on all sets, results on 14 held-out sets with the wide grids but the old solver tolerance, and
+final results on three. So it fixed how the final results would be read; it did not precede all knowledge of them. The plan also fixes the
+comparisons of @tbl-landmarks-heldout, through the code, and refers to H1--H6. The wording of @tbl-hyp, however, was committed only with the
+results, and first-protocol runs on the exploration sets had already tested versions of H4--H6. Experiments added later are
+labelled *post hoc* and ran on the exploration sets. Breakdowns and comparisons of the held-out runs that go beyond the plan are descriptive, and
+none enters the decision rule.
 
-**Which datasets confirm.** RTC came out of an exploratory study of random partitions on eight datasets
-({{< var ExplorationSets >}}). Every mechanism study of @sec-mechanism also ran on those eight. The five planned
-comparisons (@tbl-planned) were fixed after that exploration, and two of them (LTC and the PCA control) were added
-later still. The confirmatory analysis is therefore the one on the {{< var NHeldOut >}} datasets that no
-exploratory study used. The same family on all {{< var NDatasets >}} datasets, which was planned after
-exploration, is in @sec-app-stats.
+**Statistics.** For each comparison we report wins, ties and losses over datasets (scores averaged over seeds), the
+Hodges--Lehmann (HL) median difference with its 95% interval [@hodges1963estimates], the sign test, which needs
+no common scale across accuracy, AUC and $R^2$, and the Wilcoxon signed-rank test as a second opinion. $p$-values
+are Holm-corrected within a family; intervals are not adjusted. The decision rule is that a planned comparison shows a
+difference if its corrected sign test gives $p<0.05$ and the HL estimate has the same sign; otherwise no difference is shown.
+We call two methods *practically equivalent* only if the Bayesian signed-rank test [@benavoli2017time] puts at least
+95% probability on a difference within $\pm${{< var Rope >}} points and the HL interval lies inside that range.
 
-**Statistics.** For each planned comparison we report wins, ties and losses over datasets (scores averaged over
-seeds), the Hodges–Lehmann median difference with its exact distribution-free 95% interval
-[@hodges1963estimates], and two tests, each Holm-corrected over the five comparisons. We lead with the sign
-test, which needs no common scale across accuracy, AUC and $R^2$. The Wilcoxon signed-rank test (zero
-differences split between the signs) also uses the sizes of the differences. In @sec-app-stats we add a
-Bayesian signed-rank test with a region of practical equivalence of $\pm${{< var Rope >}} points
-[@benavoli2017time], a DerSimonian–Laird random-effects mean of the per-dataset differences weighted by their
-seed-level standard errors [@dersimonian1986meta], as a simple stand-in for the hierarchical model of
-@corani2017statistical, and the number of datasets on which a difference exceeds two standard errors. Average
-ranks with the Friedman test and the Nemenyi critical difference [@demsar2006statistical] summarise the whole
-benchmark. We use them only as context: the Nemenyi test's outcome depends on which other methods are in the
-comparison [@benavoli2016should], and the ranking mixes grid-searched methods with untuned defaults. To put
-classification and regression on one scale we also report the *gap closed*,
-$(s_{\text{method}}-s_{\text{linear}})/(s_{\text{tree}}-s_{\text{linear}})$, with $s_{\text{tree}}$ the better of random
-forest and boosting, as a median with a bootstrap 95% interval over datasets.
+**Baselines.** Linear L2 on the inputs and, as *Linear (PCA)*, on the 64-d space the codes are built in; $k$-means(512)+L2, a single
+partition; RFF+L2 [@rahimi2007random]; Nyström+L2; an RBF SVM; kNN; an MLP; random forest [@breiman2001random]; and
+histogram gradient boosting [@ke2017lightgbm], all from scikit-learn [@pedregosa2011scikit] and tuned by the same inner
+split. CatBoost [@prokhorenkova2018catboost], RealMLP [@holzmuller2024better], TabM [@gorishniy2025tabm], TabPFN v2
+[@hollmann2025accurate] and TabICL [@qu2025tabicl] run at their published defaults, the last two on at most
+{{< var TabpfnMaxN >}} training rows. That is a different protocol from ours, and tuning would improve them
+[@erickson2025tabarena], so they are context and enter no test. Grids and exceptions are in @sec-app-data.

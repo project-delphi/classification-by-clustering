@@ -6,39 +6,35 @@ $$
 t_j(\boldsymbol x;C)=\big(\bar d_C(\boldsymbol x)-d_j(\boldsymbol x)\big)_+,\qquad d_j(\boldsymbol x)=\lVert\boldsymbol x-\boldsymbol c_j\rVert,\qquad
 \bar d_C(\boldsymbol x)=\tfrac1k\textstyle\sum_{l} d_l(\boldsymbol x).
 $$
-It is non-zero for the centres closer than average, about half of them, and it is graded but is not a
-probability vector. Each block of $k$ columns is divided by its maximum over the first 5,000 training rows. We
-stack the codes of several centre sets and read them out with a penalised linear model.
+It is non-zero for the centres that are closer than average, about half of them. Each block of $k$ columns is divided by
+its maximum over training rows. We stack the codes of several centre sets and read them out with a penalised linear
+model.
 
-**Random and learned triangle codes.** *RTC* (random triangle codes) draws $k$ centres uniformly without
-replacement from the training inputs and repeats this for $M=4$ independent draws at each
-$k\in\{8,32,128,512\}$: 2,720 columns, and nothing fitted except the read-out. The matched control *LTC* (learned
-triangle codes) has the same 2,720 columns around $k$-means centres: four full-Lloyd restarts with $k$-means++
-seeding [@lloyd1982least; @arthur2007kmeanspp] at each $k$. RTC and LTC share the space, the code, the column
-count, the block scaling, the read-out and its grid. They differ only in where the centres sit, and that
-comparison is the centre of this paper. As controls for the block scaling (@sec-random-learned), both codes are
-also read out after rescaling every column to unit standard deviation, and after rescaling every block to unit
-mean squared row norm.
+**Random and learned triangle codes.** *RTC* (random triangle code) draws $k$ centres uniformly without replacement
+from the training inputs, and repeats this for $M=4$ independent draws at each $k\in\{8,32,128,512\}$. That gives 2,720
+columns, and nothing is fitted except the read-out. Its matched control *LTC* (learned triangle code) has the same 2,720
+columns around $k$-means centres: four runs of Lloyd's algorithm to convergence from different $k$-means++ seeds
+[@lloyd1982least; @arthur2007kmeanspp] at each $k$. A value of $k$ is used only when the training split holds at least four rows per
+cell, so {{< var NFewerCols >}} small datasets have fewer columns, always the same number for both codes. RTC and LTC share the
+space, the code, the column count, the block scaling, the read-out and its grid. They differ in where the centres come
+from, and that has two sides: where one set of centres sits, and how much the four sets differ from each other. Random
+draws are independent, whereas restarts of $k$-means tend to find similar centres. @sec-mechanism tries to separate the two.
 
-**Whitened codes.** The classical counterpart of RTC is a *Nyström* map [@williams2001using]: a Gaussian kernel
+**Whitened codes.** The classical relative of RTC is a *Nyström* map [@williams2001using]: a Gaussian kernel
 on 2,720 landmarks drawn uniformly from the training inputs, whitened by the landmarks' Gram matrix, with a tuned
-bandwidth. Nyström differs from RTC in three ways at once: the activation (Gaussian rather than triangle), the
-whitening, and the bandwidth. The *whitened triangle code* removes one of them. It is the Nyström map of the
-random-centre triangle kernel, $\boldsymbol z(\boldsymbol x)=(\boldsymbol K_{LL}^+)^{1/2}\boldsymbol k_L(\boldsymbol x)$, where the kernel is estimated
-by a reference RTC code three times wider (twelve draws) and the landmarks $L$ are the centres under test.
-It keeps the triangle code's prior and changes only whether the code is whitened (@prp-whiten).
+bandwidth. It differs from RTC in four ways: the landmarks (one set instead of sixteen), the activation, the
+whitening and the bandwidth. To isolate the whitening we also use a *whitened triangle code*
+$\boldsymbol z(\boldsymbol x)=(\boldsymbol K_{LL}^+)^{1/2}\boldsymbol k_L(\boldsymbol x)$, the Nyström map of the random-centre triangle kernel. The
+kernel is estimated by a separate RTC code with twelve draws per $k$, and the landmarks $L$ are the centres under test. The
+kernel is the same whichever landmarks are tested, so "whitened, $k$-means" means $k$-means landmarks for the
+random-centre kernel.
 
-**The stacked bank (SCF) as context.** Our starting point was a heterogeneous bank of eight clustering families
-(@tbl-bank, @sec-app-method): $k$-means at $k\in\{8,32,128,512\}$ with one-hot and triangle codes, bisecting
-$k$-means, $k$-means in random 6-d projections, diagonal GMM posteriors, Ward, BIRCH, spectral clustering on a
-15-NN graph and HDBSCAN, about 2,600 columns in all, of which 680 are triangle columns. Transductive families are
-fit on a subsample and extend to new points by a 5-NN vote. *SCF+raw* appends the standardised inputs, and
-*SCF-local* appends both the inputs and a cluster-gated linear block $\boldsymbol\phi_g(\boldsymbol x)\otimes\boldsymbol z(\boldsymbol x)$,
-where $g$ is a 32-cell $k$-means partition and $\boldsymbol z$ the 64-d coordinates: a mixture of linear experts
-[@jacobs1991adaptive] with a fixed, unsupervised gate. *RTC-local* adds the same terms to RTC. The bank's
-ablations (@sec-ablation) are what led us to the triangle code.
+**The stacked bank.** SCF stacks eight clustering families (@tbl-bank, @sec-app-method): $k$-means
+with one-hot and triangle codes, bisecting $k$-means, $k$-means in random projections, Gaussian mixtures, Ward, BIRCH,
+spectral clustering and HDBSCAN, about 2,600 columns of which 680 are triangle columns. *SCF-local* appends the
+standardised inputs and a cluster-gated linear block, a mixture of linear experts [@jacobs1991adaptive] with a fixed,
+unsupervised gate; *RTC-local* does the same with random centres as the gate.
 
-**Read-outs.** On top of a code $\boldsymbol\Phi$ we fit
+**Read-outs.** On a code $\boldsymbol\Phi$ we fit
 $\min_{\boldsymbol W,\boldsymbol b}\frac1n\sum_i L\big(y^{(i)},\boldsymbol W^\top\boldsymbol\Phi(\boldsymbol x^{(i)})+\boldsymbol b\big)+\lambda\lVert\boldsymbol W\rVert_2^2$
-with logistic loss for classification and squared loss for regression (the "+L2" in method names); an
-$\ell_1$ penalty and a hinge loss appear in the appendix.
+with logistic loss for classification and squared loss for regression ("+L2" in figures).

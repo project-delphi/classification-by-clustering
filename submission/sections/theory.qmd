@@ -1,170 +1,125 @@
 # What a linear read-out on codes computes {#sec-theory}
 
-Throughout, inputs live in the standardised 64-d space of @sec-method, the support of the inputs and of every
-centre law has diameter at most $D$, and $\boldsymbol\Phi(\boldsymbol x)\in\mathbb R^K$ is a code. Proofs are in
-@sec-app-proofs.
+Throughout, inputs live in the standardised (at most 64-d) space of @sec-method, the support of every centre law has
+diameter at most $D$, and $\boldsymbol\Phi(\boldsymbol x)\in\mathbb R^K$ is a code. Proofs are in @sec-app-proofs.
 
-**Every $\ell_2$ read-out is a kernel machine.**
+**Every $\ell_2$ read-out is a kernel machine.** The first fact is standard and frames the rest.
 
 ::: {#prp-kernel}
 ## $\ell_2$ read-outs on codes are kernel machines
-Let $L(y,\cdot)$ be convex (logistic, squared or hinge loss), $\lambda>0$, and let $(\hat{\boldsymbol w},\hat b)$
-minimise $\frac1n\sum_i L\big(y_i,\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x_i)+b\big)+\lambda\lVert\boldsymbol w\rVert^2$, with the
-intercept $b$ unpenalised. Then
-$\hat{\boldsymbol w}^\top\boldsymbol\Phi(\boldsymbol x)+\hat b=\sum_i\alpha_i\kappa(\boldsymbol x_i,\boldsymbol x)+\hat b$ for some
-$\boldsymbol\alpha\in\mathbb R^n$, where $\kappa(\boldsymbol x,\boldsymbol x')=\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')=\sum_p\kappa_p(\boldsymbol x,\boldsymbol x')$
-is positive semi-definite with one term per block of the code. A hard block contributes
-$\mathbb 1[\pi_p(\boldsymbol x)=\pi_p(\boldsymbol x')]$, a triangle block $\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)$ and a
-mixture block the inner product of posteriors.
+Let $L(y,\cdot)$ be convex, $\lambda>0$, and let $(\hat{\boldsymbol w},\hat b)$ minimise
+$\frac1n\sum_i L\big(y_i,\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x_i)+b\big)+\lambda\lVert\boldsymbol w\rVert^2$. Then
+$\hat{\boldsymbol w}^\top\boldsymbol\Phi(\boldsymbol x)=\sum_i\alpha_i\kappa(\boldsymbol x_i,\boldsymbol x)$ for some $\boldsymbol\alpha\in\mathbb R^n$, where
+$\kappa(\boldsymbol x,\boldsymbol x')=\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$ is a sum of one positive semi-definite term per
+block of the code. A one-hot block contributes $1$ if the two points share a cell and $0$ otherwise; a triangle block
+contributes $\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)$, up to the square of the block's scale.
 :::
 
-On the hard part of a bank, $\kappa$ counts the partitions in which two points share a cell: up to a factor it is
-the co-association matrix of cluster ensembles [@fred2005combining]. Since every hard code has squared norm $P$,
-$\lVert\boldsymbol\Phi(\boldsymbol x)-\boldsymbol\Phi(\boldsymbol x')\rVert^2=2(P-\kappa(\boldsymbol x,\boldsymbol x'))$, so $k$-means on
-the stacked code is a consensus clustering [@topchy2005clustering; @wu2015kmeans], and a read-out over one
-consensus partition is a single look-up table. When the hard blocks are *nested* (Ward cuts, bisecting
-$k$-means), ridge regression on them is the posterior mean of a hierarchical random-effects model with one
-effect per cell and level [@kimeldorf1970correspondence], so a cell's prediction is shrunk towards its parent's,
-more strongly when the cell holds few points: the hierarchical shrinkage that @agarwal2022hierarchical apply to
-trees.
+With several outputs this holds for each column of $\boldsymbol W$. On the one-hot part of a bank, $\kappa$ counts the partitions in
+which two points share a cell, which is the co-association matrix of cluster ensembles [@fred2005combining].
 
-**The triangle code has no bandwidth.** For a law $Q$ of centres write $\mu_Q(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert$,
+**Random triangle codes estimate one kernel.** For a law $Q$ of centres write
+$\mu_Q(\boldsymbol x)=\mathbb E_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert$,
 $s_Q(\boldsymbol x,\boldsymbol c)=(\mu_Q(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+$ and
-$\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim Q}[s_Q(\boldsymbol x,\boldsymbol c)s_Q(\boldsymbol x',\boldsymbol c)]$, the limit of a
-triangle code with many centres drawn from $Q$ (@prp-random).
-
-::: {#lem-scale}
-## Scale equivariance
-For $a>0$, an orthogonal $\boldsymbol R$ and $\boldsymbol b\in\mathbb R^d$, $\boldsymbol t(a\boldsymbol R\boldsymbol x+\boldsymbol b;\,a\boldsymbol RC+\boldsymbol b)=a\,\boldsymbol t(\boldsymbol x;C)$,
-and $\kappa_{Q'}(a\boldsymbol R\boldsymbol x+\boldsymbol b,a\boldsymbol R\boldsymbol x'+\boldsymbol b)=a^2\kappa_Q(\boldsymbol x,\boldsymbol x')$ for the image law $Q'$ of $Q$.
-Dividing each block by its maximum over training rows, as implemented, makes the code invariant.
-:::
-
-A Gaussian code $e^{-\gamma\lVert\boldsymbol x-\boldsymbol c\rVert^2}$ is invariant only if $\gamma$ scales as $a^{-2}$, so its
-bandwidth must be searched on the data's scale. This is a practical merit of the triangle code, and it is a
-different claim from "random centres beat learned ones": under a bandwidth grid that misses the data's scale, any
-comparison with a Gaussian code favours the triangle code. Our protocol therefore sets bandwidths from the median
-pairwise distance (@sec-setup).
-
-**Random triangle codes estimate one kernel.**
+$\kappa_Q(\boldsymbol x,\boldsymbol x')=\mathbb E_{\boldsymbol c\sim Q}[s_Q(\boldsymbol x,\boldsymbol c)s_Q(\boldsymbol x',\boldsymbol c)]$.
 
 ::: {#prp-random}
 ## Random triangle codes
 Let $C_1,\dots,C_M$ be independent sets of $k$ centres drawn i.i.d. from $Q$,
 $\boldsymbol\Phi(\boldsymbol x)=(Mk)^{-1/2}[\boldsymbol t(\boldsymbol x;C_1),\dots,\boldsymbol t(\boldsymbol x;C_M)]$,
-$\kappa_k(\boldsymbol x,\boldsymbol x')=k^{-1}\mathbb E_C[\boldsymbol t(\boldsymbol x;C)^\top\boldsymbol t(\boldsymbol x';C)]$ and
-$\sigma_{\boldsymbol x}^2=\operatorname{Var}_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert$. Both $\kappa_k$ and $\kappa_Q$ are positive semi-definite, and:
+$\kappa_k(\boldsymbol x,\boldsymbol x')=\mathbb E[\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')]$ and
+$\sigma_{\boldsymbol x}^2=\operatorname{Var}_{\boldsymbol c\sim Q}\lVert\boldsymbol x-\boldsymbol c\rVert$.
 
-(i) *(pointwise)* for any $\boldsymbol x,\boldsymbol x'$, with probability at least $1-\delta$,
-$\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\rvert\le3D^2\sqrt{\log(2/\delta)/(2Mk)}$;
+(i) *(pointwise)* For any $\boldsymbol x,\boldsymbol x'$, with probability at least $1-\delta$,
+$\lvert\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')-\kappa_k(\boldsymbol x,\boldsymbol x')\rvert\le3D^2\sqrt{\log(2/\delta)/(2Mk)}$.
 
-(ii) *(on a sample)* for inputs $\boldsymbol x_1,\dots,\boldsymbol x_n$ with Gram matrices $\hat{\boldsymbol K}$ of $\boldsymbol\Phi$ and $\boldsymbol K_k$ of
-$\kappa_k$, with probability at least $1-\delta$ and $\ell=\log(2n/\delta)$,
-$n^{-1}\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le D^2\big(\sqrt{2\ell/M}+2\ell/(3M)\big)$, and the in-sample fitted values of
-ridge regression with penalty $n\lambda$ satisfy
-$n^{-1/2}\lVert\hat{\boldsymbol y}_{\hat{\boldsymbol K}}-\hat{\boldsymbol y}_{\boldsymbol K_k}\rVert\le n^{-1/2}\lVert\boldsymbol y\rVert\cdot n^{-1}\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert/\lambda$;
-
-(iii) *(the number of cells)* $\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa_Q(\boldsymbol x,\boldsymbol x')\rvert\le D(\sigma_{\boldsymbol x}+\sigma_{\boldsymbol x'})/\sqrt k$; and if
-the law of $\lVert\boldsymbol x-\boldsymbol c\rVert$, $\boldsymbol c\sim Q$, has a density bounded by $f_{\boldsymbol x}$ (likewise for $\boldsymbol x'$), then with
-$\bar\sigma=\max(\sigma_{\boldsymbol x},\sigma_{\boldsymbol x'})$ and $\bar f=\max(f_{\boldsymbol x},f_{\boldsymbol x'})$,
+(ii) *(on a sample)* For fixed inputs $\boldsymbol x_1,\dots,\boldsymbol x_n$ let $\hat{\boldsymbol K}$ and $\boldsymbol K_k$ be the Gram matrices of
+$\boldsymbol\Phi$ and of $\kappa_k$. With probability at least $1-\delta$,
 $$
-\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa_Q(\boldsymbol x,\boldsymbol x')\rvert\le\frac{3\bar\sigma^2+8D\bar f\bar\sigma^2}{k}+\frac{8\bar fD^3}{k^2}.
+\frac1n\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert\le\frac{3D^2}{\sqrt{Mk}}\Big(\frac12+\sqrt{\frac{\log(1/\delta)}2}\Big),
+$$
+and the fitted values of ridge regression with penalty $n\lambda$ satisfy
+$n^{-1/2}\lVert\hat{\boldsymbol y}_{\hat{\boldsymbol K}}-\hat{\boldsymbol y}_{\boldsymbol K_k}\rVert\le n^{-1/2}\lVert\boldsymbol y\rVert\cdot n^{-1}\lVert\hat{\boldsymbol K}-\boldsymbol K_k\rVert/\lambda$.
+
+(iii) *(the number of centres per set)* $\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa_Q(\boldsymbol x,\boldsymbol x')\rvert\le D(\sigma_{\boldsymbol x}+\sigma_{\boldsymbol x'})/\sqrt k$.
+Suppose in addition that for some $f,\tau\ge0$ and all $r\ge0$ the mass near the mean distance satisfies
+$Q\big(\lvert\lVert\boldsymbol x-\boldsymbol c\rVert-\mu_Q(\boldsymbol x)\rvert\le r\big)\le2fr+\tau$, and likewise for $\boldsymbol x'$. Then with
+$\sigma=\max(\sigma_{\boldsymbol x},\sigma_{\boldsymbol x'})$,
+$$
+\lvert\kappa_k(\boldsymbol x,\boldsymbol x')-\kappa_Q(\boldsymbol x,\boldsymbol x')\rvert\le\frac{3\sigma^2+8Df\sigma^2}{k}+\frac{8fD^3}{k^2}+2D\tau\Big(\frac Dk+\frac\sigma{\sqrt k}\Big).
 $$
 :::
 
-Part (i) is about columns and part (ii) about draws. The $k$ columns of one draw are dependent, since each
-depends on all centres through $\bar d_C$, so for the whole Gram matrix the independent unit is the draw. Part
-(ii) says that ridge on RTC fits the training data as kernel ridge regression with $\kappa_k$ does, up to an error
-that shrinks as $M^{-1/2}$ whatever $k$ is. At the four draws per $k$ that we use, the bound exceeds the kernel's own
-scale, so it is vacuous there: it gives the rate in $M$ and says nothing about test error. We therefore do *not* claim that a ridge read-out inherits the generalisation rates of random
-features [@rudi2017generalization]; that would need control of the kernel's spectrum, which we do not have.
-Part (iii) is the reason the number of cells should not act as a scale. Every $k$ estimates nearly the same
-$\kappa_Q$, whose width is set by the mean distance to the centres rather than by $k$. Under the density
-condition the bias falls as $1/k$, not $1/\sqrt k$. The condition holds when $Q$ has a bounded density on a set of
-positive volume. For $Q$ uniform on the training points it holds for the population law, and $\kappa_{q_n}\to\kappa_q$
-as $n$ grows. The implemented code also scales each block and stacks four values of $k$, so the read-out sees a
-weighted sum of $\kappa_8,\dots,\kappa_{512}$. We do not know whether $\kappa_Q$ is universal
-[@micchelli2006universal; @sriperumbudur2011universality], which is what consistency of the read-out would turn
-on.
+Parts (i) and (ii) depend only on the total number of centres $Mk$. The constants are worst-case: at the sizes we use
+both bounds exceed the kernel's own scale, so they give the rate, not a useful error bar, and they say nothing about
+test error. Part (iii) is the reason the number of centres per set should not act as a bandwidth. All $k$ estimate nearly
+the same $\kappa_Q$, whose width is set by the mean distance to the centres. The extra condition holds with $\tau=0$ when the
+distance to a random centre has a density bounded by $f$. For RTC, whose $Q$ is uniform on $n$ training points, it holds
+with $\tau$ of order $n^{-1/2}$, which keeps the $1/k$ rate for $k\le n$ (@sec-app-proofs). Measured on eight datasets, the relative
+bias falls as $1/k$, from a median {{< var KBiasRelKEight >}}% at $k=8$ to {{< var KBiasRelKFiveOneTwo >}}% at $k=512$
+(@fig-kernel-bias), and to a good approximation it is only a change of scale, which the penalty absorbs
+(@sec-app-proofs). The triangle code also has no bandwidth to tune: rescaling the inputs rescales the code
+(@lem-scale), whereas the bandwidth of a Gaussian code has to be searched on the data's scale.
 
-**The centre law is a prior.** Ridge regression with penalty $n\lambda\lVert\boldsymbol w\rVert^2$ returns the
-posterior mean of a Gaussian process with covariance proportional to $\boldsymbol\Phi(\boldsymbol x)^\top\boldsymbol\Phi(\boldsymbol x')$
-[@kimeldorf1970correspondence; @rasmussen2006gaussian]. For RTC that covariance is close to $\kappa_Q$, the covariance of
-$f(\boldsymbol x)=\int s_Q(\boldsymbol x,\boldsymbol c)\,W(d\boldsymbol c)$ for Gaussian white noise $W$ with intensity $Q$: a superposition of
-truncated cones centred at points drawn from $Q$. The centre law is therefore a *prior hyper-parameter*. It decides
-where the function may vary. Two results make this precise.
-
-*Without whitening, the centre law sets the price of variation.*
+**Without whitening, the centre law enters the penalty.** Ridge on a code is kernel ridge with the kernel the code
+estimates, and that kernel depends on where the centres are drawn.
 
 ::: {#lem-centre}
-## The centre law sets the price of variation
+## The centre law sets the price of each centre
 Fix a bounded function $\mu$, let $s(\boldsymbol x,\boldsymbol c)=(\mu(\boldsymbol x)-\lVert\boldsymbol x-\boldsymbol c\rVert)_+$ and
-$\bar\kappa_Q(\boldsymbol x,\boldsymbol x')=\int s(\boldsymbol x,\boldsymbol c)\,s(\boldsymbol x',\boldsymbol c)\,Q(d\boldsymbol c)$ (so $\bar\kappa_Q=\kappa_Q$ when
-$\mu=\mu_Q$), with RKHS $\mathcal H_Q$. Every $f\in\mathcal H_Q$ is
-$f_g=\int s(\cdot,\boldsymbol c)\,g(\boldsymbol c)\,Q(d\boldsymbol c)$ for some $g\in L^2(Q)$, and
+$\bar\kappa_Q(\boldsymbol x,\boldsymbol x')=\int s(\boldsymbol x,\boldsymbol c)\,s(\boldsymbol x',\boldsymbol c)\,Q(d\boldsymbol c)$, with RKHS $\mathcal H_Q$. Every
+$f\in\mathcal H_Q$ is $f_g=\int s(\cdot,\boldsymbol c)\,g(\boldsymbol c)\,Q(d\boldsymbol c)$ for some $g\in L^2(Q)$, and
 $\lVert f\rVert^2_{\mathcal H_Q}=\min\{\int g^2\,dQ:\ f_g=f\}$. If $Q'$ has a density $r=dQ'/dQ$ with
-$0<a\le r\le b<\infty$, then $\mathcal H_{Q'}=\mathcal H_Q$ and
-$$
-\lVert f\rVert^2_{\mathcal H_{Q'}}=\min\Big\{\int\frac{g(\boldsymbol c)^2}{r(\boldsymbol c)}\,Q(d\boldsymbol c):\ f_g=f\Big\}.
-$$
+$0<a\le r\le b<\infty$ $Q$-almost everywhere, then $\mathcal H_{Q'}=\mathcal H_Q$ and
+$\lVert f\rVert^2_{\mathcal H_{Q'}}=\min\{\int g^2/r\,dQ:\ f_g=f\}$.
 :::
 
-A representer $g$ says how much of $f$ is built from centres near each $\boldsymbol c$, and the norm is the price of
-the cheapest one. Changing the centre law from $Q$ to $Q'$ multiplies the price of building $f$ from centres near
-$\boldsymbol c$ by $1/r(\boldsymbol c)$: variation is cheap where the centre law puts mass and dear where it does not. For
-instance, $g=h\mathbb 1_B/Q(B)$ for a small ball $B$ around $\boldsymbol c_0$ builds approximately $h\,s(\cdot,\boldsymbol c_0)$, a
-cone at $\boldsymbol c_0$, at price $h^2/Q(B)$. Ridge on a
-code is kernel ridge with the code's kernel (@prp-kernel), which estimates $\kappa_Q$ (@prp-random), so an unwhitened
-read-out bends most readily where its centres sit. In the finite case $Q$ is the empirical law of the centres, and
-duplicating a column doubles its mass and halves the price of a bump there. For the law $q^\alpha$, on a support
-where $q$ is bounded above and below, $r\propto q^{\alpha-1}$ relative to random centres, so the price of variation
-near $\boldsymbol c$ is multiplied by a constant times $q(\boldsymbol c)^{1-\alpha}$. The lemma holds the profile fixed. In the
-implemented code $\mu$ is the centres' own mean distance, which moves smoothly with $Q$, and each block is divided
-by a constant, which changes the price of the whole block but not where within it variation is cheap; the scaling
-controls of @sec-method vary that constant.
+So the centre law is a prior choice, in line with the data-dependent kernels of @que2016back. Moving from $Q$ to $Q'$ multiplies the price of using a centre at $\boldsymbol c$ by
+$1/r(\boldsymbol c)$: centres are cheap where the law puts mass and dear where it does not. The lemma prices centres, not
+locations. Each one contributes a cone that covers about half the data, so the centre law controls only loosely where the fitted function
+varies. It also holds $\mu$ fixed and asks for a density ratio bounded above and below, so it motivates H1 below and does not prove it.
 
-*With whitening, the centre law matters only through the span.*
+**With whitening, only the span matters.**
 
 ::: {#prp-whiten}
 ## Whitening depends on the landmarks only through their span
 Let $\kappa_0$ be a positive semi-definite kernel with RKHS $\mathcal H$, $L=\{\boldsymbol c_1,\dots,\boldsymbol c_m\}$ landmarks and
-$\boldsymbol z(\boldsymbol x)=(\boldsymbol K_{LL}^{+})^{1/2}\boldsymbol k_L(\boldsymbol x)$ the Nyström map ($^+$: pseudo-inverse). Ridge, logistic or hinge regression on
-$\boldsymbol z$ with penalty $\lambda\lVert\boldsymbol\beta\rVert^2$ (intercept unpenalised) returns the minimiser of the same loss plus
+$\boldsymbol z(\boldsymbol x)=(\boldsymbol K_{LL}^{+})^{1/2}\boldsymbol k_L(\boldsymbol x)$ the Nyström map. Regression on $\boldsymbol z$ with a convex loss, penalty
+$\lambda\lVert\boldsymbol\beta\rVert^2$ and an unpenalised intercept returns a minimiser of the same loss plus
 $\lambda\lVert f\rVert_{\mathcal H}^2$ over $f\in\operatorname{span}\{\kappa_0(\cdot,\boldsymbol c_j)\}$. Repeating a landmark, or drawing
 landmarks more densely in a region, changes nothing unless it changes the span.
 :::
 
-With whitening, the prior is $\kappa_0$ whatever the landmarks, and their law matters only through how well
-their span approximates $\kappa_0$. There, $k$-means landmarks are known to do well [@zhang2008improved;
-@kumar2012sampling], and the best sampling law follows the ridge leverage scores [@alaoui2015fast;
-@musco2017recursive], which tend to be larger for points in sparse regions. That law is flatter than random sampling,
-as $k$-means' is: the flattening that makes variation dear where data are dense in an unwhitened code can help a
-whitened one. Our *whitened triangle code* takes $\kappa_0$ to be the random-centre triangle kernel
-(estimated by a reference code three times wider) and the tested centres as landmarks. It keeps the triangle
-code's prior and changes only the span.
+Whitened, the penalty is the $\kappa_0$ norm whatever the landmarks, and their law matters only through the span to which the
+function is restricted. The landmark literature studies that span, and finds $k$-means landmarks good
+[@zhang2008improved; @kumar2012sampling].
 
-**Where $k$-means puts its centres.** With many centres, $k$-means places them with density proportional to
-$q^{d/(d+2)}$ [@gersho1979asymptotically; @graf2000foundations], where $q$ is the data density. This law is
-*flatter* than $q$: relative to random draws, $k$-means moves centres out of dense regions into sparse ones. It
-does not pack them into dense regions, as an earlier version of this work wrote. The $d$ that matters is the
-intrinsic dimension of the data, not 64. Maximum-likelihood estimates [@levina2005maximum; @mackay2005comments]
-on our datasets range from {{< var LmDintMin >}} to {{< var LmDintMax >}} (median {{< var LmDintMedian >}}), so the
-exponent $d/(d+2)$ lies between {{< var LmAlphaKmMin >}} and {{< var LmAlphaKmMax >}}, which is a marked flattening. By
-@lem-centre with $\alpha=d/(d+2)$, $k$-means multiplies the price of variation near $\boldsymbol c$, relative to random
-centres, by a constant times $q(\boldsymbol c)^{2/(d+2)}$: dearer where the data, and hence the test points, are dense,
-and cheaper in the tails. We state the consequences as hypotheses and test them in @sec-results.
+**Where $k$-means puts its centres.** As $k\to\infty$, the centres of *optimal* $k$-means quantisers have a limiting
+density proportional to $q^{d/(d+2)}$, where $q$ is the data density and $d$ its dimension
+[@gersho1979asymptotically; @graf2000foundations]. This law is flatter than $q$, and by @lem-centre it makes centres
+dear where the data are dense. It suggests an explanation for a cost of $k$-means centres (H1 in @tbl-hyp). It is only a
+limit, though. At $k\le512$ a centroid averages over a large cell, which pulls it towards the bulk: on our datasets $k$-means centres lie in
+sparser regions than the data on {{< var LmDiagLearnedSparserN >}} of {{< var NDatasets >}}, against all
+{{< var LmDiagAkmSparserN >}} for centres sampled from the limiting law (@tbl-landmarks-diag). We therefore test the law
+itself, with centres sampled from $q^\alpha$.
 
-- **H1 (centre law, @lem-centre).** For unwhitened triangle codes with centres drawn from $q^\alpha$, accuracy is highest near
-$\alpha=1$ when the target varies mainly where the data are dense. Flatter laws, $k$-means among them, lose, and by
-more when the density is heterogeneous. The order reverses when the target varies mainly in the tails.
-- **H2 (whitening).** Whitening removes most of the effect of the centre law (@prp-whiten).
-- **H3 (number of cells).** For random centres, how a fixed number of centres is split across $k$ matters little
-(@prp-random iii).
-- **H4 (restarts).** $k$-means restarts reach similar optima and so add few new directions to the code, while
-independent random draws keep adding them.
+::: {#tbl-hyp}
+```{=latex}
+\small
+\begin{tabular}{@{}p{0.035\textwidth}p{0.50\textwidth}p{0.16\textwidth}p{0.21\textwidth}@{}}
+\toprule
+ & Hypothesis & Tested on & Outcome \\
+\midrule
+H1 & For centres drawn from $q^{\alpha}$, accuracy is highest near $\alpha=1$ when the target varies mainly where the data are dense; flatter laws, $k$-means among them, lose, and by more when the density is heterogeneous; the order reverses when the target varies in the tails (Lemma~\ref{lem-centre}) & held-out sets, simulation & little support \\
+H2 & Whitening removes most of the effect of the centre law (Prop.~\ref{prp-whiten}) & held-out sets, simulation & supported for a fixed triangle kernel \\
+H3 & For random centres, how a fixed number is split over $k$ matters little (Prop.~\ref{prp-random}) & exploration sets & supported \\
+H4 & Restarts of $k$-means add few new directions to the code; independent random draws keep adding them & exploration sets & supported, but does not predict accuracy \\
+H5 & One $k$-means set is a better single set than one random set & exploration sets & not supported, except perhaps for few centres \\
+H6 & $k$-means on random halves of the data behaves like random draws & exploration sets & not supported \\
+\bottomrule
+\end{tabular}
+```
 
-Two further hypotheses come from the Nyström literature, where $k$-means landmarks approximate a kernel
-better than uniform ones [@zhang2008improved; @oglic2017nystrom]: **H5**, that one learned centre set is the
-better single estimate; and **H6**, that $k$-means on random halves of the data (bagging) behaves like random
-draws if restarts are alike because they share a sample. H1 and H2 are tested on all datasets and in a
-designed simulation; H3–H6 come from exploratory studies on eight datasets.
+The hypotheses, where each is tested, and the outcome. H1--H4 come from this section, H5 from the literature on Nyström
+landmarks, and H6 from the idea that restarts are alike because they share a sample. @sec-setup defines the exploration and held-out sets.
+:::

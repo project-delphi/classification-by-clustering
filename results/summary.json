@@ -18,8 +18,8 @@
    "mlp": 0.94,
    "realmlp": 0.9733,
    "tabm": 0.94,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9733,
+   "tabicl": 0.9733,
    "rf": 0.9467,
    "hgb": 0.9533,
    "catboost": 0.9467,
@@ -44,8 +44,8 @@
    "mlp": 0.9944,
    "realmlp": 0.9889,
    "tabm": 0.9889,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 1.0,
+   "tabicl": 1.0,
    "rf": 0.9944,
    "hgb": 0.9778,
    "catboost": 0.9611,
@@ -70,8 +70,8 @@
    "mlp": 0.9737,
    "realmlp": 0.9754,
    "tabm": 0.9596,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9807,
+   "tabicl": 0.9842,
    "rf": 0.9702,
    "hgb": 0.9684,
    "catboost": 0.9614,
@@ -96,8 +96,8 @@
    "mlp": 0.9706,
    "realmlp": 0.9839,
    "tabm": 0.97,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9933,
+   "tabicl": 0.9933,
    "rf": 0.9733,
    "hgb": 0.9717,
    "catboost": 0.9789,
@@ -122,8 +122,8 @@
    "mlp": 0.9193,
    "realmlp": 0.9973,
    "tabm": 0.9962,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9977,
+   "tabicl": 0.9968,
    "rf": 0.9912,
    "hgb": 0.99,
    "catboost": 0.9897,
@@ -148,8 +148,8 @@
    "mlp": 0.8575,
    "realmlp": 0.9047,
    "tabm": 0.8961,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9204,
+   "tabicl": 0.93,
    "rf": 0.913,
    "hgb": 0.8918,
    "catboost": 0.8964,
@@ -175,7 +175,7 @@
    "realmlp": 0.9808,
    "tabm": 0.9778,
    "tabpfn": null,
-   "tabicl": null,
+   "tabicl": 0.984,
    "rf": 0.9633,
    "hgb": 0.9614,
    "catboost": 0.9661,
@@ -200,8 +200,8 @@
    "mlp": 0.854,
    "realmlp": 0.8628,
    "tabm": 0.8618,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.8612,
+   "tabicl": 0.8674,
    "rf": 0.8642,
    "hgb": 0.8734,
    "catboost": 0.8744,
@@ -226,8 +226,8 @@
    "mlp": 0.7067,
    "realmlp": 0.7278,
    "tabm": 0.7354,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.7188,
+   "tabicl": 0.7305,
    "rf": 0.721,
    "hgb": 0.7268,
    "catboost": 0.7245,
@@ -252,8 +252,8 @@
    "mlp": 0.8631,
    "realmlp": 0.9003,
    "tabm": 0.901,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.8602,
+   "tabicl": 0.8704,
    "rf": 0.8751,
    "hgb": 0.8722,
    "catboost": 0.8677,
@@ -304,8 +304,8 @@
    "mlp": 0.9455,
    "realmlp": 0.9479,
    "tabm": 0.9494,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9383,
+   "tabicl": 0.9465,
    "rf": 0.9352,
    "hgb": 0.9428,
    "catboost": 0.9451,
@@ -330,7 +330,7 @@
    "mlp": 0.6369,
    "realmlp": 0.643,
    "tabm": 0.649,
-   "tabpfn": null,
+   "tabpfn": 0.6234,
    "tabicl": null,
    "rf": 0.6537,
    "hgb": 0.6512,
@@ -356,8 +356,8 @@
    "mlp": 0.3382,
    "realmlp": 0.3931,
    "tabm": 0.4088,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.4131,
+   "tabicl": 0.4272,
    "rf": 0.3771,
    "hgb": 0.2044,
    "catboost": 0.303,
@@ -382,8 +382,8 @@
    "mlp": 0.9498,
    "realmlp": 0.9573,
    "tabm": 0.9561,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9591,
+   "tabicl": 0.9582,
    "rf": 0.8864,
    "hgb": 0.9427,
    "catboost": 0.9478,
@@ -408,8 +408,8 @@
    "mlp": 0.9285,
    "realmlp": 0.9426,
    "tabm": 0.9344,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9317,
+   "tabicl": 0.936,
    "rf": 0.6896,
    "hgb": 0.8225,
    "catboost": 0.8804,
@@ -434,8 +434,8 @@
    "mlp": 0.7964,
    "realmlp": 0.826,
    "tabm": 0.835,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.8681,
+   "tabicl": 0.8666,
    "rf": 0.818,
    "hgb": 0.8435,
    "catboost": 0.8484,
@@ -460,8 +460,8 @@
    "mlp": 0.8991,
    "realmlp": 0.9132,
    "tabm": 0.9198,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9171,
+   "tabicl": 0.922,
    "rf": 0.927,
    "hgb": 0.9211,
    "catboost": 0.9214,
@@ -486,8 +486,8 @@
    "mlp": 0.2792,
    "realmlp": 0.3085,
    "tabm": 0.345,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.3177,
+   "tabicl": 0.3303,
    "rf": 0.2693,
    "hgb": 0.2978,
    "catboost": 0.2952,
@@ -512,8 +512,8 @@
    "mlp": 0.9974,
    "realmlp": 0.9989,
    "tabm": 0.9964,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9894,
+   "tabicl": 0.9954,
    "rf": 0.9922,
    "hgb": 0.9941,
    "catboost": 0.9965,
@@ -538,8 +538,8 @@
    "mlp": 0.7856,
    "realmlp": 0.7937,
    "tabm": 0.798,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.7889,
+   "tabicl": 0.8016,
    "rf": 0.8026,
    "hgb": 0.8023,
    "catboost": 0.8047,
@@ -564,8 +564,8 @@
    "mlp": 0.6227,
    "realmlp": 0.6471,
    "tabm": 0.6539,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.6452,
+   "tabicl": 0.6543,
    "rf": 0.6718,
    "hgb": 0.6852,
    "catboost": 0.6772,
@@ -590,8 +590,8 @@
    "mlp": 0.9318,
    "realmlp": 0.9592,
    "tabm": 0.9813,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9573,
+   "tabicl": 0.9828,
    "rf": 0.9373,
    "hgb": 0.9734,
    "catboost": 0.9668,
@@ -616,8 +616,8 @@
    "mlp": 0.887,
    "realmlp": 0.8066,
    "tabm": 0.9201,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9415,
+   "tabicl": 0.949,
    "rf": 0.9317,
    "hgb": 0.9341,
    "catboost": 0.9332,
@@ -642,8 +642,8 @@
    "mlp": 0.7685,
    "realmlp": 0.7793,
    "tabm": 0.7832,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.7797,
+   "tabicl": 0.7879,
    "rf": 0.7796,
    "hgb": 0.7823,
    "catboost": 0.7732,
@@ -668,8 +668,8 @@
    "mlp": 0.7397,
    "realmlp": 0.9641,
    "tabm": 0.9308,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.9833,
+   "tabicl": 0.9897,
    "rf": 0.9756,
    "hgb": 0.9744,
    "catboost": 0.9769,
@@ -694,8 +694,8 @@
    "mlp": 0.504,
    "realmlp": 0.5187,
    "tabm": 0.5,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.5173,
+   "tabicl": 0.5347,
    "rf": 0.5213,
    "hgb": 0.512,
    "catboost": 0.5253,
@@ -746,8 +746,8 @@
    "mlp": 0.6592,
    "realmlp": 0.562,
    "tabm": 0.6195,
-   "tabpfn": null,
-   "tabicl": null,
+   "tabpfn": 0.4963,
+   "tabicl": 0.6496,
    "rf": 0.5973,
    "hgb": 0.5809,
    "catboost": 0.5694,
@@ -828,9 +828,9 @@
    "scf_raw_l2": 0.8523,
    "scf_svm": 0.8413,
    "svm_rbf": 0.8511,
-   "tabicl": null,
+   "tabicl": 0.8674,
    "tabm": 0.8618,
-   "tabpfn": null
+   "tabpfn": 0.8612
   },
   "airlines": {
    "catboost": 0.6536,
@@ -880,9 +880,9 @@
    "scf_raw_l2": 0.8987,
    "scf_svm": 0.7821,
    "svm_rbf": 0.8821,
-   "tabicl": null,
+   "tabicl": 0.9897,
    "tabm": 0.9308,
-   "tabpfn": null
+   "tabpfn": 0.9833
   },
   "bank_marketing": {
    "catboost": 0.8047,
@@ -906,9 +906,9 @@
    "scf_raw_l2": 0.778,
    "scf_svm": 0.7738,
    "svm_rbf": 0.7075,
-   "tabicl": null,
+   "tabicl": 0.8016,
    "tabm": 0.798,
-   "tabpfn": null
+   "tabpfn": 0.7889
   },
   "black_friday": {
    "catboost": 0.5344,
@@ -958,9 +958,9 @@
    "scf_raw_l2": 0.9632,
    "scf_svm": 0.9614,
    "svm_rbf": 0.9737,
-   "tabicl": null,
+   "tabicl": 0.9842,
    "tabm": 0.9596,
-   "tabpfn": null
+   "tabpfn": 0.9807
   },
   "california": {
    "catboost": 0.8484,
@@ -984,9 +984,9 @@
    "scf_raw_l2": 0.6767,
    "scf_svm": 0.6518,
    "svm_rbf": 0.7608,
-   "tabicl": null,
+   "tabicl": 0.8666,
    "tabm": 0.835,
-   "tabpfn": null
+   "tabpfn": 0.8681
   },
   "cas_reserving": {
    "catboost": 0.5694,
@@ -1010,9 +1010,9 @@
    "scf_raw_l2": 0.6486,
    "scf_svm": 0.5555,
    "svm_rbf": 0.5792,
-   "tabicl": null,
+   "tabicl": 0.6496,
    "tabm": 0.6195,
-   "tabpfn": null
+   "tabpfn": 0.4963
   },
   "covertype": {
    "catboost": 0.8677,
@@ -1036,9 +1036,9 @@
    "scf_raw_l2": 0.7577,
    "scf_svm": 0.7507,
    "svm_rbf": 0.7807,
-   "tabicl": null,
+   "tabicl": 0.8704,
    "tabm": 0.901,
-   "tabpfn": null
+   "tabpfn": 0.8602
   },
   "credit_default": {
    "catboost": 0.7732,
@@ -1062,9 +1062,9 @@
    "scf_raw_l2": 0.7669,
    "scf_svm": 0.7638,
    "svm_rbf": 0.7136,
-   "tabicl": null,
+   "tabicl": 0.7879,
    "tabm": 0.7832,
-   "tabpfn": null
+   "tabpfn": 0.7797
   },
   "diabetes": {
    "catboost": 0.303,
@@ -1088,9 +1088,9 @@
    "scf_raw_l2": 0.334,
    "scf_svm": 0.2754,
    "svm_rbf": 0.3764,
-   "tabicl": null,
+   "tabicl": 0.4272,
    "tabm": 0.4088,
-   "tabpfn": null
+   "tabpfn": 0.4131
   },
   "diabetes130": {
    "catboost": 0.6506,
@@ -1116,7 +1116,7 @@
    "svm_rbf": 0.5682,
    "tabicl": null,
    "tabm": 0.649,
-   "tabpfn": null
+   "tabpfn": 0.6234
   },
   "digits": {
    "catboost": 0.9789,
@@ -1140,9 +1140,9 @@
    "scf_raw_l2": 0.9761,
    "scf_svm": 0.9694,
    "svm_rbf": 0.9822,
-   "tabicl": null,
+   "tabicl": 0.9933,
    "tabm": 0.97,
-   "tabpfn": null
+   "tabpfn": 0.9933
   },
   "dow_jones": {
    "catboost": 0.5253,
@@ -1166,9 +1166,9 @@
    "scf_raw_l2": 0.504,
    "scf_svm": 0.4987,
    "svm_rbf": 0.496,
-   "tabicl": null,
+   "tabicl": 0.5347,
    "tabm": 0.5,
-   "tabpfn": null
+   "tabpfn": 0.5173
   },
   "fashion_mnist": {
    "catboost": 0.8973,
@@ -1218,9 +1218,9 @@
    "scf_raw_l2": 0.6207,
    "scf_svm": 0.5764,
    "svm_rbf": 0.5708,
-   "tabicl": null,
+   "tabicl": 0.6543,
    "tabm": 0.6539,
-   "tabpfn": null
+   "tabpfn": 0.6452
   },
   "friedman1": {
    "catboost": 0.9478,
@@ -1244,9 +1244,9 @@
    "scf_raw_l2": 0.8601,
    "scf_svm": 0.8478,
    "svm_rbf": 0.9499,
-   "tabicl": null,
+   "tabicl": 0.9582,
    "tabm": 0.9561,
-   "tabpfn": null
+   "tabpfn": 0.9591
   },
   "higgs": {
    "catboost": 0.7245,
@@ -1270,9 +1270,9 @@
    "scf_raw_l2": 0.6604,
    "scf_svm": 0.6519,
    "svm_rbf": 0.6689,
-   "tabicl": null,
+   "tabicl": 0.7305,
    "tabm": 0.7354,
-   "tabpfn": null
+   "tabpfn": 0.7188
   },
   "iris": {
    "catboost": 0.9467,
@@ -1296,9 +1296,9 @@
    "scf_raw_l2": 0.96,
    "scf_svm": 0.9667,
    "svm_rbf": 0.9533,
-   "tabicl": null,
+   "tabicl": 0.9733,
    "tabm": 0.94,
-   "tabpfn": null
+   "tabpfn": 0.9733
   },
   "kin8nm": {
    "catboost": 0.8804,
@@ -1322,9 +1322,9 @@
    "scf_raw_l2": 0.7986,
    "scf_svm": 0.7761,
    "svm_rbf": 0.9257,
-   "tabicl": null,
+   "tabicl": 0.936,
    "tabm": 0.9344,
-   "tabpfn": null
+   "tabpfn": 0.9317
   },
   "letter": {
    "catboost": 0.9661,
@@ -1348,7 +1348,7 @@
    "scf_raw_l2": 0.9017,
    "scf_svm": 0.8951,
    "svm_rbf": 0.9619,
-   "tabicl": null,
+   "tabicl": 0.984,
    "tabm": 0.9778,
    "tabpfn": null
   },
@@ -1374,9 +1374,9 @@
    "scf_raw_l2": 0.9314,
    "scf_svm": 0.9327,
    "svm_rbf": 0.9351,
-   "tabicl": 0.9474,
+   "tabicl": 0.9465,
    "tabm": 0.9494,
-   "tabpfn": 0.9394
+   "tabpfn": 0.9383
   },
   "phoneme": {
    "catboost": 0.8964,
@@ -1400,9 +1400,9 @@
    "scf_raw_l2": 0.8763,
    "scf_svm": 0.8748,
    "svm_rbf": 0.8881,
-   "tabicl": null,
+   "tabicl": 0.93,
    "tabm": 0.8961,
-   "tabpfn": null
+   "tabpfn": 0.9204
   },
   "polish_bankruptcy": {
    "catboost": 0.9668,
@@ -1426,9 +1426,9 @@
    "scf_raw_l2": 0.7994,
    "scf_svm": 0.7757,
    "svm_rbf": 0.8442,
-   "tabicl": null,
+   "tabicl": 0.9828,
    "tabm": 0.9813,
-   "tabpfn": null
+   "tabpfn": 0.9573
   },
   "sgemm": {
    "catboost": 0.9965,
@@ -1452,9 +1452,9 @@
    "scf_raw_l2": 0.8445,
    "scf_svm": 0.8312,
    "svm_rbf": 0.9204,
-   "tabicl": 0.9953,
+   "tabicl": 0.9954,
    "tabm": 0.9964,
-   "tabpfn": 0.989
+   "tabpfn": 0.9894
   },
   "spirals": {
    "catboost": 0.9897,
@@ -1478,9 +1478,9 @@
    "scf_raw_l2": 0.9973,
    "scf_svm": 0.9973,
    "svm_rbf": 0.9932,
-   "tabicl": null,
+   "tabicl": 0.9968,
    "tabm": 0.9962,
-   "tabpfn": null
+   "tabpfn": 0.9977
   },
   "superconduct": {
    "catboost": 0.9214,
@@ -1504,9 +1504,9 @@
    "scf_raw_l2": 0.8504,
    "scf_svm": 0.8205,
    "svm_rbf": 0.8754,
-   "tabicl": null,
+   "tabicl": 0.922,
    "tabm": 0.9198,
-   "tabpfn": null
+   "tabpfn": 0.9171
   },
   "taiwan_bankruptcy": {
    "catboost": 0.9332,
@@ -1530,9 +1530,9 @@
    "scf_raw_l2": 0.9139,
    "scf_svm": 0.879,
    "svm_rbf": 0.8658,
-   "tabicl": null,
+   "tabicl": 0.949,
    "tabm": 0.9201,
-   "tabpfn": null
+   "tabpfn": 0.9415
   },
   "wine": {
    "catboost": 0.9611,
@@ -1556,9 +1556,9 @@
    "scf_raw_l2": 0.9944,
    "scf_svm": 0.9944,
    "svm_rbf": 1.0,
-   "tabicl": null,
+   "tabicl": 1.0,
    "tabm": 0.9889,
-   "tabpfn": null
+   "tabpfn": 1.0
   },
   "year": {
    "catboost": 0.2952,
@@ -1582,9 +1582,9 @@
    "scf_raw_l2": 0.2559,
    "scf_svm": 0.1576,
    "svm_rbf": 0.2556,
-   "tabicl": null,
+   "tabicl": 0.3303,
    "tabm": 0.345,
-   "tabpfn": null
+   "tabpfn": 0.3177
   }
  }
 }

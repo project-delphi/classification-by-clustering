@@ -17,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "submission" / "supplement"
 ZIP = ROOT / "submission" / "supplement.zip"
-INCLUDE = ["src", "configs", "results/raw", "uv.lock", ".python-version", "scripts/fetch_tabpfn_weights.py",
+INCLUDE = ["src", "configs", "results/raw", "results/archive", "results/arrays",
+           "results/data_manifest.json", "reviews/analysis_plan.md", "uv.lock", ".python-version", "scripts/fetch_tabpfn_weights.py",
            "tests/test_core.py", "tests/test_v6.py"]
 # strings that would identify the authors; checked case-insensitively in every file of the archive
 FORBIDDEN = ["ravi kalia", "kalia", "ravikalia", "/users/", "project-delphi", "genial", "github.com/project", "github.io"]
@@ -35,14 +36,23 @@ in `results/raw/` by the report step of this package.
     uv run cbc report --config configs/full.yaml # figures, tables and every number, from results/raw
 
 Modern baselines (CatBoost, RealMLP, TabM, TabPFN v2, TabICL) need `uv sync --group modern`; TabPFN v2 and TabICL
-download their weights on first use. The `wide_*` benchmark parts hold the review-round reruns under the wide
-grids, and `cbc report` uses them in place of the earlier rows. `results/raw/` holds the raw results
-used in the paper, so the report can be rebuilt without rerunning the experiments. The scikit-learn estimators
-are `cbc.StackedClusterClassifier` and `cbc.StackedClusterRegressor`; `bank="random-triangle"` gives random
-triangle codes (RTC).
+download their weights on first use. `results/raw/` holds the raw results used in the paper, so the report can be
+rebuilt without rerunning the experiments. The scikit-learn estimators are `cbc.StackedClusterClassifier` and
+`cbc.StackedClusterRegressor`; `bank="random-triangle"` gives random triangle codes (RTC).
+
+## The two protocols
+
+The paper describes a first and a final protocol. In the code, comments and file names, v1 to v5 mean the first protocol
+and v6 (also "wide") means the final one. The `wide_*` benchmark parts in `results/raw/benchmark/` hold the final
+protocol's fits, and `cbc report` uses them in place of the first protocol's rows. `results/archive/v6_tol1e-4/` holds the
+stopped rerun at the old solver tolerance, and `results/archive/v6_cap5000/` the results that the higher iteration limit
+replaced. `cbc verify` checks first-protocol rows only.
+
+`reviews/analysis_plan.md` is the analysis plan, with its amendment. "Review" in comments and file names means the authors' own
+internal review before this submission, not a review at another venue.
 
 Layout: `src/cbc/` (library, experiments, statistics), `configs/` (experiment configurations and the dataset
-fingerprint manifest), `results/raw/` (per-task results), `tests/`.
+fingerprint manifest), `results/` (per-task results), `reviews/analysis_plan.md`, `tests/`.
 """
 
 

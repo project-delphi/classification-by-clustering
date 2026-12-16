@@ -45,8 +45,8 @@ centres fixed: LTC, the same 2,720 triangle columns around full-Lloyd $k$-means 
 LTC+L2 is {{< var PairRscLTwoVsKmtriLTwoWL >}} ({{< var PairRscLTwoVsKmtriLTwoDiff >}} points,
 $p={{< var PairRscLTwoVsKmtriLTwoP >}}$). The lead shrinks, so part of it came from the bank's make-up, but it
 survives with the centres as the only difference: fitting the centres with $k$-means makes the code worse.
-With the raw and gated terms added the edge is smaller and not significant after correction: RTC-local
-against SCF-local is {{< var PairRscLocalLTwoVsScfLocalLTwoWL >}} ({{< var PairRscLocalLTwoVsScfLocalLTwoDiff >}} points,
+With the raw and gated terms added the edge is smaller, and on the held-out datasets it is not significant after
+correction: over all datasets RTC-local against SCF-local is {{< var PairRscLocalLTwoVsScfLocalLTwoWL >}} ({{< var PairRscLocalLTwoVsScfLocalLTwoDiff >}} points,
 $p={{< var PairRscLocalLTwoVsScfLocalLTwoP >}}$). The gains over the bank are largest on Letter
 ({{< var SLetterScfLocalLTwo >}}$\to${{< var SLetterRscLocalLTwo >}}%), kin8nm ({{< var SKinEightNmScfLocalLTwo >}}$\to${{< var SKinEightNmRscLocalLTwo >}}),
 California ({{< var SCaliforniaScfLocalLTwo >}}$\to${{< var SCaliforniaRscLocalLTwo >}}) and Polish bankruptcy
@@ -55,8 +55,8 @@ and gated terms less: RTC-local is only {{< var WRtcDiffRscLTwo >}} points ahead
 @sec-mechanism examines why.
 
 *4. A Gaussian kernel and learned representations are stronger still.* With its own uniform landmarks,
-whitening and a tuned bandwidth (@sec-setup), a Gaussian Nyström map is ahead of the triangle code on most datasets, though the difference falls just
-short of significance after correction: RTC+L2 against Nyström+L2 is
+whitening and a tuned bandwidth (@sec-setup), a Gaussian Nyström map is ahead of the triangle code on most datasets, significantly after correction:
+RTC+L2 against Nyström+L2 is
 {{< var PairRscLTwoVsNystromLTwoWL >}} ({{< var PairRscLTwoVsNystromLTwoDiff >}} points, $p={{< var PairRscLTwoVsNystromLTwoP >}}$).
 Nyström, RFF and RTC-local close a median {{< var GapNystromLTwo >}}%, {{< var GapRffLTwo >}}% and
 {{< var GapRscLocalLTwo >}}% of the gap, and RTC-local is level with RFF ({{< var WRtcLRffLTwo >}},
@@ -65,8 +65,8 @@ record against it is {{< var WLMlp >}}). The RBF SVM, limited to {{< var SvmMaxN
 {{< var GapSvmRbf >}}% and is on par with SCF-local ({{< var WLSvmRbf >}}) and RTC-local ({{< var WRtcLSvmRbf >}}); a hinge-loss
 read-out on the code (rank {{< var RankScfSvm >}}) is no better than ridge.
 
-*5. Modern tabular learners and tree ensembles remain the reference.* At their pre-tuned defaults RealMLP, TabM
-and CatBoost have the three best average ranks ({{< var RankRealmlp >}}, {{< var RankTabm >}} and
+*5. Modern tabular learners and tree ensembles remain the reference.* Among the methods run on every dataset,
+RealMLP, TabM and CatBoost, at their pre-tuned defaults, have the three best average ranks ({{< var RankRealmlp >}}, {{< var RankTabm >}} and
 {{< var RankCatboost >}}), followed by gradient boosting ({{< var RankHgb >}}) and random forest ({{< var RankRf >}}),
 against {{< var RankNystromLTwo >}} for Nyström,
 {{< var RankRscLocalLTwo >}} for RTC-local and {{< var RankScfLocalLTwo >}} for SCF-local (@fig-cd). The Friedman test rejects
@@ -82,8 +82,11 @@ Nyström, {{< var SSgemmHgb >}} for boosting).
 RTC-local's record is {{< var WRtcLRealmlp >}}, {{< var WRtcLTabm >}} and {{< var WRtcLCatboost >}} (W/T/L); the two
 networks close {{< var GapRealmlp >}}% and {{< var GapTabm >}}% of the linear-to-tree gap, CatBoost
 {{< var GapCatboost >}}%. They run at published defaults rather than through our selection grid, which if anything
-favours them less than tuning would. TabPFN is not reported: its weights are licence-gated and were not available
-for this run.
+favours them less than tuning would. The two foundation models, unranked because they skip a few sets, are
+stronger still. On the {{< var CtxTabiclVsRscLTwoN >}} sets it ran on, TabICL beats RTC on
+{{< var CtxTabiclVsRscLTwoWins >}}, CatBoost on {{< var CtxTabiclVsCatboostWins >}}, RealMLP on
+{{< var CtxTabiclVsRealmlpWins >}} and TabM on {{< var CtxTabiclVsTabmWins >}}; TabPFN v2 is level with CatBoost
+({{< var CtxTabpfnVsCatboostWL >}}).
 
 ![Share of the linear-to-tree gap closed per dataset ($0$ = linear L2, $1$ = the better of RF and gradient boosting). The light bar joins SCF+L2 to SCF-local and shows what the raw and gated terms add. Datasets where neither tree ensemble beats linear by more than half a point ({{< var GapOmitted >}}) are omitted because the gap is undefined there; values are clipped to $[-0.6,1.25]$.](figures/fig_benchmark){#fig-benchmark fig-env="figure*" width="78%"}
 
@@ -101,12 +104,13 @@ setting of @sec-multitask changes the accounting.
 
 ![Rank of every method on every dataset (1 = best; ties share a rank), grouped into scientific classification, scientific regression and business. The right column names the winner.](figures/fig_winners){#fig-winners fig-env="figure*" width="100%"}
 
-@fig-winners maps the ranks. Neural networks win {{< var WinsKindNeuralNetwork >}} of {{< var NDatasets >}} datasets,
-almost all through RealMLP and TabM: Iris, the image-like and physics sets (Digits, Letter, Fashion-MNIST, HIGGS,
-MiniBooNE), Covertype, YearPredictionMSD, the smooth regressions (Friedman 1, kin8nm, SGEMM) and two credit-risk sets; the plain MLP
-wins only loss reserving. Tree ensembles win {{< var WinsKindTrees >}}, including {{< var WinsKindBusinessTrees >}} of
-the {{< var NBusiness >}} business sets, Adult, California, Superconduct and Phoneme. Nyström wins one (Diabetes),
-SCF-local one (Spirals), linear models {{< var WinsKindLinear >}} (Wine, Breast cancer, Dow Jones), and RTC none. On the business block the average ranks are {{< var BusRankHgb >}} for boosting,
+@fig-winners maps the ranks, with the foundation models placed on the sets they ran. They win
+{{< var WinsKindFoundationModel >}} of {{< var NDatasets >}} datasets (TabICL {{< var WinsTabicl >}}, TabPFN v2
+{{< var WinsTabpfn >}}), other neural networks {{< var WinsKindNeuralNetwork >}} (RealMLP {{< var WinsRealmlp >}}, TabM
+{{< var WinsTabm >}}, MLP {{< var WinsMlp >}}) and tree ensembles {{< var WinsKindTrees >}}, including
+{{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets. Linear
+models win {{< var WinsKindLinear >}}, kernel methods {{< var WinsKindKernel >}} and code-based methods none. On the business block the average ranks are
+{{< var BusRankHgb >}} for boosting,
 {{< var BusRankRf >}} for random forest, {{< var BusRankNystromLTwo >}} for Nyström, {{< var BusRankRscLocalLTwo >}} for
 RTC-local, {{< var BusRankScfLocalLTwo >}} for SCF-local and {{< var BusRankLinearLTwo >}} for the linear model. The weekly
 stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% for kNN to
@@ -114,38 +118,32 @@ stock direction is near chance for every method (from {{< var SDowJonesKnn >}}% 
 
 ## Why do random centres work? {#sec-mechanism}
 
-![Why random centres work, on {{< var NMechDatasets >}} datasets (training sets capped at 20,000 rows). All variants use triangle codes in the SCF space and the same ridge read-out unless stated, and are shown as the change in test score ($\times100$) against one $k$-means centre set at each $k\in\{8,32,128,512\}$. (a) $M$ centre sets per $k$: $k$-means restarts against independent random draws, with bagged $k$-means, $k$-means++ seeds without Lloyd steps and a Gaussian code on the random centres at $M=4$. (b) About 2,720 centres in total, all at one $k$. (c) Principal directions holding 99% of the stacked code's variance on 2,000 training points. (d) Four codes on the same random centres: triangle and Gaussian, each raw or normalised to sum to one (the softmax).](figures/fig_mechanism){#fig-mechanism fig-env="figure*" width="100%"}
+![Why random centres work, on {{< var NMechDatasets >}} datasets (training sets capped at 20,000 rows). All variants use triangle codes in the SCF space and the same ridge read-out unless stated, and are shown as the change in test score ($\times100$) against one $k$-means centre set at each $k\in\{8,32,128,512\}$. (a) $M$ centre sets per $k$: $k$-means restarts against independent random draws, with bagged $k$-means, $k$-means++ seeds without Lloyd steps and a Gaussian code on the random centres at $M=4$. (b) About 2,720 centres in total, all at one $k$. (c) Principal directions holding 99% of the stacked code's variance on 2,000 training points: thin lines are datasets, thick lines medians. (d) Four codes on the same random centres: triangle and Gaussian, each raw or normalised to sum to one (the softmax).](figures/fig_mechanism){#fig-mechanism fig-env="figure*" width="100%"}
 
 @fig-mechanism tests the hypotheses of @sec-theory on {{< var NMechDatasets >}} datasets.
 
-**Random centres lead at every $M$; restarts add few new directions** (panels a, c). A single random draw
-is already {{< var MechRandomAtOne >}} points ahead of a single $k$-means fit, and at $M=8$ random centres lead by
-{{< var MechRandomOverLearnedMEight >}} points, on {{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}} datasets. Restarts
-do help (one to eight gains {{< var MechLearnedGainMOneToEight >}} points, against {{< var MechRandomGainMOneToEight >}} for
-random draws, which saturate by $M=4$), but they stay behind, so random centres do not overtake learned
-ones as $M$ grows: they lead from the start. The spectra show restarts adding few new directions: eight random draws span {{< var MechRankRandomMEight >}} principal
-directions (99% of the variance), up from {{< var MechRankRandomMOne >}} for one, while eight restarts span
-{{< var MechRankLearnedMEight >}}, up from {{< var MechRankLearnedMOne >}}. The kernels of two draws are close in either case
-(one minus their centred alignment is {{< var MechDissimRandom >}} for random draws and {{< var MechDissimLearned >}} for
-restarts). Since most of the random advantage is present at $M=1$, where the centres sit matters at least
-as much as their independence.
+**Random centres pull ahead as $M$ grows; restarts add few new directions** (panels a, c). With one set per $k$ the
+two are level ({{< var MechRandomAtOne >}} points for random, and $k$-means wins on {{< var NMechLearnedWinsMOne >}} of
+{{< var NMechDatasets >}} datasets). At $M=8$ random centres lead by
+{{< var MechRandomOverLearnedMEight >}} points, on {{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}}. Restarts
+do help (one to eight gains {{< var MechLearnedGainMOneToEight >}} points), but less than random draws, which gain
+{{< var MechRandomGainMOneToEight >}}, most of it by $M=4$. The spectra show restarts adding few new directions: eight random draws span a median {{< var MechRankMedRandomMEight >}} principal
+directions (99% of the variance), up from {{< var MechRankMedRandomMOne >}} for one, while eight restarts span
+{{< var MechRankMedLearnedMEight >}}, up from {{< var MechRankMedLearnedMOne >}}. But the lead in directions does not predict the
+lead in score (rank correlation {{< var MechDirScoreRho >}} over the datasets at $M=4$). Post hoc controls on the same datasets suggest that
+the repetition is what costs $k$-means: one set of up to 2,720 centres does as well fitted as random ({{< var PhOneWL >}}), and with only 8 centres
+$k$-means is ahead on {{< var PhKEightLosses >}} of {{< var NPhDatasets >}}.
 
-**Two other hypotheses fail.** One learned centre set is *not* the better estimate: a single random draw is
-ahead by {{< var MechRandomAtOne >}} points on average, and $k$-means wins at $M=1$ on {{< var NMechLearnedWinsMOne >}} of
-{{< var NMechDatasets >}} datasets. Nor does bagging restore independence: $k$-means on random halves of the data is
-{{< var MechBaggedOverLearned >}} points from plain restarts and {{< var MechBaggedVsRandom >}} from random draws, so restarts are
-alike because the objective has similar optima on any large sample, not because they share the sample.
-$k$-means++ seeds without Lloyd steps, which are random but spread out (sampled in proportion to squared
-distance), fall {{< var MechKppVsRandom >}} points behind uniform draws. All three results point the same way:
-uniform samples of the training points make better centres here than optimised or spread-out ones. This is the
-direction @sec-theory expects: $k$-means and $k$-means++ both spread centres more evenly than the data, which
-moves an unwhitened code's flexibility away from where test points are dense. The study below tests it directly.
+**Two other hypotheses fail.** One learned centre set is *not* the better estimate: at $M=1$ the two are level. Nor does bagging restore independence: $k$-means on random halves of the data is
+{{< var MechBaggedOverLearned >}} points from plain restarts and {{< var MechBaggedVsRandom >}} from random draws.
+$k$-means++ seeds without Lloyd steps, which are random but spread out, fall {{< var MechKppVsRandom >}} points behind uniform draws. A centre
+law flatter than the data's (@sec-theory) could explain such losses, but the study below finds little support for it.
 
 **The number of cells is not a scale** (panel b). With about 2,720 random centres in total, putting all of them at
 $k=8$ (340 draws) or at $k=512$ (5 draws) changes the mean score by at most {{< var MechRandomSplitRange >}} points
 (median range per dataset {{< var MechRandomSplitRangeMedian >}}), as @prp-random suggests: every $k$ estimates nearly the
 same kernel. Learned centres behave differently: 85 restarts at $k=32$ are {{< var MechLearnedSplitGap >}} points
-behind 5 at $k=512$: restarts at small $k$ find nearly the same centres, so more of them add little.
+behind 5 at $k=512$.
 
 **The activation** (panels a, d). On the same random centres a Gaussian code with a tuned bandwidth beats
 the triangle code on {{< var NMechRbfBeatsTri >}} of {{< var NMechDatasets >}} datasets (median {{< var MechRbfOverTriMedian >}}
@@ -157,6 +155,8 @@ split, the Gaussian code changes the score by {{< var ActGaussian >}} points rel
 responsibilities do, keeps how close a point is to each centre *relative to the others* and discards how
 far it is from all of them: it costs the triangle code {{< var ActNormCostTri >}} and the Gaussian
 {{< var ActNormCostGauss >}} points. Graded codes for a linear read-out should not be probabilities.
+Cutting the triangle code at the median distance instead of $\bar d$ (post hoc, exploration sets) changes the
+score by {{< var TriThrMedianMinusMean >}} points (W/T/L {{< var TriThrMedianWL >}}).
 On the same centres the evidence for the Gaussian is mixed; with its own landmarks, whitening and a
 tuned bandwidth, the benchmark's Nyström map is better than RTC.
 
@@ -171,8 +171,14 @@ heavily on three datasets (down to {{< var LmTriBoxMin >}}). A Gaussian code on 
 {{< var NLmDatasets >}}) and the plain Gaussian ({{< var LmRbfRandomVsRbfLearnedMedian >}}), but after whitening they are
 level or slightly ahead ({{< var LmNysLearnedVsNysRandomMedian >}}, {{< var NLmNysLearnedVsNysRandomWins >}} of
 {{< var NLmDatasets >}}), as work on Nyström landmark selection suggests [@zhang2008improved; @kumar2012sampling].
-The clustering's main contribution is landmarks with the data's location and spread, and the advantage of random
-ones over $k$-means centres belongs to unwhitened codes.
+The advantage of random centres over $k$-means centres belongs to unwhitened codes.
+
+**Testing the centre law.** On the {{< var NLmHeldOut >}} other datasets (one seed each), random centres beat
+$k$-means centres under the triangle code by {{< var LmHoTriRandomVsTriLearnedHL >}} points (Hodges--Lehmann), but
+centres drawn from the limiting law of optimal quantisers, $q^{d/(d+2)}$, trail them by only {{< var LmHoTriRandomVsTriAkmHL >}}
+[{{< var LmHoTriRandomVsTriAkmHLLo >}}, {{< var LmHoTriRandomVsTriAkmHLHi >}}]: a flatter law does not explain the deficit. After whitening the two are level ({{< var LmHoNtriRandomVsNtriLearnedHL >}}), and per-column or
+per-block rescaling leaves RTC's lead over LTC at {{< var SclHoRscLTwoStdVsKmtriLTwoStdHL >}} and
+{{< var SclHoRscLTwoFroVsKmtriLTwoFroHL >}} points.
 
 ## Many targets, one fit {#sec-multitask}
 

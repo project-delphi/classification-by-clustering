@@ -175,6 +175,7 @@ def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict, results_d
     alls = list(dsorder(mean_all.index))
     heldout = [d for d in alls if d not in report_v6.EXPLORATION]
     out["n_heldout"] = len(heldout)
+    out["mean_all"] = mean_all
     out["exploration_pretty"] = [DS_PRETTY[d] for d in report_v6.EXPLORATION]
     pairs = [p for p in PLANNED_PAIRS]
     out["fam_ho"] = report_v6.planned_family(mean_all, seeds, pairs, heldout)
@@ -249,7 +250,7 @@ PLANNED_PAIRS = (("rsc_l2", "kmtri_l2"), ("rsc_l2", "scf_l2"), ("rsc_local_l2", 
                  ("linear_pca_l2", "linear_l2"))
 
 
-PLANNED_WHAT = {("rsc_l2", "kmtri_l2"): "centre placement only", ("rsc_l2", "scf_l2"): "centres and bank make-up",
+PLANNED_WHAT = {("rsc_l2", "kmtri_l2"): "random or $k$-means centres", ("rsc_l2", "scf_l2"): "centres and bank make-up",
                 ("rsc_local_l2", "scf_local_l2"): "as above, with raw and gated terms",
                 ("rsc_l2", "nystrom_l2"): "activation, whitening, landmarks, grid",
                 ("linear_pca_l2", "linear_l2"): "the 64-d projection"}
@@ -283,17 +284,22 @@ def fig_planned(mean: pd.DataFrame, out: dict):
     for i, (a, b) in enumerate(pairs):
         d = 100 * (mean[a] - mean[b]).dropna()
         y = len(pairs) - 1 - i
+        held = np.array([n not in report_v6.EXPLORATION for n in d.index])
         for dom, c in (("science", style.VIOLET), ("business", style.AQUA)):
-            dd = d[[REGISTRY[n].domain == dom for n in d.index]]
-            ax.scatter(dd, y + rng.uniform(-0.17, 0.17, len(dd)), s=14, color=c, alpha=0.85, lw=0,
+            here = np.array([REGISTRY[n].domain == dom for n in d.index])
+            jit = rng.uniform(-0.17, 0.17, len(d))
+            ax.scatter(d[here & held], y + jit[here & held], s=14, color=c, alpha=0.85, lw=0,
                        label={"science": "scientific", "business": "business"}[dom] if i == 0 else None, zorder=3)
-        ax.plot([d.median()] * 2, [y - 0.3, y + 0.3], color=style.INK, lw=1.6, zorder=4,
-                label="median" if i == 0 else None)
+            ax.scatter(d[here & ~held], y + jit[here & ~held], s=13, facecolor="none", edgecolor=c, lw=0.9, zorder=3)
+        if i == 0:  # one neutral legend entry for the hollow marks, which keep their domain's colour
+            ax.scatter([], [], s=13, facecolor="none", edgecolor=style.INK2, lw=0.9, label="exploration set")
+        ax.plot([d[held].median()] * 2, [y - 0.3, y + 0.3], color=style.INK, lw=1.6, zorder=4,
+                label="median, held-out sets" if i == 0 else None)
     ax.axvline(0, color=style.INK2, lw=0.8, zorder=1)
     ax.set_yticks(range(len(pairs)))
     ax.set_yticklabels([f"{PRETTY[a]} vs {PRETTY[b]}" for a, b in pairs][::-1])
     ax.set_xlabel("per-dataset difference in test score (×100); right of zero favours the first method")
-    ax.legend(loc="lower right", fontsize=7, frameon=False, ncol=3, bbox_to_anchor=(1, 1.0))
+    ax.legend(loc="lower right", fontsize=7, frameon=False, ncol=4, bbox_to_anchor=(1, 1.0))
     fig.tight_layout()
     save(fig, "fig_planned")
 
@@ -353,7 +359,11 @@ def fig_cd(mean: pd.DataFrame, out: dict):
 
 def fig_pareto(df: pd.DataFrame, mean: pd.DataFrame, out: dict):
     big = [d for d in mean.index if REGISTRY[d].difficulty == "hard"]
-    t = df[df.dataset.isin(big)].groupby("method")["fit_seconds"].median()
+    sub = df[df.dataset.isin(big)]
+    # in-context learners (TabPFN, TabICL) do their work when they predict, so their fit time alone is near zero
+    pred = sub["predict_seconds"].fillna(0) if "predict_seconds" in sub else 0
+    sec = sub["fit_seconds"].where(~sub.method.isin(["tabpfn", "tabicl"]), sub["fit_seconds"] + pred)
+    t = sec.groupby(sub.method).median()
     gc = gap_closure(mean.loc[big]).median()
     fig, ax = plt.subplots(figsize=(3.3, 2.5))
     for m in MAIN_METHODS:
@@ -366,7 +376,7 @@ def fig_pareto(df: pd.DataFrame, mean: pd.DataFrame, out: dict):
         ax.annotate(PRETTY[m], (t[m], gc[m]), xytext=off, textcoords="offset points", fontsize=6.5, color=style.INK,
                     ha=ha)
     ax.set_xscale("log")
-    ax.set_xlabel("median fit time incl. model selection [s] (hard datasets)")
+    ax.set_xlabel("median fit time incl. model selection [s] (hard datasets;\nfor TabPFN and TabICL, fit + predict)")
     ax.set_ylabel("median gap closed")
     save(fig, "fig_pareto")
     out["pareto_time"], out["pareto_gap"] = t, gc
@@ -655,8 +665,9 @@ def fig_toy(results_dir: Path, rows, out):
 def fig_hero(results_dir: Path, rows):
     """The site's above-the-fold figure: one linear model on three descriptions of the two spirals.
 
-    Three panels rather than the 4 x 5 grid of ``fig_toy``: at hero size the full grid is unreadable,
-    while raw inputs / one clustering / stacked codes tells the method's story in one glance.
+    Three panels rather than the 4 x 5 grid of ``fig_toy``: at hero size the full grid is unreadable. Raw inputs /
+    many clusterings / random centres tells the site's story ("clustering features, without the clustering") in one
+    glance. Arrays from before the toy experiment had an RTC arm fall back to raw / one clustering / stacked codes.
     """
     path = results_dir / "arrays" / "toy_spirals.npz"
     if not path.exists():
@@ -664,8 +675,13 @@ def fig_hero(results_dir: Path, rows):
     z = np.load(path)
     n = z["gx"].shape[0]
     acc = pd.DataFrame(rows).set_index(["toy", "method"])["accuracy"] if rows else None
-    cols = [("p_linear", "Raw inputs", "linear_l2"), ("p_kmeans32", "One clustering", "kmeans32_l2"),
-            ("p_scf", "Stacked codes (ours)", "scf_l2")]
+    if "p_rtc" in z:
+        cols = [("p_linear", "Raw inputs", "linear_l2"), ("p_scf", "Many clusterings", "scf_l2"),
+                ("p_rtc", "Random centres", "rsc_l2")]
+    else:
+        cols = [("p_linear", "Raw inputs", "linear_l2"), ("p_kmeans32", "One clustering", "kmeans32_l2"),
+                ("p_scf", "Stacked codes", "scf_l2")]
+    edge = style.METHOD_COLOR.get(cols[-1][2], style.BLUE)
     fig, axes = plt.subplots(1, len(cols), figsize=(6.3, 2.6))
     cm = style.diverging_cmap()
     sub = np.random.default_rng(0).choice(len(z["ytr"]), 420, replace=False)
@@ -685,7 +701,7 @@ def fig_hero(results_dir: Path, rows):
         ax.grid(False)
         for sp in ax.spines.values():
             sp.set_visible(j == len(cols) - 1)
-            sp.set_color(style.BLUE)
+            sp.set_color(edge)
             sp.set_linewidth(2.0)
     fig.tight_layout(pad=0.25, w_pad=0.45)
     save(fig, "fig_hero")
@@ -999,9 +1015,10 @@ def v4_results(results_dir: Path, out: dict):
     """Aggregate the soft_random (mechanism) and multitask experiments (each optional)."""
     r = load_rows(results_dir, "soft_random")
     if r:
-        R = pd.DataFrame([x for x in r if x.get("variant") != "_diagnostics"])
+        R = report_v6._complete(pd.DataFrame([x for x in r if x.get("variant") != "_diagnostics"]))
         out["mech"] = R.groupby(["dataset", "variant"])["score"].mean().unstack()
-        diags = [x for x in r if x.get("variant") == "_diagnostics"]
+        done = set(R.dataset)  # the diagnostics cover the same datasets as the scores
+        diags = [x for x in r if x.get("variant") == "_diagnostics" and x["dataset"] in done]
         rows = []
         for x in diags:
             for fam, dd in x["diagnostics"].items():
@@ -1020,8 +1037,17 @@ def v4_results(results_dir: Path, out: dict):
     if a:
         A = pd.DataFrame(a)
         out["act"] = A.groupby(["dataset", "variant"])["score"].mean().unstack()
+    t = load_rows(results_dir, "tri_threshold")
+    if t:  # post hoc (E18): the triangle code's threshold, mean distance (RTC) against median distance
+        T = report_v6._complete(pd.DataFrame(t))
+        out["trithr"] = T.groupby(["dataset", "variant"])["score"].mean().unstack()
+        out["trithr_share"] = T.groupby(["dataset", "variant"])["active_share"].mean().unstack()
     if "mech" in out:
         fig_mechanism(out)
+    report_v6.budget_study(load_rows(results_dir, "budget"), out)  # post hoc (E21), shown in the next table
+    report_v6.restarts_study(load_rows(results_dir, "restarts"), out, TAB)  # post hoc (E19)
+    report_v6.ablation_wide(load_rows(results_dir, "ablation_wide"), out)
+    report_v6.studies_table(lambda exp: load_rows(results_dir, exp), out, TAB)
     m = load_rows(results_dir, "multitask")
     if m:
         T = pd.DataFrame(m)
@@ -1070,32 +1096,40 @@ def fig_mechanism(out: dict):
     ax.set_xlabel("centre sets per k (M)", fontsize=fs)
     ax.set_ylabel("vs one k-means set (×100)", fontsize=fs)
     ax.set_title("a · more draws", loc="left", fontsize=fs + 1)
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo, hi + 0.5 * (hi - lo))  # headroom, so the five legend entries sit above the error bars
     ax.legend(fontsize=6.8, frameon=False, loc="upper left")
     ax = axes[1]
     ks = [k for k in (8, 32, 128, 512) if f"random-k={k}" in D]
     ax.errorbar(ks, [D[f"random-k={k}"].mean() for k in ks], yerr=[_tci(D[f"random-k={k}"]) for k in ks],
                 color=style.MAGENTA, marker="s", lw=1.6, ms=5, capsize=2, label="random centres")
     lk = sorted(int(c.split("=")[1]) for c in D.columns if c.startswith("learned-k="))
+    # no joining line: k-means was run at two values of k only
     ax.errorbar(lk, [D[f"learned-k={k}"].mean() for k in lk], yerr=[_tci(D[f"learned-k={k}"]) for k in lk],
-                color=style.BLUE, marker="o", lw=1.6, ms=5, capsize=2, label="k-means centres")
+                color=style.BLUE, marker="o", lw=0, elinewidth=1.6, ms=5, capsize=2, label="k-means centres")
     ax.axhline(0, color=style.AXIS, lw=0.8)
     ax.set_xscale("log", base=2)
     ax.set_xticks([8, 32, 128, 512], ["8", "32", "128", "512"])
-    ax.set_xlabel("k (cells per set); about 2,720 centres in all", fontsize=fs)
+    ax.set_xlabel("k (centres per set); about 2,720 centres in all", fontsize=fs)
     ax.set_ylabel("vs one k-means set (×100)", fontsize=fs)
     ax.set_title("b · the same centres, split by k", loc="left", fontsize=fs + 1)
     ax.legend(fontsize=6.8, frameon=False)
     ax = axes[2]
+    # one thin line per dataset and the median: HIGGS has several times the directions of the others, so a mean misleads
     for fam, c, mk_, lab in (("learned", style.BLUE, "o", "k-means restarts"), ("random", style.MAGENTA, "s", "random draws")):
         g = G[G.family == fam].groupby(["dataset", "M"])["rank99"].mean().unstack()
-        ax.errorbar(g.columns, g.mean().to_numpy(), yerr=[_tci(g[m]) for m in g.columns], color=c, marker=mk_, lw=1.6,
-                    ms=5, capsize=2, label=lab)
+        for _, r in g.iterrows():
+            ax.plot(g.columns, r.to_numpy(), color=c, lw=0.7, alpha=0.35)
+        ax.plot(g.columns, g.median().to_numpy(), color=c, marker=mk_, lw=1.8, ms=5, label=lab)
     ax.set_xscale("log", base=2)
+    ax.set_yscale("log")
+    ax.set_yticks([20, 50, 100, 200, 400], ["20", "50", "100", "200", "400"])
+    ax.minorticks_off()
     ax.set_xticks(MECH_MS, [str(m) for m in MECH_MS])
     ax.set_xlabel("centre sets per k (M)", fontsize=fs)
     ax.set_ylabel("directions holding 99% of variance", fontsize=fs)
-    ax.set_title("c · new code directions", loc="left", fontsize=fs + 1)
-    ax.legend(fontsize=6.8, frameon=False)
+    ax.set_title("c · new code directions (median, datasets)", loc="left", fontsize=fs + 1)
+    ax.legend(fontsize=6.8, frameon=False, loc="upper left")
     ax = axes[3]
     if act:
         Ad = out["act"].sub(out["act"]["triangle"], axis=0) * 100
@@ -1152,7 +1186,7 @@ def fig_multitask(out: dict):
 
 
 LM_CENTRES = (("random", "random training points ($q$)"), ("learned", "$k$-means centres"),
-              ("akm", "$q^{d/(d+2)}$ (k-means law)"), ("a05", "$q^{1/2}$"), ("a0", "$q^{0}$ (flat on the support)"),
+              ("akm", "$q^{d/(d+2)}$ (limiting law)"), ("a05", "$q^{1/2}$"), ("a0", "$q^{0}$ (flat on the support)"),
               ("a2", "$q^{2}$ (sharpened)"), ("box", "uniform in the bounding box"), ("moments", "Gaussian, matched moments"))
 LM_CODES = (("tri", "triangle"), ("ntri", "triangle, whitened"), ("rbf", "Gaussian"),
             ("nys", "Gaussian, whitened (Nystr\\\"om)"))
@@ -1177,10 +1211,10 @@ def landmarks_table(L: pd.DataFrame):
                 cells.append("reference")
             elif v in L:
                 d = (L[v] - ref) * 100
-                cells.append(f"{d.median():+.1f} ({int((d > 1e-9).sum())}/{len(d)})")
+                cells.append(report_v6.unsign_zero(f"{d.median():+.1f} ({int((d > 1e-9).sum())}/{len(d)})"))
             else:
                 cells.append("--")
-        tex.append(" & ".join([label] + cells) + r" \\")
+        tex.append(" & ".join([label] + [report_v6.tex_minus(c) for c in cells]) + r" \\")
         md.append("| " + " | ".join([label.replace("$", "")] + cells) + " |")
     tex += [r"\bottomrule", r"\end{tabular}"]
     TAB.mkdir(parents=True, exist_ok=True)
@@ -1253,6 +1287,17 @@ def v4_numbers(out: dict, cmd, pct):
             cmd("ActNormCostGauss", f"{((A['softmax'] - A['gaussian']) * 100).mean():+.1f}")
         if {"triangle-norm", "triangle"} <= set(A.columns):
             cmd("ActNormCostTri", f"{((A['triangle-norm'] - A['triangle']) * 100).mean():+.1f}")
+    if "trithr" in out and {"mean", "median"} <= set(out["trithr"].columns):
+        T = out["trithr"][["mean", "median"]].dropna()
+        dlt = (T["median"] - T["mean"]) * 100  # points; gaps under 0.1 count as ties, as on the site
+        cmd("NTriThrDatasets", len(T))
+        cmd("TriThrMedianWL", f"{int((dlt > 0.1).sum())}/{int((dlt.abs() <= 0.1).sum())}/{int((dlt < -0.1).sum())}")
+        cmd("NTriThrMedianWorse", int((dlt < -0.1).sum()))
+        cmd("TriThrMedianMinusMean", f"{dlt.mean():+.1f}")
+        cmd("TriThrMedianMinusMeanWorst", f"{dlt.min():+.1f}")
+        sh = out["trithr_share"]["mean"] * 100  # share of centres switched on by the mean threshold
+        cmd("TriThrShareMin", f"{sh.min():.0f}")
+        cmd("TriThrShareMax", f"{sh.max():.0f}")
     if "mt" in out:
         mt = out["mt"]
         for d in mt.index.get_level_values(0).unique():
@@ -1371,7 +1416,9 @@ def fig_v5(out: dict):
             ax.set_xlabel("noise columns per real input")
             ax.set_ylabel("change in score (×100), median")
             ax.set_title("a · useless inputs", loc="left")
-            ax.legend(fontsize=6, frameon=False, loc="lower left")
+            lo, hi = ax.get_ylim()
+            ax.set_ylim(lo - 0.45 * (hi - lo), hi)  # room for the legend below the steepest line
+            ax.legend(fontsize=6, frameon=False, loc="lower left", ncol=2)
         else:
             D = _append_delta(out)
             ylab = []
@@ -1684,8 +1731,9 @@ def site_data(out: dict, results_dir: Path):
             payload["gap"] = {d: {m: (None if pd.isna(v) else round(float(v), 3)) for m, v in r.items()}
                               for d, r in out["gap"].iterrows()}
     payload["svm_max_n"] = SVM_MAX_N
-    from .methods import TABPFN_MAX_CLASSES, TABPFN_MAX_N
+    from .methods import TABICL_MAX_FEATURES, TABPFN_MAX_CLASSES, TABPFN_MAX_FEATURES, TABPFN_MAX_N
     payload["tabpfn_max_n"], payload["tabpfn_max_classes"] = TABPFN_MAX_N, TABPFN_MAX_CLASSES
+    payload["tabpfn_max_features"], payload["tabicl_max_features"] = TABPFN_MAX_FEATURES, TABICL_MAX_FEATURES
     if "ablation" in out:
         D = out["ablation"]
         payload["ablation"] = {c: round(float(D[c].mean()), 4) for c in D.columns}
@@ -1824,7 +1872,7 @@ def numbers_yml(out: dict, results_dir: Path):
     L = ["# auto-generated by `cbc report` -- do not edit"]
 
     def cmd(name, val):
-        L.append(f"{name}: {json.dumps(str(val))}")
+        L.append(f"{name}: {json.dumps(report_v6.unsign_zero(str(val)))}")
 
     def pct(x):
         return f"{100 * x:.1f}"
@@ -1896,6 +1944,15 @@ def numbers_yml(out: dict, results_dir: Path):
             cmd(f"{key}P", f"{p:.2g}")
             cmd(f"{key}SignP", f"{hs[key]:.2g}")
         cmd("NPlanned", len(raw_p))
+        # context, not part of the planned family (no tests): where the foundation models stand, on the sets they ran
+        for a, b in (("tabicl", "rsc_l2"), ("tabicl", "catboost"), ("tabicl", "realmlp"), ("tabicl", "tabm"),
+                     ("tabpfn", "rsc_l2"), ("tabpfn", "catboost")):
+            if a in mt and b in mt and mt[[a, b]].notna().all(axis=1).sum() >= 5:
+                d = (mt[a] - mt[b]).dropna()
+                key = f"Ctx{mk(a)}Vs{mk(b)}"
+                cmd(f"{key}N", len(d))
+                cmd(f"{key}Wins", int((d > 1e-12).sum()))
+                cmd(f"{key}WL", f"{int((d > 1e-12).sum())}/{int((d.abs() <= 1e-12).sum())}/{int((d < -1e-12).sum())}")
     if out.get("gap_omitted"):
         cmd("GapOmitted", ", ".join(DS_PRETTY.get(d, d) for d in out["gap_omitted"]))
     if "wilcoxon_rsc" in out:  # the same tests from the side of RTC-local (prefix WRtc)
@@ -1975,8 +2032,11 @@ def numbers_yml(out: dict, results_dir: Path):
         for m in R.columns:
             cmd("BusRank" + mk(m), f"{R.loc[bus, m].mean():.1f}")
     cmd("SvmMaxN", f"{SVM_MAX_N:,}")
-    from .methods import TABPFN_MAX_N
+    from .methods import TABICL_MAX_FEATURES, TABPFN_MAX_CLASSES, TABPFN_MAX_FEATURES, TABPFN_MAX_N
     cmd("TabpfnMaxN", f"{TABPFN_MAX_N:,}")
+    cmd("TabpfnMaxClasses", TABPFN_MAX_CLASSES)
+    cmd("TabpfnMaxFeatures", TABPFN_MAX_FEATURES)
+    cmd("TabiclMaxFeatures", TABICL_MAX_FEATURES)
     # positive rates of the imbalanced business sets (student guide), from the local cache only
     for d in REGISTRY:
         pr = _pos_rate(d)
@@ -2035,6 +2095,8 @@ def numbers_yml(out: dict, results_dir: Path):
     v4_numbers(out, cmd, pct)
     v5_numbers(out, cmd, pct)
     report_v6.v6_numbers(out, cmd)
+    report_v6.posthoc_numbers(out, cmd)
+    report_v6.protocol_facts(results_dir, cmd)
     kc = results_dir / "arrays" / "illus_kernel_check.npz"
     if kc.exists():  # the kernel identity checked numerically (Proposition 1)
         z = np.load(kc)

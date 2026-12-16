@@ -13,7 +13,8 @@ ensembles* combine many partitions through their co-association matrix [@strehl2
 [@topchy2005clustering; @wu2015kmeans]. Features that measure similarity to random landmarks
 [@balcan2008theory], and random hidden layers with a fitted linear output [@huang2006extreme], are
 close relatives of our random-centre codes. That random centres serve nearly as well as learned ones was found for images by
-@coates2011importance and @saxe2011random. Our contribution is to put these pieces in one frame,
+@jurie2005creating, @coates2011importance and @saxe2011random, but not everywhere: $k$-means centres beat random ones in most
+experiments of @que2016back, who read RBF networks as kernel machines whose kernel depends on the law of the centres. Our contribution is to put these pieces in one frame,
 give a random-feature account of triangle codes around random centres (@sec-theory), test its predictions,
 some of which fail, and measure the result against current tabular learners.
 
