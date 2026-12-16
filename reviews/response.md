@@ -70,7 +70,7 @@ at a time, and the public site no longer names a venue.
 ### Critical changes
 
 **1. Retune on grids that contain their optima (W1).** Done as described in item 1 of the summary.
-- Edge-hit rates fall from 92% to 36% for Nyström and from
+- Edge-hit rates fall from 94% to 36% for Nyström and from
   93% to 40% for RFF. The largest remaining rate under the wide protocol is
   40% (RFF). The remaining hits are at the weak-penalty end
   (30% for RFF) or at an extreme bandwidth (16%). None is at the

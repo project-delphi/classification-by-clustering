@@ -347,6 +347,10 @@ def test_edge_row():
     assert _edge_row({"task": "regression", "method": "rsc_l2", "param": 10.0})["pen"] is None
     e = _edge_row({"task": "classification", "method": "nystrom_l2", "param": [0.4, 1.0], "d": 10})  # 4 / d, C
     assert e["bw"] is True and e["pen"] is None
+    # wider than 64 inputs: Nystrom's grid was built in the 64-d clustering space, RFF's on the raw inputs
+    assert _edge_row({"task": "classification", "method": "nystrom_l2", "param": [0.25 / 64, 1.0], "d": 108})["bw"]
+    assert not _edge_row({"task": "classification", "method": "nystrom_l2", "param": [1 / 64, 1.0], "d": 108})["bw"]
+    assert _edge_row({"task": "classification", "method": "rff_l2", "param": [4 / 108, 1.0], "d": 108})["bw"]
     e = _edge_row({"task": "classification", "grid": "wide", "method": "nystrom_l2", "param": [0.3, 1e-4],
                    "gamma_index": 3, "n_gammas": 7})
     assert e["bw"] is False and e["pen"] == "strong"

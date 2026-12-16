@@ -44,6 +44,9 @@ SHORT = {"rsc_l2": "RTC", "kmtri_l2": "LTC", "scf_l2": "SCF", "rsc_local_l2": "R
 WIDE_METHODS = ["rsc_l2", "rsc_local_l2", "kmtri_l2", "scf_l2", "scf_raw_l2", "scf_local_l2", "linear_l2",
                 "linear_pca_l2", "kmeans_l2", "rff_l2", "nystrom_l2"]
 KERNEL = {"rff_l2", "nystrom_l2"}
+# pca_dim of every config: Nystrom works in the clustering space (standardised, PCA to this many dims when wider),
+# so its first-protocol bandwidth grid {1/4, 1, 4} / d used that d; RFF works on the raw inputs
+PCA_DIM = 64
 
 
 def _fmt_p(p: float) -> str:
@@ -334,7 +337,8 @@ def _edge_row(r) -> dict:
         g, p = p
         if not wide:
             pen_grid = pen_grid[1:4]
-            gd = g * r["d"]  # the first protocol's grid is {1/4, 1, 4} / d, and ``param`` stores gamma itself
+            d = min(r["d"], PCA_DIM) if m == "nystrom_l2" else r["d"]
+            gd = g * d  # the first protocol's grid is {1/4, 1, 4} / d, and ``param`` stores gamma itself
             bw = bool(np.isclose(gd, 0.25) or np.isclose(gd, 4.0))
         else:
             gi, ng = r.get("gamma_index"), r.get("n_gammas")
@@ -736,14 +740,17 @@ RESTART_ROWS = (("bud", "random-8", "learned-8", "one set of 8 centres", "KEight
                 ("rs", "random@4", "sub2@4", "four sets, $k$-means on $2k$ points each", "SubTwo"))
 
 
+def _complete(df: pd.DataFrame) -> pd.DataFrame:
+    """Only the datasets whose seeds are all in, as everywhere else: a run still going shows as missing."""
+    n = df.groupby("dataset")["seed"].nunique()
+    return df[df.dataset.map(n) == n.max()]
+
+
 def budget_study(rows: list[dict], out: dict):
     """E21 (post hoc): one small set of centres; scores averaged over the repeated draws, then over seeds."""
     B = pd.DataFrame(rows)
     if len(B):
-        M = B.groupby(["dataset", "variant"])["score"].mean().unstack()
-        # a dataset counts once all three seeds are in, as everywhere else
-        n = B.groupby("dataset")["seed"].nunique()
-        out["bud"] = M.loc[[d for d in M.index if n[d] == n.max()]]
+        out["bud"] = _complete(B).groupby(["dataset", "variant"])["score"].mean().unstack()
 
 
 def restarts_study(rows: list[dict], out: dict, tab_dir):
@@ -751,6 +758,7 @@ def restarts_study(rows: list[dict], out: dict, tab_dir):
     R = pd.DataFrame(rows)
     if R.empty:
         return
+    R = _complete(R)
     out["rs"] = R.groupby(["dataset", "variant"])["score"].mean().unstack()
     out["rs_rank"] = R.groupby(["dataset", "variant"])["rank99"].mean().unstack()
     out["rs_align"] = R.groupby(["dataset", "variant"])["alignment"].mean().unstack()
@@ -787,7 +795,7 @@ def ablation_wide(rows: list[dict], out: dict):
     """E20: the triangle code alone, and the bank without it, against the whole bank under the final protocol."""
     A = pd.DataFrame(rows)
     if len(A):
-        out["abw"] = A.groupby(["dataset", "variant"])["score"].mean().unstack()
+        out["abw"] = _complete(A).groupby(["dataset", "variant"])["score"].mean().unstack()
 
 
 # context for the text (no tests): records over all sets or the held-out ones, outside the planned family
@@ -929,13 +937,19 @@ def protocol_facts(results_dir, cmd):
         cmd("ProtoStallOld", f"{old[worst]:.2f}")
         cmd("ProtoStallNew", f"{new[worst]:.2f}")
     # a value of k is used only if the training split holds four points per cell
+    from .report import ROOT
+
+    manifest = ROOT / "configs" / "data_manifest.reference.json"
+    if not manifest.exists():
+        return
     cols = {d: 4 * sum(k for k in (8, 32, 128, 512) if 4 * k <= round(0.8 * m["n"]))
-            for d, m in json.loads(Path("configs/data_manifest.reference.json").read_text()).items()}
+            for d, m in json.loads(manifest.read_text()).items()}
     few = sorted((d for d in cols if cols[d] < max(cols.values())), key=lambda d: cols[d])
     cmd("NFewerCols", len(few))
     cmd("NFewerColsHeldOut", sum(d not in EXPLORATION for d in few))
-    cmd("FewerColsMin", cols[few[0]])
-    cmd("FewerColsMinSet", DS_SHORT.get(few[0], few[0]))
+    if few:
+        cmd("FewerColsMin", cols[few[0]])
+        cmd("FewerColsMinSet", DS_SHORT.get(few[0], few[0]))
 
 
 def v6_numbers(out: dict, cmd):
@@ -1102,7 +1116,9 @@ def v6_numbers(out: dict, cmd):
         cmd("LmAlphaKmMax", f"{a.max():.2f}")
         cmd("LmAlphaKmMedian", f"{a.median():.2f}")
         cmd("NLmDintBelowOne", int((dint < 1).sum()))
-        cmd("LmDintBelowOneSets", " and ".join(out["pretty"].get(d, d) for d in dint.index[dint < 1]))
+        from .report import DS_PRETTY
+
+        cmd("LmDintBelowOneSets", " and ".join(DS_PRETTY.get(d, d) for d in dint.index[dint < 1]))
     if "mech" in out:  # intervals for the exploratory mechanism claims (equivalence needs a margin, non-support a size)
         M = out["mech"]
 

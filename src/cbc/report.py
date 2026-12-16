@@ -175,7 +175,7 @@ def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict, results_d
     alls = list(dsorder(mean_all.index))
     heldout = [d for d in alls if d not in report_v6.EXPLORATION]
     out["n_heldout"] = len(heldout)
-    out["mean_all"], out["pretty"] = mean_all, DS_PRETTY
+    out["mean_all"] = mean_all
     out["exploration_pretty"] = [DS_PRETTY[d] for d in report_v6.EXPLORATION]
     pairs = [p for p in PLANNED_PAIRS]
     out["fam_ho"] = report_v6.planned_family(mean_all, seeds, pairs, heldout)
@@ -361,8 +361,8 @@ def fig_pareto(df: pd.DataFrame, mean: pd.DataFrame, out: dict):
     big = [d for d in mean.index if REGISTRY[d].difficulty == "hard"]
     sub = df[df.dataset.isin(big)]
     # in-context learners (TabPFN, TabICL) do their work when they predict, so their fit time alone is near zero
-    sec = sub["fit_seconds"].where(~sub.method.isin(["tabpfn", "tabicl"]),
-                                   sub["fit_seconds"] + sub.get("predict_seconds", 0).fillna(0))
+    pred = sub["predict_seconds"].fillna(0) if "predict_seconds" in sub else 0
+    sec = sub["fit_seconds"].where(~sub.method.isin(["tabpfn", "tabicl"]), sub["fit_seconds"] + pred)
     t = sec.groupby(sub.method).median()
     gc = gap_closure(mean.loc[big]).median()
     fig, ax = plt.subplots(figsize=(3.3, 2.5))
