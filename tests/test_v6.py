@@ -246,6 +246,15 @@ def test_whitening_ignores_duplicated_landmarks():
     assert not np.allclose(Ridge(alpha=1.0).fit(U1, y).predict(U1), Ridge(alpha=1.0).fit(U2, y).predict(U2), atol=1e-3)
 
 
+def test_label_efficiency_gives_the_read_out_only_the_labelled_rows():
+    """The clusterings see every training input, the read-out only the labelled subset (a stale cache key broke this)."""
+    from cbc.experiments import label_efficiency
+
+    rows = label_efficiency.run({"dataset": "iris", "fraction": 0.5, "seed": 0},
+                                {"label_efficiency": {"methods": ["scf_l2"]}})
+    assert len(rows) == 1 and rows[0]["n_labelled"] == 60 and rows[0]["score"] > 0.6
+
+
 def test_triangle_kernel_bias_falls_like_one_over_k():
     """Proposition 2(iii) on a smooth law: the bias of the k-cell kernel falls faster than 1/sqrt(k)."""
     rng = np.random.default_rng(2)

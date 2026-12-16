@@ -43,7 +43,7 @@ def run(task, cfg):
     cache = FeatureCache(pca_dim=cfg.get("pca_dim", 64))
     # SCF: clusterings see every training input (labels hidden), head sees `idx` only
     f, Ftr, Fte, fit_s, groups = cache.scf(full, task["seed"])
-    cache.store[("scf", False)] = (f, Ftr[idx], Fte, fit_s, groups)
+    cache.store[("scf", None, False)] = (f, Ftr[idx], Fte, fit_s, groups)
     rows = []
     for m in c["methods"]:
         split = lab
