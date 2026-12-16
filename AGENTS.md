@@ -5,8 +5,9 @@ in this repository. Read this first.
 
 ## What this repo is
 
-Research code, paper and microsite for **"Partitions All the Way Down:
-Classification and Regression by Stacked Clustering"**. A bank of heterogeneous
+Research code, paper and microsite for **"Clustering Features Without Clustering:
+Classification and Regression by Stacked Clustering and Random Landmarks"** (formerly "Partitions All the Way
+Down"; the journal version is titled "Do Clustering Features Need Clustering?"). A bank of heterogeneous
 clusterings (k-means, bisecting k-means, random-projection k-means, GMM, Ward,
 BIRCH, spectral, HDBSCAN; optionally per-feature bins and feature-triple k-means) is fit **without labels**. Every point is encoded as the
 cells it falls in (sparse one-hot plus graded triangle and mixture codes), and an L1 or L2 linear model
@@ -184,7 +185,9 @@ aqua, linear = grey). The site follows the palette defined at the top of
   `pdfinfo` after `make paper`.
 - The NeurIPS submission (`submission/neurips.qmd`) must keep its main text within 9 pages (references,
   appendix and checklist excluded). It is a separate condensed text: when a claim changes in `paper/sections`,
-  update `submission/sections` too.
+  update `submission/sections` too. **Current state:** TMLR is the target, and the NeurIPS build is about 12 pages.
+  Trimming it is deferred to a later session that follows `submission/NEURIPS_PLAN.md`. Keep it compiling, but don't
+  trim it during TMLR work.
 - `make paper` needs Quarto with TinyTeX (`quarto install tinytex`) and network access on its
   first run.
 - The microsite uses ES modules. Open it through `make serve`, not `file://`.
