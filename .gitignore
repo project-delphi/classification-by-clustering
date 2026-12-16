@@ -19,3 +19,8 @@ paper/*.pdf
 paper/index_files/
 
 /.quarto/
+
+# local logs and markers from long experiment runs (results/run.log is the tracked one)
+results/run_*.log
+results/*.done
+results/.v6_*
