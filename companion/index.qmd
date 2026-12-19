@@ -525,6 +525,16 @@ that many different algorithms group together are probably alike. A similarity t
 dot product of feature vectors, like this one, is called a *kernel*. (This has nothing to do with an
 operating-system kernel or a GPU kernel.)
 
+Two things in this formula are used again and again below.
+
+- **Stacking codes adds their kernels.** A dot product adds up block by block, so the kernel of a stacked
+  code is the sum of the kernels of its blocks. This is true of any blocks, not only one-hot ones.
+- **Divided by $M$, the sum is an average.** Divide the count by $M$ and it becomes a share: the fraction of
+  the $M$ clusterings that put the two points together. That is the average of $M$ kernels, each of which
+  says 1 or 0. Dividing a kernel by a constant does not change what the model can do once the penalty
+  strength $\lambda$ is chosen on validation data (@sec-price shows why), so from here on we think of
+  stacking as *averaging*.
+
 ## Every ridge read-out is a kernel method
 
 You know $k$-nearest neighbours: predict from the labels of the training points closest to
@@ -567,9 +577,36 @@ Over many independent random partitions, close points almost always share a cell
 never do, so the average converges to a smooth *random-partition kernel* [@davies2014random] whose width is
 set by $k$: more cells, narrower bump.
 
+**Worked example: one random wall.** Take the simplest partition there is: the line from 0 to 10, cut into
+two cells by one wall. Drop the wall at a random place, every position equally likely. The points $x=4$ and
+$x'=6$ share a cell unless the wall lands between them. The gap between them is 2 units out of 10, so the
+wall lands in it with probability $2/10$. Over very many such partitions the two points therefore share a
+cell in a share $1-2/10=0.8$ of them. For any two points, the average similarity is
+$$
+1-\frac{\lvert x-x'\rvert}{10},
+$$
+which falls smoothly with distance, although each single partition can only say 1 or 0. @tbl-walls counts
+it out with four partitions of one wall each.
+
+| Similarity of $x=4$ with | $x=3$ | $x=6$ | $x=9$ |
+|:-------------------------------|:-:|:-:|:-:|
+| One partition, with its wall at 4.2 | 1 | 0 | 0 |
+| Average of four partitions, with random walls at 1.3, 4.2, 6.8 and 9.1 | 1 | 0.75 | 0.5 |
+| Average of very many partitions with random walls | 0.9 | 0.8 | 0.5 |
+| Average of four partitions that nearly agree, with walls at 4.9, 5.0, 5.0 and 5.1 | 1 | 0 | 0 |
+
+: The share of partitions that put $x=4$ in the same cell as each of three other points. Every partition
+has one wall, and it separates two points when it lies between them. {#tbl-walls}
+
+Check the second row for $x=6$: one of the four walls (the one at 4.2) lies between 4 and 6, so the two
+points share a cell in three partitions out of four. Four random partitions already give three different
+heights, close to the smooth values in the third row. The last row is a method that puts its wall in nearly
+the same place every time. Its four partitions agree, so their average is the same step as any one of them.
+**Averaging smooths only where the partitions disagree.**
+
 In @fig-kernel, one partition gives a block and 256 give a smooth bump like the RBF kernel's. Re-running
-$k$-means 64 times does *not* smooth things out, because it keeps finding nearly the same cells (this comes
-back in @sec-mechanism). In the heterogeneous-bank panel, notice a dark core around the star with streaks
+$k$-means 64 times does *not* smooth things out, because it keeps finding nearly the same cells, like the
+last row of @tbl-walls (this comes back in @sec-mechanism). In the heterogeneous-bank panel, notice a dark core around the star with streaks
 and wedges laid over it, one shape per family: the bank's kernel is shaped by its algorithms, not only by
 distance.
 
@@ -580,6 +617,28 @@ distance.
 To estimate the average height of the students at your university, measure 100 picked at random and
 average. The answer is random but centred on the truth, and its error shrinks like one over the square root
 of the sample size. This is a *Monte Carlo* estimate.
+
+**Two things averaging cannot do.** First, if you measure the *same* student 100 times, the average is no
+better than one measurement. Averaging helps only because the samples differ from each other. Second, if
+your tape measure reads 2 cm too long, every measurement carries that error and the average keeps all of
+it. The error that every sample shares is called the *bias*. The scatter from one sample to the next is the
+*noise*, and its size is measured by the *variance*: the average squared distance of a sample from the
+mean. For an average of $M$ independent samples,
+$$
+\text{expected squared error}=\text{bias}^2+\frac{\text{variance of one sample}}{M}.
+$$
+Suppose heights have variance 36 (a typical student is about 6 cm from the mean) and the tape adds 2 cm, so
+the squared bias is 4. Then one student gives an expected squared error of $4+36=40$, four students give
+$4+9=13$ and thirty-six give $4+1=5$. No number of students gets below 4. More samples buy down the noise
+and leave the bias alone. (The noise part of the *squared* error falls like $1/M$, so the noise itself
+falls like $1/\sqrt M$, as in the first paragraph.) Now measure the same student four times: the expected squared
+error is still 40, not 13. Dividing by $M$ needs samples that differ.
+
+Both points carry over to kernels, because a stack of $M$ sets of centres averages $M$ kernels. Adding sets
+can remove only what differs from one set to the next. The repeated student has already appeared: in
+@tbl-walls the random walls differed, and their average moved towards the smooth limit, while the walls that
+agreed were the same student measured four times, with nothing to average away. The tape measure returns in
+@sec-rtc-kernel, as an error that every set of the same size shares.
 
 *Random Fourier features* (RFF) [@rahimi2007random] apply the same idea to a kernel. Each feature is a
 random *wave*, $\sqrt2\cos(\boldsymbol\omega^\top\boldsymbol x+b)$, with a direction $\boldsymbol\omega$ drawn
@@ -613,24 +672,34 @@ and $i'$. The paper's proposition on random triangle codes has three parts:
 - *One pair of points.* The code's similarity is close to its expected value, with an error that shrinks
   like $1/\sqrt{Mk}$: one over the square root of the *total* number of centres.
 - *All training points at once.* The similarity matrix on the training points, and the ridge model's fit to
-  them, are close to those of the expected kernel, with an error that shrinks like $1/\sqrt M$, whatever $k$
-  is.
+  them, are close to those of the expected kernel, with an error that also shrinks like $1/\sqrt{Mk}$.
 - *The size of a draw.* The expected kernel for draws of $k$ centres differs from $\kappa_Q$ by a bias that
   shrinks like $1/\sqrt k$ in general, and like $1/k$ under a mild condition. A numerical check on
   {{< var NKBiasDatasets >}} datasets finds the $1/k$ rate: plotted on log scales against $k$, the bias falls
   along a line of slope {{< var KBiasSlopeMedian >}} (the median over datasets; $-1$ means $1/k$).
 
-**Why does the second part count draws, not centres?** The proof needs independent pieces. Within one draw
-the columns are not independent: every column uses the same $\bar z$, computed from all $k$ centres, so
-moving one centre changes every column. Only draws are independent. But the dependence is weak: it runs
-only through $\bar z$, one number per point, which an average of $k$ distances pins down well. So we
-*expect* the total number of centres to matter, not how they are grouped into draws. That expectation is
-hypothesis H3 (@sec-hypotheses), an experimental claim that the proof does not settle.
+In the words of the Monte Carlo view above: the first two parts are about *noise*, the part of the
+similarity that changes from one random pick of centres to the next. More centres average it away, however
+they are grouped into draws. The third part is about *bias*, the tape measure. It comes from $\bar z$, which
+each draw works out from only $k$ centres, so every draw of $k$ centres is off in the same way on average.
+More draws of that size cannot remove it. Only larger draws can.
+
+**Why do the first two parts count centres, not draws?** An average is easy to analyse when its pieces are
+independent. Within one draw the columns are not: every column uses the same $\bar z$, computed from all
+$k$ centres, so moving one centre changes every column of its draw. But it changes the others only a
+little. Moving one centre shifts $\bar z$, an average of $k$ distances, by at most a $k$-th of the data's
+width, and so nudges each of the other tents by no more than that. Added over the whole draw, the nudges
+come to no more than about twice what the moved centre's own column can change. So the shared $\bar z$
+costs a fixed factor (three, in the paper's bound), not a factor of $k$, and each of the $Mk$ centres
+counts as its own independent piece. This is the
+reason to expect that the total number of centres matters, not how they are grouped into draws. Whether the
+*scores* behave that way is hypothesis H3 (@sec-hypotheses), an experimental claim: the proposition is about
+the similarity matrix, and the third part still depends on $k$.
 
 None of the three parts is about test error. The classical guarantees that a random-feature model predicts
 new data as well as the exact kernel method [@rudi2017generalization] assume independent columns and other
-conditions we cannot check, so we do not claim them; and with four draws per size, the second bound gives
-the rate, not a useful size for the error.
+conditions we cannot check, so we do not claim them; and at the sizes used here the bounds are too loose to
+give a useful size for the error. They give only the rate.
 
 **The number of cells is not a width.** For hard random cells, $k$ sets the kernel's width; for triangle
 codes it does not. The difference lies in what is held fixed. Hard cells switch on a fixed *number* of
@@ -665,7 +734,14 @@ for overlap between landmarks (@sec-whiten and the [appendix](#sec-nystrom)). @t
 ## Check your understanding
 11. With centres at 0, 3, 6 and 9, compute the triangle codes of $x=4$ and $x=5$ and their triangle
     similarity. What is their one-hot similarity? Compare both with the similarity of $x=4$ with itself.
-12. Why do 64 re-seeded $k$-means runs give a less smooth kernel than 64 random Voronoi partitions?
+12. (a) Why do 64 re-seeded $k$-means runs give a less smooth kernel than 64 random Voronoi partitions?
+    (b) Three partitions of the line from 0 to 10 have one random wall each, at 2.5, 5.5 and 7.0. What share
+    of the three puts $x=5$ in the same cell as $x=6$? As $x=8$? What would very many such partitions give?
+    And what if all three walls fell at 5.5?
+    (c) A tape measure reads 1 cm too long, and heights have variance 25. What is the expected squared error
+    of the average height of 1 student picked at random? Of 25 students? Of the same student measured 25
+    times? Which of the two faults, the tape or the repeated student, resembles re-seeded $k$-means, and
+    which resembles draws that are too small?
 13. For hard random cells, more cells means a narrower kernel. Why does the number of centres per draw, $k$,
     hardly change the kernel of random *triangle* codes?
 14. Random Fourier features come with a guarantee about test error. Why does that guarantee not carry over
@@ -705,12 +781,33 @@ behave almost like copies. The lesson: **where centres crowd together, bending t
 cheap; where centres are scarce, it is dear.** The penalty does not treat all places equally. It charges
 according to the local supply of centres.
 
+**Worked example: copy everything, and nothing changes.** Now give *every* column of the code a twin. Any
+prediction function the read-out could build before, it can still build, by splitting each weight in half
+over a column and its twin. Each weight $w$ becomes two weights of $w/2$, which cost
+$2\times(w/2)^2=w^2/2$: half the old price, for every column at once. Halving every price is exactly what
+halving $\lambda$ does. So a ridge read-out on the doubled code with strength $\lambda$ makes the same
+predictions as a ridge read-out on the original code with strength $\lambda/2$. We tune $\lambda$ anyway,
+so the twins buy nothing. (A twinned code has twice the kernel, since stacking adds kernels. So doubling a
+kernel is the same as halving $\lambda$, and dividing a kernel by $M$, as in @sec-kernels, is the same as
+multiplying $\lambda$ by $M$.) What matters is never the price of one bump, only its price *relative to*
+another. Copies change the model when some places get more of them than others.
+
+This has two consequences for stacked codes.
+
+- A second set of centres that nearly repeats the first is close to a twin of the whole code. Once
+  $\lambda$ is tuned, it adds little. What it does add, the directions in which the two sets differ, is
+  weak and stays dear beside the repeated ones. This is the worry about re-running $k$-means, which returns
+  as hypothesis H4 in @sec-hypotheses and is tested in @sec-mechanism.
+- Stacking more sets makes every bump cheaper, whether or not the new sets say anything new. So a comparison
+  between one set and eight is fair only if $\lambda$ is tuned afresh for each code, on a grid wide enough
+  to contain both best values (@sec-grids).
+
 ## From copies to shares of centres
 
 With many centres, "how many copies sit near a place $\boldsymbol c$" becomes "what share of the centres
 lands near $\boldsymbol c$". For one centre law the rule is simple: **the price of a bump near
 $\boldsymbol c$ is roughly inversely proportional to the share of centres near $\boldsymbol c$.** Twice the
-centres, half the price. Comparing two laws gives the form the research paper proves; here it is in words.
+share, half the price. Comparing two laws gives the form the research paper proves; here it is in words.
 
 ::: {#lem-centre}
 ## The centre law sets the price of bending
@@ -838,7 +935,9 @@ studies on eight datasets.
 ::: {.callout-tip}
 ## Check your understanding
 15. Three identical columns share the job of making a bump of height 1. What weight goes on each, and what
-    is the ridge price? Why would a split such as 0.6 and 0.4 over two copies never be chosen?
+    is the ridge price? Why would a split such as 0.6 and 0.4 over two copies never be chosen? Then suppose
+    *every* column of a code appears three times. What single change to $\lambda$ on the original code
+    gives the same predictions?
 16. Redo @tbl-gersho for intrinsic dimension $d=8$. What shares of the centres does $k$-means put in
     regions A and B, and how does the price of bending change in each?
 17. In plain words, why does whitening remove the advantage that crowded centres give a region?
@@ -1589,13 +1688,23 @@ $p$ = {{< var MechRandomVsLearnedMEightSignP >}}, not convincing at the 5% level
 @sec-stats), and these are the very sets where the idea arose. So variety is the leading hypothesis, not a
 confirmed mechanism; the next step is to test it on the held-out sets. The research paper states it that way.
 
+**Variety, restated as averaging.** @sec-kernels gives a sharper way to say what "variety" means. A stack
+averages the kernels of its sets, and an average can remove only the part that differs from one set to the
+next (@tbl-walls). Whatever the sets share stays. On this reading, H4 says that $k$-means restarts differ
+less from one another than random draws do, so stacking them removes less. That favours random draws only
+if what the restarts share is no more useful than what random draws share, and the studies here do not
+measure that. A guess about the fact that did not fit: some of the extra directions in a single random set
+may be particular to that draw, and of no use until several draws are averaged. What to measure next is how
+much the kernel itself changes from one set to the next, for each kind of centre, and not only the scores.
+This paragraph restates H4 and adds a guess. Neither is new evidence.
+
 @fig-mechanism in [the appendix](#sec-app-mech) shows the exploratory studies behind H3 to H5 panel by panel.
 
 ::: {.callout-tip}
 ## Check your understanding
-28. You have 2,720 random centres to spend on triangle codes. Give one reason to prefer many small draws
-    (say 340 draws of 8) and one reason to prefer a few large ones (about 5 draws of 512). What does H3
-    predict, and why?
+28. You have 2,720 random centres to spend on triangle codes: many small draws (say 340 draws of 8) or a
+    few large ones (about 5 draws of 512). What does each part of the proposition in @sec-rtc-kernel say
+    about the choice? What does H3 predict, and why is it still an experimental claim?
 29. "$k$-means loses because it puts too many centres in the fringe." Which study tests this? What result
     would have supported it, and what was found?
 30. H4 holds on {{< var NMechRandomWinsMEight >}} of {{< var NMechDatasets >}} exploration sets. How strong is
@@ -1978,19 +2087,28 @@ What to notice in each panel of @fig-mechanism:
     $\boldsymbol t(4)=(0,2,1,0)$. Their triangle similarity is $2\times1+1\times2=4$, close to the similarity
     of $x=4$ with itself, $2^2+1^2=5$. Their one-hot similarity is 0: the wall between the cells of the
     centres at 3 and 6 is at 4.5, so the two points are in different cells although they are only 1 apart.
-12. Re-seeded $k$-means runs converge to nearly the same cells, so the partitions are highly correlated
+12. (a) Re-seeded $k$-means runs converge to nearly the same cells, so the partitions are highly correlated
     and averaging them changes little. Random Voronoi partitions are independent, so their cell boundaries
     fall in different places and average out into a smooth similarity.
+    (b) Only the wall at 5.5 lies between 5 and 6, so they share a cell in 2 of the 3 partitions, a share of
+    0.67. The walls at 5.5 and 7.0 both lie between 5 and 8, so those two points share a cell in 1 of 3, a
+    share of 0.33. Very many partitions give $1-1/10=0.9$ and $1-3/10=0.7$. Three are too few: the estimate
+    is still noisy. With all three walls at 5.5, both shares are 0, the same as for one partition: copies
+    average to the copy.
+    (c) The squared bias is 1. One student: $1+25=26$. Twenty-five students: $1+25/25=2$. The same student 25
+    times: still 26, because the measurements do not differ. The repeated student resembles re-seeded
+    $k$-means, whose runs nearly repeat each other. The tape resembles draws that are too small: an error
+    that every draw shares (the third part of the proposition), which more draws cannot remove.
 13. A triangle entry is non-zero for every centre closer than the point's average distance to the centres
     of its draw, and that average is about the same for 8 random data points as for 512. So every $k$ gives
     tents of nearly the same reach; more centres add places to bend, not a different width.
 14. It assumes independent columns, and within one draw all columns share the same $\bar z$. What can be
-    shown: one pair's similarity settles as the total number of centres grows, and the similarity matrix and
-    ridge fit on the training points approach the expected kernel's as the number of draws grows. Neither
-    is about test error.
+    shown: one pair's similarity, and the similarity matrix and ridge fit on the training points, approach
+    the expected kernel's as the total number of centres grows. Neither is about test error.
 15. Each gets $\tfrac13$ and the price is $3\times\tfrac19=\tfrac13$. A split of 0.6 and 0.4 makes the same
     bump but costs $0.36+0.16=0.52$, more than the $0.5$ of an even split, so ridge always spreads weight
-    evenly over identical columns.
+    evenly over identical columns. If every column appears three times, every price is divided by 3, which is
+    what dividing $\lambda$ by 3 does on the original code. After tuning $\lambda$, nothing has changed.
 16. The exponent is $8/10=0.8$, and $(0.9/0.1)^{0.8}=9^{0.8}\approx5.8$, so $k$-means puts about 85% of its
     centres in A and 15% in B. Relative to random centres, bending costs $0.90/0.85\approx1.06$ times as
     much in A (6% dearer) and $0.10/0.15\approx0.67$ times as much in B (about a third cheaper): a much
@@ -2034,10 +2152,11 @@ What to notice in each panel of @fig-mechanism:
     the rule ($p$ from {{< var NarRscLTwoVsNystromLTwoSignP >}} to {{< var HoRscLTwoVsNystromLTwoSignP >}}),
     which hurts RTC; and the rule was fixed before the final results existed. Not protected: a small effect
     near the threshold stays fragile, and earlier results on these datasets had been seen.
-28. Many small draws give more independent pieces, and the guarantee for the whole training set counts
-    draws. A few large draws compute each $\bar z$ from more centres, so each block is closer to the limit
-    kernel (the bias shrinks with $k$). Since the dependence within a draw runs only through $\bar z$, H3
-    predicts that the total number of centres matters and the split little; @tbl-hyp has the intervals.
+28. The first two parts (noise) count the total number of centres, 2,720 either way, so they do not choose.
+    The third part (bias) favours a few large draws: each $\bar z$ is computed from more centres, so each
+    block is closer to the limit kernel. But that bias falls quickly with $k$, so H3 predicts that the total
+    matters and the split little. It is still experimental because the proposition is about the similarity
+    matrix on the training points, not about test scores; @tbl-hyp has the intervals.
 29. The study that draws centres at random from $k$-means' own law: they are as peripheral as $k$-means
     centres ({{< var LmDiagAkmPeripheral >}}% against {{< var LmDiagLearnedPeripheral >}}% outside the 95% ball)
     but are not a $k$-means solution. The claim would be supported if they lost to random centres by about as
@@ -2066,7 +2185,7 @@ What to notice in each panel of @fig-mechanism:
 
 # AI usage statement {.unnumbered}
 
-This guide was written with Claude Code, using Anthropic's Claude Opus 5.5, as a writing and coding
+This guide was written with Claude Code, using Anthropic's Claude Opus 5.5 and Claude Fable 5.2, as a writing and coding
 assistant, under the author's direction. The author checked it and takes full responsibility for it. All
 results quoted are read from files generated by the released code; see the research paper's AI usage
 statement for details.
