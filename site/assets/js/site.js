@@ -6,7 +6,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
 {
   // ============================================================ page chrome
   addEventListener("scroll", () => { const h = document.documentElement; $("progress").style.width = (100 * h.scrollTop / (h.scrollHeight - h.clientHeight)) + "%"; }, { passive: true });
-  // nav: "Contents" menu on narrow screens, and the link of the section being read is marked
+  // nav: "Contents" menu on all screens, and the link of the section being read is marked
   {
     const nav = $("sitenav"), btn = $("navbtn");
     const setOpen = (on) => { nav.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); };
@@ -16,19 +16,22 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     // capture phase, so a scene control that stops propagation can't keep the menu open; tabbing out closes it too
     document.addEventListener("pointerdown", (e) => { if (!nav.contains(e.target)) setOpen(false); }, { capture: true });
     nav.addEventListener("focusout", (e) => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) setOpen(false); });
-    // the button toggles only the section list on tablets, and the whole panel (sections + docs) on phones;
+    // the button toggles only the section list on desktops, and the whole panel (sections + docs) on phones;
     // breakpoints match site.css. Crossing one closes the menu so it can't reappear open on its own.
-    const phone = matchMedia("(max-width:759px)"), folded = matchMedia("(max-width:1359px)");
+    const phone = matchMedia("(max-width:759px)");
     const syncMenu = () => { btn.setAttribute("aria-controls", phone.matches ? "navpanel" : "navsec"); setOpen(false); };
-    phone.addEventListener("change", syncMenu); folded.addEventListener("change", syncMenu); syncMenu();
+    phone.addEventListener("change", syncMenu); syncMenu();
     const links = [...$("navsec").querySelectorAll("a")];
     const targets = links.map((a) => document.querySelector(a.getAttribute("href")));
     let ticking = false;
     const spy = () => {
       ticking = false;
-      const line = nav.getBoundingClientRect().height + 16; // just under the sticky nav, which can be two rows on wide screens
+      const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 2;
       let cur = -1;
       targets.forEach((t, i) => { if (t && !t.hidden && t.getBoundingClientRect().top <= line) cur = i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) cur = links.length - 1;
+      const label = links[cur]?.textContent || "";
+      if ($("current").textContent !== label) $("current").textContent = label;
       links.forEach((a, i) => { a.classList.toggle("on", i === cur); if (i === cur) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
     };
     const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(spy); } };
@@ -436,7 +439,8 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
     const med = (a) => { a = a.filter((v) => v !== null && isFinite(v)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : NaN; };
     const hard = ds.filter((d) => d.difficulty === "hard").map((d) => d.id);
     const both = (a, b) => ds.filter((d) => B.mean[d.id][a] != null && B.mean[d.id][b] != null);
-    const versus = (a, b) => { const D = both(a, b), df = D.map((d) => B.mean[d.id][a] - B.mean[d.id][b]); return { n: D.length, win: df.filter((v) => v > 0.001).length, tie: df.filter((v) => Math.abs(v) <= 0.001).length, mean: df.reduce((x, y) => x + y, 0) / (df.length || 1) }; };
+    const tieMargin = 0.001;
+    const versus = (a, b) => { const D = both(a, b), df = D.map((d) => B.mean[d.id][a] - B.mean[d.id][b]); return { n: D.length, win: df.filter((v) => v > tieMargin).length, tie: df.filter((v) => Math.abs(v) <= tieMargin).length, mean: df.reduce((x, y) => x + y, 0) / (df.length || 1) }; };
     const codeLin = versus("scf_l2", "linear_l2"), locLin = versus("scf_local_l2", "linear_l2"), stackKm = versus("scf_l2", "kmeans_l2"), rff = versus("scf_local_l2", "rff_l2");
     const winners = Object.values(R.winners || {}), treeWins = winners.filter((m) => (R.kinds || {})[m] === "trees").length, netWins = winners.filter((m) => (R.kinds || {})[m] === "neural network").length, fmWins = winners.filter((m) => (R.kinds || {})[m] === "foundation model").length;
     const tieTxt = (v) => (v.tie ? `, tied on ${v.tie}` : "");
@@ -450,7 +454,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       const dt = R.ablation["drop:kmeans-tri"], nAbl = R.ablation_n ? ` (${R.ablation_n} datasets)` : "";
       if ($("ablres")) $("ablres").innerHTML = `<b>The result${nAbl}.</b> Leaving out any one of the eight algorithms changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points. One ingredient was different: k-means' <i>graded</i> code.` +
         (dt !== undefined ? ` Taking it out ${dt < 0 ? "cost" : "added"} ${(100 * Math.abs(dt)).toFixed(1)} points,` : "") +
-        ` and used on its own, at four sizes, it scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} than the whole bank. So what is a graded code?`;
+        ` and used on its own, at four sizes, it scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} than the whole bank.`;
       if (x >= 0) spoil.push("What matters is a graded score of how close a point is to each centre, not how many clustering algorithms are stacked.");
       F.push(["A graded code, not many algorithms", `Triangle k-means codes at four sizes, used alone, scored ${(100 * Math.abs(x)).toFixed(1)} points ${x >= 0 ? "better" : "worse"} on average than all eight algorithms together. Dropping any other single algorithm changed the score by ${(100 * Math.max(...drops)).toFixed(1)} points or less. The graded code matters more than the variety of algorithms.`]);
     }
@@ -459,9 +463,13 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       const avg = (v) => `${v >= 0 ? "ahead" : "behind"} by ${Math.abs(100 * v).toFixed(1)} percentage points on average`;
       const lt = both("rsc_l2", "kmtri_l2").length ? versus("rsc_l2", "kmtri_l2") : null;
       const fair = lt ? ` The bank also has one-hot columns, so in a fairer test the same number of triangle columns sat around k-means centres instead: random ${lt.win > lt.n / 2 ? "still won" : "won only"} on ${lt.win} of ${lt.n}, ${avg(lt.mean)}.` : "";
-      if ($("rtcres")) $("rtcres").textContent = `${rWon ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, ${avg(rs.mean)}.` + fair;
-      spoil.unshift(rWon ? `Centres picked at random from the training data beat fitted clusterings on ${rs.win} of ${rs.n} datasets.`
-        : `Fitted clusterings held their own against centres picked at random (random won on ${rs.win} of ${rs.n} datasets).`);
+      if ($("rtcres")) $("rtcres").textContent = `${rWon ? "Random won." : "Fitted clusterings held their own."} With the same read-out, random triangle codes beat the fitted clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}, ${avg(rs.mean)}.`;
+      if (lt) {
+        $("matched").hidden = false;
+        $("matched").textContent = `Across ${lt.n} datasets, random landmarks scored higher on ${lt.win}, k-means scored higher on ${lt.n - lt.win - lt.tie}, and ${lt.tie} were ties. Random landmarks were ${avg(lt.mean)}. We count differences of at most ${tieMargin} in the dataset’s primary score as ties.`;
+      }
+      if (lt) spoil.unshift(`With the same scoring rule, random landmarks outscored k-means centres on ${lt.win} of ${lt.n} datasets${tieTxt(lt)}.`);
+      else spoil.unshift(`Random landmarks outscored the full clustering bank on ${rs.win} of ${rs.n} datasets${tieTxt(rs)}.`);
       F.push([`${rs.win} of ${rs.n}: random ${rWon ? "beats" : "against"} fitted`, `datasets where random triangle codes (RTC), which fit no clustering at all, beat the fitted clustering bank with the same read-out${tieTxt(rs)}, ${avg(rs.mean)}.${fair}${rWon ? " Fitting the clusterings is not what makes the method work." : ""}`]);
     }
     if (R.mechanism) {
@@ -489,7 +497,7 @@ import { codebook, softcodes, probe, families, kernel, highlight } from "./expla
       }
     }
     F.push(["Unlabelled inputs gave no clear head start", "With the clusterings fitted on all training inputs, the stacked read-out did not overtake the baselines at small label budgets."]);
-    if (spoil.length && $("spoiler")) $("spoiler").textContent = (([h, ...t]) => h.toLowerCase() + t.join(""))(spoil.join(" "));
+    if (spoil.length && $("spoiler")) $("spoiler").textContent = spoil[0];
     $("find").innerHTML = F.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join("");
   }
 

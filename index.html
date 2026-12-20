@@ -66,47 +66,69 @@ ul.task-list li input[type="checkbox"] {
 <noscript>
 <style>
   .navbtn{display:none!important}
-  @media(max-width:1359px){
-    html{scroll-padding-top:290px}
-    .sitenav>.wrap{height:auto;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
-    .navpanel{display:contents!important}
-    .navdoc{order:2;margin-left:auto;border-left:0;padding-left:0}
-    .navsec{order:3;display:grid!important;position:static;flex:1 1 100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px;padding:6px 0 0;border:0;box-shadow:none;background:none;white-space:normal}
-  }
+  .sitenav{position:static}
+  .sitenav>.wrap{height:auto;flex-wrap:wrap;padding-block:12px}
+  .navpanel{display:contents!important}
+  .navsec{display:grid!important;position:static;order:3;flex:1 1 100%;padding:0;box-shadow:none;max-height:none}
+  .reveal{opacity:1;transform:none}
 </style>
 <div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The 3-D scenes and the live result cards on this page need it. The full numbers, tables and static figures are in the <a href="paper/stacked-clustering-journal.pdf">paper PDF</a> and the <a href="paper/">HTML paper</a>.</div></div>
 </noscript>
 <nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
   <a class="brand" href="#"><span>Clustering features without clustering</span></a>
-  <button class="navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="navsec">Contents</button>
+  <button class="navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="navsec">Contents<span id="current"></span></button>
   <div class="navpanel" id="navpanel">
-    <div class="navsec" id="navsec"><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels</a><a href="#results">Results</a><a href="#who">Winners</a><a href="#realdata">Real data</a><a href="#works">What works</a><a href="#knobs">Knobs</a><a href="#findings">Take-aways</a><a href="#use">Use it</a><a href="#read">Read more</a></div>
-    <div class="navdoc"><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
+    <div class="navsec" id="navsec">
+      <span><b>Learn the method</b>
+        <a href="#idea">01 · Stacked clustering</a>
+        <a href="#codes">02 · Cells and codes</a>
+        <a href="#tower">03 · Build a model</a>
+        <a href="#probe">04 · Curved boundaries</a>
+      </span>
+      <span><b>Go deeper</b>
+        <a href="#families">05 · Algorithms</a>
+        <a href="#kernel">06 · Kernels</a>
+      </span>
+      <span><b>Compare results</b>
+        <a href="#results">07 · Benchmark</a>
+        <a href="#who">08 · By dataset</a>
+        <a href="#realdata">09 · Business and large sets</a>
+        <a href="#works">10 · Random landmarks</a>
+        <a href="#knobs">11 · Model choices</a>
+        <a href="#findings">12 · Key findings</a>
+      </span>
+      <span><b>Use the work</b>
+        <a href="#use">13 · Python examples</a>
+        <a href="#read">14 · Read and reproduce</a>
+      </span>
+    </div>
+    <div class="navdoc"><a href="#paths">Reading paths</a><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
   </div>
 </div></nav>
 
 <header class="band hero"><div class="wrap">
   <div class="top">
     <div>
-      <p class="kicker">An interactive explainer</p>
-      <h1>Clustering features, without the clustering</h1>
-      <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. An old recipe clusters the same data in many different ways, describes each point by the groups it falls in, and fits a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> to these <i>clustering features</i>, which can then follow curved patterns. This page builds the recipe, tests it on <span data-n="datasets">many</span> datasets and takes it apart. The surprise is that the clustering is not needed: scoring each point by how close it is to training points picked at random does as well or better. Kernel methods, trees and neural networks still score higher on most datasets.</p>
-      <p class="spoiler"><b>The short version:</b> <span id="spoiler">a plain linear model on clustering features can follow curved patterns. The findings say which ingredients matter, and whether the clustering is one of them.</span> <a href="#findings">Skip to the findings ↓</a></p>
-      <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a></div>
+      <p class="kicker">The simple idea</p>
+      <h1>How close is this point to random landmarks?</h1>
+      <p class="lede">Pick training points at random as <b>landmarks</b>. For each training point, average its distances to the landmarks. Each landmark scores the amount by which it’s closer than that average, or zero if it’s farther away.</p>
+      <p class="lede">Use the scores as features and the labels to fit a linear model. Keep the same landmarks for new points. Because the scores change with distance, the model can follow a spiral without fitting any clusters.</p>
+      <div class="cta"><a class="primary" href="#triangle">Try the scoring rule ↓</a><a href="#findings">Key findings</a></div>
     </div>
     <div class="heroright">
       <figure class="herofig">
         <img src="site/assets/img/fig_hero.png" width="1260" height="520" alt="Three panels on the same two-spirals data. A linear model on the raw inputs cuts the plane with one straight line. The same linear model on codes from many clusterings follows both spiral arms, and so it does on graded scores around training points picked at random, with no clustering fitted. Held-out accuracy is printed in each panel.">
-        <figcaption>One linear model, three descriptions of the same two spirals: the raw inputs, codes from eight fitted clustering algorithms, and graded scores around training points picked at random, with no clustering at all (<a href="#works">section 10</a>). Numbers are held-out accuracy.</figcaption>
+        <figcaption>Compare the left and right panels. With the original coordinates, the model can only draw a line. With random landmarks, it follows the spirals. The middle panel uses fitted clusters. Each panel reports accuracy on unseen points.</figcaption>
       </figure>
-      <div class="figs" id="figs">
-        <div><strong data-count="datasets">–</strong><span>datasets<span data-needs="business">, including <span data-n="business">several</span> from business and finance</span></span></div>
-        <div><strong data-count="families">8</strong><span>clustering algorithms, tested against centres picked at random</span></div>
-        <div><strong data-count="methods">–</strong><span>methods compared, from linear models to neural networks</span></div>
-      </div>
+      <p class="spoiler"><span id="spoiler">How do these landmarks compare with fitted clusters?</span> <a href="#twocodes">See the comparison →</a></p>
     </div>
   </div>
-  <div class="goals reveal"><b>By the end of this page you will be able to</b>
+  <nav id="paths" aria-label="Reading paths">
+    <div><h3>For students</h3><a href="#idea">Build a model from clusters →</a><a href="companion/">Study with the guide</a></div>
+    <div><h3>For practitioners</h3><a href="#use">Run the Python example →</a><a href="#who">Compare methods by dataset</a></div>
+    <div><h3>For researchers</h3><a href="#results">Explore the benchmark →</a><a href="paper/">Read the paper</a> · <a href="#read">Reproduce it</a></div>
+  </nav>
+  <details class="goals"><summary>Learning goals and prerequisites</summary>
     <ol>
       <li>say where the labels enter, and why everything before that is unsupervised;</li>
       <li>explain codebook, code and cell, and how a clustering turns a point into features;</li>
@@ -115,12 +137,13 @@ ul.task-list li input[type="checkbox"] {
       <li>read the benchmark: say when trees, neural networks and kernel methods still win, and when these codes are worth using.</li>
     </ol>
     <p class="tag">You need: linear and logistic regression, train/test splits, over-fitting, and k-means. Everything else is explained on the way (hover or tap <span class="term" data-def="Like this: a short definition.">dotted words</span>).</p>
-  </div>
+  </details>
 </div></header>
 
 <section class="band" id="idea"><div class="wrap">
   <p class="kicker">1 · The idea</p>
-  <h2>Three steps. Labels only enter at the last one.</h2>
+  <h2>What does clustering add?</h2>
+  <p>To see what we can leave out, start with the full method. A clustering groups similar training points without using their labels. Instead of measuring closeness to random landmarks, we first ask which groups a point belongs to. <a href="#triangle">Skip ahead to compare the two scores.</a></p>
   <div class="steps reveal">
     <div>
       <svg viewbox="0 0 120 80" class="ico" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 40 L60 5 L115 30 L90 75 L20 70 Z"></path><path d="M60 5 L55 45 L20 70 M55 45 L115 30 M55 45 L90 75"></path></g><g fill="var(--teal)"><circle cx="30" cy="40" r="3"></circle><circle cx="40" cy="55" r="3"></circle><circle cx="75" cy="30" r="3"></circle></g><g fill="var(--pink)"><circle cx="85" cy="55" r="3"></circle><circle cx="65" cy="62" r="3"></circle></g></svg>
@@ -314,6 +337,11 @@ ul.task-list li input[type="checkbox"] {
 <section class="band" id="who" style="background:var(--panel)"><div class="wrap">
   <p class="kicker">8 · Which method wins where</p>
   <h2>No method wins everywhere. Here is who wins on what.</h2>
+      <div class="figs" id="figs">
+        <div><strong data-count="datasets">–</strong><span>datasets<span data-needs="business">, including <span data-n="business">several</span> from business and finance</span></span></div>
+        <div><strong data-count="families">8</strong><span>clustering algorithms, tested against centres picked at random</span></div>
+        <div><strong data-count="methods">–</strong><span>methods compared, from linear models to neural networks</span></div>
+      </div>
   <p>Each row is a dataset and each column a method. Darker means a better rank on that dataset (1 = best, ties share a rank, "–" = not run). Click a dataset for its scoreboard.</p>
   <p class="try" id="whotry">Try this: click <b>Two spirals</b>, then <b>Adult</b>. Which kinds of method win on a smooth, low-dimensional shape, and which on census-style tables with many categories? Small datasets (Iris, Wine) can be won by a single test example, so treat their wins as ties.</p>
   <div class="seg" id="whof" role="group" aria-label="Filter datasets"></div>
@@ -349,10 +377,11 @@ ul.task-list li input[type="checkbox"] {
   <h2>Taking the method apart: graded codes and random codewords</h2>
   <p>The bank has eight algorithms at several sizes, and a few of its codes are graded scores rather than one-hot. Which ingredient matters? We removed one at a time, and replaced others with controls, keeping the splits and the read-out fixed.</p>
 
-  <h3 class="sub" id="triangle">1 · One ingredient does most of the work</h3>
-  <p class="aside" id="ablres" data-needs="ablation"></p>
-  <p><b>What is a triangle code?</b> A one-hot code says only "nearest codeword: 3". A <b>triangle code</b> (<span class="term" data-def="Named after the triangle shape of the score as a function of distance; introduced by Coates and Ng (2011) for image features.">named after its shape</span>) gives every codeword a score: the point's <i>average</i> distance to all codewords minus its distance to that codeword, or 0 if that is negative. Only codewords nearer than average get a positive score, and the nearest gets the largest. <b>Example.</b> Distances to 4 codewords are 1, 2, 4, 5 (average 3): triangle code (2, 1, 0, 0), one-hot (1, 0, 0, 0). Move the point slightly, to distances 2, 1.5, 4, 4.5 (average 3): triangle code (1, 1.5, 0, 0). The nearest codeword changed, so the one-hot code jumped, but the triangle code shifted only a little. It is graded, but it is <i>not</i> a set of probabilities: the scores do not add up to 1 (unlike the probabilities of a Gaussian mixture).</p>
-  <p>The difference that matters shows up <i>inside</i> a cell. There the one-hot code never changes, which is why each clustering in section 4 added a flat step. The triangle score keeps changing as the point moves, so a linear model on it can tell where inside the cell a point sits.</p>
+  <h3 class="sub" id="triangle">1 · How close is close enough?</h3>
+  <p>Imagine moving a point past a row of landmarks. Here we call each landmark a <b>codeword</b>. It can be a cluster centre or a randomly chosen training point. Watch what happens to its score as the point moves.</p>
+  <p>A <b>one-hot code</b> gives the nearest landmark a 1 and all others a 0. A <b>triangle code</b> subtracts each distance from the point’s mean distance to the landmarks and replaces negative results with zero.</p>
+  <p>For example, distances of <b>1, 2, 4, 5</b> average 3. The nearest landmark scores 3 − 1 = 2, the next scores 3 − 2 = 1, and the rest score zero. That gives <b>(2, 1, 0, 0)</b>. These scores measure closeness, so they needn’t add up to one.</p>
+  <p class="try"><b>Drag the pink dot</b> from codeword 3 towards 4. Stop before the midpoint. The one-hot score for 3 stays at 1 while its triangle score falls. Each curve tracks codeword 3, and the bars show all five scores at the dot.</p>
   <div class="panel">
     <canvas id="sc" style="width:100%;display:block;touch-action:none" aria-label="Five codewords on a line, a draggable point, and the one-hot, triangle, Gaussian and softmax scores"></canvas>
     <div class="controls tight">
@@ -361,7 +390,7 @@ ul.task-list li input[type="checkbox"] {
     </div>
     <div class="vqread" id="scread" aria-live="polite"></div>
   </div>
-  <p class="try"><b>Try this:</b> each row plots codeword 3's score along the whole line, and the bars on the right show all five scores at the pink point. Drag the pink dot from just right of codeword 3 towards codeword 4, without crossing the halfway point. The one-hot row stays at 1 the whole way: that is the flat step from section 4. The triangle score for codeword 3 falls steadily.</p>
+  <p><a href="#twocodes">Compare random and learned landmarks ↓</a> · <a href="#use">Try it in Python →</a></p>
   <details class="explain"><summary>The other two rows: Gaussian bump and softmax</summary>
     <ul>
     <li><b>Gaussian bump</b>: exp(−distance² / 2w²). Smooth, but you must choose the width w. Far from every codeword all scores fall to 0.</li>
@@ -370,12 +399,15 @@ ul.task-list li input[type="checkbox"] {
     <p>Shrink the width: the softmax plateau turns into the one-hot box. Widen it: every softmax score flattens towards 1/5. With a small width, click <b>Move far away</b>: the Gaussian scores vanish, while softmax becomes one-hot on the outermost codeword, because it only compares distances. The triangle row never depends on the width. The Gaussian bump is the score that Nyström uses (part 3 below).</p>
   </details>
 
+  <p class="aside" id="ablres" data-needs="ablation"></p>
   <h3 class="sub" id="twocodes">2 · Do the codewords have to be learned?</h3>
-  <p>If the triangle code is what matters, do its codewords have to come from k-means? <b>Random triangle codes</b> (RTC) replace step 1 of the method with a random pick: k training points become the codewords, and nothing is fitted.</p>
+  <p>Keep the triangle scoring rule, the number of features and the linear model the same. For <b>random triangle codes (RTC)</b>, pick training points at random. For <b>learned triangle codes (LTC)</b>, use centres fitted by k-means.</p>
+  <p class="aside" id="matched" hidden=""></p>
+  <p><b>What if we use the full clustering bank instead?</b> This comparison changes both the landmarks and the scoring rule.</p>
   <div class="scroll"><table class="params compare">
     <thead><tr><th></th><th>Learned clustering bank (SCF)</th><th>Random triangle codes (RTC)</th></tr></thead>
     <tbody>
-      <tr><td>Codewords and cells</td><td><b>Fitted</b> to the training inputs by eight clustering algorithms (k-means, Gaussian mixtures, Ward, spectral clustering, HDBSCAN and others: section 5), each at a few sizes: about 20 clusterings.</td><td><b>Picked at random</b>: k training points, at each k = <span data-bank="rsc.ks">8, 32, 128, 512</span>. One <i>draw</i> is one such random pick; there are <span data-bank="rsc.n_draws">4</span> draws at each k. Nothing is fitted.</td></tr>
+      <tr><td>Codewords and cells</td><td><b>Fitted</b> to the training inputs by eight clustering algorithms (k-means, Gaussian mixtures, Ward, spectral clustering, HDBSCAN and others: section 5), each at a few sizes: about 20 clusterings.</td><td><b>Picked at random</b>: k training points, at each k = <span data-bank="rsc.ks">8, 32, 128, 512</span>. One <i>draw</i> is one such random pick; there are <span data-bank="rsc.n_draws">4</span> draws at each k. No clustering is fitted.</td></tr>
       <tr><td>Code</td><td>Mostly one-hot. k-means also adds triangle codes, and the Gaussian mixture adds cluster probabilities.</td><td>Triangle codes only.</td></tr>
       <tr><td>Number of columns</td><td>About <span data-bank="scf.cols">2,600</span> (the exact count varies a little with the data).</td><td><span data-bank="rsc.n_draws">4</span> draws × (<span data-bank="rsc.ks">8, 32, 128, 512</span> added up) = <span data-bank="rsc.cols">2,720</span>.</td></tr>
       <tr><td>Then</td><td colspan="2">The same step 3: one penalised linear model on the code, fitted with the labels.</td></tr>
@@ -460,13 +492,15 @@ ul.task-list li input[type="checkbox"] {
 <section class="band ink" id="findings"><div class="wrap">
   <p class="kicker">12 · Take-aways</p>
   <h2>What we found</h2>
+  <p>We tested two ways to give a linear model new features. Stacked cluster features (SCF) describe which groups a point belongs to. Random triangle codes (RTC) describe how close it is to randomly chosen training points. <a href="#twocodes">Compare landmark choices</a> or <a href="#use">run RTC in Python</a>.</p>
   <ul class="find" id="find"></ul>
-  <div class="aside" style="margin-top:28px"><b>So when would you use this?</b> For the best score on one table of data, use gradient boosting, a network built for tables such as RealMLP, or a tabular foundation model such as TabICL. A linear model on these codes is worth considering when (1) you must deploy a <i>linear</i> model, for example for a regulator, a scorecard (a points table, as used in credit scoring) or very fast scoring, but the pattern is nonlinear; (2) many prediction tasks share the same inputs, because the code is built once without labels and each new task needs only a cheap linear fit; or (3) you want to know at which scale the structure lives: <code>attribution()</code> reports the share of weight at each cell size k (and, for the clustering bank, each algorithm). Start with random triangle codes (<code>bank="random-triangle"</code>): nothing is fitted, there is no width to tune, and on this benchmark they did as well as the clustering bank or better. If you only want the best score of this kind, a Nyström kernel map (scikit-learn's <code>Nystroem</code>) scored higher still.</div>
+  <div class="aside" style="margin-top:28px"><b>So when would you use this?</b> For the best score on one table of data, use gradient boosting, a network built for tables such as RealMLP, or a tabular foundation model such as TabICL. A linear model on these codes is worth considering when (1) you must deploy a <i>linear</i> model, for example for a regulator, a scorecard (a points table, as used in credit scoring) or very fast scoring, but the pattern is nonlinear; (2) many prediction tasks share the same inputs, because the code is built once without labels and each new task needs only a cheap linear fit; or (3) you want to know at which scale the structure lives: <code>attribution()</code> reports the share of weight at each cell size k (and, for the clustering bank, each algorithm). Start with random triangle codes (<code>bank="random-triangle"</code>): no clustering is fitted, there is no width to tune, and on this benchmark they did as well as the clustering bank or better. If you only want the best score of this kind, a Nyström kernel map (scikit-learn's <code>Nystroem</code>) scored higher still.</div>
 </div></section>
 
 <section class="band" id="use"><div class="wrap">
   <p class="kicker">13 · Use it</p>
   <h2>A scikit-learn estimator you can install from GitHub</h2>
+  <p>The Classify example uses random triangle codes (RTC). Set <code>bank="random-triangle"</code> to pick landmarks and <code>features="code"</code> to use only their scores. The other tabs explore fitted clusterings.</p>
   <div class="usegrid">
     <div class="usecopy">
       <p><code>StackedClusterClassifier</code> and <code>StackedClusterRegressor</code> follow the scikit-learn API: <code>fit</code>, <code>predict</code>, <code>predict_proba</code>, <code>score</code>, <code>get_params</code>. They work in pipelines, cross-validation and grid search.</p>
@@ -483,8 +517,10 @@ from sklearn.model_selection import train_test_split
 X, y = load_breast_cancer(return_X_y=True)
 X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
 
-clf = StackedClusterClassifier(random_state=0)   # clusterings fitted on X_tr only, no labels
-clf.fit(X_tr, y_tr)                               # then a linear read-out (see features below)
+clf = StackedClusterClassifier(
+    bank="random-triangle", features="code", random_state=0
+)
+clf.fit(X_tr, y_tr)
 print(clf.score(X_te, y_te))
 print(clf.predict_proba(X_te[:3]))</code><code id="t2" class="py" hidden="">from cbc import StackedClusterRegressor
 from sklearn.datasets import fetch_california_housing
