@@ -23,12 +23,17 @@ website:
     left:
       - href: index.qmd
         text: Overview
-      - href: paper/index.qmd
-        text: Paper
-      - href: paper/stacked-clustering.pdf
-        text: PDF (full)
-      - href: paper/stacked-clustering-journal.pdf
-        text: Journal PDF
+      - text: Papers
+        menu:
+          - text: "Short paper: Do Clustering Features Need Clustering?"
+          - href: paper/stacked-clustering-journal.pdf
+            text: "Short paper (PDF): the journal version"
+          - text: "---"
+          - text: "Full paper: Clustering Features Without Clustering"
+          - href: paper/index.qmd
+            text: "Full paper (HTML): every experiment"
+          - href: paper/stacked-clustering.pdf
+            text: "Full paper (PDF)"
       - href: companion/index.qmd
         text: Student guide
       - href: api/index.qmd

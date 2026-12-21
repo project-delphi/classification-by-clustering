@@ -43,14 +43,14 @@ format:
     .navsec{order:3;display:grid!important;position:static;flex:1 1 100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px;padding:6px 0 0;border:0;box-shadow:none;background:none;white-space:normal}
   }
 </style>
-<div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The 3-D scenes and the live result cards on this page need it. The full numbers, tables and static figures are in the <a href="paper/stacked-clustering-journal.pdf">paper PDF</a> and the <a href="paper/">HTML paper</a>.</div></div>
+<div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The 3-D scenes and the live result cards on this page need it. The full numbers, tables and static figures are in the <a href="paper/stacked-clustering-journal.pdf">short paper (PDF)</a> and the <a href="paper/">full paper (HTML)</a>.</div></div>
 </noscript>
 <nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
   <a class="brand" href="#"><span>Clustering features without clustering</span></a>
   <button class="navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="navsec">Contents</button>
   <div class="navpanel" id="navpanel">
     <div class="navsec" id="navsec"><a href="#idea">Idea</a><a href="#codes">Codes</a><a href="#tower">Build-up</a><a href="#probe">Linear probe</a><a href="#families">Algorithms</a><a href="#kernel">Kernels</a><a href="#results">Results</a><a href="#who">Winners</a><a href="#realdata">Real data</a><a href="#works">What works</a><a href="#knobs">Knobs</a><a href="#findings">Take-aways</a><a href="#use">Use it</a><a href="#read">Read more</a></div>
-    <div class="navdoc"><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
+    <div class="navdoc"><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Short paper (PDF)</a><a href="paper/">Full paper</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
   </div>
 </div></nav>
 
@@ -61,7 +61,7 @@ format:
       <h1>Clustering features, without the clustering</h1>
       <p class="lede">A <span class="term" data-def="A grouping of the data into regions (clusters) made without looking at the answers (labels).">clustering</span> groups similar points together without looking at the answers. An old recipe clusters the same data in many different ways, describes each point by the groups it falls in, and fits a plain <span class="term" data-def="A model that adds up weighted features: score = w₁·feature₁ + w₂·feature₂ + … + b. It can only draw straight (flat) boundaries in the space of its features.">linear model</span> to these <i>clustering features</i>, which can then follow curved patterns. This page builds the recipe, tests it on <span data-n="datasets">many</span> datasets and takes it apart. The surprise is that the clustering is not needed: scoring each point by how close it is to training points picked at random does as well or better. Kernel methods, trees and neural networks still score higher on most datasets.</p>
       <p class="spoiler"><b>The short version:</b> <span id="spoiler">a plain linear model on clustering features can follow curved patterns. The findings say which ingredients matter, and whether the clustering is one of them.</span> <a href="#findings">Skip to the findings ↓</a></p>
-      <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a></div>
+      <div class="cta"><a class="primary" href="#idea">Start with the idea</a><a href="companion/">Student guide</a><a href="paper/stacked-clustering-journal.pdf">Short paper (PDF)</a></div>
     </div>
     <div class="heroright">
       <figure class="herofig">
@@ -510,9 +510,9 @@ GridSearchCV(pipe, grid, cv=3).fit(X_tr, y_tr).best_params_</code></pre>
   <p class="kicker">Read more</p>
   <h2>The paper, the guide and the code</h2>
   <div class="readgrid">
-    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Short paper · PDF</span><b>Do Clustering Features Need Clustering?</b><span>The research paper: the method, what random triangle codes estimate, why random centres beat learned ones, and a controlled experiment for each claim.</span></a>
+    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Short paper · PDF · journal version</span><b>Do Clustering Features Need Clustering?</b><span>Read this first. The method, what random triangle codes estimate, why random centres beat learned ones, and a controlled experiment for each claim.</span></a>
     <a class="readcard" href="companion/"><span class="tag">Student guide · HTML and <span class="nowrap">PDF</span></span><b>A Student's Guide</b><span>The method from first principles, with worked examples, exercises and answers. Start here if this page was your first look.</span></a>
-    <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Clustering Features Without Clustering</b><span>The long version of the short paper: every experiment on this page, with tables, figures and significance tests.</span></a>
+    <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Clustering Features Without Clustering</b><span>The long version of the short paper, under its own title: every experiment on this page, with tables, figures and significance tests.</span></a>
     <a class="readcard" href="api/"><span class="tag">API reference</span><b>The scikit-learn estimators</b><span>Every parameter, its default, the fitted attributes and the clustering algorithms.</span></a>
   </div>
   <div class="split repro">
