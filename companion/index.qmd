@@ -93,20 +93,33 @@ some models had been stopping too early. So the guide has two halves: the first 
 explains why it works (@sec-features to @sec-centre); the second is about evidence (@sec-fair to
 @sec-limits).
 
+**The recipe in four lines.** Everything below elaborates this pipeline:
+
+1. pick some *centres*: points in the input space, found by clustering or simply picked at random;
+2. describe every input by where it sits relative to those centres (which centre is nearest, or how close
+   each one is);
+3. glue several such descriptions side by side;
+4. fit an ordinary penalised linear model (ridge or logistic regression) to the glued description.
+
+Steps 1 to 3 never look at the labels; only step 4 does.
+
 **What you will learn.** By the end of this guide you should be able to:
 
-1. explain how a clustering turns into features (a *one-hot cluster code*), and why stacking many
-   clusterings lets a linear model draw curved boundaries;
-2. compute a triangle code by hand, and explain why it needs only a set of centres, not a clustering;
-3. explain why a ridge-penalised linear model on a code is a kernel method, and why a code built on random
-   centres settles to one fixed kernel with no width to tune;
-4. use a small example to explain how the positions of the centres set the "price" of bending the model,
-   and why $k$-means centres and random centres differ in this respect;
-5. design a fair comparison (grids that contain their best values, optimisers that converge, data for
-   confirmation kept apart from data for exploration) and read its statistics: a win/tie/loss count, a
-   Hodges–Lehmann interval, a Holm-corrected $p$-value and Bayesian probabilities, summed up in one sentence
-   you can defend;
+1. explain how a clustering turns into features, and why gluing many clusterings together lets a linear
+   model draw curved boundaries;
+2. compute by hand the code this guide is about (the *triangle code*, defined in @sec-triangle), and
+   explain why it needs only a set of centres, not a clustering;
+3. explain why a linear model on such a code is secretly a *similarity* method, one that predicts from how
+   alike two points are, and why random centres give a similarity with no width to tune;
+4. use a small example to explain how the positions of the centres decide where the model can bend
+   easily, and why $k$-means centres and random centres differ in this respect;
+5. design a fair comparison of two methods, and read the statistics that judge it well enough to write one
+   sentence about the result that you can defend;
 6. say which kind of method to use on which kind of data.
+
+Behind all of this sits one object seen in five ways (a lookup table, distances to centres, a similarity,
+a random average, a crowd of different voters). A small running example with four points follows it
+through the guide, in boxes marked *Disguise*, and @sec-disguises puts the five side by side.
 
 **What you need.** Linear algebra (vectors, dot products), basic probability, and one introductory
 course in machine learning: linear and logistic regression, train and test sets, overfitting and
@@ -132,12 +145,13 @@ and clustering. If these are fresh in your mind, skim it.
 We follow the notation of the *Deep Learning* book [@goodfellow2016deep]. A scalar is written in
 italics, $a$. A vector is bold lower case, $\boldsymbol{x}\in\mathbb{R}^d$, and its $j$-th entry is
 $x_j$. A matrix is bold upper case, $\boldsymbol{W}$. The training set has $n$ examples
-$(\boldsymbol{x}^{(i)}, y^{(i)})$, $i=1,\dots,n$. For classification the label $y$ is one of $C$
+$(\boldsymbol{x}^{(i)}, y^{(i)})$, $i=1,\dots,n$. For classification the label $y$ is one of a few
 classes. For regression it is a real number. The vector $\boldsymbol{e}_c$ has a 1 in position $c$ and
 0 everywhere else. We call it the *one-hot* vector for $c$. We write $(a)_+=\max\{0,a\}$ for the
 *positive part* of a number: $(3)_+=3$ and $(-2)_+=0$. Later sections use $\lambda$ for the strength of
 a penalty, $\kappa$ for a kernel (a similarity between two points) and $\sigma$ for the width of a Gaussian
-bump.
+bump. Two letters are reused on purpose, because they play the same role each time: $k$ is always the
+number of centres (or cells) in one set, and $M$ the number of sets glued together.
 
 ## Linear models and what they cannot do
 
@@ -146,8 +160,8 @@ $$
 \hat{y} = \boldsymbol{w}^\top \boldsymbol{x} + b = \textstyle\sum_{j=1}^d w_j x_j + b .
 $$
 For regression $\hat y$ is the prediction. Logistic regression passes the same sum through the sigmoid,
-$P(y=1\mid\boldsymbol{x})=\sigma(\boldsymbol{w}^\top\boldsymbol{x}+b)$, and predicts class 1 when the sum
-is positive. The points where the sum is zero form the *decision boundary*: a straight line in two
+$P(y=1\mid\boldsymbol{x})=\operatorname{sigmoid}(\boldsymbol{w}^\top\boldsymbol{x}+b)$ with
+$\operatorname{sigmoid}(s)=1/(1+e^{-s})$, and predicts class 1 when the sum is positive. The points where the sum is zero form the *decision boundary*: a straight line in two
 dimensions, a plane in three, a *hyperplane* in general. So no choice of $\boldsymbol w$ and $b$ separates
 two concentric rings, or the two arms of a spiral. The usual fix is to add nonlinear features such as
 $x_1^2$ or $x_1x_2$: the model stays linear *in its features*, but the boundary can curve. Everything in
@@ -246,8 +260,10 @@ $0.25, 0.33, 0.5, 0.67, 0.75$, so it is a staircase with 6 steps: finer than any
 weights fitted to $y=x$, the sum climbs in six small steps where each clustering alone climbs in two to
 four big ones. Cuts in different places give resolution; this is the whole trick.
 
-In code form, a point in cell 2 of a 2-cell clustering, cell 1 of a 3-cell one and cell 2 of another
-2-cell one has code $[\,0\;1\;|\;1\;0\;0\;|\;0\;1\,]$ and score $w_{1,2}+w_{2,1}+w_{3,2}+b$. In two
+In code form, take the point $x=0.3$ in the same example. It is in cell 1 of $\pi_1$ (left of 0.5), cell 1
+of $\pi_2$ (left of 0.33) and cell 2 of $\pi_3$ (between 0.25 and 0.5), so its code is
+$[\,1\;0\;|\;1\;0\;0\;|\;0\;1\;0\;0\,]$, with exactly three ones, and its score is
+$w_{1,1}+w_{2,1}+w_{3,2}+b$. In two
 dimensions the cuts are the edges of cells, and the sum of many clusterings changes value along *all* their
 edges, so it can approximate curved shapes such as a spiral arm.
 
@@ -261,8 +277,9 @@ shape-aware clustering does most of the work, and none of the clusterings ever s
 
 ## The bank of clusterings {#sec-bank}
 
-The project's original *bank* (the SCF of the introduction) uses eight clustering families, each at
-several sizes: $k$-means, bisecting $k$-means, random-projection $k$-means, Gaussian mixtures, Ward, BIRCH,
+The project's original *bank* (the SCF of the introduction) is where the project started, and it is
+described here for that reason; the results will show that most of it is not needed (@sec-results). It uses
+eight clustering families, each at several sizes: $k$-means, bisecting $k$-means, random-projection $k$-means, Gaussian mixtures, Ward, BIRCH,
 spectral clustering and HDBSCAN (@tbl-bank in [the appendix](#sec-app-bank) describes each in a sentence).
 Some make convex cells around centres, some make curved cells that follow chains of nearby points. All of
 them work in a reduced space: the inputs are standardised and, if there are more than 64 of them,
@@ -276,7 +293,9 @@ to 1.
 A sum of lookup tables is *additive* (no weight for "in cell A of one clustering *and* cell B of
 another") and *piecewise constant*, so even a straight-line trend must be imitated by a staircase. Two
 variants patch the second limit: *SCF + raw* appends the standardised inputs as extra columns, and
-*SCF-local* also adds slopes inside each cell of one coarse, 32-cell $k$-means.
+*SCF-local* also adds slopes inside each cell of one coarse, 32-cell $k$-means. (A "slope inside a cell" is
+a copy of the raw inputs that is switched on only for points in that cell, so the read-out can fit a
+different straight-line trend in each cell instead of one constant.)
 
 ## Linear probes and linear read-outs {#sec-probe}
 
@@ -325,7 +344,11 @@ $$
 t_j(\boldsymbol x)=(\bar z-z_j)_+=\max\{0,\ \bar z-z_j\}.
 $$
 (The function $(\cdot)_+=\max\{0,\ \cdot\}$ is the ReLU of neural networks.) In words: centre $j$ scores only if the point is *closer to it than to the centres on average*, and it
-scores more the closer the point is. Centres farther away than that average score exactly 0. The nearest
+scores more the closer the point is. Why measure against the point's own average distance rather than a
+fixed cut-off such as "within 2 units"? Because the average is a yardstick that every point carries with
+it: in a region where everything is far apart, "close" automatically means farther than in a crowded
+region, and no cut-off has to be chosen by hand. (The last of the five properties below makes this
+precise.) Centres farther away than that average score exactly 0. The nearest
 centre has the largest score (ties aside), so the triangle code still tells you the cell; it just tells
 you more as well.
 
@@ -359,8 +382,9 @@ wall. The triangle entry rises to a peak *at its own centre* and falls away on b
 graph, it is a tent, and that tent is the triangle the name refers to. In two dimensions the tent becomes
 roughly a cone with its tip on the centre. The tent does not stop at the cell walls: at $x=1$ and $x=5$
 the point is in a neighbouring cell, but the centre at 3 still scores. How far a tent reaches is set by
-the point's average distance $\bar z$, that is, by how spread out the centres (for random centres, the data) are, not by how many there
-are. (The tent is also lopsided, because $\bar z$ moves as the point moves; the exact shape does not matter
+the point's average distance $\bar z$ to the centres. That average depends on how spread out the centres
+are, not on how many there are. (For random centres, which are sampled from the data, how spread out the
+centres are is simply how spread out the data are.) (The tent is also lopsided, because $\bar z$ moves as the point moves; the exact shape does not matter
 for what follows.)
 
 ![The triangle code of one $k$-means with {{< var TriLineK >}} centres (black ticks), fitted to points spread evenly on a line. Entries are scaled so that the largest in the block is 1. (a) The one-hot entry of the third centre is a box; its triangle entry is a tent that peaks at that centre and reaches into the neighbouring cells. (b) All {{< var TriLineK >}} triangle entries; pink is the entry from (a). (c) The same ridge read-out fitted to noisy samples of a sine wave (grey dots), once from the one-hot code and once from the triangle code; $R^2$ is measured against the noise-free sine (dashed).](../paper/figures/fig_triangle){#fig-triangle width="100%"}
@@ -402,7 +426,8 @@ and the last is about scale.
    where MAD is the *mean* absolute deviation of the distances $z_j$ from their average $\bar z$. In the
    worked example the distances 2, 1, 4 and 7 lie 1.5, 2.5, 0.5 and 3.5 from 3.5, so MAD $=2$ and the entries
    add up to $\tfrac42\times2=4=1.5+2.5$.
-5. *Scale does not matter, so there is no width to tune.* This one needs a closer look.
+5. *Scale does not matter, so there is no width to tune.* This one needs a closer look, after the
+   optional box.
 
 ::: {.callout-note collapse="true"}
 ## Why the first four properties hold (optional)
@@ -510,6 +535,15 @@ becomes whether a good embedding for a linear read-out has to be *learned*.
 
 This section explains what a penalised linear model on a code is *equivalent* to. It connects the method
 to kernels and support vector machines (SVMs), which you may know only by name, and to *random features*.
+The take-away comes in three steps, one per subsection:
+
+1. the dot product of two points' codes is a *similarity* between the points (a kernel);
+2. a ridge read-out on any code predicts from the similarities of a new point to the training points;
+3. a stack of *random* sets of centres averages random similarities, so it estimates one fixed
+   similarity, the way a poll of randomly chosen people estimates an average.
+
+The last subsection (@sec-rtc-kernel) works this out for random triangle codes; its longest argument is in
+an optional box.
 
 ## Similarity by counting shared cells
 
@@ -543,7 +577,8 @@ the training points. Here is why. Split the weight vector $\boldsymbol w$ into t
 combination of the training codes $\boldsymbol\Phi(\boldsymbol x^{(1)}),\dots,\boldsymbol\Phi(\boldsymbol x^{(n)})$,
 and a part at right angles to all of them. The second part has dot product zero with every training code,
 so it changes no training prediction, but it adds to $\lVert\boldsymbol w\rVert^2$. It costs penalty and buys
-nothing, so ridge sets it to zero. Hence $\boldsymbol w=\sum_i a_i\boldsymbol\Phi(\boldsymbol x^{(i)})$ for
+nothing, so ridge sets it to zero. (The intercept $b$ is not penalised, so it plays no part in this
+argument.) Hence $\boldsymbol w=\sum_i a_i\boldsymbol\Phi(\boldsymbol x^{(i)})$ for
 some numbers $a_i$, and
 $$
 f(\boldsymbol x)=\boldsymbol w^\top\boldsymbol\Phi(\boldsymbol x)+b=\sum_{i=1}^n a_i\, \kappa(\boldsymbol x^{(i)},\boldsymbol x) + b .
@@ -551,7 +586,11 @@ $$
 This is the *representer theorem* [@scholkopf2002learning]. Unlike in $k$-nearest neighbours, the weights
 $a_i$ are fitted, not given: they can be negative, and they are not the labels. For squared loss summed over the
 training points (*kernel ridge regression*), each $a_i$ is the training point's residual divided by
-$\lambda$, so a point the model already fits well gets little weight. The argument never used the loss, so it holds for the logistic loss
+$\lambda$, so a point the model already fits well gets little weight. (Setting the derivative of
+$\sum_i\big(y^{(i)}-f(\boldsymbol x^{(i)})\big)^2+\lambda\lVert\boldsymbol w\rVert^2$ with respect to
+$\boldsymbol w$ to zero gives
+$\boldsymbol w=\frac1\lambda\sum_i\big(y^{(i)}-f(\boldsymbol x^{(i)})\big)\boldsymbol\Phi(\boldsymbol x^{(i)})$:
+the residuals divided by $\lambda$ are the $a_i$.) The argument never used the loss, so it holds for the logistic loss
 too, and for the *hinge loss* $\max(0,\,1-yf(\boldsymbol x))$ with labels $y=\pm1$, which gives a *support
 vector machine* [@cortes1995support].
 
@@ -560,7 +599,9 @@ $\sum_j t_j(\boldsymbol x)\,t_j(\boldsymbol x')$, a similarity that fades *gradu
 from 1 to 0 at a cell wall. **Worked example.** On the line with centres at 0, 3, 6 and 9, the triangle
 codes of three points are $\boldsymbol t(1)=(3,2,0,0)$, $\boldsymbol t(2)=(1.5,2.5,0,0)$ and
 $\boldsymbol t(4)=(0,2,1,0)$. The triangle similarity of $x=2$ with $x=1$ is $3\times1.5+2\times2.5=9.5$, and
-with $x=4$ it is $2.5\times2=5$. So $x=2$ looks more like $x=1$, its nearer neighbour. The one-hot codes say
+with $x=4$ it is $2.5\times2=5$. So $x=2$ looks more like $x=1$, its nearer neighbour. (This survives a check for size: divided by the
+lengths of the two codes, the similarities are $9.5/\sqrt{13\times8.5}=0.90$ and
+$5/\sqrt{8.5\times5}=0.77$.) The one-hot codes say
 the opposite: $x=1$ is in the cell of the centre at 0 (the wall is at 1.5), while $x=2$ and $x=4$ share the
 cell of the centre at 3, so the one-hot similarities are 0 and 1. One-hot similarity follows the cell
 walls; triangle similarity ignores them and changes smoothly with position. (It is not a pure function of
@@ -604,8 +645,9 @@ heights, close to the smooth values in the third row. The last row is a method t
 the same place every time. Its four partitions agree, so their average is the same step as any one of them.
 **Averaging smooths only where the partitions disagree.**
 
-In @fig-kernel, one partition gives a block and 256 give a smooth bump like the RBF kernel's. Re-running
-$k$-means 64 times does *not* smooth things out, because it keeps finding nearly the same cells, like the
+In @fig-kernel, one partition gives a block and 256 give a smooth bump like the RBF kernel's. Now compare
+the panel of 64 re-seeded $k$-means runs with the panel of 16 random partitions: the $k$-means panel still
+looks like one sharp-edged cell. Re-running $k$-means 64 times does *not* smooth things out, because it keeps finding nearly the same cells, like the
 last row of @tbl-walls (this comes back in @sec-mechanism). In the heterogeneous-bank panel, notice a dark core around the star with streaks
 and wedges laid over it, one shape per family: the bank's kernel is shaped by its algorithms, not only by
 distance.
@@ -641,8 +683,8 @@ agreed were the same student measured four times, with nothing to average away. 
 @sec-rtc-kernel, as an error that every set of the same size shares.
 
 *Random Fourier features* (RFF) [@rahimi2007random] apply the same idea to a kernel. Each feature is a
-random *wave*, $\sqrt2\cos(\boldsymbol\omega^\top\boldsymbol x+b)$, with a direction $\boldsymbol\omega$ drawn
-from a Gaussian and an offset $b$ drawn uniformly from $[0,2\pi]$. Averaged over many waves, the product of
+random *wave*, $\sqrt2\cos(\boldsymbol\omega^\top\boldsymbol x+\theta)$, with a direction $\boldsymbol\omega$
+drawn from a Gaussian and an offset $\theta$ drawn uniformly from $[0,2\pi]$. Averaged over many waves, the product of
 two points' features tends to the Gaussian kernel. The spread of $\boldsymbol\omega$ sets the width: widely
 spread directions give fast waves and a narrow kernel (the spread is $1/\sigma$). A ridge model on enough
 random features behaves like the exact kernel method, at a fraction of the cost.
@@ -663,9 +705,13 @@ Two points are similar when they are close to the same centres. Divide the stack
 square root of its number of columns, and the dot product of two codes becomes an *average* over the centres
 drawn: a Monte Carlo estimate of a kernel close to $\kappa_Q$, just as RFF estimates the Gaussian kernel. So
 a ridge read-out on RTC approximates kernel ridge regression with that kernel. (The real code divides each
-block by its largest value instead, which weights the four sizes differently but changes nothing below.)
+block by its largest value instead of by $\sqrt{Mk}$. That gives the blocks of different sizes different
+fixed weights, but each block is still an average over its centres, so nothing below changes.)
 
-**What the research paper proves.** Write $M$ for the number of draws and $k$ for the centres per draw. The
+**What the research paper proves.** In short: the more centres in total, the closer the code's
+similarities come to the limit kernel, however the centres are grouped into draws; and a small systematic
+error, which more draws cannot remove, shrinks as each draw gets larger. In more detail, write $M$ for the
+number of draws and $k$ for the centres per draw. The
 *similarity matrix* is the $n\times n$ table whose entry $(i,i')$ is the similarity of training points $i$
 and $i'$. The paper's proposition on random triangle codes has three parts:
 
@@ -684,7 +730,9 @@ they are grouped into draws. The third part is about *bias*, the tape measure. I
 each draw works out from only $k$ centres, so every draw of $k$ centres is off in the same way on average.
 More draws of that size cannot remove it. Only larger draws can.
 
-**Why do the first two parts count centres, not draws?** An average is easy to analyse when its pieces are
+::: {.callout-note collapse="true"}
+## Why do the first two parts count centres, not draws? (optional)
+An average is easy to analyse when its pieces are
 independent. Within one draw the columns are not: every column uses the same $\bar z$, computed from all
 $k$ centres, so moving one centre changes every column of its draw. But it changes the others only a
 little. Moving one centre shifts $\bar z$, an average of $k$ distances, by at most a $k$-th of the data's
@@ -695,6 +743,7 @@ counts as its own independent piece. This is the
 reason to expect that the total number of centres matters, not how they are grouped into draws. Whether the
 *scores* behave that way is hypothesis H3 (@sec-hypotheses), an experimental claim: the proposition is about
 the similarity matrix, and the third part still depends on $k$.
+:::
 
 None of the three parts is about test error. The classical guarantees that a random-feature model predicts
 new data as well as the exact kernel method [@rudi2017generalization] assume independent columns and other
@@ -718,13 +767,15 @@ triangle code wins for the wrong reason (@sec-grids). And "no bandwidth" is not 
 strength $\lambda$ is the one dial.
 
 **Four random constructions.** *Nyström's method* [@williams2001using] also uses random training points: as
-*landmarks*, it describes every point by its Gaussian similarity to each, then *whitens* the code to correct
-for overlap between landmarks (@sec-whiten and the [appendix](#sec-nystrom)). @tbl-random compares the four.
+*landmarks*, it describes every point by its Gaussian similarity to each, then *whitens* the code: it
+multiplies the code by a fixed matrix, computed from the similarities between the landmarks themselves, so
+that landmarks whose bumps overlap stop reporting the same evidence twice (@sec-whiten and the
+[appendix](#sec-nystrom) show how, with a worked example). @tbl-random compares the four.
 
 | | What is random | One column is | Kernel estimated | What sets the width |
 |:--|:--|:--|:--|:--|
 | Random Voronoi partitions | $k$ training points per partition | the indicator of one cell | random-partition kernel | $k$: more cells, narrower |
-| RFF | a direction $\boldsymbol\omega$ and an offset $b$ | a cosine wave | Gaussian | the spread of $\boldsymbol\omega$, i.e. $\sigma$ (tuned) |
+| RFF | a direction $\boldsymbol\omega$ and an offset $\theta$ | a cosine wave | Gaussian | the spread of $\boldsymbol\omega$, i.e. $\sigma$ (tuned) |
 | RTC | $k$ training points per draw | a tent around one centre | $\kappa_Q$ | nothing to tune: each point's $\bar z$ |
 | Nyström | $m$ training points (landmarks) | Gaussian similarity to one landmark, then whitened | Gaussian | $\sigma$ (tuned) |
 
@@ -755,12 +806,24 @@ since every training row is equally likely to be picked; for LTC it is wherever 
 centres. Different centre laws give different kernels. This section asks what that difference does to the
 model. The answer runs through the penalty, and it is about how easily the model can *bend*.
 
+**Why this section exists.** RTC and LTC use the same code; only the centres differ. So why might they
+score differently? The short answer: with a ridge read-out, the centres decide *where the model can bend
+cheaply*, and random sampling and $k$-means put their centres in different places. The section builds that
+answer in four steps: the penalty as a price (@sec-price), how the centre law sets prices (@lem-centre),
+where $k$-means puts its centres (@sec-gersho), and a correction, whitening, that removes the effect
+(@sec-whiten). The experiments of @sec-mechanism then test whether this is really why the scores differ.
+
 ## The penalty as a price {#sec-price}
 
 Think of the ridge penalty $\lambda\sum_j w_j^2$ as a price the model pays for its weights. The read-out
 "buys" the shape of its prediction function by spending weight on columns, and it settles where a further
 gain in fit is not worth the price. So the question "which functions does the model find easy to fit?"
 becomes "which functions are cheap?".
+
+Two words first. A *bump* is the shape that one column adds to the prediction function: for a triangle
+column, a tent that peaks at its centre. Tents are broad (each reaches over about half the data), so "a bump
+near $\boldsymbol c$" means a broad rise centred near $\boldsymbol c$, not a narrow spike. The *price* of a
+shape is the smallest ridge penalty, $\sum_j w_j^2$, of any set of weights that builds it.
 
 **Worked example: copies make a bump cheap.** Suppose the read-out wants to add a bump of height 1 at one
 place, and one column (a tent of height 1 peaking at that place) does the job. It puts weight 1 on that
@@ -805,7 +868,8 @@ This has two consequences for stacked codes.
 ## From copies to shares of centres
 
 With many centres, "how many copies sit near a place $\boldsymbol c$" becomes "what share of the centres
-lands near $\boldsymbol c$". For one centre law the rule is simple: **the price of a bump near
+lands near $\boldsymbol c$": the fraction of all centres within some small distance of $\boldsymbol c$. (For
+a centre law, this share is its probability of putting a centre in that small neighbourhood.) For one centre law the rule is simple: **the price of a bump near
 $\boldsymbol c$ is roughly inversely proportional to the share of centres near $\boldsymbol c$.** Twice the
 share, half the price. Comparing two laws gives the form the research paper proves; here it is in words.
 
@@ -839,8 +903,12 @@ Random training points follow the data: where there are twice as many points, th
 as many centres. $k$-means does not. Classical results on quantisation [@gersho1979asymptotically;
 @graf2000foundations] say that an optimal quantiser with many centres places them with density
 proportional to $q^{d/(d+2)}$, where $q$ is the density of the data and $d$ its dimension; Lloyd's
-$k$-means approximates such a quantiser. The exponent $d/(d+2)$ is less than 1, so this law is *flatter*
-than the data: relative to random draws, $k$-means moves centres out of dense regions and into sparse
+$k$-means approximates such a quantiser. In plain words, an optimal quantiser follows the data, but only
+weakly. In one dimension the exponent is $\tfrac13$, so a region with 8 times as much data gets only 2 times
+as many centres ($8^{1/3}=2$); in two dimensions it is $\tfrac12$, so 4 times the data gets 2 times the
+centres. The intuition: crowding centres into a dense region helps many points a little, while sending a
+centre out to a sparse region helps a few far-away points a lot, and the best placement balances the two.
+The exponent $d/(d+2)$ is less than 1, so this law is *flatter* than the data: relative to random draws, $k$-means moves centres out of dense regions and into sparse
 ones.^[An earlier version of the research paper said the opposite; a referee pointed out that this
 contradicts the quantisation results.] It keeps every point close to some centre, and in a dense region one
 centre already serves many points.
@@ -927,10 +995,15 @@ $q$, so the centres follow $q^\alpha$. The hypotheses, numbered as in the resear
 - **H5 (one set).** From the Nyström literature: a single set of $k$-means centres is a better estimate than
   a single random set, so an advantage of random centres, if any, would come from combining many draws.
 
-(The paper also tests an H6, about $k$-means on random halves of the data.) H1 and H2 are tested on real
-data and in a *designed simulation*, artificial data in which the density, the place where the signal
-lives and the intrinsic dimension are controlled, so the truth is known. H3 to H5 come from exploratory
-studies on eight datasets.
+- **H6 (bagging $k$-means).** Running each $k$-means restart on a random half of the data (*bagging* it,
+  @sec-disguises) makes restarts behave like random draws, if what makes restarts alike is the shared
+  sample rather than the $k$-means objective itself.
+
+H1 and H2 are tested on real held-out data and in a *designed simulation*, artificial data in which the
+density, the place where the signal lives and the intrinsic dimension are controlled, so the truth is known.
+H3 to H6 come from exploratory studies on eight datasets. @tbl-hyp in @sec-mechanism collects what the tests
+of H1 to H5 found, and the appendix on the mechanism studies reports H6; when you get there, check each
+prediction against it.
 
 ::: {.callout-tip}
 ## Check your understanding
@@ -1007,8 +1080,9 @@ grid.** The referees ran it on our earlier results. For Nyström, the Gaussian-k
 {{< var EdgeNystromLTwoAnyNarrow >}}% of fits. LTC hit the weak-penalty edge in
 {{< var EdgeKmtriLTwoWeakNarrow >}}% of fits, against {{< var EdgeRscLTwoWeakNarrow >}}% for RTC. So the old
 grids could have tilted both of the comparisons that matter most: RTC against LTC, and RTC against Nyström.
-The kernel methods had a second problem: their Gaussian width was set from the number of inputs $d$ alone
-(in scikit-learn's terms, $\gamma=1/(2\sigma^2)$ was $\tfrac14$, 1 or 4 divided by $d$). That is sensible on
+The kernel methods had a second problem: their Gaussian width was set from the number of inputs $d$ alone.
+(Scikit-learn describes the width by $\gamma=1/(2\sigma^2)$, so a large $\gamma$ means a narrow bump. The
+old grid tried only three values, $\gamma=\tfrac1{4d}$, $\tfrac1d$ and $\tfrac4d$.) That is sensible on
 average for standardised inputs (@sec-triangle), but the typical distance in a particular dataset can be far
 from that average, and a Gaussian is sensitive to exactly that.
 
@@ -1019,7 +1093,7 @@ from that average, and a Gaussian is sensitive to exactly that.
   $10^{5}$ for ridge regression.
 - *Widths set from the data.* The *median heuristic* [@garreau2017large] takes the median squared distance
   between training points, $D^2_{\text{med}}$, as the natural scale, and tries seven widths spread over a
-  factor of 4,096 around it ($\gamma=m/D^2_{\text{med}}$ for $m\in\{\tfrac1{64},\tfrac1{16},\tfrac14,1,4,16,64\}$),
+  factor of 4,096 around it ($\gamma=s/D^2_{\text{med}}$ for $s\in\{\tfrac1{64},\tfrac1{16},\tfrac14,1,4,16,64\}$),
   crossed with the nine penalties. That gives the kernel methods 63 candidates against the triangle codes'
   nine. More chances is generous rather than strictly favourable: the best of 63 candidates on a small
   validation set is also more likely to be one that just got lucky.
@@ -1097,7 +1171,9 @@ part of the price list of @sec-price, which is why @sec-rtc-ltc includes a scali
 
 The main comparisons in @sec-results use fits run to convergence in this way.
 
-**The audit.** Selecting a penalty involves two kinds of logistic fit (the protocol of @sec-data). The
+::: {.callout-note collapse="true"}
+## The convergence audit in detail (optional)
+Selecting a penalty involves two kinds of logistic fit (the protocol of @sec-data). The
 *path fits* decide which setting wins: one fit per candidate (nine penalties for the codes, 63 penalty–width
 pairs for the kernel methods), each trained on the training set minus the validation split and scored on that
 split. The *final fit* is the refit with the winning setting on the whole training set, and it alone is
@@ -1119,6 +1195,11 @@ path fits that reached the limit is {{< var ConvPathCapped >}}. The other {{< va
 before the record existed: their final fits converged, but their paths were not recorded. Given the recorded
 paths, a capped path fit among them is unlikely, but it cannot be ruled out. (The side studies in the appendix
 keep the earlier protocol.)
+:::
+
+**The audit in one sentence.** After the fix, none of the {{< var ConvNFits >}} final logistic fits in the
+benchmark stopped at the iteration limit, and {{< var ConvPathCapped >}} of the recorded validation fits did;
+the box above has the details.
 
 > **Rule 2.** If a classifier's test log-loss is close to the entropy of the label, check how many
 > iterations the optimiser ran before you blame the method. Record the iterations of every fit, including
@@ -1163,6 +1244,15 @@ are not proofs about tabular data in general.
 existed. The rule combines the tests below, so it is stated at the end of this section (@sec-rule), once its
 parts have been explained.
 
+::: {.callout-note}
+## A map of the tests before you start
+Only three things decide a verdict. The *sign test*, corrected by *Holm's* method because five comparisons
+are tested at once, says whether a difference is consistent across datasets. The *Hodges–Lehmann* estimate
+says which way it points and how big it is. The *Bayesian* probabilities, together with the Hodges–Lehmann
+interval, can declare two methods practically equivalent. The *Wilcoxon* test, the random-effects summary
+and average ranks are reported as context and never change a verdict, so you can skim them on a first read.
+:::
+
 ### The sign test
 
 On how many datasets is the difference positive? If the methods were equally good, each difference would
@@ -1180,7 +1270,9 @@ and 5 losses is tested as 12 wins out of 17.
 
 ### The Wilcoxon signed-rank test
 
-The Wilcoxon test uses sizes, through ranks. Sort the differences by size, ignoring their signs, give them
+The Wilcoxon test is context: it is reported, but it never changes a verdict. It is worth one worked
+example, because it shows what using the *sizes* of the differences adds to the sign test. It uses sizes
+through ranks. Sort the differences by size, ignoring their signs, give them
 ranks 1, 2, 3, ..., and add up the ranks of the negative ones. If that sum is small, the negative
 differences are few *and* small.
 
@@ -1342,6 +1434,11 @@ time.
 
 : The planned comparisons on the held-out datasets. W/T/L counts the datasets where the first method wins, ties or loses; HL is the typical difference in points, positive when the first method is better. {#tbl-planned}
 
+**How to read a row.** Take the first. W/T/L is RTC's record against LTC: on how many held-out datasets it
+scored higher, the same, or lower. HL is the typical difference in points, with its 95% interval in
+brackets. The sign-test $p$ has been corrected by Holm's method for the five comparisons. The verdict
+applies the rule of @sec-rule to these numbers.
+
 Three comparisons need only a sentence here.
 
 - **RTC against SCF.** This project started from the stacked bank of eight clustering families. One random
@@ -1501,6 +1598,14 @@ less, from {{< var NarRscLTwoVsKmtriLTwoHL >}} points [{{< var NarRscLTwoVsKmtri
 [{{< var HoRscLTwoVsKmtriLTwoHLLo >}}, {{< var HoRscLTwoVsKmtriLTwoHLHi >}}], and both intervals lie above
 zero. A verdict is yes or no, while an estimate moves smoothly, so near the threshold a small shift can flip
 the verdict. Read a result like this by its estimate and interval first.
+
+**The same arithmetic in a toy.** A made-up record of six wins and four losses gives a two-sided sign-test
+$p$ of 0.75 (six or more heads in ten fair tosses has probability $386/1024=0.377$; doubled, 0.75). Turn three of
+the losses into exact ties and the record is six wins out of seven decided datasets, with $p$ = 0.125 (six or
+more heads in seven tosses has probability $8/128=0.0625$; doubled, 0.125). The same wins, fewer losses, a
+much smaller $p$. An *exact tie* means that the two methods' scores, averaged over the seeds, are identical.
+With accuracy this can happen when both classify exactly the same number of test examples correctly in
+every seed, for instance when both get every example right on an easy dataset.
 
 **Which change moved it?** The protocols differ in two groups of changes: the grids (wider penalty paths,
 widths set from the data, ties broken by log-loss) and convergence. At both steps RTC gained a little more than
@@ -1744,7 +1849,8 @@ regression gives probabilities; and the read-out is a *generalised linear model*
 logistic and Poisson regression), so the usual tools for checking and documenting such models apply. It
 does *not* give readable weights: 2,720 weights on distances to random training points explain little.
 
-**Far from the data, only the direction counts.** Question 7 found that, with centres at 0, 3, 6 and 9, every
+**Far from the data, only the direction counts.** With centres at 0, 3, 6 and 9 (the worked example of
+@sec-triangle; Question 7 asks you to check this), every
 point at 9 or beyond has the code $(0,0,1.5,4.5)$, the code of 9 itself: moving farther out changes nothing.
 In more dimensions the same happens in the limit. Measure from the middle of the data and take a point
 $\boldsymbol x=r\boldsymbol u$, far out in the direction of a unit vector $\boldsymbol u$. Its squared distance
@@ -2032,7 +2138,9 @@ What to notice in each panel of @fig-mechanism:
   {{< var MechRandomGainMOneToEight >}} points and the $k$-means line {{< var MechLearnedGainMOneToEight >}}.
   The single markers at $M=4$ are variants: *bagged $k$-means* ($k$-means on a random half of the data),
   *$k$-means++ seeds* ($k$-means' spread-out starting centres, never iterated) and *random, Gaussian*
-  (random centres with a Gaussian code).
+  (random centres with a Gaussian code). Bagged $k$-means tests H6: it scored
+  {{< var MechBaggedOverLearned >}} points against plain restarts and {{< var MechBaggedVsRandom >}} against
+  random draws, so on these exploration sets bagging did not give $k$-means the variety of random draws.
 - *(b) The split across $k$ (H3).* The random line is nearly flat: across the four splits it moves by
   {{< var MechRandomSplitRange >}} points. The $k$-means line changes by {{< var MechLearnedSplitGap >}}
   points from $k=32$ to $k=512$. Run many times at a small $k$, $k$-means keeps finding nearly the same
