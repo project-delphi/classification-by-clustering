@@ -72,7 +72,7 @@ ul.task-list li input[type="checkbox"] {
   .navsec{display:grid!important;position:static;order:3;flex:1 1 100%;padding:0;box-shadow:none;max-height:none}
   .reveal{opacity:1;transform:none}
 </style>
-<div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The 3-D scenes and the live result cards on this page need it. The full numbers, tables and static figures are in the <a href="paper/stacked-clustering-journal.pdf">paper PDF</a> and the <a href="paper/">HTML paper</a>.</div></div>
+<div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The 3-D scenes and the live result cards on this page need it. The full numbers, tables and static figures are in the <a href="paper/stacked-clustering-journal.pdf">short paper (PDF)</a> and the <a href="paper/">full paper (HTML)</a>.</div></div>
 </noscript>
 <nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
   <a class="brand" href="#"><span>Clustering features without clustering</span></a>
@@ -102,7 +102,7 @@ ul.task-list li input[type="checkbox"] {
         <a href="#read">14 · Read and reproduce</a>
       </span>
     </div>
-    <div class="navdoc"><a href="#paths">Reading paths</a><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Paper (PDF)</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
+    <div class="navdoc"><a href="#paths">Reading paths</a><a href="api/">API</a><a href="paper/stacked-clustering-journal.pdf">Short paper (PDF)</a><a href="paper/">Full paper</a><a href="companion/">Guide</a><a class="ext" href="https://github.com/project-delphi/classification-by-clustering">Code</a></div>
   </div>
 </div></nav>
 
@@ -126,7 +126,7 @@ ul.task-list li input[type="checkbox"] {
   <nav id="paths" aria-label="Reading paths">
     <div><h3>For students</h3><a href="#idea">Build a model from clusters →</a><a href="companion/">Study with the guide</a></div>
     <div><h3>For practitioners</h3><a href="#use">Run the Python example →</a><a href="#who">Compare methods by dataset</a></div>
-    <div><h3>For researchers</h3><a href="#results">Explore the benchmark →</a><a href="paper/">Read the paper</a> · <a href="#read">Reproduce it</a></div>
+    <div><h3>For researchers</h3><a href="#results">Explore the benchmark →</a><a href="paper/">Read the full paper</a> · <a href="#read">Reproduce it</a></div>
   </nav>
   <details class="goals"><summary>Learning goals and prerequisites</summary>
     <ol>
@@ -577,9 +577,9 @@ GridSearchCV(pipe, grid, cv=3).fit(X_tr, y_tr).best_params_</code></pre>
   <p class="kicker">Read more</p>
   <h2>The paper, the guide and the code</h2>
   <div class="readgrid">
-    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Short paper · PDF</span><b>Do Clustering Features Need Clustering?</b><span>The research paper: the method, what random triangle codes estimate, why random centres beat learned ones, and a controlled experiment for each claim.</span></a>
+    <a class="readcard primary" href="paper/stacked-clustering-journal.pdf"><span class="tag">Short paper · PDF · journal version</span><b>Do Clustering Features Need Clustering?</b><span>Read this first. The method, what random triangle codes estimate, why random centres beat learned ones, and a controlled experiment for each claim.</span></a>
     <a class="readcard" href="companion/"><span class="tag">Student guide · HTML and <span class="nowrap">PDF</span></span><b>A Student's Guide</b><span>The method from first principles, with worked examples, exercises and answers. Start here if this page was your first look.</span></a>
-    <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Clustering Features Without Clustering</b><span>The long version of the short paper: every experiment on this page, with tables, figures and significance tests.</span></a>
+    <a class="readcard" href="paper/"><span class="tag">Full paper · HTML and two-column PDF</span><b>Clustering Features Without Clustering</b><span>The long version of the short paper, under its own title: every experiment on this page, with tables, figures and significance tests.</span></a>
     <a class="readcard" href="api/"><span class="tag">API reference</span><b>The scikit-learn estimators</b><span>Every parameter, its default, the fitted attributes and the clustering algorithms.</span></a>
   </div>
   <div class="split repro">
