@@ -1565,7 +1565,9 @@ Every number here is read from the result files when the guide is built; results
 exploration datasets are labelled as exploratory. @tbl-methods lists the methods. W/T/L counts the datasets
 a method wins, ties and loses against another, HL is the Hodges–Lehmann typical difference in points, and
 ROPE is the half-point region of practical equivalence (@sec-stats). If you skipped @sec-centre: *whitening*
-is a correction that stops overlapping columns from counting twice, explained in @sec-whiten.
+is a correction that stops overlapping columns from counting twice, explained in @sec-whiten. For the
+planned comparisons you need only these methods from @tbl-methods: RTC, LTC, SCF + L2, RTC-local,
+SCF-local, Nyström and the two linear models. The other methods are context.
 
 | Method | Idea |
 |:--|:--|
@@ -2133,7 +2135,9 @@ curved boundaries. Taking the method apart showed that the triangle code did mos
 triangle code needs only centres, not a clustering. That turned the project into a controlled comparison:
 triangle codes around random training points (RTC) against the same code around $k$-means centres (LTC).
 
-With a ridge read-out, any code is a kernel method. Random triangle codes estimate one kernel, whose reach
+The guide's four-point running example showed this pipeline in five disguises (@sec-disguises): a lookup
+table, distances to centres, a kernel, a Monte Carlo average and a crowd of different voters. With a ridge
+read-out, any code is a kernel method. Random triangle codes estimate one kernel, whose reach
 follows the data, so there is no bandwidth to tune. The centre law acts as a price list: the model bends
 easily where centres crowd and stiffly where they are scarce. $k$-means spreads its centres more evenly than
 the data, which was the first candidate explanation for why random centres can do better; the experiments did
