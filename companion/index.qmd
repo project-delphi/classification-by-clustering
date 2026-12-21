@@ -128,8 +128,8 @@ check your understanding, with [answers at the end](#sec-answers).
 
 ::: {.callout-note}
 ## Three ways to read this guide
-- *The core* (about an hour): @sec-background to @sec-triangle and the summary of the five disguises in
-  @sec-disguises, then the three lessons of @sec-fair and the first half of @sec-results.
+- *The core* (about an hour): @sec-background to @sec-triangle, the boxes for disguises 3 to 5 in
+  @sec-kernels, and the summary of the five disguises in @sec-disguises, then the three lessons of @sec-fair and the first half of @sec-results.
 - *The theory*: add @sec-kernels, @sec-centre and the appendix on Nyström's method.
 - *The evidence*: @sec-fair and @sec-results in full, with the appendices on the datasets, the mechanism
   studies and the side studies.
@@ -150,8 +150,9 @@ classes. For regression it is a real number. The vector $\boldsymbol{e}_c$ has a
 0 everywhere else. We call it the *one-hot* vector for $c$. We write $(a)_+=\max\{0,a\}$ for the
 *positive part* of a number: $(3)_+=3$ and $(-2)_+=0$. Later sections use $\lambda$ for the strength of
 a penalty, $\kappa$ for a kernel (a similarity between two points) and $\sigma$ for the width of a Gaussian
-bump. Two letters are reused on purpose, because they play the same role each time: $k$ is always the
-number of centres (or cells) in one set, and $M$ the number of sets glued together.
+bump. Two letters are reused on purpose, because they play the same role each time: in the codes, $k$ is
+always the number of centres (or cells) in one set, and $M$ the number of sets glued together. (The $k$ of
+"$k$ nearest neighbours" is unrelated, and Nyström's method counts its landmarks with $m$.)
 
 ## Linear models and what they cannot do
 
@@ -2339,7 +2340,8 @@ What to notice in each panel of @fig-mechanism:
   *$k$-means++ seeds* ($k$-means' spread-out starting centres, never iterated) and *random, Gaussian*
   (random centres with a Gaussian code). Bagged $k$-means tests H6: it scored
   {{< var MechBaggedOverLearned >}} points against plain restarts and {{< var MechBaggedVsRandom >}} against
-  random draws, so on these exploration sets bagging did not give $k$-means the variety of random draws.
+  random draws. A negative second number means random draws stayed ahead, so bagging did not give $k$-means
+  the variety of random draws on these exploration sets.
 - *(b) The split across $k$ (H3).* The random line is nearly flat: across the four splits it moves by
   {{< var MechRandomSplitRange >}} points. The $k$-means line changes by {{< var MechLearnedSplitGap >}}
   points from $k=32$ to $k=512$. Run many times at a small $k$, $k$-means keeps finding nearly the same

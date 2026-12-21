@@ -1692,7 +1692,7 @@ def fig_disguises():
 
     share = np.mean([nearest(G, d) == nearest(P[j:j + 1], d)[0] for d in draws], axis=0).reshape(gx.shape)
     hit = np.array([nearest(P[[j, 3]], d)[0] == nearest(P[[j, 3]], d)[1] for d in draws], float)  # P2 with P4
-    seq = matplotlib.colors.ListedColormap(["#ffffff"] + style.SEQ)
+    seq = matplotlib.colors.ListedColormap([style.PAPER] + style.SEQ)
     fig, axes = plt.subplots(1, 5, figsize=(7.2, 2.05), gridspec_kw={"width_ratios": [1, 1, 1, 1, 1.25]})
 
     def scene(ax, walls=True):
@@ -1714,7 +1714,7 @@ def fig_disguises():
         ax.tick_params(labelsize=5, length=2, pad=1)
 
     ax = axes[0]
-    ax.contourf(gx, gy, cell, levels=[-0.5, 0.5, 1.5, 2.5], colors=["#e6f0fc", "#fde7d9", "#d9f4ec"])
+    ax.contourf(gx, gy, cell, levels=[-0.5, 0.5, 1.5, 2.5], colors=[style.tint(style.BLUE), style.tint(style.ORANGE), style.tint(style.AQUA)])
     scene(ax)
     for (x, yy), v in zip([(0.2, 7.0), (10.6, 4.5), (3.6, 12.2)], [2, 4, 8]):  # each cell's average label
         ax.text(x, yy, str(v), fontsize=9, ha="center", va="center", color=style.INK, weight="bold")
