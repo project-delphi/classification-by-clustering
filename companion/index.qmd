@@ -128,8 +128,8 @@ check your understanding, with [answers at the end](#sec-answers).
 
 ::: {.callout-note}
 ## Three ways to read this guide
-- *The core* (about an hour): @sec-background to @sec-triangle, then the three lessons of @sec-fair and the
-  first half of @sec-results.
+- *The core* (about an hour): @sec-background to @sec-triangle and the summary of the five disguises in
+  @sec-disguises, then the three lessons of @sec-fair and the first half of @sec-results.
 - *The theory*: add @sec-kernels, @sec-centre and the appendix on Nyström's method.
 - *The evidence*: @sec-fair and @sec-results in full, with the appendices on the datasets, the mechanism
   studies and the side studies.
@@ -231,6 +231,28 @@ it.
 Why one-hot, and not simply the cell number as one feature? Because cell numbers are names, not
 amounts: cell 7 is not "more" than cell 3, and the numbering is arbitrary. The one-hot code gives every
 cell its own weight, for the same reason you one-hot encode a categorical feature such as colour.
+
+::: {.callout-note}
+## Disguise 1 of 5: a lookup table (the running example)
+Here is a tiny example that returns in every disguise. Four training points in the plane, each with a
+label, and three centres:
+
+| Point | P1 | P2 | P3 | P4 |
+|:--|:-:|:-:|:-:|:-:|
+| Position | (0, 0) | (4, 0) | (7, 12) | (9, 0) |
+| Label $y$ | 1 | 3 | 8 | 4 |
+
+The centres are $\boldsymbol\mu_1=(2,0)$, $\boldsymbol\mu_2=(7,0)$ and $\boldsymbol\mu_3=(9,12)$; where they
+came from does not matter yet. Each point goes to its nearest centre. To compare distances, squared
+distances are enough and need no square roots: P1 is 4 from $\boldsymbol\mu_1$, 49 from $\boldsymbol\mu_2$
+and 225 from $\boldsymbol\mu_3$ (all squared), so it falls in cell 1. Check that P2 falls in cell 1 too, P3
+in cell 3 and P4 in cell 2. The one-hot codes are then $(1,0,0)$, $(1,0,0)$, $(0,0,1)$ and $(0,1,0)$.
+
+The read-out is a table with one entry per cell. With squared loss and no penalty, each entry is its
+cell's average label: cell 1 gets $(1+3)/2=2$, cell 2 gets 4 and cell 3 gets 8. P1 and P2 both get the
+prediction 2, although their labels are 1 and 3: inside a cell, a lookup table cannot tell points apart.
+Panel (a) of @fig-disguises draws this.
+:::
 
 The lookup table is already nonlinear in $\boldsymbol x$, but it is crude. With 32 cells the boundary can
 only follow the edges of 32 polygons; with 5,000 cells each cell holds only a handful of training points,
@@ -403,6 +425,31 @@ that can *slope inside a cell*. Panel (c) of @fig-triangle fits a sine wave with
 prediction explains: 1 is perfect, 0 is no better than the mean), the staircase reaches
 {{< var TriLineRTwoHard >}} and the bent line {{< var TriLineRTwoTri >}}. Same number of weights; more out of
 each one.
+
+::: {.callout-note}
+## Disguise 2 of 5: Voronoi cells and distances to centres
+Back to the four points of Disguise 1. Their cells are Voronoi cells (@sec-background). The wall between
+cells 1 and 2 is the set of places equally far from $\boldsymbol\mu_1=(2,0)$ and $\boldsymbol\mu_2=(7,0)$:
+the vertical line through the first coordinate 4.5, halfway between them. P2 $=(4,0)$ sits half a unit
+inside cell 1. The one-hot code cannot say so; distances can. All twelve distances are whole numbers (the
+13s and the 15 come from right triangles with sides 5, 12, 13 and 9, 12, 15; the 12s go straight up):
+
+| | to $\boldsymbol\mu_1$ | to $\boldsymbol\mu_2$ | to $\boldsymbol\mu_3$ | average $\bar z$ | triangle code $\boldsymbol t$ |
+|:--|:-:|:-:|:-:|:-:|:-:|
+| P1 (0, 0) | 2 | 7 | 15 | 8 | (6, 1, 0) |
+| P2 (4, 0) | 2 | 3 | 13 | 6 | (4, 3, 0) |
+| P3 (7, 12) | 13 | 12 | 2 | 9 | (0, 0, 7) |
+| P4 (9, 0) | 7 | 2 | 12 | 7 | (0, 5, 0) |
+
+The largest entry of each triangle code names the cell, so the triangle code contains the one-hot code. It
+also says more. P2's code $(4,3,0)$ says that $\boldsymbol\mu_2$ is almost as close as $\boldsymbol\mu_1$: P2
+is near the wall. P1's code $(6,1,0)$ says it is deep inside cell 1. So a read-out on the triangle code can
+give P1 and P2 different predictions, which the lookup table could not.
+
+*Where this disguise stops fitting.* Only centre-based clusterings have Voronoi cells (Ward, spectral and
+HDBSCAN make cells of other shapes). And a triangle entry does not stop at its cell's wall: $\boldsymbol\mu_2$
+scores 3 for P2, which lies in cell 1.
+:::
 
 ## Five properties worth remembering
 
@@ -608,6 +655,34 @@ walls; triangle similarity ignores them and changes smoothly with position. (It 
 distance, since it also grows with the size of each point's code.) So the question "which code?" is the
 same as the question "which kernel?".
 
+::: {.callout-note}
+## Disguise 3 of 5: a kernel that counts shared cells, or overlapping tents
+For the four points, the one-hot similarity is 1 for a pair in the same cell and 0 otherwise, so only P1
+and P2 are similar. The triangle similarities are the dot products of the triangle codes of Disguise 2:
+
+| | P1 | P2 | P3 | P4 |
+|:--|:-:|:-:|:-:|:-:|
+| P1 | 37 | 27 | 0 | 5 |
+| P2 | 27 | 25 | 0 | 15 |
+| P3 | 0 | 0 | 49 | 0 |
+| P4 | 5 | 15 | 0 | 25 |
+
+Check one entry: P2 with P4 is $4\times0+3\times5+0\times0=15$. P2 and P4 are 5 apart and in different cells,
+so their one-hot similarity is 0; their triangle similarity is 15, because $\boldsymbol\mu_2$'s tent covers
+both. P3 shares no tent with anyone. By the representer theorem, the read-out's prediction at P2 is
+$$
+f(\text{P2})=27a_1+25a_2+0\cdot a_3+15a_4+b ,
+$$
+so P3's term drops out: a training point whose tents never overlap P2's has no direct say in P2's
+prediction. With the one-hot kernel the same formula reads $a_1+a_2+b$: only the points in P2's own cell
+count. That is the lookup table of Disguise 1, seen from the kernel side.
+
+*Where this disguise stops fitting.* The argument needs the ridge (L2) penalty: with the lasso's L1
+penalty, the best weights need not be a combination of the training codes. And triangle similarity is not a
+function of distance alone: a point's similarity with itself is 37 for P1 but 25 for P2, because their codes
+have different lengths.
+:::
+
 ## Random partitions give smooth kernels
 
 The most common kernel in practice is the Gaussian or *RBF* kernel,
@@ -681,6 +756,70 @@ can remove only what differs from one set to the next. The repeated student has 
 @tbl-walls the random walls differed, and their average moved towards the smooth limit, while the walls that
 agreed were the same student measured four times, with nothing to average away. The tape measure returns in
 @sec-rtc-kernel, as an error that every set of the same size shares.
+
+::: {.callout-note}
+## Disguise 4 of 5: random centres and a Monte Carlo average
+Now drop the three centres and pick centres the way RTC does: at random among the training points. With
+four points and two centres per draw, there are only six possible draws, so we can list every one. Each
+draw splits the four points by nearest centre. The squared distances between the points are 16 (P1–P2),
+25 (P2–P4), 81 (P1–P4), 148 (P3–P4), 153 (P2–P3) and 193 (P1–P3).
+
+| The two centres drawn | P1, P2 | P1, P3 | P1, P4 | P2, P3 | P2, P4 | P3, P4 |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|
+| The two cells | P1 / P2 P3 P4 | P1 P2 P4 / P3 | P1 P2 / P3 P4 | P1 P2 P4 / P3 | P1 P2 / P3 P4 | P1 P2 P4 / P3 |
+| P2 and P4 together? | yes | yes | no | yes | no | yes |
+
+Gluing all six one-hot codes together and counting shared cells (Disguise 3) gives, for each pair, the
+number of draws that put it together. Divided by 6, that is the share:
+
+| Pair | P1–P2 | P2–P4 | P1–P4 | P3–P4 | P2–P3 | P1–P3 |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|
+| Distance | 4 | 5 | 9 | 12.2 | 12.4 | 13.9 |
+| Share of the six draws | 5/6 | 4/6 | 3/6 | 3/6 | 1/6 | 0 |
+
+Each single draw says only 1 or 0, but the share is graded, and on the whole it falls with distance. It is
+the random-partition kernel of this tiny world, computed exactly. With real data there are far too many
+possible draws to list, so we average a few random ones instead: a Monte Carlo estimate, like measuring 100
+random students instead of all of them. RTC does the same with tents in place of cells, so each draw
+contributes a graded similarity rather than a 1 or a 0, and their average estimates the limit kernel of
+@sec-rtc-kernel. Panel (d) of @fig-disguises maps the share for every place in the plane.
+
+*Where this disguise stops fitting.* The share is not a pure function of distance: P3–P4 and P2–P3 are
+about equally far apart, yet share 3/6 and 1/6, because where the cells fall depends on where the other
+points are. And for triangle codes the columns of one draw are not independent samples, since they share
+one $\bar z$ (the optional box in @sec-rtc-kernel deals with that).
+:::
+
+::: {.callout-note}
+## Disguise 5 of 5: a crowd of different voters (bagging)
+Estimate the P2–P4 share of Disguise 4, whose exact value is $4/6\approx0.67$, from three draws.
+
+- *Three different draws*, say {P1, P3}, {P1, P4} and {P3, P4}: P2 and P4 are together in the first and the
+  third, so the estimate is $2/3$, on target. Other choices of three different draws give anything from
+  $1/3$ to 1.
+- *One draw used three times*, say {P1, P4}: the estimate is $0/3=0$, and no number of repeats moves it.
+
+In numbers: one draw's answer is 1 with probability $\tfrac46$ and 0 otherwise, so its variance is
+$\tfrac46\times\tfrac26=\tfrac29\approx0.22$. The average of $M$ independent draws has variance $\tfrac29/M$
+(about 0.07 for three), while one draw repeated $M$ times keeps all of $\tfrac29$. In between, if every two
+members of the average have correlation $\rho$, the variance of their average is the variance of one member
+times $\big(1+(M-1)\rho\big)/M$: that is $1/M$ when $\rho=0$, and no gain at all when $\rho=1$. Panel (e) of
+@fig-disguises shows both kinds of average as $M$ grows.
+
+This is the logic of *bagging* [@breiman1996bagging]: fit many models to random resamples of the data and
+average them. It is why a random forest [@breiman2001random] deliberately makes its trees differ, and why
+the average guess of a crowd can beat a single careful guess [@galton1907vox]: averaging pays only when the
+members differ. The repeated draw is the repeated student of the Monte Carlo view. It is also the picture
+behind the worry that $k$-means restarts, which tend to find nearly the same centres, add little (H4 and H6
+in @sec-hypotheses; a hypothesis, not a finding).
+
+*Where this disguise stops fitting.* Bagging trains a separate model on each resample of *labelled* rows
+and averages their predictions. Here the draws never see a label, and their codes are glued into one model
+that is fitted once: what gets averaged is similarities, and the read-out may lean on some draws more than
+others (the research paper relates this to *stacked generalisation* [@wolpert1992stacked]). And a crowd
+that shares a bias keeps it, like the tape measure: averaging removes what the draws disagree on, not what
+they have in common.
+:::
 
 *Random Fourier features* (RFF) [@rahimi2007random] apply the same idea to a kernel. Each feature is a
 random *wave*, $\sqrt2\cos(\boldsymbol\omega^\top\boldsymbol x+\theta)$, with a direction $\boldsymbol\omega$
@@ -797,6 +936,55 @@ that landmarks whose bumps overlap stop reporting the same evidence twice (@sec-
     hardly change the kernel of random *triangle* codes?
 14. Random Fourier features come with a guarantee about test error. Why does that guarantee not carry over
     directly to random triangle codes, and what *can* be shown?
+:::
+
+# One idea, five disguises {#sec-disguises}
+
+The last three sections described one object in five vocabularies. The object is always the same: a set of
+centres, a code that records where each point sits relative to them, several such codes glued side by side,
+and a penalised linear read-out. Each vocabulary makes some facts obvious and hides others, and each fits
+only up to a point. @tbl-disguises puts them side by side on the four-point running example, and
+@fig-disguises draws them.
+
+| Disguise | The object is | In the running example | What it makes obvious | Where it stops fitting |
+|:--|:--|:--|:--|:--|
+| 1. A lookup table | one weight per cell | cells 1, 2 and 3 predict 2, 4 and 8 | one clustering gives a piecewise-constant model; gluing clusterings gives finer steps (@sec-features) | a triangle code slopes inside a cell, so it is not a table |
+| 2. Distances to centres | a Voronoi cell, plus how near each centre is | P2's code $(4,3,0)$: near the wall | the code needs only centres, not a clustering (@sec-triangle) | only centre-based clusterings have Voronoi cells; tents cross walls |
+| 3. A kernel | a similarity: shared cells, or overlapping tents | P2 with P4: 0 one-hot, 15 triangle | a ridge read-out predicts from similarities to the training points (@sec-kernels) | needs the L2 penalty; not a function of distance alone |
+| 4. A Monte Carlo average | an average of random similarities | the six draws put P2 with P4 in a share of 4/6 | random centres estimate one fixed kernel, with no width to tune (@sec-rtc-kernel) | columns within a draw share $\bar z$; small draws share a bias |
+| 5. A crowd (bagging) | many different voters, averaged | three different draws give 2/3; one draw repeated stays at 0 | averaging helps only when the members differ (@sec-mechanism) | bagging averages separately fitted models; here one read-out weighs all the draws |
+
+: One object, five ways of seeing it, all on the four-point example of the *Disguise* boxes. {#tbl-disguises}
+
+![The running example in five disguises: four training points (dots) and three centres (crosses). (a) The cells, each labelled with its lookup-table entry. (b) P2's distances to the three centres, which give its triangle code. (c) The triangle similarity of every place to P2 (circled; darker is more similar): it reaches across the wall into cell 2. (d) The share of the six random two-centre draws that put each place in the same cell as P2. (e) Estimates of the P2–P4 share from $M$ different random draws (pink, eight runs) settle near the exact 4/6; one draw repeated (blue) stays at 0 or 1 for ever.](../paper/figures/fig_disguises){#fig-disguises width="100%"}
+
+**How each disguise leads to the next.**
+
+- *From 1 to 2.* A cell is the set of places nearest a centre, so the one-hot code only says which distance
+  is smallest. The triangle code keeps the distances themselves.
+- *From 2 to 3.* The dot product of any two codes is a similarity, and gluing codes adds their
+  similarities.
+- *From 3 to 4.* If the centres are random, gluing draws averages random similarities, and the average
+  settles on one fixed similarity, as a poll settles on an average.
+- *From 4 to 5.* An average removes only what differs between its members, so different draws help and
+  repeated ones do not.
+
+**Two lenses, one fact.** @sec-centre adds a sixth view, the penalty as a price list, in which copies of a
+column make the shape it adds cheap (@tbl-copies). That view and the crowd describe one fact, that a
+repeated draw adds nothing new, from two sides. The crowd talks about the *similarity*: repeats leave its
+noise in place. The price list talks about the *read-out*: repeats make their shared shapes cheap and leave
+everything else dear. The experiments in this guide cannot tell the two apart; both are ways of stating the
+variety hypothesis (H4) that @sec-mechanism tests.
+
+::: {.callout-tip}
+## Check your understanding
+- **D1.** A new point P5 $=(18,0)$ joins the running example. Compute its distances to the three centres,
+  its triangle code and its cell. What are its triangle similarities with P2 and with P4, and its one-hot
+  similarities with them?
+- **D2.** In Disguise 4, P1 and P3 never share a cell. Explain why without checking all six draws.
+- **D3.** The exact P1–P4 share is 3/6. Estimate it from the draws {P1, P2}, {P1, P3} and {P2, P4}, and
+  then from {P1, P3} used three times. Both estimates miss; what, then, does using different draws buy?
+- **D4.** In which disguise does the choice between an L1 and an L2 penalty matter, and why?
 :::
 
 # The centre law: where should the centres go? {#sec-centre}
@@ -1793,7 +1981,8 @@ $p$ = {{< var MechRandomVsLearnedMEightSignP >}}, not convincing at the 5% level
 @sec-stats), and these are the very sets where the idea arose. So variety is the leading hypothesis, not a
 confirmed mechanism; the next step is to test it on the held-out sets. The research paper states it that way.
 
-**Variety, restated as averaging.** @sec-kernels gives a sharper way to say what "variety" means. A stack
+**Variety, restated as averaging.** @sec-kernels, and Disguise 5 in @sec-disguises, give a sharper way to
+say what "variety" means. A stack
 averages the kernels of its sets, and an average can remove only the part that differs from one set to the
 next (@tbl-walls). Whatever the sets share stays. On this reading, H4 says that $k$-means restarts differ
 less from one another than random draws do, so stacking them removes less. That favours random draws only
@@ -2290,6 +2479,24 @@ What to notice in each panel of @fig-mechanism:
 34. A consensus is one clustering, so a read-out on it is one lookup table that can change value only at
     the consensus borders. A read-out on the stack can change wherever *any* clustering has a border (the
     staircase of @sec-features). Merging throws away the disagreements that give the stack its flexibility.
+
+**Answers to the questions on the five disguises**
+
+- **D1.** The distances are 16, 11 and 15 (the last from a right triangle with sides 9, 12, 15), with
+  average 14, so the triangle code is $(0,3,0)$ and P5 is in cell 2. Triangle similarities:
+  $3\times3=9$ with P2 and $3\times5=15$ with P4. One-hot similarities: 0 with P2 (cell 1) and 1 with P4
+  (cell 2).
+- **D2.** P1 and P3 are the farthest pair: no distance is larger than theirs. So if one of them is drawn as
+  a centre, the other goes to the second centre drawn, which is nearer to it (or is it). The only draw with
+  neither, {P2, P4}, sends P1 to P2 (16 against 81) and P3 to P4 (148 against 153).
+- **D3.** P1 and P4 are together only in {P1, P3}, so the three different draws give $1/3$; {P1, P3} three
+  times gives 1. Both miss 1/2, but by different amounts on average: one draw's answer has variance
+  $\tfrac12\times\tfrac12=\tfrac14$, three independent draws $\tfrac1{12}$, three copies still $\tfrac14$.
+  Different draws buy a smaller *typical* error, not a guarantee for every sample.
+- **D4.** Disguise 3. The representer argument removes the part of the weights at right angles to the
+  training codes because it raises $\lVert\boldsymbol w\rVert_2^2$ without changing any training prediction.
+  With an L1 penalty that part can lower $\lVert\boldsymbol w\rVert_1$, so the best weights need not be a
+  combination of training codes, and the kernel view no longer applies.
 
 # AI usage statement {.unnumbered}
 

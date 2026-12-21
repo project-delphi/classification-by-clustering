@@ -1669,6 +1669,94 @@ def fig_centre_law():
     save(fig, "fig_centre_law")
 
 
+def fig_disguises():
+    """The student guide's running example (four points, three centres) seen five ways, from fixed toy
+    coordinates only (no results files): (a) cells as a lookup table, (b) distances to centres, (c) the triangle
+    kernel to one point, (d) the share of all six random two-centre draws that put a place with that point, and
+    (e) Monte Carlo estimates of one entry from different draws against one draw repeated."""
+    mu = np.array([[2.0, 0.0], [7.0, 0.0], [9.0, 12.0]])
+    P = np.array([[0.0, 0.0], [4.0, 0.0], [7.0, 12.0], [9.0, 0.0]])
+    j = 1  # the point singled out (P2)
+    gx, gy = np.meshgrid(np.linspace(-1.5, 12.5, 281), np.linspace(-3.0, 14.5, 351))
+    G = np.c_[gx.ravel(), gy.ravel()]
+
+    def tri(X):  # triangle code of the rows of X around the three centres
+        z = np.linalg.norm(X[:, None, :] - mu[None, :, :], axis=2)
+        return np.maximum(z.mean(1, keepdims=True) - z, 0.0)
+
+    cell = np.linalg.norm(G[:, None, :] - mu[None, :, :], axis=2).argmin(1).reshape(gx.shape)
+    draws = [(a, b) for a in range(4) for b in range(a + 1, 4)]
+
+    def nearest(X, d):
+        return np.array(d)[np.linalg.norm(X[:, None, :] - P[None, list(d), :], axis=2).argmin(1)]
+
+    share = np.mean([nearest(G, d) == nearest(P[j:j + 1], d)[0] for d in draws], axis=0).reshape(gx.shape)
+    hit = np.array([nearest(P[[j, 3]], d)[0] == nearest(P[[j, 3]], d)[1] for d in draws], float)  # P2 with P4
+    seq = matplotlib.colors.ListedColormap(["#ffffff"] + style.SEQ)
+    fig, axes = plt.subplots(1, 5, figsize=(7.2, 2.05), gridspec_kw={"width_ratios": [1, 1, 1, 1, 1.25]})
+
+    def scene(ax, walls=True):
+        if walls:
+            ax.contour(gx, gy, cell, levels=[0.5, 1.5], colors=style.INK2, linewidths=0.6)
+        ax.plot(*mu.T, "x", color=style.INK, ms=4.5, mew=1.2)
+        ax.plot(*P.T, "o", color=style.MAGENTA, ms=3.5, mec=style.INK, mew=0.5)
+        for i, p in enumerate(P):
+            ax.annotate(f"P{i + 1}", p, xytext=(-3, -8.5) if p[1] < 6 else (-4, 4.5), textcoords="offset points",
+                        fontsize=5.5, color=style.INK)
+        ax.set_xlim(-1.5, 12.5)
+        ax.set_ylim(-3.0, 14.5)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+    ax = axes[0]
+    ax.contourf(gx, gy, cell, levels=[-0.5, 0.5, 1.5, 2.5], colors=["#e6f0fc", "#fde7d9", "#d9f4ec"])
+    scene(ax)
+    for (x, yy), v in zip([(0.2, 7.0), (10.6, 4.5), (3.6, 12.2)], [2, 4, 8]):  # each cell's average label
+        ax.text(x, yy, str(v), fontsize=9, ha="center", va="center", color=style.INK, weight="bold")
+    ax.set_title("(a) lookup table", fontsize=7)
+    ax = axes[1]
+    scene(ax)
+    for m, d in zip(mu, (2, 3, 13)):
+        ax.plot([P[j, 0], m[0]], [P[j, 1], m[1]], color=style.MAGENTA, lw=0.9, zorder=0)
+        mid = (P[j] + m) / 2
+        ax.text(mid[0] + (0.6 if d == 13 else 0), mid[1] + (0.0 if d == 13 else 1.0), str(d), fontsize=6,
+                ha="left" if d == 13 else "center", color=style.INK)
+    ax.text(-0.8, 9.0, "t(P2)\n= (4, 3, 0)", fontsize=5.5, ha="left", color=style.INK)
+    ax.set_title("(b) distances to centres", fontsize=7)
+    ax = axes[2]
+    ax.contourf(gx, gy, (tri(G) @ tri(P[j:j + 1]).T).reshape(gx.shape), levels=8, cmap=seq)
+    scene(ax)
+    ax.plot(*P[j], "o", ms=7, mfc="none", mec=style.INK, mew=0.8)
+    ax.set_title("(c) triangle kernel to P2", fontsize=7)
+    ax = axes[3]
+    ax.contourf(gx, gy, share, levels=[-0.01, 0.01, 1 / 6 + 0.01, 2 / 6 + 0.01, 3 / 6 + 0.01, 4 / 6 + 0.01,
+                                       5 / 6 + 0.01, 1.01], cmap=seq)
+    scene(ax, walls=False)
+    ax.plot(*P[j], "o", ms=7, mfc="none", mec=style.INK, mew=0.8)
+    ax.set_title("(d) 6 random draws:\nshare with P2", fontsize=7)
+    ax = axes[4]
+    rng = np.random.default_rng(0)
+    Ms = np.arange(1, 31)
+    for r in range(8):
+        picks = hit[rng.integers(0, len(draws), Ms[-1])]
+        ax.plot(Ms, np.cumsum(picks) / Ms, color=style.MAGENTA, lw=0.8, alpha=0.8,
+                label="different random draws" if r == 0 else None)
+    for v in (0.0, 1.0):
+        ax.plot(Ms, np.full(len(Ms), v), color=style.BLUE, lw=1.4, label="one draw, repeated" if v == 0 else None)
+    ax.axhline(4 / 6, color=style.INK, lw=0.8, ls=(0, (3, 2)), label="average of all 6 = 4/6")
+    ax.set_ylim(-0.08, 1.62)
+    ax.set_yticks([0, 0.5, 1])
+    ax.set_xlim(1, Ms[-1])
+    ax.set_xlabel("draws averaged, $M$", fontsize=6)
+    ax.set_ylabel("estimate, P2 with P4", fontsize=6)
+    ax.tick_params(labelsize=5.5)
+    ax.legend(loc="upper center", fontsize=4.8, ncol=1, handlelength=1.2, frameon=False)
+    ax.set_title("(e) a crowd of draws", fontsize=7)
+    fig.tight_layout(w_pad=0.4)
+    save(fig, "fig_disguises")
+
+
 def fig_random_curves(out: dict):
     if "random_curves" not in out:
         return
@@ -2210,6 +2298,7 @@ def build_report(cfg: dict):
     fig_probe(results_dir)
     fig_triangle(results_dir)
     fig_centre_law()
+    fig_disguises()
     v3_results(results_dir, out)
     v4_results(results_dir, out)
     v5_results(results_dir, out)
