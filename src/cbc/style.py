@@ -16,6 +16,17 @@ BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
 GRAY = "#9a9a9a"
 SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
 DIV_NEG, DIV_MID, DIV_POS = "#ec4647", "#efefef", "#257de0"
+PAPER = "#ffffff"
+
+
+def tint(color: str, amount: float = 0.88) -> str:
+    """Mix a role colour with white, for pale fills behind marks.
+
+    Fills derived this way keep the hue of a palette colour that was checked for colour-vision deficiency,
+    so a figure needs no hand-picked pastels.
+    """
+    r, g, b = mpl.colors.to_rgb(color)
+    return mpl.colors.to_hex((r + (1 - r) * amount, g + (1 - g) * amount, b + (1 - b) * amount))
 
 METHOD_COLOR = {
     "scf_l2": BLUE, "scf_l1": BLUE, "scf_raw_l2": BLUE, "scf_local_l2": BLUE,
