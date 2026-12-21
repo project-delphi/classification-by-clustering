@@ -232,6 +232,12 @@ Why one-hot, and not simply the cell number as one feature? Because cell numbers
 amounts: cell 7 is not "more" than cell 3, and the numbering is arbitrary. The one-hot code gives every
 cell its own weight, for the same reason you one-hot encode a categorical feature such as colour.
 
+The lookup table is already nonlinear in $\boldsymbol x$, but it is crude. With 32 cells the boundary can
+only follow the edges of 32 polygons; with 5,000 cells each cell holds only a handful of training points,
+and the averages are noise: the familiar trade-off between flexibility and overfitting. In @fig-toy the second column shows a single 32-cell $k$-means partition. It reaches
+{{< var ToySpiralsKmeansThreeTwoLTwo >}}% on the spirals, against {{< var ToySpiralsLinearLTwo >}}% for a
+linear model.
+
 ::: {.callout-note}
 ## Disguise 1 of 5: a lookup table (the running example)
 Here is a tiny example that returns in every disguise. Four training points in the plane, each with a
@@ -253,12 +259,6 @@ cell's average label: cell 1 gets $(1+3)/2=2$, cell 2 gets 4 and cell 3 gets 8. 
 prediction 2, although their labels are 1 and 3: inside a cell, a lookup table cannot tell points apart.
 Panel (a) of @fig-disguises draws this.
 :::
-
-The lookup table is already nonlinear in $\boldsymbol x$, but it is crude. With 32 cells the boundary can
-only follow the edges of 32 polygons; with 5,000 cells each cell holds only a handful of training points,
-and the averages are noise: the familiar trade-off between flexibility and overfitting. In @fig-toy the second column shows a single 32-cell $k$-means partition. It reaches
-{{< var ToySpiralsKmeansThreeTwoLTwo >}}% on the spirals, against {{< var ToySpiralsLinearLTwo >}}% for a
-linear model.
 
 ## Many clusterings: the stacked cluster code
 
@@ -764,10 +764,14 @@ four points and two centres per draw, there are only six possible draws, so we c
 draw splits the four points by nearest centre. The squared distances between the points are 16 (P1–P2),
 25 (P2–P4), 81 (P1–P4), 148 (P3–P4), 153 (P2–P3) and 193 (P1–P3).
 
-| The two centres drawn | P1, P2 | P1, P3 | P1, P4 | P2, P3 | P2, P4 | P3, P4 |
-|:--|:-:|:-:|:-:|:-:|:-:|:-:|
-| The two cells | P1 / P2 P3 P4 | P1 P2 P4 / P3 | P1 P2 / P3 P4 | P1 P2 P4 / P3 | P1 P2 / P3 P4 | P1 P2 P4 / P3 |
-| P2 and P4 together? | yes | yes | no | yes | no | yes |
+| The two centres drawn | The two cells | P2 and P4 together? |
+|:--|:--|:-:|
+| P1, P2 | {P1} and {P2, P3, P4} | yes |
+| P1, P3 | {P1, P2, P4} and {P3} | yes |
+| P1, P4 | {P1, P2} and {P3, P4} | no |
+| P2, P3 | {P1, P2, P4} and {P3} | yes |
+| P2, P4 | {P1, P2} and {P3, P4} | no |
+| P3, P4 | {P1, P2, P4} and {P3} | yes |
 
 Gluing all six one-hot codes together and counting shared cells (Disguise 3) gives, for each pair, the
 number of draws that put it together. Divided by 6, that is the share:
@@ -794,31 +798,30 @@ one $\bar z$ (the optional box in @sec-rtc-kernel deals with that).
 ## Disguise 5 of 5: a crowd of different voters (bagging)
 Estimate the P2–P4 share of Disguise 4, whose exact value is $4/6\approx0.67$, from three draws.
 
-- *Three different draws*, say {P1, P3}, {P1, P4} and {P3, P4}: P2 and P4 are together in the first and the
-  third, so the estimate is $2/3$, on target. Other choices of three different draws give anything from
-  $1/3$ to 1.
+- *Three draws picked independently at random*, each from all six with equal chance. Say they come out as
+  {P1, P3}, {P1, P4} and {P3, P4}: P2 and P4 are together in the first and the third, so the estimate is
+  $2/3$, on target. Another random pick could miss (it could even pick {P1, P4} three times), but on
+  average it misses by less than a single draw does.
 - *One draw used three times*, say {P1, P4}: the estimate is $0/3=0$, and no number of repeats moves it.
 
 In numbers: one draw's answer is 1 with probability $\tfrac46$ and 0 otherwise, so its variance is
 $\tfrac46\times\tfrac26=\tfrac29\approx0.22$. The average of $M$ independent draws has variance $\tfrac29/M$
-(about 0.07 for three), while one draw repeated $M$ times keeps all of $\tfrac29$. In between, if every two
-members of the average have correlation $\rho$, the variance of their average is the variance of one member
-times $\big(1+(M-1)\rho\big)/M$: that is $1/M$ when $\rho=0$, and no gain at all when $\rho=1$. Panel (e) of
+(about 0.07 for three), while one draw repeated $M$ times keeps all of $\tfrac29$. Panel (e) of
 @fig-disguises shows both kinds of average as $M$ grows.
 
-This is the logic of *bagging* [@breiman1996bagging]: fit many models to random resamples of the data and
-average them. It is why a random forest [@breiman2001random] deliberately makes its trees differ, and why
-the average guess of a crowd can beat a single careful guess [@galton1907vox]: averaging pays only when the
-members differ. The repeated draw is the repeated student of the Monte Carlo view. It is also the picture
-behind the worry that $k$-means restarts, which tend to find nearly the same centres, add little (H4 and H6
-in @sec-hypotheses; a hypothesis, not a finding).
+This resembles *bagging* [@breiman1996bagging], with one big difference: bagging fits a separate model to
+each random resample of the *labelled* rows and averages their predictions, while our draws never see a
+label and their codes are glued into one model that is fitted once. What the two share is the reason
+averaging pays: the members must differ. It is why a random forest [@breiman2001random] deliberately makes
+its trees differ, and why the average guess of a crowd can beat a single careful guess [@galton1907vox]. The
+repeated draw is the repeated student of the Monte Carlo view. It is also the picture behind the worry that
+$k$-means restarts, which tend to find nearly the same centres, add little (hypotheses H4 and H6, stated in
+@sec-hypotheses: hypotheses, not findings).
 
-*Where this disguise stops fitting.* Bagging trains a separate model on each resample of *labelled* rows
-and averages their predictions. Here the draws never see a label, and their codes are glued into one model
-that is fitted once: what gets averaged is similarities, and the read-out may lean on some draws more than
-others (the research paper relates this to *stacked generalisation* [@wolpert1992stacked]). And a crowd
-that shares a bias keeps it, like the tape measure: averaging removes what the draws disagree on, not what
-they have in common.
+*Where this disguise stops fitting.* Besides the labels: what gets averaged here is similarities, not
+predictions, and the read-out may lean on some draws more than others (the research paper relates this to
+*stacked generalisation* [@wolpert1992stacked]). And a crowd that shares a bias keeps it, like the tape
+measure: averaging removes what the draws disagree on, not what they have in common.
 :::
 
 *Random Fourier features* (RFF) [@rahimi2007random] apply the same idea to a kernel. Each feature is a
@@ -877,7 +880,7 @@ $k$ centres, so moving one centre changes every column of its draw. But it chang
 little. Moving one centre shifts $\bar z$, an average of $k$ distances, by at most a $k$-th of the data's
 width, and so nudges each of the other tents by no more than that. Added over the whole draw, the nudges
 come to no more than about twice what the moved centre's own column can change. So the shared $\bar z$
-costs a fixed factor (three, in the paper's bound), not a factor of $k$, and each of the $Mk$ centres
+costs a fixed factor (three, in the paper's bound, which we do not derive here), not a factor of $k$, and each of the $Mk$ centres
 counts as its own independent piece. This is the
 reason to expect that the total number of centres matters, not how they are grouped into draws. Whether the
 *scores* behave that way is hypothesis H3 (@sec-hypotheses), an experimental claim: the proposition is about
@@ -940,10 +943,10 @@ that landmarks whose bumps overlap stop reporting the same evidence twice (@sec-
 
 # One idea, five disguises {#sec-disguises}
 
-The last three sections described one object in five vocabularies. The object is always the same: a set of
-centres, a code that records where each point sits relative to them, several such codes glued side by side,
-and a penalised linear read-out. Each vocabulary makes some facts obvious and hides others, and each fits
-only up to a point. @tbl-disguises puts them side by side on the four-point running example, and
+The last three sections described one pipeline in five vocabularies: a set of centres, a code that records
+where each point sits relative to them (one-hot or triangle), several such codes glued side by side, and a
+penalised linear read-out. The five are closely related views of that pipeline rather than five separate
+ideas. Each makes some facts obvious and hides others, and each fits only up to a point. @tbl-disguises puts them side by side on the four-point running example, and
 @fig-disguises draws them.
 
 | Disguise | The object is | In the running example | What it makes obvious | Where it stops fitting |
@@ -952,11 +955,11 @@ only up to a point. @tbl-disguises puts them side by side on the four-point runn
 | 2. Distances to centres | a Voronoi cell, plus how near each centre is | P2's code $(4,3,0)$: near the wall | the code needs only centres, not a clustering (@sec-triangle) | only centre-based clusterings have Voronoi cells; tents cross walls |
 | 3. A kernel | a similarity: shared cells, or overlapping tents | P2 with P4: 0 one-hot, 15 triangle | a ridge read-out predicts from similarities to the training points (@sec-kernels) | needs the L2 penalty; not a function of distance alone |
 | 4. A Monte Carlo average | an average of random similarities | the six draws put P2 with P4 in a share of 4/6 | random centres estimate one fixed kernel, with no width to tune (@sec-rtc-kernel) | columns within a draw share $\bar z$; small draws share a bias |
-| 5. A crowd (bagging) | many different voters, averaged | three different draws give 2/3; one draw repeated stays at 0 | averaging helps only when the members differ (@sec-mechanism) | bagging averages separately fitted models; here one read-out weighs all the draws |
+| 5. A crowd (bagging) | many different voters, averaged | three random draws gave 2/3; one draw repeated stays at 0 | averaging helps only when the members differ (@sec-mechanism) | bagging averages separately fitted models; here one read-out weighs all the draws |
 
 : One object, five ways of seeing it, all on the four-point example of the *Disguise* boxes. {#tbl-disguises}
 
-![The running example in five disguises: four training points (dots) and three centres (crosses). (a) The cells, each labelled with its lookup-table entry. (b) P2's distances to the three centres, which give its triangle code. (c) The triangle similarity of every place to P2 (circled; darker is more similar): it reaches across the wall into cell 2. (d) The share of the six random two-centre draws that put each place in the same cell as P2. (e) Estimates of the P2–P4 share from $M$ different random draws (pink, eight runs) settle near the exact 4/6; one draw repeated (blue) stays at 0 or 1 for ever.](../paper/figures/fig_disguises){#fig-disguises width="100%"}
+![The running example in five disguises: four training points (dots) and three centres (crosses). (a) The cells, each labelled with its lookup-table entry. (b) P2's distances to the three centres, which give its triangle code. (c) The triangle similarity of every place to P2 (circled; darker is more similar): it reaches across the wall into cell 2. (d) The share of the six random two-centre draws that put each place in the same cell as P2. The straight walls in (d) are the walls of the six draws' cells. (e) Estimates of the P2–P4 share from $M$ random draws, each picked independently from the six (pink, eight runs), settle near the exact 4/6; one draw repeated (blue) stays at 0 or 1 for ever.](../paper/figures/fig_disguises){#fig-disguises width="100%"}
 
 **How each disguise leads to the next.**
 
@@ -967,14 +970,16 @@ only up to a point. @tbl-disguises puts them side by side on the four-point runn
 - *From 3 to 4.* If the centres are random, gluing draws averages random similarities, and the average
   settles on one fixed similarity, as a poll settles on an average.
 - *From 4 to 5.* An average removes only what differs between its members, so different draws help and
-  repeated ones do not.
+  repeated ones do not. In between, if every two members of an average of $M$ have correlation $\rho$, its
+  variance is that of one member times $\big(1+(M-1)\rho\big)/M$: $1/M$ when $\rho=0$, no gain at all when
+  $\rho=1$.
 
-**Two lenses, one fact.** @sec-centre adds a sixth view, the penalty as a price list, in which copies of a
-column make the shape it adds cheap (@tbl-copies). That view and the crowd describe one fact, that a
-repeated draw adds nothing new, from two sides. The crowd talks about the *similarity*: repeats leave its
-noise in place. The price list talks about the *read-out*: repeats make their shared shapes cheap and leave
-everything else dear. The experiments in this guide cannot tell the two apart; both are ways of stating the
-variety hypothesis (H4) that @sec-mechanism tests.
+**Two lenses on repeated draws.** @sec-centre adds a companion view, the penalty as a price list, in
+which copies of a column make the shape it adds cheap (@tbl-copies). That view and the crowd look at
+repeated draws from two sides. The crowd talks about the *similarity*: repeats leave its noise in place. The
+price list talks about the *read-out*: repeats make their shared shapes cheap and leave everything else
+dear. This guide does not try to separate the two; both are ways of stating the variety hypothesis (H4)
+that @sec-mechanism tests.
 
 ::: {.callout-tip}
 ## Check your understanding
@@ -1183,9 +1188,10 @@ $q$, so the centres follow $q^\alpha$. The hypotheses, numbered as in the resear
 - **H5 (one set).** From the Nyström literature: a single set of $k$-means centres is a better estimate than
   a single random set, so an advantage of random centres, if any, would come from combining many draws.
 
-- **H6 (bagging $k$-means).** Running each $k$-means restart on a random half of the data (*bagging* it,
-  @sec-disguises) makes restarts behave like random draws, if what makes restarts alike is the shared
-  sample rather than the $k$-means objective itself.
+- **H6 (bagging $k$-means).** If each $k$-means restart sees a different random half of the data
+  (*bagging* it, @sec-disguises), the restarts become as varied as random draws, provided that what makes
+  ordinary restarts alike is the data they share. If they stay alike anyway, the cause is the $k$-means
+  objective itself.
 
 H1 and H2 are tested on real held-out data and in a *designed simulation*, artificial data in which the
 density, the place where the signal lives and the intrinsic dimension are controlled, so the truth is known.
@@ -1361,7 +1367,8 @@ The main comparisons in @sec-results use fits run to convergence in this way.
 
 ::: {.callout-note collapse="true"}
 ## The convergence audit in detail (optional)
-Selecting a penalty involves two kinds of logistic fit (the protocol of @sec-data). The
+(The *iteration limit* is the most steps the optimiser may take; a fit that reaches it has stopped
+before converging.) Selecting a penalty involves two kinds of logistic fit (the protocol of @sec-data). The
 *path fits* decide which setting wins: one fit per candidate (nine penalties for the codes, 63 penalty–width
 pairs for the kernel methods), each trained on the training set minus the validation split and scored on that
 split. The *final fit* is the refit with the winning setting on the whole training set, and it alone is
@@ -1434,11 +1441,10 @@ parts have been explained.
 
 ::: {.callout-note}
 ## A map of the tests before you start
-Only three things decide a verdict. The *sign test*, corrected by *Holm's* method because five comparisons
-are tested at once, says whether a difference is consistent across datasets. The *Hodges–Lehmann* estimate
-says which way it points and how big it is. The *Bayesian* probabilities, together with the Hodges–Lehmann
-interval, can declare two methods practically equivalent. The *Wilcoxon* test, the random-effects summary
-and average ranks are reported as context and never change a verdict, so you can skim them on a first read.
+A verdict rests on three questions. (1) Does the difference point the same way on most datasets? (2) Which
+way does it point, and how big is it? (3) Is it too small to matter? Each subsection below answers one of
+them with a named tool, and @sec-rule puts the answers together. A few other tools are reported only as
+context; the text says which, and you can skim them on a first read.
 :::
 
 ### The sign test
@@ -2487,9 +2493,9 @@ What to notice in each panel of @fig-mechanism:
   $3\times3=9$ with P2 and $3\times5=15$ with P4. One-hot similarities: 0 with P2 (cell 1) and 1 with P4
   (cell 2).
 - **D2.** P1 and P3 are the farthest pair: no distance is larger than theirs. So if one of them is drawn as
-  a centre, the other goes to the second centre drawn, which is nearer to it (or is it). The only draw with
+  a centre, the other goes to the second centre drawn, which is nearer to it (or is that centre). The only draw with
   neither, {P2, P4}, sends P1 to P2 (16 against 81) and P3 to P4 (148 against 153).
-- **D3.** P1 and P4 are together only in {P1, P3}, so the three different draws give $1/3$; {P1, P3} three
+- **D3.** Of these three draws, only {P1, P3} puts P1 and P4 together, so the estimate is $1/3$; {P1, P3} three
   times gives 1. Both miss 1/2, but by different amounts on average: one draw's answer has variance
   $\tfrac12\times\tfrac12=\tfrac14$, three independent draws $\tfrac1{12}$, three copies still $\tfrac14$.
   Different draws buy a smaller *typical* error, not a guarantee for every sample.

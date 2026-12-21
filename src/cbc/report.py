@@ -1703,11 +1703,15 @@ def fig_disguises():
         for i, p in enumerate(P):
             ax.annotate(f"P{i + 1}", p, xytext=(-3, -8.5) if p[1] < 6 else (-4, 4.5), textcoords="offset points",
                         fontsize=5.5, color=style.INK)
+        for i, m in enumerate(mu):
+            ax.annotate(f"$\\mu_{i + 1}$", m, xytext=(-2, 4.5) if m[1] < 6 else (3, 3), textcoords="offset points",
+                        fontsize=5.5, color=style.INK2)
         ax.set_xlim(-1.5, 12.5)
         ax.set_ylim(-3.0, 14.5)
         ax.set_aspect("equal")
-        ax.set_xticks([])
-        ax.set_yticks([])
+        ax.set_xticks([0, 5, 10])
+        ax.set_yticks([0, 5, 10])
+        ax.tick_params(labelsize=5, length=2, pad=1)
 
     ax = axes[0]
     ax.contourf(gx, gy, cell, levels=[-0.5, 0.5, 1.5, 2.5], colors=["#e6f0fc", "#fde7d9", "#d9f4ec"])
@@ -1720,8 +1724,8 @@ def fig_disguises():
     for m, d in zip(mu, (2, 3, 13)):
         ax.plot([P[j, 0], m[0]], [P[j, 1], m[1]], color=style.MAGENTA, lw=0.9, zorder=0)
         mid = (P[j] + m) / 2
-        ax.text(mid[0] + (0.6 if d == 13 else 0), mid[1] + (0.0 if d == 13 else 1.0), str(d), fontsize=6,
-                ha="left" if d == 13 else "center", color=style.INK)
+        ax.text(mid[0] + {2: -0.7, 3: 0.5, 13: 0.6}[d], mid[1] + (0.0 if d == 13 else -2.2), str(d), fontsize=6,
+                ha="left" if d == 13 else "center", color=style.MAGENTA if d != 13 else style.INK)
     ax.text(-0.8, 9.0, "t(P2)\n= (4, 3, 0)", fontsize=5.5, ha="left", color=style.INK)
     ax.set_title("(b) distances to centres", fontsize=7)
     ax = axes[2]
@@ -1741,7 +1745,7 @@ def fig_disguises():
     for r in range(8):
         picks = hit[rng.integers(0, len(draws), Ms[-1])]
         ax.plot(Ms, np.cumsum(picks) / Ms, color=style.MAGENTA, lw=0.8, alpha=0.8,
-                label="different random draws" if r == 0 else None)
+                label="independent random draws" if r == 0 else None)
     for v in (0.0, 1.0):
         ax.plot(Ms, np.full(len(Ms), v), color=style.BLUE, lw=1.4, label="one draw, repeated" if v == 0 else None)
     ax.axhline(4 / 6, color=style.INK, lw=0.8, ls=(0, (3, 2)), label="average of all 6 = 4/6")
