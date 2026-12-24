@@ -3,52 +3,15 @@
 // site/data/*.json (written by `cbc report`); the codebook and random-feature demos compute live in the
 // browser from those same data, with seeded random numbers.
 import * as THREE from "three";
-import { $, css, esc, pct, getJSON, pressed, reduce, nice, visibleLoop, makeRenderer, fit, orbit, lights, cellColor, ramp, PINK, TEAL, GLASS } from "./common.js";
+import { $, esc, pct, getJSON, pressed, reduce, nice } from "./core.js";
+import { visibleLoop, makeRenderer, fit, orbit, lights, cellColor, ramp, PINK, TEAL, GLASS } from "./common.js";
+import { rng, gauss, d2, nearest, kmeans } from "./mini.js";
 
-// ------------------------------------------------------------------ small numerics
-export function rng(seed) { // mulberry32: deterministic, so "New codebook" is reproducible per click count
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-const d2 = (a, b) => { let s = 0; for (let j = 0; j < a.length; j++) { const t = a[j] - b[j]; s += t * t; } return s; };
-export function nearest(C, x) { let b = 0, bd = Infinity; for (let j = 0; j < C.length; j++) { const d = d2(C[j], x); if (d < bd) { bd = d; b = j; } } return b; }
-export function kmeans(X, k, r, iters = 30) { // k-means++ start, then Lloyd's iterations
-  const C = [X[(r() * X.length) | 0].slice()], D = new Float64Array(X.length).fill(Infinity);
-  while (C.length < k) {
-    let tot = 0; for (let i = 0; i < X.length; i++) { D[i] = Math.min(D[i], d2(X[i], C[C.length - 1])); tot += D[i]; }
-    let u = r() * tot, i = 0; while (i < X.length - 1 && (u -= D[i]) > 0) i++;
-    C.push(X[i].slice());
-  }
-  const lab = new Int32Array(X.length);
-  for (let it = 0; it < iters; it++) {
-    for (let i = 0; i < X.length; i++) lab[i] = nearest(C, X[i]);
-    const S = C.map((c) => c.map(() => 0)), n = new Int32Array(k);
-    for (let i = 0; i < X.length; i++) { n[lab[i]]++; X[i].forEach((v, j) => (S[lab[i]][j] += v)); }
-    let moved = 0;
-    for (let j = 0; j < k; j++) if (n[j]) { const c = S[j].map((v) => v / n[j]); moved += d2(c, C[j]); C[j] = c; }
-    if (moved < 1e-10) break;
-  }
-  for (let i = 0; i < X.length; i++) lab[i] = nearest(C, X[i]);
-  return { C, lab };
-}
 const purity = (lab, y) => { const m = new Map(); lab.forEach((c, i) => { const v = m.get(c) || [0, 0]; v[y[i]]++; m.set(c, v); }); let s = 0; m.forEach((v) => (s += Math.max(...v))); return s / lab.length; };
-
-// --------------------------------------------------------------- syntax highlighting
-export function highlight(el) { // tiny Python highlighter for the code samples (no dependency)
-  const src = el.textContent, re = /(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(from|import|for|in|lambda|def|return|as|if|else|True|False|None)\b|\b(\d+(?:\.\d+)?(?:e-?\d+)?)\b/g;
-  let out = "", last = 0, m;
-  while ((m = re.exec(src))) {
-    out += esc(src.slice(last, m.index));
-    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
-    out += `<span class="tk-${cls}">${esc(m[0])}</span>`; last = re.lastIndex;
-  }
-  el.innerHTML = out + esc(src.slice(last));
-}
 
 // ================================================================= 2 · codebook
 export async function codebook() {
-  const K = await getJSON("site/data/kernel.json");
+  const K = await getJSON("kernel.json");
   const X = K.data, cv = $("vq"), ctx = cv.getContext("2d"), read = $("vqread");
   const ex = [Math.min(...X.map((p) => p[0])), Math.max(...X.map((p) => p[0])), Math.min(...X.map((p) => p[1])), Math.max(...X.map((p) => p[1]))];
   const pad = 0.35; ex[0] -= pad; ex[1] += pad; ex[2] -= pad; ex[3] += pad;
@@ -87,14 +50,14 @@ export async function codebook() {
     };
     edges(la, "rgba(6,34,46,.55)", false);
     if (two) edges(lb, PK, true);
-    // data points: in quantize mode they slide to their codeword
+    // data points: in quantize mode they slide to their centre
     const e = reduce ? (quant ? 1 : 0) : 1 - (1 - qt) ** 3;
     ctx.fillStyle = "rgba(6,34,46,.55)";
     for (let i = 0; i < X.length; i += 2) {
       const c = A.C[A.lab[i]], p = [X[i][0] + (c[0] - X[i][0]) * e, X[i][1] + (c[1] - X[i][1]) * e], [px, py] = toPx(p);
       ctx.fillRect(px - 1, py - 1, 2.2, 2.2);
     }
-    // codewords
+    // centres
     A.C.forEach((c, j) => {
       const [px, py] = toPx(c); ctx.beginPath(); ctx.arc(px, py, j === ca ? 10 : 8, 0, 2 * Math.PI);
       ctx.fillStyle = j === ca ? INK : "#fff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
@@ -112,10 +75,10 @@ export async function codebook() {
     const c = A.C[ca], e = Math.sqrt(d2(probe, c));
     read.innerHTML =
       `<div><span class="tag">Location x</span> (${probe[0].toFixed(2)}, ${probe[1].toFixed(2)})</div>` +
-      `<div><span class="tag">Nearest codeword</span> #${ca} at (${c[0].toFixed(2)}, ${c[1].toFixed(2)}): x is in Voronoi cell ${ca} of ${k}</div>` +
+      `<div><span class="tag">Nearest centre</span> #${ca} at (${c[0].toFixed(2)}, ${c[1].toFixed(2)}): x is in Voronoi cell ${ca} of ${k}</div>` +
       `<div><span class="tag">Code${two ? " A" : ""}</span> ${ca} &nbsp;→ one-hot ${boxes(k, ca, "var(--ink)")}</div>` +
       (two ? `<div><span class="tag">Code B</span> ${cb} &nbsp;→ one-hot ${boxes(kB(), cb, "var(--pink)")}</div><div><span class="tag">Stacked code</span> [A | B]: ${k + kB()} entries, two of them 1. The point sits where cell ${ca} of A overlaps cell ${cb} of B.</div>` : "") +
-      `<div><span class="tag">Quantization error</span> ‖x − codeword‖ = ${e.toFixed(2)}; average over the data ${A.err.toFixed(2)}${two ? ` (B, with ${kB()} codewords: ${B.err.toFixed(2)})` : ""}</div>`;
+      `<div><span class="tag">Quantization error</span> ‖x − centre‖ = ${e.toFixed(2)}; average over the data ${A.err.toFixed(2)}${two ? ` (B, with ${kB()} centres: ${B.err.toFixed(2)})` : ""}</div>`;
   }
   const move = (ev) => { const r = cv.getBoundingClientRect(); probe = fromPx(ev.clientX - r.left, ev.clientY - r.top); draw(); };
   cv.addEventListener("pointermove", move); cv.addEventListener("pointerdown", move);
@@ -136,8 +99,8 @@ export async function codebook() {
 }
 
 // ============================================================ 2b · four ways to code one point (1-D)
-// One-hot, triangle, Gaussian bump and softmax codes of a point on a line with five fixed codewords. Each row
-// draws the selected codeword's score as a function of position, plus all five scores at the current point.
+// One-hot, triangle, Gaussian bump and softmax codes of a point on a line with five fixed centres. Each row
+// draws the selected centre's score as a function of position, plus all five scores at the current point.
 export function softcodes() {
   const cv = $("sc"), ctx = cv.getContext("2d"), read = $("scread"), wIn = $("scw");
   const C = [0.1, 0.27, 0.43, 0.7, 0.88], X0 = -0.05;
@@ -157,14 +120,14 @@ export function softcodes() {
     const dpr = Math.min(devicePixelRatio, 2), r = cv.getBoundingClientRect();
     if (Math.abs(r.width - W) > 1) { W = r.width; H = 330; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     ctx.fillStyle = "#f7fbfd"; ctx.fillRect(0, 0, W, H);
-    // axis with codewords and the point
+    // axis with centres and the point
     const ay = 34;
     ctx.strokeStyle = MUT; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px(X0), ay); ctx.lineTo(px(X1), ay); ctx.stroke();
     ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     C.forEach((c, j) => { ctx.beginPath(); ctx.arc(px(c), ay, j === sel ? 10 : 8, 0, 2 * Math.PI); ctx.fillStyle = j === sel ? INK : "#fff"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = j === sel ? "#fff" : INK; ctx.fillText(String(j + 1), px(c), ay + 0.5); });
     ctx.beginPath(); ctx.arc(px(x), ay, 7, 0, 2 * Math.PI); ctx.fillStyle = PK; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.font = "500 10px Inter, sans-serif"; ctx.fillText("drag the pink point; click a codeword to plot its score", px(X0), 10);
-    // one row per code: the selected codeword's score along the line, and all five scores at the point
+    ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.font = "500 10px Inter, sans-serif"; ctx.fillText("drag the pink point; click a centre to plot its score", px(X0), 10);
+    // one row per code: the selected centre's score along the line, and all five scores at the point
     const top = 62, rh = 66, cur = codes(x);
     ROWS.forEach(([key, label, col], i) => {
       const y0 = top + i * rh, y1 = y0 + rh - 18, xs = [], N = 240;
@@ -173,13 +136,13 @@ export function softcodes() {
       ctx.strokeStyle = "#dde6ea"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px(X0), y1); ctx.lineTo(px(X1), y1); ctx.stroke();
       ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); xs.forEach(([p, v], t) => (t ? ctx.lineTo(px(p), Y(v)) : ctx.moveTo(px(p), Y(v)))); ctx.stroke();
       ctx.setLineDash([3, 3]); ctx.strokeStyle = PK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px(x), y0); ctx.lineTo(px(x), y1); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = INK; ctx.font = "600 11px Inter, sans-serif"; ctx.fillText(label + `: codeword ${sel + 1}'s score`, px(X0), y0 + 2);
-      // bars for all five codewords at the current point
+      ctx.fillStyle = INK; ctx.font = "600 11px Inter, sans-serif"; ctx.fillText(label + `: centre ${sel + 1}'s score`, px(X0), y0 + 2);
+      // bars for all five centres at the current point
       const bx = W - 140, bw = 20, vm = key === "tri" ? Math.max(...cur.tri, 1e-9) : 1;
       cur[key].forEach((v, j) => { const h = (v / vm) * (y1 - y0 - 8); ctx.fillStyle = j === sel ? col : "#b9c7cd"; ctx.fillRect(bx + j * (bw + 6), y1 - h, bw, Math.max(h, 1)); ctx.fillStyle = INK; ctx.font = "500 9px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(String(j + 1), bx + j * (bw + 6) + bw / 2, y1 + 8); ctx.textAlign = "left"; });
     });
     const f = (a) => "(" + a.map((v) => v.toFixed(2)).join(", ") + ")";
-    read.innerHTML = `<div><span class="tag">Point</span> x = ${x.toFixed(2)}; nearest codeword ${cur.near + 1}; width w = ${width().toFixed(2)}</div>` +
+    read.innerHTML = `<div><span class="tag">Point</span> x = ${x.toFixed(2)}; nearest centre ${cur.near + 1}; width w = ${width().toFixed(2)}</div>` +
       `<div><span class="tag">One-hot</span> ${f(cur.onehot)}</div><div><span class="tag">Triangle</span> ${f(cur.tri)}</div>` +
       `<div><span class="tag">Gaussian bump</span> ${f(cur.gauss)}</div><div><span class="tag">Softmax</span> ${f(cur.softmax)} (sums to 1)</div>`;
     $("scwv").textContent = width().toFixed(2);
@@ -204,7 +167,7 @@ export function softcodes() {
 
 // ============================================================ 4 · linear probe
 export async function probe() {
-  const P = await getJSON("site/data/probe.json");
+  const P = await getJSON("probe.json");
   const canvas = $("pr"), el = canvas.parentElement;
   const renderer = makeRenderer(canvas), scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100); camera.position.set(9, 6.5, 9);
@@ -310,14 +273,14 @@ export async function probe() {
 
 // ======================================================= 5 · algorithms + helix
 const CARDS = [
-  ["kmeans", "kmeans:k=8:s=0", "k-means", "centroid", "Cells are the Voronoi cells of k centres: compact, roughly round and of similar size. It also gives a graded code, the triangle code (section 10).", "k = 8, 32, 128, 512"],
+  ["kmeans", "kmeans:k=8:s=0", "k-means", "centroid", "Cells are the Voronoi cells of k centres: compact, roughly round and of similar size. It also gives a graded code, the triangle code (stop 7).", "k = 8, 32, 128, 512"],
   ["bisecting", "bisecting:k=16", "Bisecting k-means", "divisive", "Split the biggest cell in two with 2-means, and repeat. Cells nest like the leaves of a tree and vary in size.", "k = 16, 64, 256"],
   ["gmm", "gmm:k=8", "Gaussian mixture", "soft", "Each cluster is a Gaussian bump with its own spread along each axis. A point gets a probability for every cluster (a soft code).", "k = 8, 32"],
   ["ward", "ward:k=16", "Ward (agglomerative)", "bottom-up", "Start with every point alone. Repeatedly merge the two clusters whose merge adds the least within-cluster variance. Cut the tree at k.", "k = 16, 64, 256"],
   ["birch", "birch:k=32", "BIRCH", "hierarchical", "Summarise the data in one pass into many tiny sub-clusters (a CF-tree), then merge those. Built for large data.", "k = 32, 128"],
   ["spectral", "spectral:k=16", "Spectral", "graph", "Link each point to its nearest neighbours and cut the graph where links are sparse. Cells follow curved, connected shapes.", "k = 16, 64"],
   ["hdbscan", "hdbscan:mcs=15", "HDBSCAN", "density", "Clusters are regions denser than their surroundings. It picks its own number of cells, and sparse points share a 'noise' cell.", "min. cluster size 10, 40"],
-  ["rp-kmeans", "rp-kmeans:k=16:m=0", "Random-projection k-means", "random views", "k-means on a random low-dimensional 'shadow' of the data (see below). Cells are slabs along the directions the shadow drops.", "4 shadows of 6 dims, k = 64"],
+  ["rp-kmeans", "rp-kmeans:k=16:m=0", "Random-projection k-means", "random views", "k-means on a random low-dimensional 'shadow' of the data (the Random projection button above shows one). Cells are slabs along the directions the shadow drops.", "4 shadows of 6 dims, k = 64"],
   ["marginal", null, "Per-feature bins", "axis-aware (new)", "1-D k-means on each original feature alone, cutting it into a few intervals. A linear read-out on these is an additive model (a GAM).", "extended bank only"],
   ["subspace", null, "Feature-triple k-means", "axis-aware (new)", "k-means on random sets of 3 original features, so its cells can capture interactions among a few features, as a shallow tree does.", "extended bank only"],
 ];
@@ -341,7 +304,7 @@ function thumb(T, tag, fam) { // a clustering's cells on the spirals plane, from
 }
 
 export async function families(R, sceneReady = Promise.resolve()) {
-  const [D, T] = await Promise.all([getJSON("site/data/helix.json"), getJSON("site/data/tower.json").catch(() => null)]);
+  const [D, T] = await Promise.all([getJSON("helix.json"), getJSON("tower.json").catch(() => null)]);
   // ---- cards
   const abl = R.ablation || {}, ext = R.extensions;
   const extNote = (fam) => {
@@ -433,7 +396,7 @@ export async function families(R, sceneReady = Promise.resolve()) {
     (bad.length ? `With so few cells, ${list(bad.map(name))} reach only ${lo === hi ? pct(lo) : `${pct(lo)}–${pct(hi)}`} purity: their cells cut across both coils. ` : "") +
     (good.length ? `${(([h, ...t]) => h.toUpperCase() + t.join(""))(list(good.map(name)))} follow${good.length > 1 ? "" : "s"} the coils (purity above 99%): ${list(good.map((t) => HOW[fam(t)]).filter(Boolean))}, so their cells run along each coil. The stacked read-out finds and uses them. ` : "") +
     (fine ? `A centroid method can catch up only by using many more cells (${esc(nice(fine))}: ${pct(pur[fine])}). ` : "") +
-    (drops.length ? `<br><b>On real tables it is different.</b> On these coils the shape of the cells matters. On the benchmark datasets, leaving out any one algorithm changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points: the algorithms all cluster the same rotated space, so they largely agree. Section 10 takes the bank apart and finds what does matter.` : "");
+    (drops.length ? `<br><b>On real tables it is different.</b> On these coils the shape of the cells matters. On the benchmark datasets, leaving out any one algorithm changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points: the algorithms all start from the same standardised inputs, so they largely agree. Stop 7 takes the bank apart and finds what does matter.` : "");
   paint(0);
   // The cards, buttons and text above are filled at once so the section keeps its height; only the WebGL context waits
   // until the scene comes near, so nav jumps past this section don't shift what is under the reader.
@@ -447,7 +410,7 @@ export async function families(R, sceneReady = Promise.resolve()) {
 
 // ===================================================== 6 · kernels from random features
 export async function kernel() {
-  const [K, R] = await Promise.all([getJSON("site/data/kernel.json"), getJSON("site/data/results.json").catch(() => ({}))]);
+  const [K, R] = await Promise.all([getJSON("kernel.json"), getJSON("results.json").catch(() => ({}))]);
   const kc = R.kernel_check;
   if (kc) $("kcheck").innerHTML = `<b>We checked it numerically.</b> On the two rings, with ${kc.n_partitions} hard clusterings (${kc.n_cols} code columns) and ${kc.n_train} training points, ridge on the code and kernel ridge with the shared-cell count give test predictions that differ by at most ${kc.max_abs_diff.toExponential(1)}, which is rounding error (predictions are of size ${kc.pred_scale.toFixed(1)}). The kernel matrix really is a table of counts. For the first test point against five training points: ${kc.K_example[0].join(", ")} shared cells.`;
   const canvas = $("kr"), el = canvas.parentElement;
