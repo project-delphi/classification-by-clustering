@@ -1037,6 +1037,9 @@ def v4_results(results_dir: Path, out: dict):
     if a:
         A = pd.DataFrame(a)
         out["act"] = A.groupby(["dataset", "variant"])["score"].mean().unstack()
+        # fits that chose the weakest penalty on offer: a large C (classification) or a small alpha (ridge)
+        weak = np.where(A["task"] == "classification", A["grid_edge"] == "high", A["grid_edge"] == "low")
+        out["act_weak"] = pd.Series(weak, index=A.index).groupby(A["variant"]).agg(["sum", "size"])
     t = load_rows(results_dir, "tri_threshold")
     if t:  # post hoc (E18): the triangle code's threshold, mean distance (RTC) against median distance
         T = report_v6._complete(pd.DataFrame(t))
@@ -1287,6 +1290,10 @@ def v4_numbers(out: dict, cmd, pct):
             cmd("ActNormCostGauss", f"{((A['softmax'] - A['gaussian']) * 100).mean():+.1f}")
         if {"triangle-norm", "triangle"} <= set(A.columns):
             cmd("ActNormCostTri", f"{((A['triangle-norm'] - A['triangle']) * 100).mean():+.1f}")
+            # the caveat on that cost: how often each code's penalty grid was binding at its weak end
+            cmd("ActNormWeakFits", int(out["act_weak"].loc["triangle-norm", "sum"]))
+            cmd("ActTriWeakFits", int(out["act_weak"].loc["triangle", "sum"]))
+            cmd("NActFits", int(out["act_weak"].loc["triangle", "size"]))
     if "trithr" in out and {"mean", "median"} <= set(out["trithr"].columns):
         T = out["trithr"][["mean", "median"]].dropna()
         dlt = (T["median"] - T["mean"]) * 100  # points; gaps under 0.1 count as ties, as on the site
@@ -1570,7 +1577,7 @@ def fig_probe(results_dir: Path):
 
 def fig_triangle(results_dir: Path):
     """One k-means on a line: a centre's one-hot box against its triangle tent, all the tents, and the
-    staircase and bent-line read-outs of a sine wave built from the same k columns."""
+    staircase and bent-line read-outs of a sine wave from the two codes of the same k centres."""
     p = results_dir / "arrays" / "illus_triangle.npz"
     if not p.exists():
         return
@@ -1593,7 +1600,7 @@ def fig_triangle(results_dir: Path):
     ax.plot(g, z["target"], color=style.INK, lw=0.8, ls=(0, (3, 2)), label="target")
     ax.plot(g, z["pred_hard"], color=style.INK2, lw=1.2, label=f"one-hot, $R^2$ = {float(z['r2_hard']):.2f}")
     ax.plot(g, z["pred_tri"], color=style.MAGENTA, lw=2.0, label=f"triangle, $R^2$ = {float(z['r2_tri']):.2f}")
-    ax.set_title(f"(c) read-outs from the same {int(z['k'])} columns", fontsize=7.5)
+    ax.set_title(f"(c) same {int(z['k'])} centres, two codes", fontsize=7.5)
     ax.legend(loc="lower left", fontsize=6)
     for ax in axes:
         for c in C:
@@ -1669,11 +1676,14 @@ def fig_centre_law():
     save(fig, "fig_centre_law")
 
 
-def fig_disguises():
+def fig_views():
     """The student guide's running example (four points, three centres) seen five ways, from fixed toy
     coordinates only (no results files): (a) cells as a lookup table, (b) distances to centres, (c) the triangle
     kernel to one point, (d) the share of all six random two-centre draws that put a place with that point, and
     (e) Monte Carlo estimates of one entry from different draws against one draw repeated."""
+    from matplotlib.patheffects import withStroke
+
+    halo = [withStroke(linewidth=2.2, foreground=style.PAPER)]  # keeps labels readable on dark cells and over lines
     mu = np.array([[2.0, 0.0], [7.0, 0.0], [9.0, 12.0]])
     P = np.array([[0.0, 0.0], [4.0, 0.0], [7.0, 12.0], [9.0, 0.0]])
     j = 1  # the point singled out (P2)
@@ -1693,72 +1703,185 @@ def fig_disguises():
     share = np.mean([nearest(G, d) == nearest(P[j:j + 1], d)[0] for d in draws], axis=0).reshape(gx.shape)
     hit = np.array([nearest(P[[j, 3]], d)[0] == nearest(P[[j, 3]], d)[1] for d in draws], float)  # P2 with P4
     seq = matplotlib.colors.ListedColormap([style.PAPER] + style.SEQ)
-    fig, axes = plt.subplots(1, 5, figsize=(7.2, 2.05), gridspec_kw={"width_ratios": [1, 1, 1, 1, 1.25]})
+    # two rows, so that the labels stay readable at the width of the text column
+    fig, named = plt.subplot_mosaic([["a", "b", "c"], ["d", "e", "e"]], figsize=(7.2, 5.6))
+    axes = list(named.values())
 
     def scene(ax, walls=True):
         if walls:
-            ax.contour(gx, gy, cell, levels=[0.5, 1.5], colors=style.INK2, linewidths=0.6)
-        ax.plot(*mu.T, "x", color=style.INK, ms=4.5, mew=1.2)
-        ax.plot(*P.T, "o", color=style.MAGENTA, ms=3.5, mec=style.INK, mew=0.5)
+            ax.contour(gx, gy, cell, levels=[0.5, 1.5], colors=style.INK2, linewidths=0.8)
+        ax.plot(*mu.T, "x", color=style.INK, ms=6, mew=1.6)
+        ax.plot(*P.T, "o", color=style.MAGENTA, ms=5, mec=style.INK, mew=0.6)
         for i, p in enumerate(P):
-            ax.annotate(f"P{i + 1}", p, xytext=(-3, -8.5) if p[1] < 6 else (-4, 4.5), textcoords="offset points",
-                        fontsize=5.5, color=style.INK)
+            ax.annotate(f"P{i + 1}", p, xytext=(-4, -12) if p[1] < 6 else (-5, 6), textcoords="offset points",
+                        fontsize=8, color=style.INK, path_effects=halo)
         for i, m in enumerate(mu):
-            ax.annotate(f"$\\mu_{i + 1}$", m, xytext=(-2, 4.5) if m[1] < 6 else (3, 3), textcoords="offset points",
-                        fontsize=5.5, color=style.INK2)
+            ax.annotate(f"$\\mu_{i + 1}$", m, xytext=(-4, 6) if m[1] < 6 else (4, 4), textcoords="offset points",
+                        fontsize=8, color=style.INK2, path_effects=halo)
         ax.set_xlim(-1.5, 12.5)
         ax.set_ylim(-3.0, 14.5)
         ax.set_aspect("equal")
         ax.set_xticks([0, 5, 10])
         ax.set_yticks([0, 5, 10])
-        ax.tick_params(labelsize=5, length=2, pad=1)
+        ax.tick_params(labelsize=6.5, length=2, pad=1)
 
     ax = axes[0]
     ax.contourf(gx, gy, cell, levels=[-0.5, 0.5, 1.5, 2.5], colors=[style.tint(style.BLUE), style.tint(style.ORANGE), style.tint(style.AQUA)])
     scene(ax)
     for (x, yy), v in zip([(0.2, 7.0), (10.6, 4.5), (3.6, 12.2)], [2, 4, 8]):  # each cell's average label
-        ax.text(x, yy, str(v), fontsize=9, ha="center", va="center", color=style.INK, weight="bold")
-    ax.set_title("(a) lookup table", fontsize=7)
+        ax.text(x, yy, str(v), fontsize=13, ha="center", va="center", color=style.INK, weight="bold")
+    ax.set_title("(a) lookup table", fontsize=9)
     ax = axes[1]
     scene(ax)
     for m, d in zip(mu, (2, 3, 13)):
-        ax.plot([P[j, 0], m[0]], [P[j, 1], m[1]], color=style.MAGENTA, lw=0.9, zorder=0)
+        ax.plot([P[j, 0], m[0]], [P[j, 1], m[1]], color=style.MAGENTA, lw=1.2, zorder=0)
         mid = (P[j] + m) / 2
-        ax.text(mid[0] + {2: -0.7, 3: 0.5, 13: 0.6}[d], mid[1] + (0.0 if d == 13 else -2.2), str(d), fontsize=6,
-                ha="left" if d == 13 else "center", color=style.MAGENTA if d != 13 else style.INK)
-    ax.text(-0.8, 9.0, "t(P2)\n= (4, 3, 0)", fontsize=5.5, ha="left", color=style.INK)
-    ax.set_title("(b) distances to centres", fontsize=7)
+        ax.text(mid[0] + {2: -0.7, 3: 0.5, 13: 0.6}[d], mid[1] + (0.0 if d == 13 else -2.2), str(d), fontsize=8.5,
+                ha="left" if d == 13 else "center", color=style.MAGENTA if d != 13 else style.INK, path_effects=halo)
+    ax.text(-1.0, 3.6, "t(P2)\n= (4, 3, 0)", fontsize=8, ha="left", color=style.INK, path_effects=halo)
+    ax.set_title("(b) distances to centres", fontsize=9)
     ax = axes[2]
     ax.contourf(gx, gy, (tri(G) @ tri(P[j:j + 1]).T).reshape(gx.shape), levels=8, cmap=seq)
     scene(ax)
-    ax.plot(*P[j], "o", ms=7, mfc="none", mec=style.INK, mew=0.8)
-    ax.set_title("(c) triangle kernel to P2", fontsize=7)
+    ax.plot(*P[j], "o", ms=10, mfc="none", mec=style.INK, mew=0.8)
+    ax.set_title("(c) triangle kernel to P2", fontsize=9)
     ax = axes[3]
     ax.contourf(gx, gy, share, levels=[-0.01, 0.01, 1 / 6 + 0.01, 2 / 6 + 0.01, 3 / 6 + 0.01, 4 / 6 + 0.01,
                                        5 / 6 + 0.01, 1.01], cmap=seq)
     scene(ax, walls=False)
-    ax.plot(*P[j], "o", ms=7, mfc="none", mec=style.INK, mew=0.8)
-    ax.set_title("(d) 6 random draws:\nshare with P2", fontsize=7)
+    ax.plot(*P[j], "o", ms=10, mfc="none", mec=style.INK, mew=0.8)
+    ax.set_title("(d) 6 random draws: share with P2", fontsize=9)
     ax = axes[4]
     rng = np.random.default_rng(0)
     Ms = np.arange(1, 31)
     for r in range(8):
         picks = hit[rng.integers(0, len(draws), Ms[-1])]
-        ax.plot(Ms, np.cumsum(picks) / Ms, color=style.MAGENTA, lw=0.8, alpha=0.8,
+        ax.plot(Ms, np.cumsum(picks) / Ms, color=style.MAGENTA, lw=1.0, alpha=0.8,
                 label="independent random draws" if r == 0 else None)
     for v in (0.0, 1.0):
-        ax.plot(Ms, np.full(len(Ms), v), color=style.BLUE, lw=1.4, label="one draw, repeated" if v == 0 else None)
-    ax.axhline(4 / 6, color=style.INK, lw=0.8, ls=(0, (3, 2)), label="average of all 6 = 4/6")
-    ax.set_ylim(-0.08, 1.62)
+        ax.plot(Ms, np.full(len(Ms), v), color=style.BLUE, lw=1.8, label="one draw, repeated" if v == 0 else None)
+    ax.axhline(4 / 6, color=style.INK, lw=1.0, ls=(0, (3, 2)), label="average of all 6 = 4/6")
+    ax.set_ylim(-0.08, 1.45)
     ax.set_yticks([0, 0.5, 1])
     ax.set_xlim(1, Ms[-1])
-    ax.set_xlabel("draws averaged, $M$", fontsize=6)
-    ax.set_ylabel("estimate, P2 with P4", fontsize=6)
-    ax.tick_params(labelsize=5.5)
-    ax.legend(loc="upper center", fontsize=4.8, ncol=1, handlelength=1.2, frameon=False)
-    ax.set_title("(e) a crowd of draws", fontsize=7)
-    fig.tight_layout(w_pad=0.4)
-    save(fig, "fig_disguises")
+    ax.set_xlabel("draws averaged, $M$", fontsize=8)
+    ax.set_ylabel("estimate, P2 with P4", fontsize=8)
+    ax.tick_params(labelsize=7)
+    ax.legend(loc="upper center", fontsize=7.5, ncol=1, handlelength=1.6, frameon=False)
+    ax.set_title("(e) a crowd of draws", fontsize=9)
+    fig.tight_layout(w_pad=0.8, h_pad=1.2)
+    save(fig, "fig_views")
+
+
+# The student guide's one-dimensional example: three clusterings of [0, 1], and the ridge weights the guide prints.
+# The weights are the limit of a small penalty, rounded to three decimals; tests/test_guide.py checks both.
+STAIR_CUTS = ((0.5,), (0.33, 0.67), (0.25, 0.5, 0.75))
+STAIR_WEIGHTS = ((-0.112, 0.112), (-0.125, 0.0, 0.125), (-0.138, 0.027, -0.027, 0.138))
+STAIR_INTERCEPT = 0.5
+
+
+def stair_code(x) -> list[np.ndarray]:
+    """One-hot blocks of the points ``x``, one block per clustering of the one-dimensional example."""
+    return [np.eye(len(c) + 1)[np.searchsorted(c, np.atleast_1d(x), side="right")] for c in STAIR_CUTS]
+
+
+def fig_staircase():
+    """The student guide's one-dimensional example, from fixed toy cuts only (no results files): (a) three
+    clusterings of [0, 1] on aligned number lines, (b) each fitted alone to y = x, (c) the three staircases a joint
+    fit adds up, and (d) their sum, which changes value at every cut of every clustering."""
+    from sklearn.linear_model import Ridge
+
+    colors = [style.BLUE, style.ORANGE, style.AQUA]
+    x = np.linspace(0, 1, 2001)
+    blocks = stair_code(x)
+    every = sorted({c for cs in STAIR_CUTS for c in cs})
+    points = (0.30, 0.34)
+    fig, axes = plt.subplots(2, 2, figsize=(6.9, 4.5))
+    ax = axes[0, 0]
+    for m, (cs, col) in enumerate(zip(STAIR_CUTS, colors)):
+        edges, y = (0.0, *cs, 1.0), 2 - m
+        for c, (lo, hi) in enumerate(zip(edges, edges[1:])):
+            ax.fill_between([lo, hi], y - 0.24, y + 0.24, color=style.tint(col, 0.8), lw=0)
+            at = 0.35 if lo > points[1] or hi - lo > 0.3 else 0.72  # keep the number off the two marked points
+            ax.text(lo + at * (hi - lo), y, str(c + 1), ha="center", va="center", fontsize=8, color=style.INK)
+        for c in cs:
+            ax.plot([c, c], [y - 0.24, y + 0.24], color=col, lw=2.0)
+        ax.text(-0.03, y, f"$\\pi_{m + 1}$", ha="right", va="center", fontsize=8.5, color=style.INK)
+    for v, ha, dx in ((points[0], "right", -0.006), (points[1], "left", 0.006)):
+        ax.plot([v, v], [-0.4, 2.42], color=style.INK, lw=0.9, ls=(0, (2, 2)))
+        ax.text(v + dx, 2.5, f"{v:.2f}", ha=ha, va="bottom", fontsize=6.5, color=style.INK)
+    ax.set_ylim(-0.45, 2.85)
+    ax.set_yticks([])
+    ax.spines[["left", "top", "right"]].set_visible(False)
+    ax.set_title("(a) three clusterings, with cell numbers", fontsize=7.5)
+    ax = axes[0, 1]
+    for m, (cs, B, col) in enumerate(zip(STAIR_CUTS, blocks, colors)):
+        ax.plot(x, Ridge(alpha=1e-6).fit(B, x).predict(B), color=col, lw=1.4,
+                label=f"$\\pi_{m + 1}$ alone: {len(cs) + 1} steps")
+    ax.set_title("(b) each clustering fitted alone", fontsize=7.5)
+    ax = axes[1, 0]
+    for m, (B, w, col) in enumerate(zip(blocks, STAIR_WEIGHTS, colors)):
+        ax.plot(x, B @ np.array(w), color=col, lw=1.4, label=f"weight from $\\pi_{m + 1}$")
+    ax.axhline(0, color=style.AXIS, lw=0.6, zorder=0)
+    ax.set_title("(c) fitted together: one weight from each", fontsize=7.5)
+    ax = axes[1, 1]
+    score = np.hstack(blocks) @ np.concatenate(STAIR_WEIGHTS) + STAIR_INTERCEPT
+    ax.plot(x, score, color=style.MAGENTA, lw=2.0, label=f"sum of the three, plus $b$: {len(every) + 1} steps")
+    for v in points:
+        ax.plot(v, score[np.searchsorted(x, v)], "o", color=style.INK, ms=3.5, zorder=3)
+    ax.set_title("(d) their sum: a finer staircase", fontsize=7.5)
+    for ax in axes.flat:
+        if ax in (axes[0, 1], axes[1, 1]):
+            ax.plot(x, x, color=style.INK, lw=0.8, ls=(0, (3, 2)), label="target $y = x$")
+            ax.set_ylim(-0.05, 1.05)
+        if ax is not axes[0, 0]:
+            for c in every:
+                ax.axvline(c, color=style.GRID, lw=0.8, zorder=0)
+            ax.legend(loc="upper left" if ax is axes[1, 0] else "lower right", fontsize=6, handlelength=1.4,
+                      frameon=False)
+        ax.set_xlim(0, 1)
+        ax.set_xticks([0, *every, 1])
+        ax.set_xticklabels(["0", *(f"{c:.2f}" for c in every), "1"])
+        ax.tick_params(labelsize=6)
+        ax.set_xlabel("$x$", fontsize=7)
+    fig.tight_layout(w_pad=1.2, h_pad=1.2)
+    save(fig, "fig_staircase")
+
+
+def fig_splits():
+    """The two splits the student guide keeps apart: whole datasets into exploration and held-out sets (which ideas
+    may be tested where), and the rows of one dataset into fitting, validation and test rows (what a model may see)."""
+    held = len(REGISTRY) - len(report_v6.EXPLORATION)
+    fig, axes = plt.subplots(2, 1, figsize=(6.9, 3.1), gridspec_kw={"height_ratios": [1.29, 1.94]})
+
+    def bar(ax, parts, title):
+        left = 0.0
+        for share, color, name, use in parts:
+            ax.barh(0, share, left=left, height=0.5, color=style.tint(color, 0.72), edgecolor="white", lw=2)
+            ax.text(left + share / 2, 0, name, ha="center", va="center", fontsize=7, color=style.INK)
+            ax.text(left + share / 2, -0.36, use, ha="center", va="top", fontsize=6.3, color=style.INK2)
+            left += share
+        ax.set_xlim(0, 1)
+        ax.set_ylim(-0.95, 0.34)
+        ax.axis("off")
+        ax.set_title(title, fontsize=7.8, loc="left")
+
+    n = len(REGISTRY)
+    bar(axes[0], [(len(report_v6.EXPLORATION) / n, style.ORANGE, f"{len(report_v6.EXPLORATION)} exploration", "find ideas,\nchoose variants"),
+                  (held / n, style.BLUE, f"{held} held out", "test the planned comparisons, under a rule fixed in advance")],
+        f"Split 1: the {n} datasets. Which data may an idea be tested on?")
+    # methods.py fits the centres on the inputs of every training row; only the labels are split (heads.inner_split)
+    bar(axes[1], [(0.64, style.AQUA, "fitting rows (64%)", "fit the weights, once\nfor every penalty in the grid"),
+                  (0.16, style.YELLOW, "validation (16%)", "choose the\npenalty"),
+                  (0.20, style.MAGENTA, "test rows (20%)", "score once,\nat the end")],
+        "Split 2: the rows of one dataset, redone for every seed. What may a model see?")
+    axes[1].annotate("", (0.003, -1.02), (0.797, -1.02), arrowprops={"arrowstyle": "<->", "color": style.INK2, "lw": 0.8})
+    axes[1].text(0.4, -1.1, "training rows (80%): the centres come from these inputs, without labels;"
+                 "\nafter the penalty is chosen, the weights are refitted on all of them", ha="center", va="top",
+                 fontsize=6.3, color=style.INK2)
+    axes[1].set_ylim(-1.6, 0.34)
+    fig.tight_layout(h_pad=0.6)
+    save(fig, "fig_splits")
 
 
 def fig_random_curves(out: dict):
@@ -2302,7 +2425,9 @@ def build_report(cfg: dict):
     fig_probe(results_dir)
     fig_triangle(results_dir)
     fig_centre_law()
-    fig_disguises()
+    fig_views()
+    fig_staircase()
+    fig_splits()
     v3_results(results_dir, out)
     v4_results(results_dir, out)
     v5_results(results_dir, out)

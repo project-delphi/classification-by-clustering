@@ -1,0 +1,13 @@
+/*-- scss:rules --*/
+// The guide's tables hold sentences as well as numbers. paper.scss keeps every cell on one line, which suits the
+// paper's numeric tables but pushes the guide's wordy ones far past the text column. Here cells wrap, so every
+// table fits the column; a formula, a number or a link's words still never break in the middle.
+.table td, .table th { white-space: normal; overflow-wrap: break-word; }
+.table td .math, .table th .math { white-space: nowrap; }
+.table a { word-break: normal; }
+.table { width: 100%; }
+
+// Long web addresses in the reference list may break anywhere, so they cannot push the page wider than the screen.
+.csl-entry a {
+  overflow-wrap: anywhere;
+}
