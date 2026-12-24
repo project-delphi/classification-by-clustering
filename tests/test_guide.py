@@ -155,6 +155,8 @@ def test_every_question_has_an_answer():
         asked, answered = (re.findall("^" + label, part, re.M) for part in (boxes, answers))
         assert asked == list(dict.fromkeys(asked)) and sorted(asked) == sorted(answered)
     assert re.findall(r"^(\d+)\. ", boxes, re.M) == [str(n) for n in range(1, 35)]
+    # a line of a bullet that starts with "(b)" becomes a list of its own, and guide.js would take that for question 2
+    assert not re.search(r"^  \(?(?:\d+|[a-zA-Z]|[ivx]+)[.)] ", boxes + answers, re.M)
 
 
 def test_the_table_of_sittings_sends_readers_to_main_route_questions():

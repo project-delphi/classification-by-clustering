@@ -65,6 +65,7 @@ details.answer { margin: 0.35rem 0 0.7rem;
 }
 .act.check { font-size: 0.82rem; padding: 0.1rem 0.6rem; }
 .reveal { font-weight: 600; outline: none; }
+.reveal.held { position: absolute; visibility: hidden; } // out of sight but laid out, so that its formula gets the right size
 .asked { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .said { margin-bottom: 0.4rem; }
 .said:empty { display: none; }

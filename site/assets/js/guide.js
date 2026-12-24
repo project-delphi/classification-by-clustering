@@ -56,7 +56,7 @@ function allSwitch() {
 function answers() {
   const home = document.getElementById("sec-answers"); if (!home) return;
   const numbered = {}, named = {};
-  home.querySelectorAll("ol").forEach((ol) => { if (ol.parentElement.closest("ol")) return; let n = ol.start; [...ol.children].forEach((li) => (numbered[n++] = li)); });
+  home.querySelectorAll("ol").forEach((ol) => { if (ol.parentElement.closest("li")) return; let n = ol.start; [...ol.children].forEach((li) => (numbered[n++] = li)); });
   home.querySelectorAll("li > strong:first-child, li > p:first-child > strong:first-child").forEach((s) => { const m = /^([VTF]\d+)\.$/.exec(s.textContent.trim()); if (m) named[m[1]] = s.closest("li"); });
   const add = (li, answer) => {
     const copy = h("div", {}); copy.append(...[...answer.cloneNode(true).childNodes]);
@@ -66,33 +66,35 @@ function answers() {
   };
   document.querySelectorAll(".callout-tip").forEach((box) => {
     if (home.contains(box)) return;
-    box.querySelectorAll("ol").forEach((ol) => { if (ol.parentElement.closest("ol")) return; let n = ol.start; [...ol.children].forEach((li) => { if (numbered[n]) add(li, numbered[n]); n++; }); });
+    box.querySelectorAll("ol").forEach((ol) => { if (ol.parentElement.closest("li")) return; let n = ol.start; [...ol.children].forEach((li) => { if (numbered[n]) add(li, numbered[n]); n++; }); });
     box.querySelectorAll("li").forEach((li) => { const m = /^([VTF]\d+)\./.exec(li.textContent.trim()); if (m && named[m[1]]) add(li, named[m[1]]); });
   });
 }
 
 function closers() { // a question in the running text keeps its answer back until the reader asks for it
-  const held = []; let shown = [];
-  document.querySelectorAll(".reveal").forEach((answer) => {
-    const b = h("button", { type: "button", class: "act check", onclick: () => { b.replaceWith(answer); answer.tabIndex = -1; answer.focus({ preventScroll: true }); } }, "Check");
-    answer.replaceWith(b); held.push([b, answer]);
+  const held = [...document.querySelectorAll(".reveal")].map((answer) => {
+    const set = (open) => { b.hidden = open; answer.classList.toggle("held", !open); }; // it stays in the page, where MathJax can draw its formula
+    const b = h("button", { type: "button", class: "act check", onclick: () => { set(true); answer.tabIndex = -1; answer.focus({ preventScroll: true }); } }, "Check");
+    answer.before(b); set(false); return { set, open: () => b.hidden };
   });
-  addEventListener("beforeprint", () => { shown = held.filter(([b]) => b.isConnected); shown.forEach(([b, answer]) => b.replaceWith(answer)); });
-  addEventListener("afterprint", () => shown.splice(0).forEach(([b, answer]) => answer.replaceWith(b)));
+  let shown = [];
+  addEventListener("beforeprint", () => { shown = held.filter((a) => !a.open()); shown.forEach((a) => a.set(true)); });
+  addEventListener("afterprint", () => shown.splice(0).forEach((a) => a.set(false)));
 }
 
 // ------------------------------------------------------------------ the guess at the start, and its answer in the results
 const GUESSES = { worse: "worse", same: "about the same", better: "better" };
 function guess() {
   const ask = document.querySelector("#guess .callout-body-container, #guess .callout-body"), tell = document.querySelector("#guess-answer .callout-body-container, #guess-answer .callout-body"); if (!ask || !tell) return;
+  let mine = keep.get("guess"); // held here as well, because a browser may refuse to store it
   const said = h("p", { class: "said", "aria-live": "polite" }), back = h("p", { class: "said" }), row = h("span", { class: "seg", role: "group", "aria-label": "Your guess" });
   const show = () => {
-    const g = GUESSES[keep.get("guess")];
-    row.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === keep.get("guess"))));
+    const g = GUESSES[mine];
+    row.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === mine)));
     said.textContent = g ? `Noted: ${g}. This page will remind you when the answer comes. (It is kept in your browser and sent nowhere.)` : "";
     back.replaceChildren(...(g ? ["Your guess was ", h("b", {}, g), "."] : ["You did not leave a guess at the start. Which one would it have been?"]));
   };
-  for (const [key, name] of Object.entries(GUESSES)) row.append(h("button", { type: "button", "data-key": key, onclick: () => { keep.set("guess", key); show(); } }, name[0].toUpperCase() + name.slice(1)));
+  for (const [key, name] of Object.entries(GUESSES)) row.append(h("button", { type: "button", "data-key": key, onclick: () => { mine = key; keep.set("guess", key); show(); } }, name[0].toUpperCase() + name.slice(1)));
   ask.append(h("p", { class: "asked" }, "Random centres score ", row), said); tell.prepend(back); show();
 }
 

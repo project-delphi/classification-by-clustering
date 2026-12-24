@@ -1715,15 +1715,15 @@ def fig_views():
     fig, named = plt.subplot_mosaic([["a", "b", "c"], ["d", "e", "e"]], figsize=(7.2, 5.6))
     axes = list(named.values())
 
-    def scene(ax, walls=True):
-        if walls:
+    def scene(ax, fixed=True):  # with the three fixed centres and their walls, or (view 4) with neither
+        if fixed:
             ax.contour(gx, gy, cell, levels=[0.5, 1.5], colors=style.INK2, linewidths=0.8)
-        ax.plot(*mu.T, "x", color=style.INK, ms=6, mew=1.6)
+            ax.plot(*mu.T, "x", color=style.INK, ms=6, mew=1.6)
         ax.plot(*P.T, "o", color=style.MAGENTA, ms=5, mec=style.INK, mew=0.6)
         for i, p in enumerate(P):
             ax.annotate(f"P{i + 1}", p, xytext=(-4, -12) if p[1] < 6 else (-5, 6), textcoords="offset points",
                         fontsize=8, color=style.INK, path_effects=halo)
-        for i, m in enumerate(mu):
+        for i, m in enumerate(mu if fixed else []):
             ax.annotate(f"$\\mu_{i + 1}$", m, xytext=(-4, 6) if m[1] < 6 else (4, 4), textcoords="offset points",
                         fontsize=8, color=style.INK2, path_effects=halo)
         ax.set_xlim(-1.5, 12.5)
@@ -1754,9 +1754,9 @@ def fig_views():
     ax.plot(*P[j], "o", ms=10, mfc="none", mec=style.INK, mew=0.8)
     ax.set_title("(c) triangle kernel to P2", fontsize=9)
     ax = axes[3]
-    ax.contourf(gx, gy, share, levels=[-0.01, 0.01, 1 / 6 + 0.01, 2 / 6 + 0.01, 3 / 6 + 0.01, 4 / 6 + 0.01,
-                                       5 / 6 + 0.01, 1.01], cmap=seq)
-    scene(ax, walls=False)
+    # one tint per share, 1/6 to 6/6 (no place in the window has a share of 0, so none is white)
+    ax.contourf(gx, gy, share, levels=[(k + 0.5) / 6 for k in range(7)], colors=[style.SEQ[k] for k in (0, 1, 2, 3, 5, 6)])
+    scene(ax, fixed=False)
     ax.plot(*P[j], "o", ms=10, mfc="none", mec=style.INK, mew=0.8)
     ax.set_title("(d) 6 random draws: share with P2", fontsize=9)
     ax = axes[4]

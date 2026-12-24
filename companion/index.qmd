@@ -24,6 +24,12 @@ format:
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+        <script>
+        // guide.js copies the answers under their questions. MathJax must not list the page's formulas before that, or it
+        // never draws the copies. The page's modules have all run when DOMContentLoaded fires.
+        const placed = new Promise((ok) => document.addEventListener("DOMContentLoaded", ok));
+        window.MathJax = { startup: { pageReady: () => placed.then(() => MathJax.startup.defaultPageReady()) } };
+        </script>
     default-image-extension: png
     toc: true
     toc-location: left
@@ -427,7 +433,7 @@ Three lessons carry over to the real method.
   cannot choose between them. The ridge penalty can: it prefers the one with the smallest sum of squares.
 - *In two dimensions the walls cross.* Cut the plane into 3 vertical strips with one clustering and 3
   horizontal strips with another. Together they make 9 squares from only 6 weights. So you cannot choose the 9
-  values freely: each square gets the sum of its two strips' weights (the *additive* limit of @sec-bank).
+  values freely: each square gets the sum of its two strips' weights (such a model is called *additive*).
   But the walls of many clusterings, at many angles, can follow a curved shape such as a spiral arm.
 
 ![The method built step by step on the spirals. Top: six of the clusterings in the bank, with each cell in its own colour (the colours are arbitrary). Spectral clustering and HDBSCAN make curved cells that follow the arms. Bottom: the decision boundary of the linear model as clusterings are added one at a time, coarsest first, with test accuracy against the number of clusterings. (A "block" is the set of columns that one clustering adds to the code. In the titles, $k$ is the number of cells; HDBSCAN chooses that number itself, and "mcs" is the smallest group it accepts as a cluster.)](../paper/figures/fig_anatomy){#fig-anatomy width="100%"}
@@ -1354,7 +1360,7 @@ students instead of all of them. RTC does the same with tents in place of cells:
 similarity rather than a 1 or a 0, and the average again settles on one fixed similarity (@sec-rtc-kernel gives the
 formula it comes close to). It settles on *a* similarity. Whether that similarity suits your labels is another question.
 
-![The share of the six draws that put each place in the same cell as P2 (circled). The walls are those of the six draws' cells.](../paper/figures/fig_view_d){width="44%"}
+![The share of the six draws that put each place in the same cell as P2 (circled). Darker means a larger share: from 1/6, the palest, to 6/6. The edges are the walls of the six draws' cells.](../paper/figures/fig_view_d){width="44%"}
 
 *Where this view stops.* The share is not a pure function of distance: P3–P4 and P2–P3 are
 about equally far apart, yet share 3/6 and 1/6, because where the cells fall depends on where the other
@@ -1582,7 +1588,7 @@ spread out the data are, and no width is left to choose. The views also connect 
 decision trees are lookup tables, support vector machines use kernels, random Fourier features (random cosine waves
 whose products average out to a Gaussian kernel) are Monte Carlo averages, and random forests are crowds.
 
-![The running example in five views: four training points (dots) and three centres (crosses). (a) The cells, each labelled with its lookup-table entry. (b) P2's distances to the three centres, which give its triangle code. (c) The triangle similarity of every place to P2 (circled; darker is more similar): it reaches across the wall into cell 2. (d) The share of the six random two-centre draws that put each place in the same cell as P2. The straight walls in (d) are the walls of the six draws' cells. (e) Estimates of the P2–P4 share from $M$ random draws, each picked independently from the six (pink, eight runs), settle near the exact 4/6; one draw repeated (blue) stays at 0 or 1 for ever.](../paper/figures/fig_views){#fig-views width="100%"}
+![The running example in five views: four training points (dots) and, in (a) to (c), three fixed centres (crosses). (a) The cells, each labelled with its lookup-table entry. (b) P2's distances to the three centres, which give its triangle code. (c) The triangle similarity of every place to P2 (circled; darker is more similar): it reaches across the wall into cell 2. (d) The share of the six random two-centre draws that put each place in the same cell as P2, from 1/6 (palest) to 6/6. The straight edges are the walls of the six draws' cells. (e) Estimates of the P2–P4 share from $M$ random draws, each picked independently from the six (pink, eight runs), settle near the exact 4/6; one draw repeated (blue) stays at 0 or 1 for ever.](../paper/figures/fig_views){#fig-views width="100%"}
 
 ::: {#questions-views .callout-tip}
 ## Check your understanding
@@ -1756,7 +1762,7 @@ equal area. Region A holds 90% of the points and region B holds 10% (@tbl-gersho
 Relative to random centres, $k$-means makes bending 20% more expensive in region A, where 90% of the labels and
 test points are, and 60% cheaper in region B, where only 10% of the labels hold the curve in place. If the
 target varies mostly where the data are dense, that is the wrong trade; if it varies in the sparse tails,
-the trade reverses. This is a *candidate* explanation for random centres beating $k$-means ones, not a
+the trade reverses. This is a *candidate* reason for the two kinds of centre to score differently, not a
 proven one: the lemma says how the law sets prices, not which prices give the lowest test error.
 
 ![The centre law on synthetic data. (a) 90% of the training points lie in $[0,1]$ and 10% in the shaded half, $[1,2]$; the ticks are four draws of 32 random training points (pink) and four $k$-means runs with 32 centres (blue). (b, c) The same ridge read-out, with the same penalty, of the triangle code on each set of centres, fitted to noisy samples (grey) of a bump; $R^2$ is measured on fresh points drawn like the data.](../paper/figures/fig_centre_law){#fig-centre-law width="100%"}
@@ -1916,10 +1922,9 @@ grid can also hide a real difference, when both methods are stuck at the same ed
 
 The symptom is a check anyone can run: **count how often the chosen value is the first or last in the
 grid.** The referees ran it on our earlier results. *Nyström* is RTC's closest relative: it puts a Gaussian bump
-instead of a tent around each random training point, then corrects for bumps that overlap (@tbl-random). Its chosen
-settings sat on an edge in
-{{< var EdgeNystromLTwoAnyNarrow >}}% of fits. LTC hit the weak-penalty edge in
-{{< var EdgeKmtriLTwoWeakNarrow >}}% of fits, against {{< var EdgeRscLTwoWeakNarrow >}}% for RTC. So the old
+instead of a tent around each random training point, then corrects for bumps that overlap (@tbl-random). It chose
+the weakest penalty in its grid in {{< var EdgeNystromLTwoWeakNarrow >}}% of fits, LTC in
+{{< var EdgeKmtriLTwoWeakNarrow >}}% and RTC in {{< var EdgeRscLTwoWeakNarrow >}}%. So the old
 grids could have tilted both of the comparisons that matter most: RTC against LTC, and RTC against Nyström.
 The kernel methods had a second problem: their Gaussian width was set from the number of inputs alone, although the
 typical distance between points differs from dataset to dataset.
@@ -2075,8 +2080,8 @@ This figure needs JavaScript.
    two thirds of its way, and it is the weights that make predictions.
 2. Nothing at all: here the altimeter stops the hiker first. (In the motor-claims fit the tolerance came first, so making
    it stricter did help.)
-3. From about 8 decimals on, with the tolerance at $10^{-4}$. Only now would a stricter tolerance take the hiker
-   further.
+3. From about 8 decimals on, with the tolerance at $10^{-4}$. Only now can a stricter tolerance help. With 10
+   decimals, a tolerance of $10^{-5}$ takes the hiker from 7.12 on to 7.22.
 
 ```{=html}
 </details>
@@ -2104,7 +2109,7 @@ Nyström models have not been refitted, so this says nothing yet about the plann
 
 *What happens next.* We will refit every classification model in the planned comparisons, with the same penalties,
 datasets, seeds and rules, and report the old and new results side by side. We do not know whether that will widen,
-shrink or remove the lead of random centres, and a verdict could change. Until then, read the verdicts of @sec-results as
+shrink or remove the gaps between the methods, and a verdict could change. Until then, read the verdicts of @sec-results as
 provisional.
 :::
 
@@ -2337,9 +2342,10 @@ We fixed five comparisons, and the rule in the last row of @tbl-one-row, before 
 
 - **RTC** and **LTC**: triangle codes around random training points, and around $k$-means centres (@tbl-codes);
 - **SCF**: the original bank of eight clustering families (@sec-bank);
-- **RTC-local** and **SCF-local**: the same two kinds of code, plus the raw inputs, plus a copy of the raw inputs for each
-  cell of one coarse clustering, switched on only for the points in that cell. The read-out can then fit a straight-line
-  trend of its own in every cell;
+- **RTC-local** and **SCF-local**: the same two kinds of code, plus the raw inputs, plus a copy of the inputs for each
+  cell of one coarse partition, switched on only for the points in that cell. The read-out can then fit a straight-line
+  trend of its own in every cell. SCF-local uses the cells of a $k$-means run. RTC-local uses the cells of one of its own
+  random draws, so it still needs no clustering;
 - **Nyström**: Gaussian bumps instead of tents around random training points, with a tuned width and a correction,
   *whitening*, that stops overlapping bumps from counting twice;
 - **Linear** and **Linear (PCA)**: no code, just a linear model on the raw inputs, or on the space of at most 64
@@ -2442,7 +2448,7 @@ code does turn a linear model into a useful nonlinear one, and other kinds of me
 | RTC + L2 | random triangle codes (@tbl-codes) with a ridge or ridge-logistic read-out |
 | LTC + L2 | the same 2,720 triangle columns around $k$-means centres |
 | SCF + L2, SCF + L1, SCF + linear SVM | the eight-family bank with a ridge, lasso or hinge-loss (SVM) read-out |
-| SCF + raw, SCF-local, RTC-local | the code plus the raw inputs, and plus slopes inside each coarse cell (@sec-bank). RTC-local takes its cells from one of its own random draws, so it still needs no clustering |
+| SCF + raw, SCF-local, RTC-local | the code plus the raw inputs; the two *local* methods add slopes inside each coarse cell (@sec-planned) |
 | Linear, Linear (PCA) | logistic or ridge regression on the raw inputs, or on the space the codes use (at most 64 dimensions) |
 | $k$-means(512) | one big clustering with a linear read-out |
 | RFF, Nyström | random Fourier features (as many columns as SCF), or Gaussian similarities to 2,720 random training points, whitened; both with a tuned width (@tbl-random) |
@@ -2479,7 +2485,9 @@ goes from {{< var SKinEightNmLinearLTwo >}} to {{< var SKinEightNmScfLocalLTwo >
 model does at least as well, so a code is something to try, not a free upgrade. With the same ridge
 read-out, the stacked bank scores more than 0.1 point above one 512-cell $k$-means on {{< var NStackBeatsKmeans >}} of
 {{< var NStackKmeansDatasets >}} datasets; the average lead is {{< var StackOverKmeans >}} points. So codes built
-without labels do turn a linear model into a useful nonlinear one, and many clusterings beat one big one.
+without labels do turn a linear model into a useful nonlinear one. Do many clusterings beat one big one? That comparison
+cannot say, because the bank also has triangle columns. A side study kept only the bank's one-hot columns, and they still
+beat the 512-cell $k$-means on {{< var NHardBeatsKmeans >}} of {{< var NHardKmeansDatasets >}} datasets.
 
 **Which method wins where?** Of the {{< var NDatasets >}} datasets, random triangle codes come first on
 {{< var WinsKindRandomTriangleCodes >}} and stacked clusters on {{< var WinsKindStackedClusters >}}. The first places go to
@@ -2492,8 +2500,7 @@ column of RTC + L2 downwards: how dark does it get, and on what kind of data?
 ![Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner.](../paper/figures/fig_winners){#fig-winners width="100%"}
 
 Several methods are close on many datasets, and on the smallest ones a single test example can decide the winner or make
-several methods tie, so treat these counts as a rough guide rather than a ranking. Some datasets explain themselves: the
-audit label is a set of thresholds on the inputs, exactly the shape a decision tree draws.
+several methods tie, so treat these counts as a rough guide rather than a ranking.
 
 ::: {.callout-note collapse="true"}
 ## Average ranks, and the foundation models head to head (optional)
@@ -2975,11 +2982,12 @@ for practice: you know the truth, and you can always make fresh data to confirm 
    sizes. It gives one number per dataset, in points.
 3. *Judge it by your rule.* Count the wins, work out the two-sided sign-test $p$-value (@sec-stats), and write one
    sentence with a size, an uncertainty and a verdict. Then compare notes with [our run](#our-project-run).
-4. *Confirm it.* Keep the rule and run seeds 10 to 19, which you have not looked at yet. What did the first ten get wrong:
-   the direction, or the size?
+4. *Confirm it.* Keep the rule and run seeds 10 to 19, which you have not looked at yet. If ten more leave you unsure, run
+   two hundred more; they take about a minute. What did the first ten get wrong: the direction, or the size?
 5. *Then attack it.* Did either method pick a penalty at the edge of the grid? (Put `print(kind, fit.alpha_)` under the
-   `fit.fit` line to see.) What changes with one set of centres per size instead of four? With inputs that have a dense core and a thin halo? If you change the data because you
-   did not like the answer, which lesson of @sec-fair have you just met?
+   `fit.fit` line to see.) What changes with one set of centres per size instead of four? With inputs that have a dense
+   core and a thin halo? If you change the data because you did not like the answer, which lesson of @sec-fair have you
+   just met?
 
 ```{.python #project}
 import numpy as np
@@ -3107,9 +3115,9 @@ find out whether it worked. [The answers](#sec-answers) are in the last appendix
 
 The last one is about the whole method, not about one of the three:
 
-- **T5.** Which *kind* of method would you pick, and what would you give up? (a) One table, and only the score counts.
-  (b) One table feeds forty targets, and an auditor insists on a linear model. (c) One target and a linear read-out, and
-  accuracy comes first.
+- **T5.** Which *kind* of method would you pick, and what would you give up, in each case? *Case (a):* one table, and only
+  the score counts. *Case (b):* one table feeds forty targets, and an auditor insists on a linear model. *Case (c):* one
+  target and a linear read-out, and accuracy comes first.
 :::
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and

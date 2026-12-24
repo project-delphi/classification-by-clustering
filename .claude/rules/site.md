@@ -31,7 +31,8 @@ paths:
   - `::: {#sitting-N .sitting}` and `::: {.sitting-end}` open and close a sitting. The closing question carries its answer as
     `[...]{.reveal}`: a "Check" button on the page, a footnote in the PDF.
   - Questions are numbered through the whole guide (1, 2, ..., then V, T and F), and `sec-answers` answers them by the
-    same numbers. `guide.js` copies each answer under its question. In a chapter's question box, `#questions-<chapter>`,
+    same numbers. `guide.js` copies each answer under its question, and the page's header makes MathJax wait for the
+    copies. In a chapter's question box, `#questions-<chapter>`,
     those that need an optional section come last, after "*After the optional section(s):*".
   - `::: {#live-x .live}` holds a figure that the reader can move: its title, a `.live-stage` that `figures.js` fills, a
     `.live-try` list, and what the reader should see. Leave it out of the PDF with `content-visible`. Its numbers come

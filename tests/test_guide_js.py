@@ -99,6 +99,8 @@ def test_the_hiker_stops_where_the_guide_says():
     assert round(lost, 2) == 0.99 and 0.6 < way < 2 / 3  # "99% of its drop", "less than two thirds of its way"
     first = next(d for d in range(2, 11) if worked("hike(d, 1e-4).why", d=d) == "slope")
     assert f"From about {first} decimals on" in text
+    here, on = worked("[1e-4, 1e-5].map((t) => hike(10, t).w)")
+    assert f"With 10 decimals, a tolerance of $10^{{-5}}$ takes the hiker from {here:.2f} on to {on:.2f}." in text
 
 
 def test_the_verdict_figure_follows_the_report_and_breaks_where_the_guide_says():
