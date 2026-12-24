@@ -23,7 +23,7 @@ export const onFirstView = (el, fn, { threshold = 0.35, rootMargin = "0px" } = {
 };
 // A link into a page lands before the charts above its target have filled in, and they then push the target away. Hold
 // it in place until the reader moves. Going back or reloading keeps the position that the browser restores.
-function land() {
+export function land() {
   let target = null, at = null; try { target = $(decodeURIComponent(location.hash.slice(1))); } catch { /* "#50%" names nothing here */ }
   if (!target || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
   const height = () => document.body.offsetHeight, ro = new ResizeObserver(() => { target.scrollIntoView(); at = [scrollY, height()]; });
@@ -32,7 +32,7 @@ function land() {
   const moved = () => { if (at && height() === at[1] && Math.abs(scrollY - at[0]) > 2) stop(); };
   const stop = () => { ro.disconnect(); removeEventListener("scroll", moved); };
   ro.observe(document.body); addEventListener("scroll", moved, { passive: true }); setTimeout(stop, 5000);
-  for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(e, stop, { once: true, passive: true });
+  for (const e of ["wheel", "touchstart", "pointerdown", "keydown", "click"]) addEventListener(e, stop, { once: true, passive: true });
 }
 // start a heavy scene a little before it scrolls in, never on page load
 export const near = (el, fn) => onFirstView(el, fn, { threshold: 0, rootMargin: "700px 0px" });

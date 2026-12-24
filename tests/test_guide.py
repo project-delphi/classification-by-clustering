@@ -140,3 +140,46 @@ def test_guide_figures_exist():
     for name in re.findall(r"\.\./paper/figures/(\w+)\)", GUIDE):
         assert (ROOT / "paper" / "figures" / f"{name}.png").exists(), name
         assert (ROOT / "paper" / "figures" / f"{name}.pdf").exists(), name
+
+
+def test_every_question_has_an_answer():
+    """guide.js puts each answer under its question by its number, so the two lists must match one to one."""
+    questions, answers = GUIDE.split("# Answers to the questions {#sec-answers", 1)
+    answers = answers.split("\n# ", 1)[0]
+    boxes = "".join(re.findall(r"^::: \{[^}]*\.callout-tip\}\n(.*?)^:::$", questions, re.S | re.M))
+    for label in (r"(\d+)\. ", r"- \*\*([VTF]\d+)\.\*\*"):
+        asked, answered = (re.findall("^" + label, part, re.M) for part in (boxes, answers))
+        assert asked == list(dict.fromkeys(asked)) and sorted(asked) == sorted(answered)
+    assert re.findall(r"^(\d+)\. ", boxes, re.M) == [str(n) for n in range(1, 35)]
+
+
+def test_the_table_of_sittings_sends_readers_to_main_route_questions():
+    """A sitting lists only the questions that can be answered without its optional sections."""
+    rows = re.findall(r"^\| \[(\d)\. .*?\| ([^|]*) \|$", GUIDE[GUIDE.index("| Sitting "):], re.M)[:5]
+    assert [n for n, _ in rows] == list("12345")
+    for _, cell in rows:
+        for words, box in re.findall(r"\[([^]]+)\]\(#(questions-\w+)\)", cell):
+            ends = [w.strip() for w in re.split(r" to |,", words)]
+            body = re.search(r"^::: \{#%s \.callout-tip\}\n(.*?)^:::$" % box, GUIDE, re.S | re.M).group(1)
+            route = re.findall(r"^(?:- \*\*)?([VTF]?\d+)\.", body.split("*After the optional")[0], re.M)
+            assert (route[0], route[-1]) == (ends[0], ends[-1]), box
+
+
+def test_optional_sections_say_what_they_hold():
+    marked = re.findall(r"^#+ .*\{(.*\.extra.*)\}$", GUIDE, re.M)
+    assert len(marked) > 10 and all(re.search(r'#sec-[\w-]+ .*gist="[^"]{20,}\."$', m) for m in marked)
+
+
+def test_the_questions_that_close_a_sitting():
+    ends = re.findall(r"^::: \{\.sitting-end\}\n(.*?)^:::$", GUIDE, re.S | re.M)
+    assert len(ends) == 5 and stair_score([0.6]) == pytest.approx([0.585]) and "0.585" in ends[0]
+    assert code(7).tolist() == [[0, 0, 2.5, 1.5]] and "$(0,0,2.5,1.5)$" in ends[1]
+    assert code(8)[0] @ [0, 1, -1, 0] - 2 == pytest.approx(-4) and "$-4$" in ends[2]
+
+
+def test_the_project_runs_and_random_centres_win_as_often_as_it_says(capsys):
+    block = re.search(r"```\{\.python #project\}\n(.*?)```", GUIDE, re.S).group(1)
+    space: dict = {}
+    exec(compile(block, "project", "exec"), space)
+    assert capsys.readouterr().out.startswith("[") and sum(d > 0 for d in space["differences"]) == 8
+    assert "random centres won 8 of the 10" in " ".join(GUIDE.split())

@@ -1,7 +1,7 @@
 """The browser's small copy of the method (site/assets/js/mini.js) against the Python it copies.
 
-The front page computes with mini.js while the reader drags, and the student guide's figures will. If it drifted from
-the library, the page would teach something the paper does not do. Needs node; skipped without it.
+The front page and the student guide's figures compute with mini.js while the reader drags. If it drifted from the
+library, they would teach something the paper does not do. Needs node; skipped without it.
 """
 
 from __future__ import annotations
@@ -19,14 +19,14 @@ from sklearn.linear_model import Ridge
 from cbc.encoders import triangle
 from cbc.stats import hodges_lehmann, holm, sign_test
 
-MINI = Path(__file__).resolve().parents[1] / "site" / "assets" / "js" / "mini.js"
+JS = Path(__file__).resolve().parents[1] / "site" / "assets" / "js"
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node is not installed")
 
 
-def js(body: str, **data) -> dict:
-    """Run ``body`` with every function of mini.js and the keyword arguments in scope; it returns an object."""
-    script = f"""import * as M from {json.dumps(MINI.as_uri())};
+def js(body: str, module: str = "mini.js", **data) -> dict:
+    """Run ``body`` with everything ``module`` exports and the keyword arguments in scope; it returns an object."""
+    script = f"""import * as M from {json.dumps((JS / module).as_uri())};
 const D = {json.dumps(data)};
 const f = new Function("M", "D", "with (M) with (D) {{ " + {json.dumps(body)} + " }}");
 process.stdout.write(JSON.stringify(f(M, D)));"""
@@ -89,7 +89,7 @@ def test_the_tests_match_cbc_stats(n, shift):
 def test_what_the_front_page_says_about_its_own_demo():
     """Four sets of 16 centres, drawn as home.js draws them: random sets win, because k-means runs keep finding the same
     places. The k-means centres are not to blame: one run for all 64 centres beats the random pick."""
-    home = MINI.with_name("home.js").read_text()
+    home = (JS / "home.js").read_text()
     for setting in ("PENALTY = 1e-3", "TURNS = 2.5 * 2 * Math.PI", "SIZE = 16", "spirals(500", "rng(1000 * seed + s)"):
         assert setting in home
     got = js("""const T = 2.5 * 2 * Math.PI, make = (n, r) => { const X = [], y = []; for (let i = 0; i < n; i++) {

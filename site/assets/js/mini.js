@@ -1,7 +1,7 @@
 // The method in miniature, in plain JavaScript: codes around centres, a ridge read-out, and the tests that judge a
-// comparison. The front page's demo computes with these functions as the reader drags, so nothing it shows is drawn by
-// hand; the tests are for the student guide's interactive figures, which are being built. No dependency and no DOM:
-// tests/test_mini_js.py runs this file under node and checks it against NumPy, scikit-learn and cbc.stats.
+// comparison. The front page's demo and the student guide's figures (through worked.js) compute with these functions as
+// the reader drags, so nothing they show is drawn by hand. No dependency and no DOM: tests/test_mini_js.py runs this
+// file under node and checks it against NumPy, scikit-learn and cbc.stats.
 
 // ------------------------------------------------------------------ random numbers and distances
 export function rng(seed) { // mulberry32: deterministic, so a "new draw" is reproducible per click count
