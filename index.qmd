@@ -39,30 +39,31 @@ format:
 <header class="band hero"><div class="wrap top">
   <div class="herotext">
     <h1>Do clustering features need clustering?</h1>
-    <p class="lede">A linear model can only draw straight boundaries. There is an old fix: group the data into clusters, describe every point by how close it is to each cluster's centre, and fit the linear model to that description. We asked whether the clustering earns its place.</p>
-    <p class="answer"><b>It doesn't.</b> Centres picked at random did better than <span class="nowrap">k-means</span> centres on {{< var HoRscLTwoVsKmtriLTwoWins >}} of the {{< var NHeldOut >}} datasets we kept for the test, and worse on {{< var HoRscLTwoVsKmtriLTwoLosses >}}. The gain is small, but a random pick costs nothing to fit.</p>
+    <p class="lede">A linear model can only draw straight boundaries. There is an old fix: group the data into clusters, describe every point by how close it is to each cluster's centre (its <em>clustering features</em>), and fit the linear model to that description. We asked whether the clustering earns its place.</p>
+    <p class="answer"><b>It doesn't.</b> Centres picked at random from the training data did better than <span class="nowrap">k-means</span> centres on {{< var HoRscLTwoVsKmtriLTwoWins >}} of the {{< var NHeldOut >}} datasets we set aside for the comparison, tied on {{< var HoRscLTwoVsKmtriLTwoTies >}} and did worse on {{< var HoRscLTwoVsKmtriLTwoLosses >}}. The gain is small, and <a href="#open">one check is still open</a>, but a random pick costs nothing to fit.</p>
     <div class="cta"><a class="primary" href="/companion/">Start the student guide</a><a href="/tour/">Take the interactive tour</a></div>
     <p class="alt">Short of time? <a href="#found">See what we found</a>, or read the <a href="/paper/stacked-clustering-journal.pdf">short paper (PDF)</a>.</p>
   </div>
   <figure class="demo" id="demo">
     <canvas id="sp" role="img" aria-label="Two interleaved spirals of points, one teal and one pink, drawn over the model's prediction for every place in the plane"></canvas>
     <noscript><style>.demo>:not(noscript){display:none}</style><img src="/site/assets/img/fig_hero.png" width="1260" height="520" alt="Three panels on the same two-spirals data. A linear model on the raw inputs cuts the plane with one straight line. The same model on codes from many clusterings follows both arms, and so it does on closeness scores around training points picked at random."></noscript>
-    <div class="demoread"><strong id="sp-acc">–</strong><p><span>of 2,000 new points put on the right arm.</span> <span id="sp-say"></span></p></div>
+    <div class="demoread"><strong id="sp-acc">–</strong><p><span>of 2,000 new points given the right colour.</span> <span id="sp-say"></span></p></div>
     <div class="democtl">
-      <label for="sp-k">Centres: <output id="sp-kv" for="sp-k">0</output></label><input id="sp-k" type="range" min="0" max="8" value="0" step="1">
+      <label for="sp-k">Centres: <output id="sp-kv" for="sp-k">0</output></label><input id="sp-k" type="range" min="0" max="5" value="0" step="1">
       <div class="seg" id="sp-kind" role="group" aria-label="How the centres are chosen"><button type="button" aria-pressed="true" data-kind="random">Picked at random</button><button type="button" aria-pressed="false" data-kind="kmeans">Found by k-means</button></div>
       <button type="button" id="sp-new">New draw</button>
     </div>
-    <p class="demonote" id="sp-note" hidden>On this toy picture k-means gets there with fewer centres. On the real datasets <a href="#found">below</a>, with equal numbers of centres, it was usually the other way round.</p>
-    <figcaption>Drag the slider. The model is the same linear model every time, refitted in your browser; only the description of each point changes.</figcaption>
+    <p class="demonote" id="sp-note" hidden>Each set of 16 is a fresh k-means run. The runs find similar places, so another run adds little, while another random set adds new places. The centres themselves are good: a single k-means run for all 64 would beat the random pick here.</p>
+    <figcaption><b>Drag the slider.</b> Black rings are the centres, shading is the prediction, and the black line is its boundary. It is the same linear model every time, refitted in your browser. Only the description of each point changes.</figcaption>
   </figure>
 </div></header>
 
 <section class="band ways" id="start"><div class="wrap">
   <h2>Where to start</h2>
+  <p class="sectionlede">New here? Take the tour if you like to play first, or the guide if you like to work things out. Both start from <span class="nowrap">k-means</span>.</p>
   <div class="waygrid">
-    <a class="way" href="/companion/"><span class="want">Learn it</span><h3>Student guide</h3><p>Builds the method from k-means and logistic regression, with small examples to work by hand. Then it shows how to test an idea like this fairly.</p><span class="time">Five sittings of up to an hour each. Web page or PDF.</span></a>
-    <a class="way" href="/tour/"><span class="want">See it</span><h3>Interactive tour</h3><p>Move the points, the centres and the weights, and watch the boundary change. Seven stops, from a first cluster to random centres.</p><span class="time">About 30 minutes. Best on a laptop.</span></a>
+    <a class="way" href="/companion/"><span class="want">Learn it</span><h3>Student guide</h3><p>Builds the method from k-means and logistic regression, with small examples to work by hand. Then it shows how to test an idea like this fairly.</p><span class="time">Web page or PDF.</span></a>
+    <a class="way" href="/tour/"><span class="want">See it</span><h3>Interactive tour</h3><p>Stack clusterings one by one, switch algorithms, move a point, and watch what the model predicts. Seven stops.</p><span class="time">About 40 minutes. In a hurry? <span class="nowrap">Stops 2, 4 and 7.</span></span></a>
     <a class="way" href="/evidence/"><span class="want">Check it</span><h3>Evidence</h3><p>The comparisons we planned in advance, all {{< var NDatasets >}} datasets, {{< var NMethods >}} methods, and the ideas that did not help.</p><span class="time">Charts you can filter. Links to both papers.</span></a>
     <a class="way" href="/api/"><span class="want">Use it</span><h3>Python API</h3><p>A classifier and a regressor that work like any other scikit-learn estimator, in pipelines and grid search too.</p><span class="time">Install from GitHub. <span class="nowrap">Every parameter explained.</span></span></a>
   </div>
@@ -106,36 +107,39 @@ format:
         <span></span><span>constant</span><span>−3.5</span>
         <span class="tot">Prediction</span><span class="tot"></span><span class="tot">3</span>
       </div>
-      <p>The weights are ordinary linear-model weights, fitted to the labels. This is the only step that sees the labels.</p>
+      <p>The weights are ordinary linear-model weights, and fitting them is the only step that sees the labels. To predict a number, stop here: 3. To choose between two classes, look at the sign, as in the picture above: positive is pink.</p>
     </li>
   </ol>
-  <p class="why"><b>Why the boundary can bend.</b> Move the point and its scores change smoothly, each centre in its own way. With enough centres, a weighted sum of the scores can follow a curve, although the model itself is still linear.</p>
+  <p class="why"><b>Why the boundary can bend.</b> The model is linear in the scores: it multiplies each one by a weight and adds. But a score is not linear in the point's position. It is highest at its own centre and falls away on every side, like a hill. The model adds up hills, some of them upside down when a weight is negative, and enough hills can follow a curve.</p>
 </div></section>
 
 <section class="band tint" id="found"><div class="wrap">
   <h2>What we found</h2>
-  <p class="sectionlede">Eight datasets were used to develop the method. The other {{< var NHeldOut >}} played no part in that, and the rules for judging these comparisons were written down first. Each dot is one of those {{< var NHeldOut >}} datasets.</p>
+  <p class="sectionlede">Eight datasets were used to develop the method. The other {{< var NHeldOut >}} played no part in that. We fixed the rule for judging these comparisons before the final results were complete, although we had seen <a href="/evidence/#planned">earlier versions of them</a>.</p>
+  <p class="howread"><b>How to read the dots.</b> Each dot is one of the {{< var NHeldOut >}} datasets: <span class="nowrap"><i class="dot"></i> random centres scored higher,</span> <span class="nowrap"><i class="dot down"></i> lower,</span> <span class="nowrap"><i class="dot tie"></i> a tie.</span> One point is 0.01 on the dataset's own scale (accuracy, AUC or R²), so going from 0.80 to 0.81 is one point. The diamond is the typical difference, and the line through it is its 95% interval.</p>
   <table class="forest">
     <caption>Centres picked at random, compared with …</caption>
     <thead><tr><th scope="col">Compared with</th><th scope="col">Difference in score on each dataset</th><th scope="col">Result</th></tr></thead>
     <tbody>
-      <tr><th scope="row">k-means centres<span>The same score and the same number of centres. Only the way of choosing them differs.</span></th>
+      <tr><th scope="row">k-means centres<span>The same closeness formula and the same number of centres. Only how the centres are chosen differs.</span></th>
         <td class="strip" data-pair="rsc_l2,kmtri_l2" data-first="random" data-second="k-means"></td>
-        <td><b data-verdict="HoRscLTwoVsKmtriLTwo">Random is better</b><span>ahead on {{< var HoRscLTwoVsKmtriLTwoWins >}}, behind on {{< var HoRscLTwoVsKmtriLTwoLosses >}}; typically {{< var HoRscLTwoVsKmtriLTwoHL >}} points</span></td></tr>
-      <tr><th scope="row">Eight clustering algorithms, stacked<span>The elaborate version this project began with.</span></th>
-        <td class="strip" data-pair="rsc_l2,scf_l2" data-first="random" data-second="stack"></td>
-        <td><b data-verdict="HoRscLTwoVsScfLTwo">Random is better</b><span>ahead on {{< var HoRscLTwoVsScfLTwoWins >}}, behind on {{< var HoRscLTwoVsScfLTwoLosses >}}; typically {{< var HoRscLTwoVsScfLTwoHL >}} points</span></td></tr>
-      <tr><th scope="row">Nyström, a classical kernel method<span>It also uses random training points, with another score and a correction for overlap.</span></th>
+        <td><b data-verdict="HoRscLTwoVsKmtriLTwo">Random is better</b><span>ahead on {{< var HoRscLTwoVsKmtriLTwoWins >}}, tied on {{< var HoRscLTwoVsKmtriLTwoTies >}}, behind on {{< var HoRscLTwoVsKmtriLTwoLosses >}}; typically {{< var HoRscLTwoVsKmtriLTwoHL >}} points</span></td></tr>
+      <tr><th scope="row">A bank of eight clustering algorithms<span>The elaborate version this project began with.</span></th>
+        <td class="strip" data-pair="rsc_l2,scf_l2" data-first="random" data-second="bank"></td>
+        <td><b data-verdict="HoRscLTwoVsScfLTwo">Random is better</b><span>ahead on {{< var HoRscLTwoVsScfLTwoWins >}}, tied on {{< var HoRscLTwoVsScfLTwoTies >}}, behind on {{< var HoRscLTwoVsScfLTwoLosses >}}; typically {{< var HoRscLTwoVsScfLTwoHL >}} points</span></td></tr>
+      <tr><th scope="row">Nyström, a classical kernel method<span>It also starts from random training points, but measures closeness with a bell curve and corrects for centres that sit close together.</span></th>
         <td class="strip" data-pair="rsc_l2,nystrom_l2" data-first="random" data-second="Nyström"></td>
-        <td><b data-verdict="HoRscLTwoVsNystromLTwo">Nyström is better</b><span>random ahead on {{< var HoRscLTwoVsNystromLTwoWins >}}, behind on {{< var HoRscLTwoVsNystromLTwoLosses >}}; typically {{< var HoRscLTwoVsNystromLTwoHL >}} points</span></td></tr>
+        <td><b data-verdict="HoRscLTwoVsNystromLTwo">Nyström is better</b><span>random ahead on {{< var HoRscLTwoVsNystromLTwoWins >}}, tied on {{< var HoRscLTwoVsNystromLTwoTies >}}, behind on {{< var HoRscLTwoVsNystromLTwoLosses >}}; typically {{< var HoRscLTwoVsNystromLTwoHL >}} points</span></td></tr>
     </tbody>
   </table>
-  <p class="tag">One point is a hundredth of a dataset's score (accuracy, AUC or R²). The diamond is the typical difference and the line through it its 95% interval. Hover over a dot for its dataset. These are three of the five comparisons we planned; <a href="/evidence/#planned">the evidence page has all five</a>, with the tests.</p>
+  <p class="tag">Hover over a dot for its dataset. These are three of the five comparisons we planned; <a href="/evidence/#planned">the evidence page has all five</a>, with the tests.</p>
   <div class="caveats">
-    <div><h3>Other models still win on accuracy</h3>
-      <p>For the best score on one table of data, this is not the tool. On the {{< var NDatasets >}} datasets the top score went to a table model trained in advance on synthetic data {{< var WinsKindFoundationModel >}} times, to a neural network {{< var WinsKindNeuralNetwork >}} times and to a tree ensemble {{< var WinsKindTrees >}} times. Random centres came top {{< var WinsKindRandomTriangleCodes >}} times. <a href="/evidence/#who">Who wins where</a></p></div>
-    <div><h3>One check is still open</h3>
-      <p>Some of the classification models behind these dots stopped training a little before their best point. We will refit them with a stricter solver under the same rules, and show the old and new results side by side. Until then, don't read much into a gap of a few tenths of a point. <a href="/evidence/#open-check">What went wrong</a></p></div>
+    <div><h3>Why would random do better?</h3>
+      <p>Not because a random centre is a better one. Both sides stack four sets of centres at each of four sizes. <span class="nowrap">k-means</span> finds similar places in every run, so its extra sets add little, while random sets keep adding new places. With a single set at each size the two came out level on our {{< var NPhDatasets >}} development datasets, and with only 8 centres in all <span class="nowrap">k-means</span> was ahead on {{< var PhKEightLosses >}} of them. <a href="/tour/#works">See it in the tour</a></p></div>
+    <div><h3>Other models still score higher</h3>
+      <p>Random centres lifted the linear model above its score on the raw inputs on {{< var RecRscLTwoVsLinearLTwoWins >}} of all {{< var NDatasets >}} datasets. But they never came top. The best score went to a network pre-trained on made-up tables {{< var WinsKindFoundationModel >}} times, to another neural network {{< var WinsKindNeuralNetwork >}} times, to a tree ensemble {{< var WinsKindTrees >}} times, and to a linear or kernel model on the rest. <a href="/evidence/#who">See who wins where</a></p></div>
+    <div id="open"><h3>One check is still open</h3>
+      <p>Some of the classification models behind these dots stopped training before their best point. We will refit them with a stricter solver under the same rules, and show the old and new results side by side. A verdict could change: the Nyström one would fall if {{< var HoRscLTwoVsNystromLTwoFlips >}} dataset changed sides, and the <span class="nowrap">k-means</span> one if {{< var HoRscLTwoVsKmtriLTwoFlips >}} did. <a href="/evidence/#open-check">Read what went wrong</a></p></div>
   </div>
 </div></section>
 
@@ -143,23 +147,26 @@ format:
   <div>
     <h2>When it is worth using</h2>
     <ul class="plain">
-      <li><b>You need a linear model, but the pattern is curved.</b> For example, a regulator or a scoring system asks for one.</li>
-      <li><b>You ask many questions of the same inputs.</b> The scores are computed once, without labels. Each new question needs one more cheap linear fit.</li>
-      <li><b>You want a quick nonlinear baseline.</b> No clustering to run, no width to tune, one penalty to choose.</li>
+      <li><b>You want to predict many things from the same inputs,</b> such as ten yes/no labels for the same photos. The scores are computed once, without labels, and each new label needs one more cheap linear fit.</li>
+      <li><b>You want a quick nonlinear baseline.</b> There is no clustering to run and one setting to choose: how strongly to shrink the weights.</li>
+      <li><b>Your software only accepts a linear model, but the pattern is curved.</b> Each weight then belongs to a centre and not to one of your inputs, so it does not read like an ordinary coefficient.</li>
     </ul>
-    <p>If you want the best score from a method of this kind, use scikit-learn's <code>Nystroem</code>. If you want the best score on one table, use gradient boosting or a network built for tables.</p>
+    <p>If you want the best score from a method of this kind, use scikit-learn's <code>Nystroem</code> and tune its width (<code>gamma</code>). If you want the best score on one table, use gradient boosting or a network built for tables.</p>
   </div>
   <div class="install">
     <h2>Try it</h2>
-    <p class="tag">Install from GitHub (it is not on PyPI):</p>
+    <p class="tag">Install from GitHub (it is not on PyPI; Python 3.12 or newer):</p>
     <pre><button class="copy" type="button" data-copy>Copy</button><code>pip install "git+https://github.com/project-delphi/<wbr><span class="nowrap">classification-by-clustering.git@main"</span></code></pre>
     <p class="tag">or, inside a uv project:</p>
     <pre><button class="copy" type="button" data-copy>Copy</button><code>uv add "git+https://github.com/project-delphi/<wbr><span class="nowrap">classification-by-clustering.git@main"</span></code></pre>
     <pre class="code"><button class="copy" type="button" data-copy>Copy</button><code class="py">from cbc import StackedClusterClassifier
 
 # X_train, y_train, X_test, y_test: your data, as NumPy arrays
-clf = StackedClusterClassifier(bank="random-triangle", features="code")
-clf.fit(X_train, y_train)     # picks centres, fits the model
+clf = StackedClusterClassifier(
+    bank="random-triangle",   # closeness scores around random training points
+    features="code",          # the scores alone, without the raw inputs
+)
+clf.fit(X_train, y_train)
 clf.score(X_test, y_test)</code></pre>
     <p><a href="/api/">Every option, regression and more examples</a></p>
   </div>

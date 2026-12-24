@@ -280,7 +280,7 @@ const CARDS = [
   ["birch", "birch:k=32", "BIRCH", "hierarchical", "Summarise the data in one pass into many tiny sub-clusters (a CF-tree), then merge those. Built for large data.", "k = 32, 128"],
   ["spectral", "spectral:k=16", "Spectral", "graph", "Link each point to its nearest neighbours and cut the graph where links are sparse. Cells follow curved, connected shapes.", "k = 16, 64"],
   ["hdbscan", "hdbscan:mcs=15", "HDBSCAN", "density", "Clusters are regions denser than their surroundings. It picks its own number of cells, and sparse points share a 'noise' cell.", "min. cluster size 10, 40"],
-  ["rp-kmeans", "rp-kmeans:k=16:m=0", "Random-projection k-means", "random views", "k-means on a random low-dimensional 'shadow' of the data (see below). Cells are slabs along the directions the shadow drops.", "4 shadows of 6 dims, k = 64"],
+  ["rp-kmeans", "rp-kmeans:k=16:m=0", "Random-projection k-means", "random views", "k-means on a random low-dimensional 'shadow' of the data (the Random projection button above shows one). Cells are slabs along the directions the shadow drops.", "4 shadows of 6 dims, k = 64"],
   ["marginal", null, "Per-feature bins", "axis-aware (new)", "1-D k-means on each original feature alone, cutting it into a few intervals. A linear read-out on these is an additive model (a GAM).", "extended bank only"],
   ["subspace", null, "Feature-triple k-means", "axis-aware (new)", "k-means on random sets of 3 original features, so its cells can capture interactions among a few features, as a shallow tree does.", "extended bank only"],
 ];
@@ -396,7 +396,7 @@ export async function families(R, sceneReady = Promise.resolve()) {
     (bad.length ? `With so few cells, ${list(bad.map(name))} reach only ${lo === hi ? pct(lo) : `${pct(lo)}–${pct(hi)}`} purity: their cells cut across both coils. ` : "") +
     (good.length ? `${(([h, ...t]) => h.toUpperCase() + t.join(""))(list(good.map(name)))} follow${good.length > 1 ? "" : "s"} the coils (purity above 99%): ${list(good.map((t) => HOW[fam(t)]).filter(Boolean))}, so their cells run along each coil. The stacked read-out finds and uses them. ` : "") +
     (fine ? `A centroid method can catch up only by using many more cells (${esc(nice(fine))}: ${pct(pur[fine])}). ` : "") +
-    (drops.length ? `<br><b>On real tables it is different.</b> On these coils the shape of the cells matters. On the benchmark datasets, leaving out any one algorithm changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points: the algorithms all cluster the same rotated space, so they largely agree. Stop 7 takes the bank apart and finds what does matter.` : "");
+    (drops.length ? `<br><b>On real tables it is different.</b> On these coils the shape of the cells matters. On the benchmark datasets, leaving out any one algorithm changed the mean score by at most ${(100 * Math.max(...drops)).toFixed(1)} points: the algorithms all start from the same standardised inputs, so they largely agree. Stop 7 takes the bank apart and finds what does matter.` : "");
   paint(0);
   // The cards, buttons and text above are filled at once so the section keeps its height; only the WebGL context waits
   // until the scene comes near, so nav jumps past this section don't shift what is under the reader.

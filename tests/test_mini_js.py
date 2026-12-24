@@ -87,16 +87,23 @@ def test_the_tests_match_cbc_stats(n, shift):
 
 
 def test_what_the_front_page_says_about_its_own_demo():
-    """"On this toy picture k-means gets there with fewer centres": the spirals, the penalty and the grid of home.js."""
+    """Four sets of 16 centres, drawn as home.js draws them: random sets win, because k-means runs keep finding the same
+    places. The k-means centres are not to blame: one run for all 64 centres beats the random pick."""
     home = MINI.with_name("home.js").read_text()
-    assert "PENALTY = 1e-3" in home and "TURNS = 2.5 * 2 * Math.PI" in home and "spirals(500" in home
+    for setting in ("PENALTY = 1e-3", "TURNS = 2.5 * 2 * Math.PI", "SIZE = 16", "spirals(500", "rng(1000 * seed + s)"):
+        assert setting in home
     got = js("""const T = 2.5 * 2 * Math.PI, make = (n, r) => { const X = [], y = []; for (let i = 0; i < n; i++) {
         const t = Math.sqrt(r()) * T, s = i % 2 ? -1 : 1; X.push([(s * 3 * t * Math.cos(t)) / T + 0.0833 * gauss(r), (s * 3 * t * Math.sin(t)) / T + 0.0833 * gauss(r)]); y.push(i % 2 ? 1 : -1); } return {X, y}; };
-      const tr = make(500, rng(7)), te = make(1000, rng(8)), out = {random: [], kmeans: []};
-      for (let s = 1; s <= 4; s++) for (const kind of ["random", "kmeans"]) {
-        const C = kind === "random" ? pick(tr.X, 64, rng(s)) : kmeans(tr.X, 64, rng(s)).C, rows = tr.X.map((x) => triangle(x, C)), top = Math.max(...rows.flat());
+      const tr = make(500, rng(7)), te = make(1000, rng(8)), out = {random: [], kmeans: [], single: [], gap: {random: [], kmeans: []}};
+      const score = (sets) => { const code = (x) => sets.flatMap((C) => triangle(x, C)), rows = tr.X.map(code), top = Math.max(...rows.flat());
         const m = ridge(rows.map((q) => q.map((v) => v / top)), tr.y, 1e-3);
-        out[kind].push(te.X.filter((x, i) => m.predict(triangle(x, C).map((v) => v / top)) > 0 === te.y[i] > 0).length / 1000); }
+        return te.X.filter((x, i) => m.predict(code(x).map((v) => v / top)) > 0 === te.y[i] > 0).length / 1000; };
+      const near = (A, B) => A.reduce((t, a) => t + Math.min(...B.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1]))), 0) / A.length;
+      for (let seed = 21; seed <= 26; seed++) {
+        const S = {random: [0, 1, 2, 3].map((s) => pick(tr.X, 16, rng(1000 * seed + s))), kmeans: [0, 1, 2, 3].map((s) => kmeans(tr.X, 16, rng(1000 * seed + s)).C)};
+        for (const kind of ["random", "kmeans"]) { out[kind].push(score(S[kind])); out.gap[kind].push(near(S[kind][1], S[kind][0])); }
+        out.single.push(score([kmeans(tr.X, 64, rng(seed)).C])); }
       return out;""")
-    assert np.mean(got["kmeans"]) > np.mean(got["random"]) + 0.02
-    assert np.mean(got["random"]) > 0.75
+    assert np.mean(got["random"]) > np.mean(got["kmeans"]) + 0.02 and np.mean(got["random"]) > 0.8
+    assert np.mean(got["single"]) > np.mean(got["random"]) + 0.02
+    assert np.mean(got["gap"]["kmeans"]) < 0.7 * np.mean(got["gap"]["random"])  # "the runs find similar places"

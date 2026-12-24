@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 from sklearn.linear_model import Ridge
 
-from cbc import heads, metrics, stats
+from cbc import heads, metrics, report_v6, stats
 from cbc.encoders import triangle
 from cbc.heads import (
     edge_of,
@@ -521,3 +521,11 @@ def test_old_protocol_rows_are_judged_against_the_full_seed_count():
     df, narrow = split_wide(pd.DataFrame(rows))
     usual = usual_seeds(df)
     assert set(complete_seeds(df, usual)["method"]) == {"y"} and complete_seeds(narrow, usual).empty
+
+
+def test_flips_to_lose_a_verdict():
+    """17-3 and 17-4 in a family of five: how many datasets must change sides before Holm's sign test lets go."""
+    counts = {("a", "b"): (17, 3), ("a", "c"): (18, 3), ("a", "d"): (15, 6), ("a", "e"): (4, 17), ("f", "g"): (1, 8)}
+    fam = {q: {"w": w, "l": m, "p_sign": stats.sign_test([1] * w + [-1] * m)} for q, (w, m) in counts.items()}
+    assert [report_v6.flips_to_lose(fam, q) for q in (("a", "b"), ("a", "c"), ("a", "e"))] == [2, 2, 1]
+    assert report_v6.flips_to_lose(fam, ("a", "d")) == 0  # it has no verdict to lose

@@ -113,10 +113,24 @@ def test_the_answer_on_the_front_page_is_the_answer():
     assert VARS["NExploration"] == "8" and all("Eight datasets were used to develop" in PAGE[u] for u in ("/", "/evidence/"))
 
 
-def test_reading_row_three_describes_row_three():
-    assert "Its interval lies just to the right of zero" in PAGE["/evidence/"]
+def test_the_notes_under_the_planned_comparisons_describe_them():
+    text = PAGE["/evidence/"]
+    assert "This verdict is new." in text and VARS["NarRscLTwoVsKmtriLTwoVerdict"] == "no difference shown"
+    assert "Its interval lies just to the right of zero" in text and "about 8 times in 100" in text
     row = "HoRscLocalLTwoVsScfLocalLTwo"
-    assert 0 < float(VARS[row + "HLLo"]) < 0.1 and float(VARS[row + "SignP"]) > 0.05
+    assert 0 < float(VARS[row + "HLLo"]) < 0.1 and round(100 * float(VARS[row + "SignPRaw"])) == 8 and float(VARS[row + "SignP"]) > 0.05
+    row = "HoLinearPcaLTwoVsLinearLTwo"
+    assert float(VARS[row + "SignPRaw"]) < 0.05 < float(VARS[row + "SignP"])
+
+
+def test_the_caveats_on_the_front_page_match_the_studies():
+    text = PAGE["/"]
+    assert "the two came out level" in text and VARS["PhMOneWL"] == "4/0/4"
+    assert VARS["PhKEightLosses"] == "7" and VARS["NPhDatasets"] == "8"  # k-means ahead with 8 centres in all
+    assert "But they never came top." in text and VARS["WinsKindRandomTriangleCodes"] == "0"
+    named = sum(int(VARS["WinsKind" + k]) for k in ("FoundationModel", "NeuralNetwork", "Trees", "Linear", "Kernel"))
+    assert "to a linear or kernel model on the rest" in text and named == int(VARS["NDatasets"])
+    assert "if {{< var HoRscLTwoVsNystromLTwoFlips >}} dataset changed sides" in text and VARS["HoRscLTwoVsNystromLTwoFlips"] == "1"
 
 
 def test_the_worked_example_adds_up():

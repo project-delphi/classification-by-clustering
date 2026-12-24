@@ -21,6 +21,15 @@ export const onFirstView = (el, fn, { threshold = 0.35, rootMargin = "0px" } = {
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); fn(); } }, { threshold, rootMargin });
   io.observe(el);
 };
+// A link into a page lands before the charts above its target have filled in, and they then push the target away. Hold
+// it in place until the reader moves. Going back or reloading keeps the position that the browser restores.
+export function land() {
+  const target = location.hash.length > 1 && $(decodeURIComponent(location.hash.slice(1)));
+  if (!target || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
+  const ro = new ResizeObserver(() => target.scrollIntoView()), stop = () => ro.disconnect();
+  ro.observe(document.body); setTimeout(stop, 5000);
+  for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(e, stop, { once: true, passive: true });
+}
 // start a heavy scene a little before it scrolls in, never on page load
 export const near = (el, fn) => onFirstView(el, fn, { threshold: 0, rootMargin: "700px 0px" });
 
@@ -50,6 +59,7 @@ export function chrome() {
     d.addEventListener("click", (e) => { if (e.target.closest("a")) d.open = false; });
   });
   if ($("secnav")) sectionBar($("secnav"));
+  land();
   const tip = $("termtip");
   document.querySelectorAll(".term").forEach((t) => {
     t.tabIndex = 0; t.setAttribute("aria-describedby", "termtip");

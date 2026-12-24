@@ -30,12 +30,12 @@ format:
 {{< include /site/partials/_nav.qmd >}}
 
 ```{=html}
-<nav class="secnav" id="secnav" aria-label="Stops on this tour"><div class="wrap"><a href="#idea">1. The idea</a><a href="#codes">2. Codes</a><a href="#tower">3. Build-up</a><a href="#probe">4. Linear probe</a><a href="#families">5. Algorithms</a><a href="#kernel">6. Kernels</a><a href="#works">7. What does the work?</a></div></nav>
+<nav class="secnav" id="secnav" aria-label="Stops on this tour"><div class="wrap"><a href="#idea">1. The idea</a><a href="#codes">2. Cells and codes</a><a href="#tower">3. Stack them up</a><a href="#probe">4. Why it can bend</a><a href="#families">5. Eight algorithms</a><a href="#kernel">6. Why it works</a><a href="#works">7. Which part matters?</a></div></nav>
 <noscript><div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The moving figures on this page need it. The same numbers, tables and static figures are in the <a href="/paper/">full paper</a> and the <a href="/companion/">student guide</a>.</div></div></noscript>
 <div id="main" role="main">
 <header class="band pagehead"><div class="wrap">
   <h1>Interactive tour</h1>
-  <p class="lede">Seven stops, in the order the project happened. Stops 1 to 5 build a method that stacks many clusterings and feeds them to one linear model. Stop 6 explains why it works. Stop 7 takes it apart to see which pieces matter, and that is where the clustering drops out.</p>
+  <p class="lede">The front page showed where this project ended: closeness scores around some centres. The tour starts where it began, with many clusterings and a simpler description of a point: 1 for the group it falls in, 0 for every other group. Stops 1 to 5 build that first version, and stop 6 explains why it works. Stop 7 takes it apart. There the closeness score comes back under its usual name, the <b>triangle code</b>, and the clustering drops out.</p>
   <div class="goals"><b>After the tour you should be able to</b>
     <ol>
       <li>say where the labels enter, and why everything before that is unsupervised;</li>
@@ -43,13 +43,14 @@ format:
       <li>explain how one weight per cell lets a linear model draw a curved boundary, and why that makes it a kernel method;</li>
       <li>explain what a graded (triangle) code adds, and why centres picked at random can replace the clustering.</li>
     </ol>
-    <p class="tag">Allow about 30 minutes. You need linear and logistic regression, train/test splits, over-fitting and k-means. Hover over or tap <span class="term" data-def="Like this: a short definition.">dotted words</span> for a definition.</p>
+    <p>About 40 minutes. In a hurry? Do <a href="#codes">stop 2</a>, <a href="#probe">stop 4</a> and <a href="#works">stop 7</a>.</p>
+    <p class="tag">You need linear and logistic regression, train/test splits, over-fitting and k-means. Hover over or tap <span class="term" data-def="Like this: a short definition.">dotted words</span> for a definition.</p>
   </div>
 </div></header>
 
 <section class="band" id="idea"><div class="wrap">
   <p class="kicker">1 · The idea</p>
-  <h2>Three steps. Labels only enter at the last one.</h2>
+  <h2>The first version, in three steps. Labels only enter at the last one.</h2>
   <div class="steps">
     <div>
       <svg viewBox="0 0 120 80" class="ico" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 40 L60 5 L115 30 L90 75 L20 70 Z"/><path d="M60 5 L55 45 L20 70 M55 45 L115 30 M55 45 L90 75"/></g><g fill="var(--teal)"><circle cx="30" cy="40" r="3"/><circle cx="40" cy="55" r="3"/><circle cx="75" cy="30" r="3"/></g><g fill="var(--pink)"><circle cx="85" cy="55" r="3"/><circle cx="65" cy="62" r="3"/></g></svg>
@@ -159,6 +160,7 @@ format:
 <section class="band" id="kernel" style="background:var(--panel)"><div class="wrap">
   <p class="kicker">6 · Why it works: kernels</p>
   <h2>Stacked clustering is a kernel method, a cousin of the RBF SVM</h2>
+  <p class="aside"><b>New to kernels?</b> A kernel is a score for how similar two points are. Cluster codes give you one for free: count the clusterings in which the two points share a cell. The claim below says that a linear model on the codes is the same thing as a method that predicts from these counts. If that is enough for now, play with the scene, skip the proof and go on to <a href="#works">stop 7</a>.</p>
   <div class="split rev">
     <div>
       <p>An RBF (radial basis function) support vector machine predicts from <b>similarities</b>: it scores a new point by a weighted sum of how similar it is to each training point. A <span class="term" data-def="A similarity score k(x, x′) that equals the dot product of two points' feature vectors, φ(x)·φ(x′), for some feature map φ. (Not the operating-system meaning.)">kernel</span> is such a similarity, written as a dot product of feature vectors. The cluster code is a feature vector, so it defines a kernel. The claim below makes this exact. (<span class="term" data-def="Ridge regression written in terms of similarities: predict f(x) = Σᵢ αᵢ k(xᵢ, x), with α chosen to fit the training labels under an L2 penalty.">Kernel ridge regression</span> is ridge written with similarities; a <span class="term" data-def="A linear classifier trained with the hinge loss max(0, 1 − y·f(x)): zero once a point is on the right side with a margin. 'Kernel SVM' is the same with similarities in place of features.">linear SVM</span> is a linear classifier trained with the hinge loss.)</p>
@@ -200,13 +202,13 @@ format:
 </div></section>
 
 <section class="band" id="works" style="background:var(--panel)"><div class="wrap">
-  <p class="kicker">7 · What does the work?</p>
+  <p class="kicker">7 · Which part matters?</p>
   <h2>Taking the method apart: graded codes and random centres</h2>
-  <p>The bank has eight algorithms at several sizes, and a few of its codes are graded scores rather than one-hot. Which ingredient matters? We removed one at a time, and replaced others with controls, keeping the splits and the read-out fixed.</p>
+  <p>The bank has eight algorithms at several sizes, and a few of its codes are graded scores rather than one-hot. Which ingredient matters? We removed one at a time, and replaced others with controls, keeping the splits and the read-out fixed. We used {{< var NExploration >}} datasets to develop the method and set the other {{< var NHeldOut >}} aside for the final comparison.</p>
 
   <h3 class="sub" id="triangle">1 · One ingredient does most of the work</h3>
   <p class="aside" id="ablres" data-needs="ablation"></p>
-  <p><b>What is a triangle code?</b> A one-hot code says only "nearest centre: 3". A <b>triangle code</b> (<span class="term" data-def="Named after the triangle shape of the score as a function of distance; introduced by Coates and Ng (2011) for image features.">named after its shape</span>) gives every centre a score: the point's <i>average</i> distance to all centres minus its distance to that centre, or 0 if that is negative. Only centres nearer than average get a positive score, and the nearest gets the largest. <b>Example.</b> Distances to 4 centres are 1, 2, 4, 5 (average 3): triangle code (2, 1, 0, 0), one-hot (1, 0, 0, 0). Move the point slightly, to distances 2, 1.5, 4, 4.5 (average 3): triangle code (1, 1.5, 0, 0). The nearest centre changed, so the one-hot code jumped, but the triangle code shifted only a little. It is graded, but it is <i>not</i> a set of probabilities: the scores do not add up to 1 (unlike the probabilities of a Gaussian mixture).</p>
+  <p><b>What is a triangle code?</b> It is the closeness score from the front page. A one-hot code says only "nearest centre: 3". A <b>triangle code</b> (<span class="term" data-def="Named after the triangle shape of the score as a function of distance; introduced by Coates and Ng (2011) for image features.">named after its shape</span>) gives every centre a score: the point's <i>average</i> distance to all centres minus its distance to that centre, or 0 if that is negative. Only centres nearer than average get a positive score, and the nearest gets the largest. <b>Example.</b> Distances to 4 centres are 1, 2, 4, 5 (average 3): triangle code (2, 1, 0, 0), one-hot (1, 0, 0, 0). Move the point slightly, to distances 2, 1.5, 4, 4.5 (average 3): triangle code (1, 1.5, 0, 0). The nearest centre changed, so the one-hot code jumped, but the triangle code shifted only a little. It is graded, but it is <i>not</i> a set of probabilities: the scores do not add up to 1 (unlike the probabilities of a Gaussian mixture).</p>
   <p>The difference that matters shows up <i>inside</i> a cell. There the one-hot code never changes, which is why each clustering at stop 4 added a flat step. The triangle score keeps changing as the point moves, so a linear model on it can tell where inside the cell a point sits.</p>
   <div class="panel">
     <canvas id="sc" style="width:100%;display:block;touch-action:none" aria-label="Five centres on a line, a draggable point, and the one-hot, triangle, Gaussian and softmax scores"></canvas>
@@ -240,8 +242,12 @@ format:
     <p>Hint: in the scene at stop 6, <i>Random Voronoi centres</i> averaged into a smooth bump, while <i>Re-seeded k-means</i> barely blurred.</p>
     <p class="ans" id="rtcres">The results are loading.</p>
   </details>
-  <p><b>Why random centres can work.</b> Each random draw of centres gives a triangle code. The dot product of two points' codes, averaged over many independent draws, settles to one fixed similarity, just as random waves settle to the Gaussian kernel at stop 6. Like the Gaussian it is largest for nearby points, so a linear model on RTC behaves like a kernel method with that similarity. Averaging only smooths when the draws <i>disagree</i>: independent random picks disagree a lot, k-means restarts mostly agree. (An exact copy of a set of centres would add nothing: doubling every column has the same effect as halving the penalty in step 3, and the penalty's strength is chosen on validation data in any case.) The averaging argument predicts two things: extra random draws should help more than k-means restarts, and k should matter little, because a centre scores above 0 for every point closer to it than average, and that average distance is about the same whether k is 8 or 512.</p>
-  <p class="aside" id="mechres"></p>
+  <p><b>Why random centres can work.</b> Each random draw of centres gives a triangle code. The dot product of two points' codes, averaged over many independent draws, settles to one fixed similarity, just as random waves settle to the Gaussian kernel at stop 6. Like the Gaussian it is largest for nearby points, so a linear model on RTC behaves like a kernel method with that similarity. Averaging only smooths when the draws <i>disagree</i>: independent random picks disagree a lot, k-means restarts mostly agree. (An exact copy of a set of centres would add nothing: repeating every column has the same effect as halving the penalty in step 3, and the penalty's strength is chosen on validation data in any case.)</p>
+  <p>The argument also says that the size of a random set should matter little. A centre scores above 0 for every point closer to it than average, and that average distance is about the same whether k is 8 or 512.</p>
+  <details class="check"><summary>Predict again. Give both sides one set of centres at each of the four sizes. Which does better, random or k-means? Now give both sides eight sets at each size. Which gains more? Then open.</summary>
+    <p>Hint: averaging only smooths when the sets disagree.</p>
+    <p class="ans" id="mechres">The results are loading.</p>
+  </details>
 
   <h3 class="sub" id="nystrom">3 · The classical cousin: Nyström</h3>
   <p>Kernel methods have used random training points for a long time. <b>Nyström</b> (Williams and Seeger, 2001) picks random training points, which it calls <i>landmarks</i>; they play the part of our centres. It describes each point by a Gaussian bump around each landmark, and then corrects for landmarks whose bumps overlap, so that two nearby landmarks don't count the same evidence twice. This correction is called <i>whitening</i>. Nyström differs from RTC in three ways: the bump shape, the correction, and a bump width that must be tuned.</p>

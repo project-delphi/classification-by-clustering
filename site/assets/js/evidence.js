@@ -46,7 +46,9 @@ function results(R) {
     `${SHOW.length} of ${B.methods.length} methods shown; the table in section 4 has most of the rest. Hover or tap a row for the scores.`;
   const excluded = ds.filter((d) => !(R.gap[d.id] && R.gap[d.id][OURS] !== null)).map((d) => d.name);
   $("gapnote").textContent = (excluded.length ? `Not shown: ${excluded.join(", ")}. A linear model already matches the trees there, so there is no gap to close. ` : "") +
-    "On small, easy datasets (such as Iris) the gap is only a few test points, so this scale exaggerates noise.";
+    "On small, easy datasets (such as Wine) the gap is only a few test points, so this scale exaggerates noise.";
+  const closed = ds.map((d) => R.gap[d.id]?.[CODE]).filter((v) => v != null).sort((a, b) => a - b), n = closed.length;
+  $("gapsee").innerHTML = `<b>What to see.</b> RTC lies to the right of 0 on ${closed.filter((v) => v > 0).length} of these ${n} datasets, so it usually beats the linear model. It reaches 1 on only ${closed.filter((v) => v >= 1).length}. On the median dataset it closes ${((closed[(n - 1) >> 1] + closed[n >> 1]) / 2).toFixed(2)} of the gap to the best trees.`;
   const svg = $("gap"), fig = $("gapfig"), tip = $("tip");
   const lo = -0.6, hi = 1.3;
   const draw = () => {
@@ -85,7 +87,7 @@ function results(R) {
   new ResizeObserver(draw).observe(fig);
 
   // ---- who wins where: rank matrix + per-dataset scoreboard
-  const order = [OURS, CODE, "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "rf", "hgb", "catboost", "tabpfn", "tabicl"].filter((m) => nm[m]);
+  const order = [OURS, CODE, "kmtri_l2", "scf_local_l2", "scf_raw_l2", "scf_l2", "scf_l1", "scf_svm", "linear_l2", "linear_l1", "kmeans_l2", "rff_l2", "nystrom_l2", "svm_rbf", "knn", "mlp", "realmlp", "tabm", "rf", "hgb", "catboost", "tabpfn", "tabicl"].filter((m) => nm[m]);
   const rank = (d) => { // rank only the methods that ran; ties share a rank
     const row = B.mean[d.id], v = order.map((m) => row[m]).filter((x) => x !== null && x !== undefined);
     return Object.fromEntries(order.map((m) => [m, row[m] === null || row[m] === undefined ? null : 1 + v.filter((x) => x > row[m] + 1e-9).length]));
@@ -130,9 +132,9 @@ function results(R) {
   const aboutL = { miniboone: "Particle physics: is a detector event an electron neutrino (signal) or a muon neutrino? Reconstructed-event variables from the MiniBooNE experiment.", diabetes130: "Hospital records from 130 US hospitals (1999–2008): will a diabetic patient be readmitted within 30 days? One visit per patient, so no patient is in both train and test.", airlines: "US domestic flights: will this flight arrive late? Airline, airports, day, departure time and scheduled length, all known before take-off.", black_friday: "Retail: how much will a customer spend on a product? Customer age, occupation and city, and the product's category codes.", sgemm: "GPU engineering: how long does a matrix-multiply kernel run under its tuning settings (log run time)? Strong interactions between settings." };
   const about = { bank_marketing: "Will a customer sign up for a term deposit after a phone campaign? (Portuguese bank)", fremtpl: "Will a French motor insurance policy report a claim this year? (Used to set insurance prices.)", cas_reserving: "Insurers pay claims over many years. From the first 3 years of payments, predict the share of premiums paid out in claims after 10 years. (Used to set aside reserves; real US filings.)", polish_bankruptcy: "Will a Polish company go bankrupt within 1 to 5 years? From 64 balance-sheet and profit-and-loss ratios.", taiwan_bankruptcy: "Will a Taiwanese listed company go bankrupt? From 95 financial ratios.", credit_default: "Will a credit-card client default next month? (Taiwan)", audit_risk: "Is a firm flagged high-risk in an external audit? (India) The flag is the auditors' own rule: high-risk unless every finding is in its lowest band. So this tests how well a method recovers a scoring rule, not fraud prediction.", dow_jones: "Will a Dow Jones stock go up next week? A buy signal from this week's prices and volumes. (2011)" };
   $("cards").innerHTML = bus.map((d) => {
-    const row = B.mean[d.id], win = R.winners[d.id], ours = row[OURS], lin = row.linear_l2;
+    const row = B.mean[d.id], win = R.winners[d.id], lin = row.linear_l2;
     const pr = d.pos_rate ? ` Only ${(100 * d.pos_rate).toFixed(1)}% are positive: always answering "no" would be ${(100 * (1 - d.pos_rate)).toFixed(1)}% accurate, but its AUC is 0.5.` : "";
-    return `<article class="card"><h3>${esc(d.name)}</h3><p>${esc((about[d.id] || aboutL[d.id] || "") + pr)}</p><dl>${d.n ? `<dt>Size</dt><dd>${d.n.toLocaleString()} rows × ${d.d} features</dd>` : ""}<dt>Score</dt><dd>${METRIC[d.metric]}</dd><dt>Best</dt><dd>${esc(nm[win])} ${fmt(row[win])}</dd><dt>Ours</dt><dd>RTC-local ${fmt(ours)}</dd><dt>Linear</dt><dd>${fmt(lin)}</dd></dl><button class="link" data-d="${d.id}">Scoreboard ↑</button></article>`;
+    return `<article class="card"><h3>${esc(d.name)}</h3><p>${esc((about[d.id] || aboutL[d.id] || "") + pr)}</p><dl>${d.n ? `<dt>Size</dt><dd>${d.n.toLocaleString()} rows × ${d.d} features</dd>` : ""}<dt>Score</dt><dd>${METRIC[d.metric]}</dd><dt>Best</dt><dd>${esc(nm[win])} ${fmt(row[win])}</dd><dt>Ours</dt><dd>RTC ${fmt(row[CODE])}, RTC-local ${fmt(row[OURS])}</dd><dt>Linear</dt><dd>${fmt(lin)}</dd></dl><button class="link" data-d="${d.id}">Scoreboard ↑</button></article>`;
   }).join("");
   $("cards").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b) return; board(b.dataset.d); $("who").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
 
@@ -143,7 +145,7 @@ function results(R) {
     $("lcards").innerHTML = large.map((d) => {
       const row = B.mean[d.id] || {}, win = (R.winners || {})[d.id];
       const pr = d.pos_rate ? ` ${(100 * d.pos_rate).toFixed(1)}% positive, so scored by AUC.` : "";
-      return `<article class="card"><h3>${esc(d.name)}</h3><p>${esc((aboutL[d.id] || "") + pr)}</p><dl>${d.n ? `<dt>Size</dt><dd>${d.n.toLocaleString()} rows × ${d.d} features</dd>` : ""}<dt>Score</dt><dd>${METRIC[d.metric]}</dd><dt>Best</dt><dd>${esc(nm[win] || "–")} ${fmt(row[win])}</dd><dt>Ours</dt><dd>RTC-local ${fmt(row[OURS])}</dd><dt>Linear</dt><dd>${fmt(row.linear_l2)}</dd></dl><button class="link" data-d="${d.id}">Scoreboard ↑</button></article>`;
+      return `<article class="card"><h3>${esc(d.name)}</h3><p>${esc((aboutL[d.id] || "") + pr)}</p><dl>${d.n ? `<dt>Size</dt><dd>${d.n.toLocaleString()} rows × ${d.d} features</dd>` : ""}<dt>Score</dt><dd>${METRIC[d.metric]}</dd><dt>Best</dt><dd>${esc(nm[win] || "–")} ${fmt(row[win])}</dd><dt>Ours</dt><dd>RTC ${fmt(row[CODE])}, RTC-local ${fmt(row[OURS])}</dd><dt>Linear</dt><dd>${fmt(row.linear_l2)}</dd></dl><button class="link" data-d="${d.id}">Scoreboard ↑</button></article>`;
     }).join("");
     $("lcards").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b) return; board(b.dataset.d); $("who").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
     document.querySelectorAll('[data-n="svmmax"]').forEach((e) => R.svm_max_n && (e.textContent = R.svm_max_n.toLocaleString()));
@@ -192,7 +194,7 @@ function results(R) {
   if (R.extensions) {
     const Ex = R.extensions.rows, items = [["scf", "SCF (code only)", "ring", "--gray"], ["scf_raw", "SCF + raw inputs", "sq", "--teal"], ["extended+raw", "SCF + bins + triples + raw", "dot", "--pink"]];
     const val = (d, k) => k === "scf_raw" ? B.mean[d]?.scf_raw_l2 : Ex[d]?.[k];
-    const gapOf = (d, v) => { const m = B.mean[d]; if (!m || v == null) return null; const t = Math.max(m.rf ?? -Infinity, m.hgb ?? -Infinity), den = t - m.linear_l2; return Math.abs(den) > 0.005 ? (v - m.linear_l2) / den : null; };
+    const gapOf = (d, v) => { const m = B.mean[d]; if (!m || v == null) return null; const t = Math.max(m.rf ?? -Infinity, m.hgb ?? -Infinity), den = t - m.linear_l2; return den > 0.005 ? (v - m.linear_l2) / den : null; };
     let xf = 0;
     $("exf").innerHTML = filters.map(([n], i) => `<button aria-pressed="${i === 0}" data-i="${i}">${n}</button>`).join("");
     $("exnote").innerHTML = items.map(([, n, sh, c]) => `<svg width="16" height="16" style="vertical-align:-3px" viewBox="-8 -8 16 16">${mark(sh, 0, 0, css(c))}</svg> ${n}`).join("&nbsp;&nbsp; ");
@@ -278,7 +280,7 @@ function results(R) {
     new ResizeObserver(drawLE).observe(f2);
   } else $("lefig").closest(".knob").hidden = true;
 
-  $("find").innerHTML = facts(R).findings.map(([head, text]) => `<li><b>${esc(head)}</b>${esc(text)}</li>`.replaceAll("k-means", '<span class="nowrap">k-means</span>')).join("");
+  $("find").innerHTML = facts(R).findings.map(([head, text]) => `<li><b>${esc(head)}</b>${text}</li>`.replaceAll("k-means", '<span class="nowrap">k-means</span>')).join("");
 }
 
 chrome();

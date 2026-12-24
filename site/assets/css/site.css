@@ -31,6 +31,7 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .sitenav .brand{font:700 16px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;flex:0 1 auto;min-width:0}
 /* the brand is the one item allowed to shrink (with an ellipsis), so the row can never run past the screen edge */
 .brand span{overflow:hidden;text-overflow:ellipsis;padding:2px 0}
+@media(max-width:1100px){.sitenav .brand{font-size:15px}} /* the whole title fits beside the menu at 1024 */
 .brand::before{content:"";width:14px;height:14px;flex:none;border-radius:3px;background:linear-gradient(135deg,var(--pink) 0 50%,var(--teal) 50% 100%)}
 .menu{display:flex;align-items:center;gap:clamp(14px,1.9vw,26px);margin-left:auto}
 .menu>a,.drop summary{padding:8px 0;border-bottom:2px solid transparent}
@@ -48,7 +49,7 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .droplist b{display:block;font-weight:600}
 .droplist span{display:block;font-size:13px;line-height:1.4;color:var(--ink2)}
 .secnav{position:sticky;top:57px;z-index:7;background:var(--panel);border-bottom:1px solid var(--rule);font-size:14px}
-.secnav>.wrap{box-sizing:content-box;display:flex;gap:4px clamp(12px,2vw,28px);padding:0 max(5vw,16px);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.secnav>.wrap{box-sizing:content-box;display:flex;gap:4px clamp(12px,1.6vw,28px);padding:0 max(5vw,16px);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .secnav a{flex:none;padding:10px 0;text-decoration:none;color:var(--ink2);border-bottom:2px solid transparent}
 .secnav a:hover{color:var(--ink)}
 .secnav a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--pink)}
@@ -79,6 +80,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .tag{font-size:13px;color:var(--ink2)}
+#gapnote,#gaplegend{max-width:none}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.5vw,32px);margin-top:22px}
 .steps div{border-top:2px solid var(--ink);padding-top:10px}
 .steps code{font-size:14px}
@@ -141,12 +143,14 @@ table.rank th{height:110px;vertical-align:bottom;padding:4px 2px}
 table.rank th span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
 table.rank td{text-align:center;padding:5px 3px;cursor:pointer}
 table.rank td:first-child{text-align:left;white-space:nowrap}
+table.rank th:last-child{text-align:left}
 table.rank td.w{text-align:left;font-weight:600;color:var(--ink)}
 table.rank tr:hover td,table.rank tr.sel td{outline:1px solid var(--pink)}
 table.rank tr.sel td:first-child{font-weight:700}
 .r1{background:#0e3d7e;color:#fff;font-weight:700}.r2{background:#1757ac;color:#fff}.r3{background:#2370cd;color:#fff}.r4{background:#338ced;color:#fff}.r5,.r6,.r7{color:#06222e}.r5{background:#6aabf1}.r6{background:#9dc8f7}.r7{background:#cce3fd}.r8,.r9{background:transparent;color:var(--ink2)}
 table.rank td.ours{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--pink) 70%,transparent)}
 .board h3{margin-bottom:4px}
+@media(min-width:901px) and (min-height:720px){.board{position:sticky;top:112px}} /* in view while the reader clicks down the table */
 .board svg{width:100%;display:block;overflow:visible}
 .guide{margin-top:22px}
 .guide ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px}
@@ -317,6 +321,9 @@ details h4.glh:first-of-type{margin-top:10px}
 .forest td:last-child{padding-right:0}
 .forest td b{font-size:16px;display:block}
 .forest th span,.forest td>span{display:block;margin-top:5px;font-weight:400;font-size:14px;line-height:1.45;color:var(--ink2);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pink);vertical-align:-1px}
+.dot.down{background:var(--gray)}
+.dot.tie{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--ink2)}
 .strip svg{display:block;overflow:visible}
 .strip .zero{stroke:var(--ink);stroke-width:1.5}
 .strip circle{cursor:pointer;stroke:var(--panel);stroke-width:1}
@@ -329,13 +336,16 @@ details h4.glh:first-of-type{margin-top:10px}
 .strip .mid{fill:var(--ink)}
 .strip text{stroke:none;font-size:12.5px}
 .forest+.tag{max-width:104ch}
-.caveats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,48px);margin-top:30px}
+.caveats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:30px}
+.howread{margin-top:14px;max-width:86ch}
 .caveats h3,.twocol h3,.opencheck h3{font-size:19px;font-weight:700}
 .twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,48px);margin-top:16px}
 .pagehead{padding-bottom:clamp(20px,2.4vw,34px)}
 .pagehead .lede{font-size:19px;max-width:70ch}
 .pagehead .names{max-width:86ch}
 .pagehead .goals{margin-top:20px}
+.readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px;font-size:15px}
+.readings .reading{margin-top:0}
 .reading,.opencheck{margin-top:22px;padding:16px 20px;border-radius:10px;background:var(--bg);max-width:88ch}
 .opencheck p{max-width:80ch}
 .next h2{margin-bottom:4px}
@@ -348,4 +358,4 @@ details h4.glh:first-of-type{margin-top:10px}
 .sitefoot h2{font-size:16px;margin-bottom:8px}
 .sitefoot ul{list-style:none;margin:0;padding:0;line-height:2}
 .sitefoot p{margin:0;font-size:13.5px;line-height:1.55}
-@media(max-width:900px){.how,.caveats,.twocol{grid-template-columns:minmax(0,1fr)}.waygrid{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.footmap{grid-template-columns:repeat(2,minmax(0,1fr))}.forest,.forest tbody,.forest tr,.forest th,.forest td{display:block;width:auto!important}.forest thead{display:none}}
+@media(max-width:900px){.how,.caveats,.twocol,.readings{grid-template-columns:minmax(0,1fr)}.waygrid{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.footmap{grid-template-columns:repeat(2,minmax(0,1fr))}.forest,.forest tbody,.forest tr,.forest th,.forest td{display:block;width:auto!important}.forest thead{display:none}}
