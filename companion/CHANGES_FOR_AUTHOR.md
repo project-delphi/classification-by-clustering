@@ -1,5 +1,9 @@
 # Changes to the student guide: for the author
 
+> **Superseded names (PR #17, 2026-12-24).** These notes record the guide as PR #16 left it. The "disguises" are
+> now called *views*: `fig_disguises` is `fig_views`, §6 is "One pipeline, five questions" (`@sec-views`), and
+> questions D1–D4 are V1–V4.
+
 Branch `site/guide-connections`, cut from `main` at `170bc19`. Local commits only: nothing pushed, no pull
 request, GitHub Pages not republished. Written 2026-12-21 by a headless Claude Code job ("Job G").
 

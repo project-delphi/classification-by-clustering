@@ -997,6 +997,9 @@ def v6_numbers(out: dict, cmd):
                 cmd(f"{k}ReTau", f"{re['tau']:.2f}")
                 cmd(f"{k}BeyondWins", s["beyond_2se"][0])
                 cmd(f"{k}BeyondLosses", s["beyond_2se"][1])
+    fam, row = out.get("fam_ho", {}), ("rsc_l2", "kmtri_l2")
+    if row in fam:  # the guide takes this row apart: Holm multiplies the smallest of m p-values by m, the next by m - 1
+        cmd("HoRscLTwoVsKmtriLTwoHolmFactor", len(fam) - sorted(fam, key=lambda q: fam[q]["p_sign"]).index(row))
     for (a, b, key), s in out.get("scaling_ctl", {}).items():
         if s:
             k = f"Scl{mk(key)}{mk(a)}Vs{mk(b)}"
