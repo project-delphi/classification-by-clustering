@@ -1,0 +1,239 @@
+---
+pagetitle: "Evidence | Clustering Features Without Clustering"
+description: "The planned comparisons, every dataset and method, what did not help, and how to reproduce it all."
+format:
+  html:
+    minimal: true
+    html-table-processing: none
+    css: ../site/assets/css/site.css
+    include-in-header:
+      text: |
+        <link rel="canonical" href="https://project-delphi.github.io/classification-by-clustering/evidence/">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Clustering Features Without Clustering">
+        <meta property="og:title" content="Evidence: clustering features without clustering">
+        <meta property="og:description" content="The planned comparisons, every dataset and method, what did not help, and how to reproduce it all.">
+        <meta property="og:url" content="https://project-delphi.github.io/classification-by-clustering/evidence/">
+        <meta property="og:image" content="https://project-delphi.github.io/classification-by-clustering/site/assets/img/fig_hero.png">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="Evidence: clustering features without clustering">
+        <meta name="twitter:description" content="The planned comparisons, every dataset and method, what did not help, and how to reproduce it all.">
+        <meta name="twitter:image" content="https://project-delphi.github.io/classification-by-clustering/site/assets/img/fig_hero.png">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+---
+
+<!-- The evidence page: hand-written HTML, charts by site/assets/js/evidence.js from site/data/results.json. Static numbers
+     are Quarto variables written by `cbc report`. -->
+
+{{< include /site/partials/_nav.qmd >}}
+
+```{=html}
+<nav class="secnav" id="secnav" aria-label="On this page"><div class="wrap"><a href="#planned">1. Main test</a><a href="#findings">2. Findings</a><a href="#results">3. All methods</a><a href="#who">4. Who wins</a><a href="#realdata">5. Real data</a><a href="#knobs">6. Add-ons</a><a href="#reproduce">7. Check it yourself</a></div></nav>
+<noscript><div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The moving figures on this page need it. The same numbers, tables and static figures are in the <a href="/paper/">full paper</a> and the <a href="/companion/">student guide</a>.</div></div></noscript>
+<div id="main" role="main">
+<header class="band pagehead"><div class="wrap">
+  <h1>Evidence</h1>
+  <p class="lede">We compared {{< var NMethods >}} methods on {{< var NDatasets >}} datasets. The first section is the test the project stands on: five comparisons planned in advance, on datasets that played no part in developing the method. Everything after it is context.</p>
+  <p class="names"><b>Three short names.</b> <b>RTC</b> (random triangle codes): closeness scores around centres picked at random. <b>LTC</b> (learned triangle codes): the same scores around k-means centres. <b>SCF</b> (stacked cluster features): the full bank of eight clustering algorithms this project began with. New to these? Take the <a href="/tour/">tour</a> first.</p>
+</div></header>
+
+<section class="band tint" id="planned"><div class="wrap">
+  <p class="kicker">1 · The main test</p>
+  <h2>Five comparisons, planned in advance</h2>
+  <div class="twocol">
+    <div><h3>The datasets</h3><p>Eight datasets were used to develop the method, so they are left out here. The other {{< var NHeldOut >}} played no part in developing it. They were not entirely unseen: an earlier benchmark had already run on them.</p></div>
+    <div><h3>The rule</h3><p>We wrote the comparisons, the tests and the rule down before the final results came in (<a href="https://github.com/project-delphi/classification-by-clustering/blob/main/reviews/analysis_plan.md">the plan</a>). One side is called <b>better</b> if a <span class="term" data-def="Count the datasets where each side is ahead. If the two were equally good, the count would look like fair coin tosses. The p-value says how surprising a split at least this lopsided would be.">sign test</span>, corrected for making five comparisons, gives p &lt; 0.05 and the typical difference points the same way. Otherwise we say that <b>no difference was shown</b>.</p></div>
+  </div>
+  <table class="forest">
+    <caption>One dot per dataset. Differences are in points: a point is a hundredth of the dataset's score.</caption>
+    <thead><tr><th scope="col">Question</th><th scope="col">Difference in score on each dataset</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1. Random centres or <b class="nowrap">k-means</b> centres?<span>RTC against LTC. The same score, the same number of centres.</span></th>
+        <td class="strip" data-pair="rsc_l2,kmtri_l2" data-first="random" data-second="k-means"></td>
+        <td><b data-verdict="HoRscLTwoVsKmtriLTwo">Random is better</b><span>ahead / tied / behind: {{< var HoRscLTwoVsKmtriLTwoWL >}}<br>typical difference {{< var HoRscLTwoVsKmtriLTwoHL >}} [{{< var HoRscLTwoVsKmtriLTwoHLLo >}}, {{< var HoRscLTwoVsKmtriLTwoHLHi >}}]<br>p = {{< var HoRscLTwoVsKmtriLTwoSignP >}}</span></td></tr>
+      <tr><th scope="row">2. Random centres or the full bank?<span>RTC against SCF, the stack of eight clustering algorithms.</span></th>
+        <td class="strip" data-pair="rsc_l2,scf_l2" data-first="random" data-second="bank"></td>
+        <td><b data-verdict="HoRscLTwoVsScfLTwo">Random is better</b><span>ahead / tied / behind: {{< var HoRscLTwoVsScfLTwoWL >}}<br>typical difference {{< var HoRscLTwoVsScfLTwoHL >}} [{{< var HoRscLTwoVsScfLTwoHLLo >}}, {{< var HoRscLTwoVsScfLTwoHLHi >}}]<br>p = {{< var HoRscLTwoVsScfLTwoSignP >}}</span></td></tr>
+      <tr><th scope="row">3. The same, when the model also sees the raw inputs?<span>RTC-local against SCF-local. Both also get the inputs themselves and extra slopes in each coarse cell.</span></th>
+        <td class="strip" data-pair="rsc_local_l2,scf_local_l2" data-first="random" data-second="bank"></td>
+        <td><b data-verdict="HoRscLocalLTwoVsScfLocalLTwo">No difference shown</b><span>ahead / tied / behind: {{< var HoRscLocalLTwoVsScfLocalLTwoWL >}}<br>typical difference {{< var HoRscLocalLTwoVsScfLocalLTwoHL >}} [{{< var HoRscLocalLTwoVsScfLocalLTwoHLLo >}}, {{< var HoRscLocalLTwoVsScfLocalLTwoHLHi >}}]<br>p = {{< var HoRscLocalLTwoVsScfLocalLTwoSignP >}}</span></td></tr>
+      <tr><th scope="row">4. Random centres or Nyström?<span>RTC against the classical kernel method that also uses random training points.</span></th>
+        <td class="strip" data-pair="rsc_l2,nystrom_l2" data-first="random" data-second="Nyström"></td>
+        <td><b data-verdict="HoRscLTwoVsNystromLTwo">Nyström is better</b><span>ahead / tied / behind: {{< var HoRscLTwoVsNystromLTwoWL >}}<br>typical difference {{< var HoRscLTwoVsNystromLTwoHL >}} [{{< var HoRscLTwoVsNystromLTwoHLLo >}}, {{< var HoRscLTwoVsNystromLTwoHLHi >}}]<br>p = {{< var HoRscLTwoVsNystromLTwoSignP >}}</span></td></tr>
+      <tr><th scope="row">5. Does squeezing wide data to 64 columns help a linear model?<span>A control. The clusterings see wide data in 64 columns, so we checked what that step does on its own.</span></th>
+        <td class="strip" data-pair="linear_pca_l2,linear_l2" data-first="64 columns" data-second="all columns"></td>
+        <td><b data-verdict="HoLinearPcaLTwoVsLinearLTwo">No difference shown</b><span>ahead / tied / behind: {{< var HoLinearPcaLTwoVsLinearLTwoWL >}}<br>typical difference {{< var HoLinearPcaLTwoVsLinearLTwoHL >}} [{{< var HoLinearPcaLTwoVsLinearLTwoHLLo >}}, {{< var HoLinearPcaLTwoVsLinearLTwoHLHi >}}]<br>p = {{< var HoLinearPcaLTwoVsLinearLTwoSignP >}}</span></td></tr>
+    </tbody>
+  </table>
+  <p class="tag">The diamond is the typical difference (the <span class="term" data-def="Average the differences in every pair of datasets, each with itself too, and take the median of those averages. One extreme dataset moves it very little.">Hodges–Lehmann estimate</span>) and the line through it its 95% interval, also given in square brackets. Hover over a dot to see its dataset in every row.</p>
+  <div class="reading"><b>Reading row 3.</b> Its interval lies just to the right of zero, yet the verdict is "no difference shown". We had fixed the rule on the sign test, and its p-value is above 0.05. A rule written down first is only worth something if you keep to it when it is inconvenient.</div>
+  <div class="opencheck" id="open-check"><h3>An open check: some models stopped training too early</h3>
+    <p>The classification models here are fitted step by step by scikit-learn's standard solver, which stops when it sees no more progress. Our features are stored in single precision, and at that precision the solver can miss the last improvements, stop early and still report success. We found this when we refitted some of the models with a stricter solver. The regression models are not affected, because they have an exact formula.</p>
+    <p>We have finished re-checking two development datasets so far. The scores moved on one and hardly at all on the other. Next we will refit every classification model in these five comparisons, with the same penalties, datasets, seeds and rules, and publish the old and new results side by side. We don't yet know whether a verdict will change. Until then, treat gaps of a few tenths of a point on classification datasets with caution.</p></div>
+</div></section>
+
+<section class="band" id="findings"><div class="wrap">
+  <p class="kicker">2 · Findings</p>
+  <h2>What we found, in one list</h2>
+  <ul class="find" id="find"><li>The list is computed from the results file and needs JavaScript. The <a href="/paper/">full paper</a> has the same findings in its results section.</li></ul>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+  <p class="kicker">3 · Results on <span data-n="datasets">many</span> datasets</p>
+  <h2 id="resh">How much of the gap to the best trees does each method close?</h2>
+  <p>Datasets use different scores, so we put them on one scale: <b>gap closed = (method − linear) ÷ (best tree ensemble − linear)</b>, all measured on held-out test data. <b>0</b> means "as good as a linear model on the raw inputs", <b>1</b> means "as good as the better of random forest and gradient boosting" (the usual champions on tables of data), above 1 beats them, and below 0 is worse than linear. Example: linear 0.80, best tree 0.90 and a method at 0.85 gives 0.5.</p>
+  <p class="tag" id="gapnote"></p>
+  <details class="explain"><summary>What are all these methods? (grouped)</summary>
+    <h4 class="glh">Ours: a linear model on a description built without labels</h4>
+    <dl class="gloss">
+      <dt>RTC</dt><dd>Closeness scores (triangle codes) around training points picked at random, read by a linear model with an L2 penalty. No clustering is fitted (<a href="/tour/#works">tour, stop 7</a>).</dd>
+      <dt>RTC-local</dt><dd>RTC plus the raw inputs, plus an extra set of slopes for each coarse cell, all fitted together in one linear model. The cells come from one of its own random draws, so it still needs no clustering.</dd>
+      <dt>LTC</dt><dd>The same scores as RTC, around k-means centres.</dd>
+      <dt>SCF + L2 / L1</dt><dd>The full bank of eight clustering algorithms, read by a linear model with an L2 or an L1 penalty. SCF + lin. SVM uses a linear support vector machine instead.</dd>
+      <dt>SCF+raw, SCF-local</dt><dd>SCF plus the raw inputs, and plus slopes for each coarse k-means cell.</dd>
+    </dl>
+    <h4 class="glh">Baselines with the same protocol</h4>
+    <dl class="gloss">
+      <dt>Linear L2 / L1</dt><dd>Logistic or ridge (L2) / lasso (L1) regression on the raw inputs: the floor.</dd>
+      <dt>k-means(512)</dt><dd>A single k-means with 512 cells and a linear read-out. It tests whether stacking many clusterings matters.</dd>
+      <dt>Random cosine features (RFF)</dt><dd>Random Fourier features: random cosine waves of the inputs that approximate the Gaussian kernel (<a href="/tour/#kernel">tour, stop 6</a>), with about as many columns as our codes.</dd>
+      <dt>Nyström</dt><dd>The classical way to approximate a Gaussian-kernel machine with random training points (<a href="/tour/#nystrom">tour, stop 7</a>).</dd>
+      <dt>RBF SVM</dt><dd>A support vector machine with the Gaussian kernel (exact, trained on up to <span data-n="svm">10,000</span> points).</dd>
+      <dt>kNN</dt><dd>Nearest neighbours.</dd>
+      <dt>MLP</dt><dd>A neural network with one or two hidden layers of 256 units. Unlike our codes, it learns its features using the labels.</dd>
+      <dt>Random forest, gradient boosting</dt><dd>Two tree ensembles. Gradient boosting has long been the usual winner on tabular data.</dd>
+    </dl>
+    <h4 class="glh">Current tabular learners, at their authors' settings</h4>
+    <dl class="gloss">
+      <dt>CatBoost</dt><dd>A gradient-boosted tree library.</dd>
+      <dt>RealMLP, TabM</dt><dd>Two neural networks built for tables.</dd>
+      <dt>TabPFN v2, TabICL</dt><dd>Tabular foundation models: networks pre-trained on many synthetic tables. Given a new table, they take its training rows as input and predict the test rows in one forward pass, with no weights updated and nothing tuned (<i>in-context learning</i>). Larger training sets are cut to a random <span data-n="tabpfn">10,000</span> rows. Datasets with too many input columns are skipped (more than <span data-n="tabpfnfeat">500</span> for TabPFN v2; more than <span data-n="tabiclfeat">200</span> for TabICL, the most this laptop's memory allowed), and TabPFN v2 also skips those with more than <span data-n="tabpfncls">10</span> classes. They run at their defaults, as context.</dd>
+    </dl>
+  </details>
+  <div class="seg" id="gapf" role="group" aria-label="Filter datasets"></div>
+  <p class="tag" id="gaplegend"></p>
+  <div class="panel" style="margin-top:12px"><div class="fig" id="gapfig" style="min-height:560px"><svg id="gap"></svg><div class="tip" id="tip"></div></div></div>
+  <details class="check"><summary>Check yourself</summary>
+    <p><b>Q1.</b> A linear model scores 0.70, the best tree ensemble 0.80, and a method 0.65. What share of the gap does the method close? <b>Q2.</b> Why put every dataset on this scale instead of comparing raw scores?</p>
+    <p class="ans"><b>A1.</b> (0.65 − 0.70) ÷ (0.80 − 0.70) = −0.5: it is worse than the linear model. <b>A2.</b> Datasets use different scores (accuracy, AUC, R²) and differ in how much room there is above a linear model, so raw differences can't be compared or averaged.</p>
+  </details>
+</div></section>
+
+<section class="band" id="who" style="background:var(--panel)"><div class="wrap">
+  <p class="kicker">4 · Which method wins where</p>
+  <h2>No method wins everywhere. Here is who wins on what.</h2>
+  <p>Each row is a dataset and each column a method. Darker means a better rank on that dataset (1 = best, ties share a rank, "–" = not run). Click a dataset for its scoreboard.</p>
+  <p class="try" id="whotry">Try this: click <b>Two spirals</b>, then <b>Adult</b>. Which kinds of method win on a smooth, low-dimensional shape, and which on census-style tables with many categories? Small datasets (Iris, Wine) can be won by a single test example, so treat their wins as ties.</p>
+  <div class="seg" id="whof" role="group" aria-label="Filter datasets"></div>
+  <div class="who">
+    <div class="scroll"><table id="whotbl" class="rank"></table><button class="link" id="whoall" aria-pressed="false">Show all methods</button></div>
+    <div class="board panel"><h3 id="bdh">Pick a dataset</h3><p class="tag" id="bdm"></p><svg id="bd"></svg></div>
+  </div>
+  <div class="guide" id="guide"></div>
+</div></section>
+
+<section class="band" id="realdata" data-needs="realdata"><div class="wrap">
+  <p class="kicker">5 · Real-world data</p>
+  <h2>Business and finance, and five large public datasets</h2>
+  <div id="business" data-needs="business">
+  <h3 class="sub">Marketing, insurance, bankruptcy, credit, audit and stocks</h3>
+  <p><span data-n="business">Several</span> real, public datasets. Some are <b>imbalanced</b>: for example, only a few percent of firms go bankrupt, so a model that always predicts "fine" would score a high accuracy and be useless. For those we use <span class="term" data-def="Area under the ROC curve: the probability that the model ranks a random positive case above a random negative one. 0.5 = guessing, 1 = perfect ranking.">ROC-AUC</span> instead.</p>
+  <div class="cards" id="cards"></div>
+  <details class="check"><summary>Check yourself</summary>
+    <p><b>Q.</b> 3% of firms go bankrupt. A model gives every firm the same score and answers "not bankrupt". What are its accuracy and its AUC?</p>
+    <p class="ans"><b>A.</b> Accuracy 97%, but AUC 0.5: it ranks no bankrupt firm above a healthy one. That is why the imbalanced sets are scored by AUC.</p>
+  </details>
+  </div>
+  <div id="large" data-needs="large">
+  <h3 class="sub">Large real-world data, up to 100,000 rows each</h3>
+  <p>A fair criticism of many method papers is that the datasets are small, clean or synthetic. These five come from particle physics, hospital records, aviation, retail and GPU engineering. Each has <span data-n="largemin">70,000</span> to 100,000 rows after preprocessing (larger sources are subsampled to 100,000). Every method uses the same protocol as everywhere else on this page (the exact RBF SVM is trained on a <span data-n="svmmax">10,000</span>-row sample, because its cost grows with the square of the rows).</p>
+  <p class="tag" id="largetake"></p>
+  <div class="cards" id="lcards"></div>
+  </div>
+</div></section>
+
+<section class="band" id="knobs" data-needs="knobs"><div class="wrap">
+  <p class="kicker">6 · Settings and add-ons</p>
+  <h2>Settings, add-ons, and two ideas that did not help</h2>
+  <p>Four experiments, one per panel: a · how many cells, b · which extra features, c · other ways to combine clusterings, d · fewer labels. Each uses the same splits and model selection as the benchmark. (Giving rare classes more weight is covered in the <a href="/paper/#sec-knobs">full paper</a>.)</p>
+
+  <div class="knob">
+    <div>
+      <h3>a · Does the number of cells k matter?</h3>
+      <p>Grey line: <b>one</b> hard k-means clustering with k cells, from 2 to 2,048, read out by the same L2 model. Pink line: the <b>whole <span class="term" data-def="The bank: the fixed list of clusterings that SCF fits, each algorithm at several numbers of cells. The default bank has eight algorithms and about 20 clusterings in all.">bank</span></b> with every algorithm's number of cells multiplied by ¼, ½, 1 or 2 (open circle: the bank as benchmarked). The bank has clusterings of many sizes, so each pink point is placed at the size of its biggest k-means (512 cells at ×1). In total the bank at ×1 has about <span data-n="grcols">2,600</span> columns, and at ×½ fewer than one 2,048-cell k-means.</p>
+      <p class="try"><b>Read it:</b> on kin8nm, the grey line climbs with k but stops far below the pink. Then click Letter: there one 2,048-cell k-means does catch the bank as benchmarked. The bank also differs by having triangle and mixture codes, so this test shows that one hard clustering is not enough, not which ingredient of the bank matters. The <a href="/tour/#triangle">tour's last stop</a> points to the graded code.</p>
+      <div class="seg" id="grdata" role="group" aria-label="Dataset"></div>
+      <p class="tag" id="grnote"></p>
+    </div>
+    <div class="fig" id="grfig" style="min-height:330px"><svg id="gr"></svg></div>
+  </div>
+
+  <div class="knob">
+    <div>
+      <h3>b · Raw features and axis-aware clusterings</h3>
+      <p>All eight algorithms in the bank cluster the same space: the standardised inputs, rotated and cut down by <span class="term" data-def="Principal component analysis: rotate the data so the first axes carry the most variance, and keep the first 64 when there are more columns than that.">PCA</span> when there are many columns. So every feature enters every distance. If only a few features matter, the cells get diluted: with 2 useful features and 30 noise features, distances are mostly noise. Tree ensembles split one feature at a time and don't have this problem. Two new families cluster <b>original features</b> instead:</p>
+      <ul class="plain">
+        <li><b>Per-feature bins</b>: 1-D k-means on each feature (<span data-bank="marginal.k">8</span> intervals). With a linear read-out this fits a step function of each feature and adds them up. That is an additive model, like a <span class="term" data-def="Generalised additive model: the prediction is a sum of one smooth (here, step-shaped) function per feature, f₁(x₁) + f₂(x₂) + …">GAM</span>.</li>
+        <li><b>Feature triples</b>: k-means on <span data-bank="subspace.n_members">8</span> random sets of <span data-bank="subspace.dim">3</span> original features (<span data-bank="subspace.k">32</span> cells each). Its cells can capture <i>interactions</i> (effects of one feature that depend on another), but only among features that happen to share a group.</li>
+      </ul>
+      <p>Rows show the gap-closed scale from section 3 (0 = linear, 1 = best tree ensemble). They compare the default code (SCF), the code plus raw inputs (SCF+raw), and the code plus both new families plus raw inputs.</p>
+      <p class="try"><b>Read it:</b> each row runs from the grey ring (code only) to the pink dot (code + bins + triples + raw). Filter to <b>Business</b>: the bars are longest there. Then find kin8nm and Phoneme, where the dot sits slightly left of the ring: when every feature matters together, cutting features apart adds nothing.</p>
+      <div class="seg" id="exf" role="group" aria-label="Filter datasets"></div>
+      <p class="tag" id="exnote"></p>
+    </div>
+    <div class="panel"><div class="fig" id="exfig" style="min-height:520px"><svg id="ex"></svg><div class="tip" id="extip"></div></div></div>
+  </div>
+
+  <div class="knob" data-needs="combine">
+    <div>
+      <h3>c · Stack them, merge them, or cross them?</h3>
+      <p>Stacking (gluing the codes side by side) is one way to combine clusterings. We also tried:</p>
+      <ul class="plain">
+        <li><b>Consensus.</b> Merge all clusterings into one "agreed" clustering that groups points which are often together. (A classic cluster-ensemble method.)</li>
+        <li><b>Crossing.</b> Intersect pairs of coarse clusterings, so a cell is "k-means cell 3 <i>and</i> Ward cell 7". The model can then give a weight to that combination, not just to each cell separately (an <i>interaction</i>).</li>
+        <li><b>Stack + crossed / + consensus.</b> Keep the stack and add the new cells.</li>
+      </ul>
+      <p class="tag">Bars show the mean change in test score (×100) against stacking the hard (0/1) codes alone. Right of zero is better.</p>
+    </div>
+    <div class="fig" id="cbfig" style="min-height:380px"><svg id="cb"></svg></div>
+  </div>
+
+  <div class="knob">
+    <div>
+      <h3 id="leh">d · If the clusterings see all the data, do we need fewer labels?</h3>
+      <p>Clustering needs no labels, so the clusterings can use every training input while the linear model sees only a small labelled fraction. The baselines see only the labelled points. If points in the same cell tended to share a label, a few labels per cell would be enough, and this head start would help.</p>
+      <p class="try">Read the chart at the left edge (fewest labels): is the thick pink line above the others? If unlabelled data helped, it would stay high while the others drop.</p>
+      <p>It doesn't: with few labels, SCF is no better, and often worse, than a plain linear model. Our explanation is that the targets need many small cells, and each cell needs its own labelled examples.</p>
+      <div class="seg" id="ledata" role="group" aria-label="Dataset"></div>
+    </div>
+    <div class="fig" id="lefig" style="min-height:380px"><svg id="le"></svg></div>
+  </div>
+</div></section>
+
+<section class="band ink" id="reproduce"><div class="wrap split repro">
+  <div>
+    <p class="kicker">7 · Check it yourself</p>
+    <h2>Every number comes from one command</h2>
+    <p>The command on the right rebuilds the data, the experiments, the figures, both papers and this site. The datasets carry fingerprints, the runs are seeded, and an interrupted run picks up where it stopped. A prompt file lets Claude Code drive the whole pipeline and compare the result with our reference numbers.</p>
+    <p>Also in the repository: <a href="https://github.com/project-delphi/classification-by-clustering/blob/main/reviews/analysis_plan.md">the analysis plan</a>, written before the final results, and the <a href="https://github.com/project-delphi/classification-by-clustering/tree/main/reviews">referee reports with our response</a>.</p>
+  </div>
+  <div><pre><button class="copy" type="button" data-copy>Copy</button><code>git clone https://github.com/project-delphi/classification-by-clustering
+cd classification-by-clustering
+make env        # the pinned Python environment
+make smoke      # a check of the whole pipeline, a few minutes
+make all        # data, experiments (hours), report, site, papers
+make verify     # compare with our reference numbers
+
+# or hand the whole thing to Claude Code:
+./scripts/reproduce_with_claude.sh</code></pre></div>
+</div></section>
+</div>
+```
+
+{{< include /site/partials/_footer.qmd >}}
+
+```{=html}
+<script type="module" src="/site/assets/js/evidence.js"></script>
+```

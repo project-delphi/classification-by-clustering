@@ -1,30 +1,15 @@
-// Shared helpers for the microsite modules (site.js, explainers.js).
+// Helpers for the three.js scenes of the tour (tour.js, explainers.js). Page chrome and plain helpers are in core.js.
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
-
-export const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const $ = (id) => document.getElementById(id);
-export const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-export const pct = (v) => (100 * v).toFixed(1) + "%";
-export const getJSON = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
-export const pressed = (box, el) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === el)));
+import { reduce } from "./core.js";
 
 // colour helpers ---------------------------------------------------------
-export const TEAL = new THREE.Color("#138fb5"), PINK = new THREE.Color("#ff2e7e"), MID = new THREE.Color("#d9e4e8");
+export const TEAL = new THREE.Color("#138fb5");
+export const PINK = new THREE.Color("#ff2e7e");
+const MID = new THREE.Color("#d9e4e8");
 export const ramp = (p, out = new THREE.Color()) => p < 0.5 ? out.copy(TEAL).lerp(MID, p * 2) : out.copy(MID).lerp(PINK, (p - 0.5) * 2);
 export const GLASS = ["#7fd1e8", "#ffd36e", "#a6e3a1", "#f5a3c7", "#b7a6f5", "#8fe3d0", "#ffb38a", "#9ec5ff", "#e9e38b", "#f7b2b2", "#c3e88d", "#d0b3ff"];
 export const cellColor = (lab) => GLASS[((lab * 2654435761) >>> 0) % GLASS.length];
-export const FAM = { kmeans: "k-means", "kmeans-tri": "triangle k-means", gmm: "Gaussian mixture", bisecting: "bisecting k-means", ward: "Ward (hierarchical)", spectral: "spectral", hdbscan: "HDBSCAN (density)", birch: "BIRCH", "rp-kmeans": "random-projection k-means", marginal: "per-feature bins", subspace: "feature-triple k-means" };
-export const nice = (t) => { // "kmeans:k=32:s=0" -> "k-means, 32 cells"
-  const [f, ...r] = t.split(":"), get = (p) => (r.find((x) => x.startsWith(p)) || "").slice(p.length);
-  return (FAM[f] || f) + (get("k=") ? `, ${get("k=")} cells` : get("mcs=") ? `, min. cluster size ${get("mcs=")}` : "") + (get("m=") ? ` #${+get("m=") + 1}` : "");
-};
-export const onFirstView = (el, fn, { threshold = 0.35, rootMargin = "0px" } = {}) => {
-  if (!("IntersectionObserver" in window)) { fn(); return; }
-  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); fn(); } }, { threshold, rootMargin });
-  io.observe(el);
-};
 
 export function visibleLoop(el, tick) {
   let on = false, raf = 0;
@@ -69,11 +54,3 @@ export function orbit(camera, canvas, speed) {
   return c;
 }
 export const lights = (scene) => { scene.add(new THREE.HemisphereLight(0xffffff, 0x8fb6c4, 2.2)); const s = new THREE.DirectionalLight(0xffffff, 1.6); s.position.set(6, 14, 8); scene.add(s); };
-
-export function countUp(el, to) {
-  if (reduce) { el.textContent = to; return; }
-  const t0 = performance.now();
-  const step = (t) => { const u = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-

@@ -8,7 +8,7 @@ $primary: #06222e;
 $link-color: #b0124f;
 $navbar-bg: #dff1f7;
 $navbar-fg: #06222e;
-$navbar-hl: #b0124f;
+$navbar-hl: #06222e;
 $code-color: #0b5f7d;
 
 /*-- scss:rules --*/
@@ -21,3 +21,26 @@ figure img { background: #fff; }
 .table { font-variant-numeric: tabular-nums; font-size: 0.86rem; }
 .table td, .table th { white-space: nowrap; }
 .theorem, .proof, .remark { border-left: 3px solid #b9d9e4; padding-left: 0.9rem; }
+
+// The menu of the hand-written pages (.sitenav in site.css), so that moving between the two kinds of page changes nothing
+.navbar { padding: 0; min-height: 56px; border-bottom: 1px solid #b9d9e4; font-size: 15px; }
+.navbar .navbar-container { padding: 0 max(3vw, 16px); }
+.navbar .navbar-brand { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 9px; padding: 0; }
+.navbar .navbar-brand::before { content: ""; width: 14px; height: 14px; flex: none; border-radius: 3px; background: linear-gradient(135deg, #ff2e7e 0 50%, #138fb5 50% 100%); }
+.navbar .navbar-nav.me-auto { margin-left: auto !important; margin-right: 0 !important; }
+.navbar .navbar-nav .nav-link { white-space: nowrap; border-bottom: 2px solid transparent; }
+.navbar .navbar-nav .nav-link:hover { border-color: #b9d9e4; }
+.navbar .navbar-nav .nav-link.active { font-weight: 600; border-color: #ff2e7e; }
+.navbar .dropdown-item { font-size: 15px; }
+@media (min-width: 992px) {
+  .navbar .navbar-nav .nav-link { padding: 8px 0; margin: 0 clamp(7px, 0.95vw, 13px); }
+}
+@media (min-width: 992px) and (max-width: 1100px) { // the whole menu still fits on one line
+  .navbar .navbar-brand { font-size: 15px; }
+  .navbar .navbar-nav .nav-link { margin: 0 7px; }
+}
+.nav-footer { font-size: 14px; padding: 18px max(3vw, 16px); }
+.nav-footer .nav-footer-left { flex: 1 1 auto; }
+.nav-footer .nav-footer-center, .nav-footer .nav-footer-right { flex: 0 0 auto; }
+.nav-footer .nav-link { padding: 0 22px 0 0; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; color: #06222e; font-size: 14px; }
+nav[role=doc-toc] a { overflow-wrap: anywhere; } // class names in the API page's contents are longer than the column

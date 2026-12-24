@@ -1,10 +1,13 @@
-# Quarto website: the microsite (index.qmd) and the paper (paper/index.qmd -> HTML + PDF).
+# Quarto website. Hand-written pages: index.qmd (front page), tour/, evidence/. Quarto pages: companion/ (student guide),
+# paper/ (HTML + PDF), api/.
 # Every number and table comes from `cbc report` (_variables.yml, paper/tables, paper/figures).
 project:
   type: website
   output-dir: _site
   render:
     - index.qmd
+    - tour/index.qmd
+    - evidence/index.qmd
     - paper/index.qmd
     - companion/index.qmd
     - api/index.qmd
@@ -19,27 +22,43 @@ website:
   favicon: site/assets/favicon.svg
   repo-url: https://github.com/project-delphi/classification-by-clustering
   page-navigation: false
+  # the same entries, words and order as site/partials/_nav.qmd, which serves the hand-written pages
   navbar:
+    title: "Clustering features without clustering"
+    collapse-below: lg
     left:
       - href: index.qmd
-        text: Overview
-      - text: Papers
-        menu:
-          - text: "Short paper: Do Clustering Features Need Clustering?"
-          - href: paper/stacked-clustering-journal.pdf
-            text: "Short paper (PDF): the journal version"
-          - text: "---"
-          - text: "Full paper: Clustering Features Without Clustering"
-          - href: paper/index.qmd
-            text: "Full paper (HTML): every experiment"
-          - href: paper/stacked-clustering.pdf
-            text: "Full paper (PDF)"
+        text: Home
       - href: companion/index.qmd
         text: Student guide
+      - href: tour/index.qmd
+        text: Interactive tour
+      - href: evidence/index.qmd
+        text: Evidence
+      - text: Papers
+        menu:
+          - href: paper/stacked-clustering-journal.pdf
+            text: "Short paper (PDF): the one to read first"
+          - href: paper/index.qmd
+            text: "Full paper (web page): every experiment"
+          - href: paper/stacked-clustering.pdf
+            text: "Full paper (PDF)"
       - href: api/index.qmd
         text: API
-    right:
-      - icon: github
-        href: https://github.com/project-delphi/classification-by-clustering
-        aria-label: Source code on GitHub
-
+      - href: https://github.com/project-delphi/classification-by-clustering
+        text: GitHub ↗
+  page-footer:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: companion/index.qmd
+        text: Student guide
+      - href: tour/index.qmd
+        text: Interactive tour
+      - href: evidence/index.qmd
+        text: Evidence
+      - href: paper/stacked-clustering-journal.pdf
+        text: Short paper (PDF)
+      - href: api/index.qmd
+        text: API
+    border: true

@@ -45,7 +45,9 @@ src/cbc/
 configs/          full.yaml (paper), smoke.yaml (CI), run_v*.yaml (partial runs: `extends: full.yaml`), reference manifests
 paper/            research paper: index.qmd + sections/*.qmd, refs.bib; figures/ and tables/ are generated
 submission/       separate Quarto project: anonymous TMLR / NeurIPS versions and the public journal PDF
-companion/        student guide (HTML + PDF)      api/  API reference      index.qmd + site/  the microsite
+companion/        student guide (HTML + PDF)      api/  API reference
+index.qmd         front page of the website      tour/  interactive explainers      evidence/  every result, with filters
+site/             what those three pages share: partials/ (menu, footer), assets/js, assets/css; data/ is generated
 reviews/          referee reports, response, analysis_plan.md (the pre-registered v6 analysis)
 prompts/ scripts/ headless reproduction (reproduce.md, reproduce_with_claude.sh), make_supplement.py, fetch_tabpfn_weights.py
 .claude/agents/   reviewer personas for student-facing text: undergrad-reviewer, pedagogy-reviewer
@@ -126,4 +128,4 @@ The Makefile exports `PYTHONHASHSEED=0`. Export it yourself when you call `uv ru
 | `experiments.md` | `experiments/`, `methods.py`, `runner.py`, `data.py`, `configs/`, `results/` | benchmark parts and the wide protocol, adding a baseline or dataset, large sets, modern baselines and their weights |
 | `report.md` | `report.py`, `report_v6.py`, `style.py`, `stats.py`, generated outputs | adding a figure or number, tables for PDF and HTML, wide-row replacement, incomplete seeds |
 | `writing.md` | `paper/`, `submission/`, `companion/`, `_quarto.yml` | page limits, keeping the submission text in sync, NeurIPS status, Quarto and LaTeX gotchas |
-| `site.md` | `index.qmd`, `site/`, `companion/` | undergraduate audience and reviewer agents, data-driven text, laptop-only layout, Quarto settings that must stay |
+| `site.md` | `index.qmd`, `tour/`, `evidence/`, `site/`, `companion/` | undergraduate audience and reviewer agents, one menu on every page, data-driven text, laptop-only layout, Quarto settings that must stay |
