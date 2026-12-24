@@ -1633,7 +1633,7 @@ comparisons (@sec-explore). The second divides the *rows* of one dataset, and it
 both sides of the first split. The first protects the *conclusion*: an idea is not tested on the data that suggested
 it. The second protects each *score*: a model is not graded on rows it has seen.
 
-![Two splits that answer different questions. Top: whole datasets are kept for exploration or for confirmation. Bottom: inside every dataset, rows are used for fitting, for choosing the penalty, or for the final score. The centres of RTC, LTC and SCF use the inputs of all the training rows, but no labels.](../paper/figures/fig_splits){#fig-splits width="100%"}
+![Two splits that answer different questions. Top: whole datasets are kept for exploration or for confirmation. Bottom: inside every dataset, rows are used for fitting, for choosing the penalty, or for the final score. The centres come from the training rows' inputs, never from labels or test rows. On large datasets, some clusterings in the SCF bank are fitted on a random subsample of those rows.](../paper/figures/fig_splits){#fig-splits width="100%"}
 
 ## Lesson 1: tuning grids must contain their optimum {#sec-grids}
 

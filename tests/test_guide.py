@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 from sklearn.linear_model import Ridge
 
 from cbc import report
@@ -29,6 +30,10 @@ def test_staircase_weights_are_a_small_penalty_ridge_fit():
     fit = Ridge(alpha=1e-3).fit(np.hstack(report.stair_code(x)), x)
     assert np.allclose(fit.coef_, np.concatenate(report.STAIR_WEIGHTS), atol=6e-4)
     assert fit.intercept_ == pytest.approx(report.STAIR_INTERCEPT, abs=6e-4)
+    for cuts, block in zip(report.STAIR_CUTS, report.stair_code(x)):  # panel (b): fitted alone, a step is a midpoint
+        edges = np.array([0.0, *cuts, 1.0])
+        alone = Ridge(alpha=1e-3).fit(block, x).predict(block)
+        assert np.allclose(alone, block @ (edges[:-1] + edges[1:]) / 2, atol=1e-3)
 
 
 def test_staircase_scores_match_the_table():
@@ -114,6 +119,21 @@ def test_internal_links_have_a_target():
     # Quarto cannot number an unnumbered section, so those need a plain link, not an @reference
     numbered = ids - set(re.findall(r"\{#(sec-[\w-]+)[^}]*\.unnumbered", GUIDE))
     assert set(re.findall(r"@((?:sec|tbl|fig|lem)-[\w-]*\w)", GUIDE)) <= numbered
+
+
+def test_worded_verdicts_match_the_generated_ones():
+    """The guide puts a few results into words. If a rerun changes one of them this fails: rewrite the sentence."""
+    v = yaml.safe_load((ROOT / "_variables.yml").read_text())
+    ltc, scf, local, nys, pca = five = ("RscLTwoVsKmtriLTwo", "RscLTwoVsScfLTwo", "RscLocalLTwoVsScfLocalLTwo",
+                                        "RscLTwoVsNystromLTwo", "LinearPcaLTwoVsLinearLTwo")
+    better, none = "RTC better", "no difference shown"
+    assert [v[f"Ho{k}Verdict"] for k in five] == [better, better, none, "Nyström better", none]
+    assert v[f"Nar{ltc}Verdict"] == v[f"Nar{nys}Verdict"] == none  # "passed only under the final protocol"
+    assert (v[f"Sens{ltc}Verdict"], v[f"Sens{nys}Verdict"]) == (better, none)  # without the split-sensitive datasets
+    assert max(five, key=lambda k: abs(float(v[f"Ho{k}HL"]))) == scf  # "the largest of the five planned comparisons"
+    # the annotated row says that the raw p times this factor is the Holm p, which a running maximum could break
+    holm = int(v[f"Ho{ltc}HolmFactor"]) * float(v[f"Ho{ltc}SignPRaw"])
+    assert holm == pytest.approx(float(v[f"Ho{ltc}SignP"]), abs=1e-3)
 
 
 def test_guide_figures_exist():

@@ -1789,8 +1789,6 @@ def fig_staircase():
     """The student guide's one-dimensional example, from fixed toy cuts only (no results files): (a) three
     clusterings of [0, 1] on aligned number lines, (b) each fitted alone to y = x, (c) the three staircases a joint
     fit adds up, and (d) their sum, which changes value at every cut of every clustering."""
-    from sklearn.linear_model import Ridge
-
     colors = [style.BLUE, style.ORANGE, style.AQUA]
     x = np.linspace(0, 1, 2001)
     blocks = stair_code(x)
@@ -1816,8 +1814,9 @@ def fig_staircase():
     ax.set_title("(a) three clusterings, with cell numbers", fontsize=7.5)
     ax = axes[0, 1]
     for m, (cs, B, col) in enumerate(zip(STAIR_CUTS, blocks, colors)):
-        ax.plot(x, Ridge(alpha=1e-6).fit(B, x).predict(B), color=col, lw=1.4,
-                label=f"$\\pi_{m + 1}$ alone: {len(cs) + 1} steps")
+        edges = np.array([0.0, *cs, 1.0])
+        middles = (edges[:-1] + edges[1:]) / 2  # the best single value for y = x on an interval is its middle
+        ax.plot(x, B @ middles, color=col, lw=1.4, label=f"$\\pi_{m + 1}$ alone: {len(cs) + 1} steps")
     ax.set_title("(b) each clustering fitted alone", fontsize=7.5)
     ax = axes[1, 0]
     for m, (B, w, col) in enumerate(zip(blocks, STAIR_WEIGHTS, colors)):
@@ -1851,7 +1850,8 @@ def fig_staircase():
 def fig_splits():
     """The two splits the student guide keeps apart: whole datasets into exploration and held-out sets (which ideas
     may be tested where), and the rows of one dataset into fitting, validation and test rows (what a model may see)."""
-    held = len(REGISTRY) - len(report_v6.EXPLORATION)
+    n, explore = len(REGISTRY), len(report_v6.EXPLORATION)
+    held = n - explore
     fig, axes = plt.subplots(2, 1, figsize=(6.9, 3.1), gridspec_kw={"height_ratios": [1.29, 1.94]})
 
     def bar(ax, parts, title):
@@ -1866,16 +1866,18 @@ def fig_splits():
         ax.axis("off")
         ax.set_title(title, fontsize=7.8, loc="left")
 
-    n = len(REGISTRY)
-    bar(axes[0], [(len(report_v6.EXPLORATION) / n, style.ORANGE, f"{len(report_v6.EXPLORATION)} exploration", "find ideas,\nchoose variants"),
-                  (held / n, style.BLUE, f"{held} held out", "test the planned comparisons, under a rule fixed in advance")],
+    bar(axes[0], [(explore / n, style.ORANGE, f"{explore} exploration", "find ideas,\nchoose variants"),
+                  (held / n, style.BLUE, f"{held} held out",
+                   "test the planned comparisons, under a rule fixed in advance")],
         f"Split 1: the {n} datasets. Which data may an idea be tested on?")
-    # methods.py fits the centres on the inputs of every training row; only the labels are split (heads.inner_split)
+    # centres are fitted before heads.inner_split carves out the validation rows, so they may use all training inputs;
+    # some encoders fit on a random subsample of them (max_fit in encoders.py)
     bar(axes[1], [(0.64, style.AQUA, "fitting rows (64%)", "fit the weights, once\nfor every penalty in the grid"),
                   (0.16, style.YELLOW, "validation (16%)", "choose the\npenalty"),
                   (0.20, style.MAGENTA, "test rows (20%)", "score once,\nat the end")],
         "Split 2: the rows of one dataset, redone for every seed. What may a model see?")
-    axes[1].annotate("", (0.003, -1.02), (0.797, -1.02), arrowprops={"arrowstyle": "<->", "color": style.INK2, "lw": 0.8})
+    axes[1].annotate("", (0.003, -1.02), (0.797, -1.02),
+                     arrowprops={"arrowstyle": "<->", "color": style.INK2, "lw": 0.8})
     axes[1].text(0.4, -1.1, "training rows (80%): the centres come from these inputs, without labels;"
                  "\nafter the penalty is chosen, the weights are refitted on all of them", ha="center", va="top",
                  fontsize=6.3, color=style.INK2)
