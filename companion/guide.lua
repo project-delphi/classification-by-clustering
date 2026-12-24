@@ -3,6 +3,8 @@
 --                                             page, guide.js also folds the section.
 --   ::: {.sitting} / ::: {.sitting-end}       the boxes that open and close a sitting. guide.scss styles them on the
 --                                             page; the PDF uses the environments of the same names in index.qmd.
+--   [the answer]{.reveal}                     the answer to a question in the text. guide.js puts it behind a button; the
+--                                             PDF moves it to a footnote.
 local latex = FORMAT:match("latex") ~= nil
 
 local function optional(h)
@@ -33,4 +35,8 @@ local function sitting(d)
   end
 end
 
-return { { Header = optional, Div = sitting } }
+local function answer(s)
+  if latex and s.classes:includes("reveal") then return pandoc.Note({ pandoc.Para(s.content) }) end
+end
+
+return { { Header = optional, Div = sitting, Span = answer } }

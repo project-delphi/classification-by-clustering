@@ -96,15 +96,18 @@ def load_rows(results_dir: Path, exp: str) -> list[dict]:
     return rows
 
 
-def save(fig, name: str):
+def save(fig, name: str, ax=None):
+    """Write the figure, or only the panel ``ax`` of it. A figure saved panel by panel stays open for the next one."""
     FIG_PDF.mkdir(parents=True, exist_ok=True)
     FIG_PNG.mkdir(parents=True, exist_ok=True)
+    crop = {} if ax is None else {"bbox_inches": ax.get_tightbbox().transformed(fig.dpi_scale_trans.inverted()).padded(0.05)}
     # Keep the PDFs reproducible: matplotlib otherwise stamps the current time, so every
     # `make report` dirties all 23 figures in git even when nothing but the timestamp changed.
-    fig.savefig(FIG_PDF / f"{name}.pdf", metadata={"CreationDate": None})
-    fig.savefig(FIG_PDF / f"{name}.png", dpi=200)
-    fig.savefig(FIG_PNG / f"{name}.png", dpi=200)
-    plt.close(fig)
+    fig.savefig(FIG_PDF / f"{name}.pdf", metadata={"CreationDate": None}, **crop)
+    fig.savefig(FIG_PDF / f"{name}.png", dpi=200, **crop)
+    fig.savefig(FIG_PNG / f"{name}.png", dpi=200, **crop)
+    if ax is None:
+        plt.close(fig)
 
 
 def dsorder(names):
@@ -175,6 +178,7 @@ def v6_benchmark(df: pd.DataFrame, df_narrow: pd.DataFrame, out: dict, results_d
     alls = list(dsorder(mean_all.index))
     heldout = [d for d in alls if d not in report_v6.EXPLORATION]
     out["n_heldout"] = len(heldout)
+    out["n_heldout_cls"] = sum(REGISTRY[d].task == "classification" for d in heldout)
     out["mean_all"] = mean_all
     out["exploration_pretty"] = [DS_PRETTY[d] for d in report_v6.EXPLORATION]
     pairs = [p for p in PLANNED_PAIRS]
@@ -1774,6 +1778,15 @@ def fig_views():
     ax.legend(loc="upper center", fontsize=7.5, ncol=1, handlelength=1.6, frameon=False)
     ax.set_title("(e) a crowd of draws", fontsize=9)
     fig.tight_layout(w_pad=0.8, h_pad=1.2)
+    titles = {ax: ax.get_title() for ax in axes}
+    for letter, panel in named.items():  # each view's box in the guide shows its own panel, without the letter
+        for ax in axes:
+            ax.set_visible(ax is panel)
+        panel.set_title(titles[panel][4].upper() + titles[panel][5:], fontsize=9)
+        save(fig, f"fig_view_{letter}", panel)
+    for ax in axes:
+        ax.set_visible(True)
+        ax.set_title(titles[ax], fontsize=9)
     save(fig, "fig_views")
 
 

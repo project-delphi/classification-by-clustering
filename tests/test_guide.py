@@ -11,6 +11,7 @@ from sklearn.linear_model import Ridge
 
 from cbc import report
 from cbc.encoders import triangle
+from cbc.stats import sign_test
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = (ROOT / "companion" / "index.qmd").read_text()
@@ -172,14 +173,24 @@ def test_optional_sections_say_what_they_hold():
 
 def test_the_questions_that_close_a_sitting():
     ends = re.findall(r"^::: \{\.sitting-end\}\n(.*?)^:::$", GUIDE, re.S | re.M)
-    assert len(ends) == 5 and stair_score([0.6]) == pytest.approx([0.585]) and "0.585" in ends[0]
-    assert code(7).tolist() == [[0, 0, 2.5, 1.5]] and "$(0,0,2.5,1.5)$" in ends[1]
-    assert code(8)[0] @ [0, 1, -1, 0] - 2 == pytest.approx(-4) and "$-4$" in ends[2]
+    answers = [" ".join(" ".join(re.findall(r"\[([^][]*)\]\{\.reveal\}", e)).split()) for e in ends]
+    assert len(ends) == 5 and stair_score([0.6]) == pytest.approx([0.585]) and answers[0] == "It comes to 0.585."
+    assert code(7).tolist() == [[0, 0, 2.5, 1.5]] and answers[1] == "It is $(0,0,2.5,1.5)$."
+    assert code(8)[0] @ [0, 1, -1, 0] - 2 == pytest.approx(-4) and answers[2] == "Both give $-4$."
+
+
+def test_the_true_or_false_list_holds_both():
+    answers = re.findall(r"^- \*\*F(\d)\.\*\* (True|False)[.,]", GUIDE, re.M)
+    assert [n for n, _ in answers] == list("12345678") and sum(v == "True" for _, v in answers) == 3
 
 
 def test_the_project_runs_and_random_centres_win_as_often_as_it_says(capsys):
     block = re.search(r"```\{\.python #project\}\n(.*?)```", GUIDE, re.S).group(1)
     space: dict = {}
     exec(compile(block, "project", "exec"), space)
-    assert capsys.readouterr().out.startswith("[") and sum(d > 0 for d in space["differences"]) == 8
-    assert "random centres won 8 of the 10" in " ".join(GUIDE.split())
+    first, second = space["differences"], [space["one_dataset"](seed) for seed in range(10, 20)]
+    assert capsys.readouterr().out.startswith("[")
+    assert (sum(d > 0 for d in first), sum(d > 0 for d in second)) == (8, 5) and np.mean(first) == pytest.approx(9.7, abs=0.5)
+    text = " ".join(GUIDE.split())
+    assert "random centres won 8 of the 10, by nearly ten points on average" in text and "Random centres won 5 of the 10" in text
+    assert f"{sign_test(np.array(first)):.2f}" == "0.11"

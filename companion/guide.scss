@@ -63,6 +63,8 @@ details.answer { margin: 0.35rem 0 0.7rem;
   > div { margin-top: 0.4rem; padding: 0.5rem 0.9rem; border-left: 3px solid $pink; background: #fff; }
   > div > p:last-child { margin-bottom: 0; }
 }
+.act.check { font-size: 0.82rem; padding: 0.1rem 0.6rem; }
+.reveal { font-weight: 600; outline: none; }
 .asked { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .said { margin-bottom: 0.4rem; }
 .said:empty { display: none; }

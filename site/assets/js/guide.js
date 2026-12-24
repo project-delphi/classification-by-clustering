@@ -40,6 +40,7 @@ const reveal = (id) => { // a link into a folded section opens it first
   let t = null; try { t = id && document.getElementById(decodeURIComponent(id)); } catch { /* a malformed fragment names nothing */ }
   if (!t) return; folds.forEach((f) => { if (f.sec === t || f.body.contains(t)) f.set(true); });
   for (let d = t.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+  for (let c = t.closest(".callout-collapse"); c; c = c.parentElement.closest(".callout-collapse")) { c.classList.add("show"); document.querySelector(`[aria-controls="${c.id}"]`)?.setAttribute("aria-expanded", "true"); }
 };
 const switches = [];
 const extras = () => folds.filter((f) => f.extra), allOpen = () => extras().every((f) => f.open());
@@ -66,6 +67,14 @@ function answers() {
     box.querySelectorAll("ol").forEach((ol) => { if (ol.parentElement.closest("ol")) return; let n = ol.start; [...ol.children].forEach((li) => { if (numbered[n]) add(li, numbered[n]); n++; }); });
     box.querySelectorAll("li").forEach((li) => { const m = /^([VTF]\d+)\./.exec(li.textContent.trim()); if (m && named[m[1]]) add(li, named[m[1]]); });
   });
+}
+
+function closers() { // a question in the running text keeps its answer back until the reader asks for it
+  document.querySelectorAll(".reveal").forEach((answer) => {
+    const b = h("button", { type: "button", class: "act check", onclick: () => { b.replaceWith(answer); answer.tabIndex = -1; answer.focus({ preventScroll: true }); } }, "Check");
+    answer.replaceWith(b);
+  });
+  addEventListener("beforeprint", () => document.querySelectorAll("button.check").forEach((b) => b.click()));
 }
 
 // ------------------------------------------------------------------ the guess at the start, and its answer in the results
@@ -96,7 +105,7 @@ function sittings() {
   addEventListener("scroll", soon, { passive: true }); new ResizeObserver(soon).observe(document.body); mark();
 }
 
-for (const step of [answers, fold, guess, sittings, figures]) try { step(); } catch (e) { console.warn(step.name, e); }
+for (const step of [answers, closers, fold, guess, sittings, figures]) try { step(); } catch (e) { console.warn(step.name, e); }
 document.getElementById("open-optional")?.append(allSwitch()); count();
 // Quarto makes room for its fixed menu bar after a click on a link, but not when the page opens at a section
 const room = (v) => (document.documentElement.style.scrollPaddingTop = v);

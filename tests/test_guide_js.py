@@ -69,8 +69,12 @@ def test_the_wave_figure_shows_what_the_guide_says():
     assert (scores(["even", 8, "triangle", 1000, 1]) < 0.1).all()  # 3. a flat line
     few, many = (scores(*[["random", k, "triangle", 0.01, draw] for draw in range(1, 13)])[:, 1] for k in (4, 40))
     assert np.ptp(few) > 0.3 and np.ptp(many) < 0.1  # 4. the luck of the draw matters with 4 centres
-    means = scores(*[["kmeans", 4, "triangle", 0.01, draw] for draw in range(1, 13)])[:, 1]
-    assert np.median(means) > np.median(few)  # "with only a handful of centres, k-means is the safer choice"
+    for k in (2, 3, 4, 6, 8, 12, 16, 24, 32, 40):  # "k-means does at least as well on average at every number of centres"
+        by_kind = [scores(*[[kind, k, "triangle", 0.01, draw] for draw in range(1, 13)])[:, 1].mean() for kind in ("kmeans", "random")]
+        assert by_kind[0] >= by_kind[1] - 0.005
+    ceiling = js("const t = samples(1000, 1003), y = t.y, m = y.reduce((p, q) => p + q) / 1000; return 1 - y.reduce((s, v, i) => s "
+                 "+ (v - wave(t.x[i])) ** 2, 0) / y.reduce((s, v) => s + (v - m) ** 2, 0)", module="worked.js")
+    assert round(ceiling, 2) == 0.85  # "even the dashed curve itself scores only about 0.85 on new dots"
 
 
 def test_the_hiker_stops_where_the_guide_says():
@@ -79,6 +83,8 @@ def test_the_hiker_stops_where_the_guide_says():
     assert a["why"] == "altimeter" and f"a weight of about {a['w']:.1f}" in text and f"at about {bottom:.1f}" in text
     assert f"about {float(f'{a["slope"] / 1e-4:.0e}'):.0f} times the tolerance" in text
     assert (a["w"], a["steps"]) == (b["w"], b["steps"])  # a stricter tolerance changes nothing
+    lost, way = worked("[(height(0) - height(w)) / (height(0) - height(VALLEY)), w / VALLEY]", w=a["w"])
+    assert round(lost, 2) == 0.99 and 0.6 < way < 2 / 3  # "99% of its drop", "less than two thirds of its way"
     first = next(d for d in range(2, 11) if worked("hike(d, 1e-4).why", d=d) == "slope")
     assert f"From about {first} decimals on" in text
 
@@ -104,3 +110,5 @@ def test_the_verdict_figure_follows_the_report_and_breaks_where_the_guide_says()
     names = [(r["a"], r["b"]) for r in planned]
     first, second = needed(names.index(("rsc_l2", "kmtri_l2")), 1), needed(names.index(("rsc_l2", "nystrom_l2")), -1)
     assert re.match(rf"1\. {word[first]}\. .* 2\. {word[second]}\. 3\. ", seen("live-verdict"))
+    pca = names.index(("linear_pca_l2", "linear_l2"))  # 3. one dataset turns "no difference shown" into "Linear better"
+    assert [worked("judge(P, new Set(gone))[i].better", P=planned, gone=g, i=pca) for g in ([], ["taiwan_bankruptcy"])] == [None, "b"]

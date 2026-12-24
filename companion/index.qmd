@@ -58,6 +58,15 @@ format:
         \newcommand{\sittingrule}[1]{\noindent\rule{\linewidth}{#1}\par}
         \newenvironment{sitting}{\par\needspace{8\baselineskip}\bigskip\sittingrule{1.2pt}\nobreak\smallskip}{\par\nobreak\sittingrule{0.4pt}\medskip}
         \newenvironment{sittingend}{\par\needspace{6\baselineskip}\medskip\sittingrule{0.4pt}\nobreak\smallskip}{\par\nobreak\sittingrule{1.2pt}\bigskip}
+        % A callout is a box. In a box nothing catches the page breaks that longtable forces around a table,
+        % or adds its last rule, so a callout would stop at its first table and leave the page empty.
+        \makeatletter
+        \ExplSyntaxOn
+        \tl_replace_once:Nnn \LT@start { \vfil \break } { \mode_if_inner:F { \vfil \break } }
+        \ExplSyntaxOff
+        \AtBeginEnvironment{tcolorbox}{\def\LT@end@pen{-\@M\ifvoid\LT@lastfoot\else\box\LT@lastfoot\fi}}
+        \makeatother
+        \AtBeginDocument{\tcbset{parbox=false}} % paragraphs in a callout keep the space between them
 ---
 
 # Introduction {#sec-intro}
@@ -82,7 +91,7 @@ $k$-means and use a few training rows *picked at random*. Do clustering features
 ## Guess first
 We compared the two kinds of centre, $k$-means and random, on {{< var NHeldOut >}} datasets, with everything else the
 same. Do you think the random centres scored **worse**, **about the same** or **better**? Write your guess down, with
-one reason for it. @sec-planned has the answer, and it will teach you more if you have committed yourself first.
+one reason for it. @sec-one-row has the answer, and it will teach you more if you have committed yourself first.
 :::
 
 **How the question came up.** The project behind this guide began by building an elaborate version of the recipe:
@@ -128,16 +137,16 @@ $k$-means. Everything else is explained when it is first used.
 
 ::: {.callout-note}
 ## How to read this guide
-**In five sittings.** The guide is too long to read in one go. Take it in five sittings of up to an hour each, in this
+**In five sittings.** The guide is too long to read in one go. Take it in five sittings of about an hour each, in this
 order, with a pencil. You can stop after any of them: each leaves you able to do something new.
 
 | Sitting | Read | Afterwards you can | Questions |
 |:--------------|:----------------------|:------------------------------------------|:-------------|
-| [1. Cells](#sitting-1) | @sec-background and @sec-features | score a point by hand from the cells it falls in | [1, 2](#questions-background), [3 to 6](#questions-features) |
+| [1. Cells](#sitting-1) | @sec-background and @sec-features | score a point by hand from the cells it falls in | [1, 2](#questions-background), [3 to 5](#questions-features) |
 | [2. Tents](#sitting-2) | @sec-triangle | compute a triangle code, and say why its predictions can slope inside a cell | [7 to 10](#questions-triangle) |
-| [3. Kernels](#sitting-3) | @sec-kernels and @sec-views | make the same prediction from the training points, and say why random draws help | [11, 12](#questions-kernels), [V1 to V4](#questions-views) |
+| [3. Kernels](#sitting-3) | @sec-kernels and @sec-views | make the same prediction from the training points, and say what averaging random draws removes and what it leaves | [11, 12](#questions-kernels), [V1 to V4](#questions-views) |
 | [4. Fair tests](#sitting-4) | @sec-centre and @sec-fair | say why the same shape can cost a model more in one place than in another, and spot an unfair comparison | [15](#questions-centre), [19 to 22](#questions-fair) |
-| [5. Evidence](#sitting-5) | @sec-results, @sec-limits and @sec-summary | read a row of results, say what it does and doesn't show, and choose a kind of method for a task | [F1 to F8](#sec-true-false), [T1 to T4](#sec-transfer) |
+| [5. Evidence](#sitting-5) | @sec-results, @sec-limits and @sec-summary | read a row of results, say what it does and doesn't show, and choose a kind of method for a task | [25](#questions-results), [F1 to F8](#sec-true-false), [T1 to T5](#sec-transfer) |
 
 : {tbl-colwidths="[17,25,41,17]"}
 
@@ -158,7 +167,7 @@ ways. Test yourself with questions 3, 7(a) and 11.
 :::
 
 ::: {#sitting-1 .sitting}
-**Sitting 1 of 5: Cells.** Up to an hour. You will turn a point into a row of zeros and ones, and score it by hand with
+**Sitting 1 of 5: Cells.** Under an hour. You will turn a point into a row of zeros and ones, and score it by hand with
 nine weights. It opens with a reminder. If linear models, penalties and $k$-means are fresh in your mind, skim
 @sec-background and start at @sec-features.
 :::
@@ -292,7 +301,8 @@ in cell 3 and P4 in cell 2. The one-hot codes are then $(1,0,0)$, $(1,0,0)$, $(0
 The read-out is a table with one entry per cell. With squared loss and no penalty, each entry is its
 cell's average label: cell 1 gets $(1+3)/2=2$, cell 2 gets 4 and cell 3 gets 8. P1 and P2 both get the
 prediction 2, although their labels are 1 and 3: inside a cell, a lookup table cannot tell points apart.
-Panel (a) of @fig-views draws this.
+
+![The three cells, each with its entry in the lookup table. Dots are training points and crosses are centres.](../paper/figures/fig_view_a){width="44%"}
 
 *Where this view stops.* It describes a one-hot code. A triangle code (view 2) can give two points in the
 same cell different predictions, so it is not a table.
@@ -442,14 +452,9 @@ Most families give one-hot codes. $k$-means also gives a graded *triangle* code 
 Gaussian mixture gives a *soft* code, the probability of each cell ("70% cell 3, 30% cell 5"), which adds up
 to 1.
 
-A sum of lookup tables is *additive* (no weight for "in cell A of one clustering *and* cell B of
-another") and *piecewise constant*, so even a straight-line trend must be imitated by a staircase. Two
-variants patch the second limit: *SCF + raw* appends the standardised inputs as extra columns, and
-*SCF-local* also adds slopes inside each cell of one coarse, 32-cell $k$-means. (A "slope inside a cell" is
-a copy of the raw inputs that is switched on only for points in that cell, so the read-out can fit a
-different straight-line trend in each cell instead of one constant.)
+A sum of lookup tables is *piecewise constant*, so even a straight-line trend must be imitated by a staircase.
 
-## Linear probes and linear read-outs {#sec-probe}
+## Linear probes and linear read-outs {#sec-probe .extra gist="What deep learning calls a linear probe, why a stacked code fits that picture, and what it does to two rings."}
 
 In deep learning, a network is often described as a *representation* (all the layers but the last)
 followed by a *read-out* (the last layer), a linear model on the representation's features. To test a
@@ -474,17 +479,20 @@ did.
 5. Add a fourth clustering $\pi_4$ to the one-dimensional example. How many steps does the sum have, and
    how many weights does it use, if $\pi_4$ cuts at 0.33 and 0.67 (a copy of $\pi_2$)? And if instead it cuts
    at 0.1 and 0.9? [Decide first, then check with *Fourth clustering* in [the figure](#live-stairs).]{.content-visible when-format="html"}
+
+*After the optional section:*
+
 6. In a linear probe, which parts are trained and which are frozen? In stacked clustering, which part uses
    the labels?
 :::
 
 ::: {.sitting-end}
-**End of sitting 1.** Before you stop, score $x=0.6$ on paper from @tbl-nine, without looking at @tbl-steps. (It comes
-to 0.585.) Next time, the lookup table learns to slope.
+**End of sitting 1.** Before you stop, score $x=0.6$ on paper from @tbl-nine, without looking at @tbl-steps. [It
+comes to 0.585.]{.reveal} Next time, the lookup table learns to slope.
 :::
 
 ::: {#sitting-2 .sitting}
-**Sitting 2 of 5: Tents.** Up to an hour. You will compute a row that says *how close* a point is to each centre, and
+**Sitting 2 of 5: Tents.** An hour or more, with a good place to stop halfway, after view 2. You will compute a row that says *how close* a point is to each centre, and
 see why that lets a linear model slope where the lookup table was flat. From last time you need one idea: a prediction
 is a row times the weights, plus an intercept.
 :::
@@ -678,7 +686,9 @@ use {{< var TriLineK >}} weights; the triangle code gets more out of each one.
 
 ::: {.content-visible when-format="html"}
 :::: {#live-fit .live}
-**Try it: fit a wave.** The dots are noisy samples of the dashed curve. A ridge read-out is fitted again each time you change something.
+**Try it: fit a wave.** The dots are noisy samples of the dashed curve. A ridge read-out is fitted again each time you
+change something. Because of the noise, 1 is out of reach here: even the dashed curve itself scores only about 0.85 on
+new dots.
 
 ::::: {.live-stage}
 This figure needs JavaScript.
@@ -688,8 +698,8 @@ This figure needs JavaScript.
 1. Keep the 8 centres and switch between the two codes. Which follows the wave better?
 2. One-hot with 40 centres: the score on the fitted dots goes up. What happens on new dots?
 3. Triangle, and slide the penalty all the way to the right. What does the curve become, and why?
-4. Choose random centres and redraw them a few times, first with 4 centres, then with 40. When does the luck of the
-   draw matter?
+4. Put the penalty back to 0.01 and choose random centres. Redraw them a few times, first with 4 centres, then with 40.
+   When does the luck of the draw matter?
 :::::
 
 ```{=html}
@@ -700,8 +710,9 @@ This figure needs JavaScript.
 2. It falls behind: with so many narrow cells, each step follows the noise of one or two dots. That is overfitting.
 3. A flat line at the average label. A heavy penalty pushes every weight to 0, and the intercept, which is not
    penalised, is all that is left.
-4. With 4 centres. Four unlucky picks can leave a stretch of the line without a centre. Forty rarely do. (So with only
-   a handful of centres, k-means is the safer choice. Our comparison is about much larger banks.)
+4. With 4 centres. Four unlucky picks can leave a stretch of the line without a centre. Forty rarely do. ($k$-means
+   spreads its centres better, and in this figure it does at least as well on average at every number of centres. But
+   this is one set of centres on one line. The comparison in sitting 5 stacks 16 sets, on real tables.)
 
 ```{=html}
 </details>
@@ -732,6 +743,8 @@ is near the wall. P1's code $(6,1,0)$ says it is deep inside cell 1. So a read-o
 give P1 and P2 different predictions, which the lookup table could not. The weights of the introduction do:
 with $(0.5,\ 1.5,\ 1.64)$ and intercept $-3.5$, P1 gets $6\times0.5+1\times1.5-3.5=1$ and P2 gets 3, their
 labels exactly, although they share a cell. (P4 gets 4 and P3 gets 8, up to rounding.)
+
+![P2's distances to the three centres, 2, 3 and 13, give it the row $(4,3,0)$.](../paper/figures/fig_view_b){width="44%"}
 
 *Where this view stops.* Only centre-based clusterings have Voronoi cells (Ward, spectral and
 HDBSCAN make cells of other shapes). And a triangle entry does not stop at its cell's wall: $\boldsymbol\mu_2$
@@ -1000,12 +1013,12 @@ try. The $-3$ of step 2 comes back in @sec-two-ways, which reaches it by a secon
 
 ::: {.sitting-end}
 **End of sitting 2.** Before you stop, work out the triangle code of $x=7$ on paper, with the centres at 0, 3, 6 and 9.
-(It is $(0,0,2.5,1.5)$.) Then say in one sentence why a triangle code can slope between 3 and 4 and a one-hot code
-cannot. Next time, the lab's $-3$ comes back without any weights.
+[It is $(0,0,2.5,1.5)$.]{.reveal} Then say in one sentence why a triangle code can slope between 3 and 4 and a one-hot code
+cannot. Next time, the lab's $-3$ comes back by a second route.
 :::
 
 ::: {#sitting-3 .sitting}
-**Sitting 3 of 5: Kernels.** Up to an hour. You will reach the lab's prediction by a second route, through the training
+**Sitting 3 of 5: Kernels.** About an hour. You will reach the lab's prediction by a second route, through the training
 points instead of the weights. Then you will see what random centres add up to, and why repeating yourself adds
 nothing. From last time you need the triangle code.
 :::
@@ -1091,7 +1104,8 @@ This figure needs JavaScript.
 1. Set $x=5$ and check each term against @tbl-two-ways.
 2. Raise both labels by 4, to 6 and 2. Which numbers change?
 3. Move the new point to 9. One training point loses its say. Which one, and why?
-4. Turn the penalty up to 100. What does the model predict now, wherever you put the point?
+4. Put the labels back to 2 and $-2$, and turn the penalty up to 100. What does the model predict now, wherever you
+   put the point?
 :::::
 
 ```{=html}
@@ -1209,7 +1223,11 @@ $$
 f(\text{P2})=27a_1+25a_2+0\cdot a_3+15a_4+b ,
 $$
 which is route 2 with four training points. The similarity of 15 enters by multiplying P4's coefficient. P3's term
-drops out: a training point whose tents never overlap P2's has no direct say in P2's prediction. With the one-hot kernel the same formula reads $a_1+a_2+b$, with coefficients of its own
+drops out: a training point whose tents never overlap P2's has no direct say in P2's prediction.
+
+![How similar every place is to P2 (circled), by the triangle code. Darker is more similar. The similarity reaches across the wall into cell 2.](../paper/figures/fig_view_c){width="44%"}
+
+With the one-hot kernel the same formula reads $a_1+a_2+b$, with coefficients of its own
 because the model is fitted again: only the points in P2's own cell count. That is the lookup table of view 1, seen from the kernel side.
 
 *How exact is this view?* Under a ridge (L2) penalty it is an exact equivalence, not an analogy: weights and
@@ -1283,7 +1301,7 @@ This figure needs JavaScript.
 ::::: {.live-try}
 1. With the points at 4 and 6, drop 1 wall, then 10, then 100. How close to 0.8 does the poll get?
 2. Move the points closer together or farther apart. What happens to the exact share?
-3. Now use walls that nearly agree, and drop 1,000. What does the poll say?
+3. Put the points back at 4 and 6, choose walls that nearly agree, and drop 1,000. What does the poll say?
 :::::
 
 ```{=html}
@@ -1334,12 +1352,16 @@ long run of random draws would settle on in this tiny world, computed exactly. W
 possible draws to list, so we average a few random ones instead: a Monte Carlo estimate, like measuring 100 random
 students instead of all of them. RTC does the same with tents in place of cells: each draw contributes a graded
 similarity rather than a 1 or a 0, and the average again settles on one fixed similarity (@sec-rtc-kernel gives the
-formula it comes close to). Panel (d) of @fig-views maps the share for every place in the plane.
+formula it comes close to). It settles on *a* similarity. Whether that similarity suits your labels is another question.
+
+![The share of the six draws that put each place in the same cell as P2 (circled). The walls are those of the six draws' cells.](../paper/figures/fig_view_d){width="44%"}
 
 *Where this view stops.* The share is not a pure function of distance: P3–P4 and P2–P3 are
 about equally far apart, yet share 3/6 and 1/6, because where the cells fall depends on where the other
 points are. And for triangle codes, small draws share an error that no number of draws removes, like the tape measure
-that reads too long. Only larger draws shrink it (@sec-rtc-kernel works out an example).
+that reads too long. Each draw guesses the average distance from its own few centres. A guess that is too high switches
+extra centres on, but one that is too low cannot push an entry below 0, so the misses do not cancel. Only larger draws
+shrink this error (@sec-rtc-kernel works out an example).
 
 :::
 
@@ -1358,8 +1380,9 @@ $4/6\approx0.67$, from three draws.
 
 In numbers: one draw's answer is 1 with probability $\tfrac46$ and 0 otherwise, so its variance is
 $\tfrac46\times\tfrac26=\tfrac29\approx0.22$. The average of $M$ independent draws has variance $\tfrac29/M$
-(about 0.07 for three), while one draw repeated $M$ times keeps all of $\tfrac29$. Panel (e) of
-@fig-views shows both kinds of average as $M$ grows.
+(about 0.07 for three), while one draw repeated $M$ times keeps all of $\tfrac29$.
+
+![Estimates of the P2–P4 share as draws are added. Eight runs of independent draws settle near the exact 4/6. One draw repeated stays at 0 or 1 for ever.](../paper/figures/fig_view_e){width="78%"}
 
 Repeating a draw is like measuring the same student again. The second answer is a copy of the first, so it cancels
 none of the first one's error.
@@ -1535,13 +1558,6 @@ weights using labels. You switch views like this all the time. The function $y=x
 a parabola: the formula is the easy way to differentiate it, and the parabola the easy way to see where it is smallest.
 This section puts the five views side by side, so that you can pick the one that makes your question easy.
 
-**What changes from view to view?** Two things, and it helps to keep them apart. The first is the *question*: each
-view answers one that is hard to see from the others. The second is *what happens to the centres*. In views 1 to 3
-the centres are fixed, and we look at one *set of centres* in three ways: through its one-hot code (view 1), through
-its triangle code (view 2), and through the similarities that either code gives (view 3). In view 4 the centres are
-redrawn at random, and we ask what the similarities settle down to. In view 5 fresh draws are compared with one draw
-repeated.
-
 | View | Centres | The question | In the running example | Where it stops |
 |:-------------------|:------------|:------------------------|:--------------------|:---------------------|
 | [1. Lookup table](#view-1) | fixed | What can one clustering represent? One number per cell. | cells 1, 2 and 3 predict 2, 4 and 8 | one-hot codes only: a triangle code slopes inside a cell |
@@ -1581,14 +1597,14 @@ whose products average out to a Gaussian kernel) are Monte Carlo averages, and r
 
 ::: {.sitting-end}
 **End of sitting 3.** Before you stop, predict at $x=8$ both ways on paper: with the weights $(0,1,-1,0)$ and intercept
-$-2$, and with the coefficients $+1$ for $x=3$ and $-1$ for $x=4$. (Both give $-4$.) Next time, what the penalty
+$-2$, and with the coefficients $+1$ for $x=3$ and $-1$ for $x=4$. [Both give $-4$.]{.reveal} Next time, what the penalty
 charges for a shape, and how a comparison goes wrong before it starts.
 :::
 
 ::: {#sitting-4 .sitting}
-**Sitting 4 of 5: Fair tests.** Up to an hour. First, why the same shape can cost a model more in one place than in
+**Sitting 4 of 5: Fair tests.** About an hour. First, why the same shape can cost a model more in one place than in
 another. Then three ways a comparison goes wrong, two of them learned from our own mistakes. From last time you need
-only this: copies add nothing.
+only this: repeating a draw cancels no error. Today you will see what a repeat *does* do.
 :::
 
 # The centre law: where should the centres go? {#sec-centre}
@@ -1610,7 +1626,11 @@ centres. Different centre laws give different kernels.
 
 **Why this matters here.** RTC and LTC use the same code; only the centres differ. So why might they score
 differently? With a ridge read-out, the centres decide *where the model can bend cheaply*, and random sampling and
-$k$-means put their centres in different places. The next part, on prices, is all that the main route needs. The
+$k$-means put their centres in different places. Treat this as a suspect, not as a verdict: when we tested it, it most
+likely explained only a small part of the gap (@sec-one-row). It is worth learning for what does hold: what a repeated
+column does, why the size of a column matters, and why $\lambda$ must be tuned afresh for each code.
+
+The next part, on prices, is all that the main route needs. The
 optional parts follow the idea to its end: how a centre law sets prices (@lem-centre), where $k$-means puts its centres
 (@sec-gersho), and a correction, whitening, that removes the effect (@sec-whiten).
 
@@ -1641,10 +1661,10 @@ $m\times(1/m)^2=1/m$ (@tbl-copies).
 : Splitting weight over identical columns gives the same bump for less penalty. {#tbl-copies}
 
 The lesson: **where centres crowd together, bending the prediction function is
-cheap; where centres are scarce, it is dear.** The penalty does not treat all places equally. It charges
+cheap; where centres are scarce, it is expensive.** The penalty does not treat all places equally. It charges
 according to the local supply of centres.
 
-**Worked example: a small column is dear.** The size of a column's entries counts too. To add 1 to the prediction with
+**Worked example: a small column is expensive.** The size of a column's entries counts too. To add 1 to the prediction with
 an entry of 1, the weight is 1 and the price is $1^2=1$. With an entry of $\tfrac18$ the weight has to be 8, and the
 price is $8^2=64$. Shrink a column by any factor, and its price goes up by the *square* of that factor. So two sets of
 columns compete on equal terms only if their entries have a similar size, which is one reason to divide each block by its
@@ -1665,7 +1685,7 @@ This has two consequences for stacked codes.
 
 - A second set of centres that nearly repeats the first is close to a twin of the whole code. Once
   $\lambda$ is tuned, it adds little. What it does add is the difference between each column and its near twin.
-  That difference is a column of small numbers, and small columns are dear. This is the worry about re-running $k$-means, which returns
+  That difference is a column of small numbers, and small columns are expensive. This is the worry about re-running $k$-means, which returns
   as hypothesis H4 in @sec-hypotheses and is tested in @sec-mechanism. ([View 5](#view-5) made the same point from
   the other side: there a copy left the noise in the *similarity* as it was, here it leaves the *read-out* with
   nothing new to buy.)
@@ -1689,7 +1709,7 @@ everything else fixed. Then the price of a bump near a place $\boldsymbol c$ is 
 $$
 \frac{\text{share of } Q\text{'s centres near } \boldsymbol c}{\text{share of } Q'\text{'s centres near } \boldsymbol c}.
 $$
-Bending is cheap where the centre law puts many centres, and dear where it puts few.
+Bending is cheap where the centre law puts many centres, and expensive where it puts few.
 :::
 
 @tbl-copies is the lemma in miniature: $m$ copies multiply the share at one place by $m$ and the price by
@@ -1733,7 +1753,7 @@ equal area. Region A holds 90% of the points and region B holds 10% (@tbl-gersho
 
 : How $k$-means' flatter law moves the price of bending (illustrative numbers). {#tbl-gersho}
 
-Relative to random centres, $k$-means makes bending 20% dearer in region A, where 90% of the labels and
+Relative to random centres, $k$-means makes bending 20% more expensive in region A, where 90% of the labels and
 test points are, and 60% cheaper in region B, where only 10% of the labels hold the curve in place. If the
 target varies mostly where the data are dense, that is the wrong trade; if it varies in the sparse tails,
 the trade reverses. This is a *candidate* explanation for random centres beating $k$-means ones, not a
@@ -1845,7 +1865,7 @@ rows ([the appendix](#sec-app-data) lists the datasets).
 
 **A caveat about three datasets.** A random train/test split assumes that rows are interchangeable. Three
 of our sets break that assumption: Dow Jones rows are stock-weeks, so other stocks' moves in the *same week*
-sit in the training set; loss-reserving rows from one company sit on both sides of the split; and airline
+sit in the training set; rows about one insurer's unpaid claims sit on both sides of the split; and airline
 flights are split across dates. In each case the training set holds information a real forecaster would
 not have, so we treat the business sets as generic benchmarks and repeat the main tests without these sets.
 
@@ -1901,14 +1921,22 @@ settings sat on an edge in
 {{< var EdgeNystromLTwoAnyNarrow >}}% of fits. LTC hit the weak-penalty edge in
 {{< var EdgeKmtriLTwoWeakNarrow >}}% of fits, against {{< var EdgeRscLTwoWeakNarrow >}}% for RTC. So the old
 grids could have tilted both of the comparisons that matter most: RTC against LTC, and RTC against Nyström.
-The kernel methods had a second problem: their Gaussian width was set from the number of inputs $d$ alone.
-(Scikit-learn describes the width by $\gamma=1/(2\sigma^2)$, so a large $\gamma$ means a narrow bump. The
+The kernel methods had a second problem: their Gaussian width was set from the number of inputs alone, although the
+typical distance between points differs from dataset to dataset.
+
+So we ran every penalised linear model in the main comparisons again, on nine penalties that reach a hundred times further
+at each end, and gave the Gaussian bumps widths scaled to each dataset's typical distance. We call this the *wide*
+protocol.
+
+::: {.callout-note collapse="true"}
+## The wide protocol in detail (optional)
+*Before.* The Gaussian width depended only on the number of inputs, $d$. (Scikit-learn describes the width by $\gamma=1/(2\sigma^2)$, so a large $\gamma$ means a narrow bump. The
 old grid tried only three values, $\gamma=\tfrac1{4d}$, $\tfrac1d$ and $\tfrac4d$.) That is sensible on
 average for standardised inputs: each input adds about 2 to the expected squared distance between two points (a
 variance of 1 from each of them), so typical distances grow like $\sqrt{2d}$. But the typical distance in a
 particular dataset can be far from that average, and a Gaussian is sensitive to exactly that.
 
-**The new protocol.** Every penalised linear model in the main comparisons was rerun as follows.
+*After.*
 
 - *Wider penalty paths.* A *path* is the list of penalties tried, from strongest to weakest. Every L2 path has nine
   values and reaches a factor of 100 (two decades) further on each side than before: $C$ from $10^{-4}$ to $10^{4}$ for logistic regression, and $\lambda$ from $10^{-3}$ to
@@ -1925,13 +1953,14 @@ particular dataset can be far from that average, and a Gaussian is sensitive to 
   barely told one case from another. Log-loss changes continuously, so it separates the tied values and
   prefers the most informative probabilities.
 
-We call this the *wide* protocol. It cut the share of fits on an edge, but not to zero: it is
-{{< var EdgeRscLTwoAnyWide >}}% for RTC, {{< var EdgeKmtriLTwoAnyWide >}}% for LTC and
-{{< var EdgeNystromLTwoAnyWide >}}% for Nyström ({{< var EdgeNystromLTwoAnyNarrow >}}% before), mostly at the weakest
-penalty. A choice on the edge is a warning, not proof: the method may have wanted even less penalty, and then its score is
-an underestimate. RTC and LTC end up there about equally often. That is reassuring, but it does not prove that their
-comparison is level, because one of them could still have more to gain than the other from a longer grid. Nyström ends
-up there more often, so its score may be held back more.
+:::
+
+The wide protocol cut the share of fits on an edge, but not to zero. The weakest penalty in the grid is still the choice in
+{{< var EdgeRscLTwoWeakWide >}}% of RTC's fits, {{< var EdgeKmtriLTwoWeakWide >}}% of LTC's and
+{{< var EdgeNystromLTwoWeakWide >}}% of Nyström's. A choice on the edge is a warning, not proof: the method may have wanted
+even less penalty, and then its score is an underestimate. RTC and LTC end up there about equally often. That is
+reassuring, but it does not prove that their comparison is level, because one of them could still have more to gain than
+the other from a longer grid. Nyström ends up there more often, so its score may be held back more.
 
 > **Rule 1.** If a chosen value sits on the edge of its grid, widen the grid, for every method in the
 > comparison.
@@ -1944,13 +1973,14 @@ reported as a limitation.
 ## Lesson 2: ask why the optimiser stopped {#sec-converge}
 
 Logistic regression is fitted step by step (@sec-background), so something has to decide when to stop. Scikit-learn's
-default optimiser, L-BFGS, has two rules for that, besides a limit on the number of steps. We learned about both the
+default optimiser, L-BFGS, has two reasons to stop, besides a limit on the number of steps. We learned about both the
 hard way.
 
-**Rule one: the slope is small.** L-BFGS stops when the slope (the *gradient*) of the average loss falls below a
-*tolerance*, by default $10^{-4}$. The slope for weight $j$ is the average over training rows of
-(predicted probability $-$ label) $\times$ (value of column $j$). It is small when the predictions match the labels, but
-also when the mismatches are small, rare or cancel out.
+**Reason one: the slope is small.** L-BFGS stops when the slope (the *gradient*) of the penalised average loss falls below
+a *tolerance*, by default $10^{-4}$. The slope for weight $j$ has two parts: the average over training rows of
+(predicted probability $-$ label) $\times$ (value of column $j$), and the pull of the penalty on that weight. At the
+minimum the two cancel. Near the start the weights are small, so the first part decides. It is small when the predictions
+match the labels, but also when the mismatches are small, rare or cancel out.
 
 ::: {.callout-warning}
 ## Pitfall: an optimiser that stops early is a hidden penalty
@@ -1970,9 +2000,9 @@ iterations and its AUC rose clearly above chance.
 $$
 -\big[\,p\log p+(1-p)\log(1-p)\,\big].
 $$
-For $p=0.05$ this is $-(0.05\log 0.05+0.95\log 0.95)=0.150+0.049=0.20$ (natural logarithms). A fitted model
-whose test log-loss equals the label's entropy has learned nothing beyond the base rate. When you see it, look at the
-optimiser before you blame the method.
+For $p=0.05$ this is $-(0.05\log 0.05+0.95\log 0.95)=0.150+0.049=0.20$ (natural logarithms). If a fitted model's
+test log-loss is close to the label's entropy *and* its AUC is close to 0.5, it has probably learned nothing beyond the
+base rate. When you see that, look at the optimiser before you blame the method.
 
 **Why this biases comparisons, not just scores.** The strength of this hidden penalty is not chosen on a validation set.
 It depends on the dataset, the method and the scale of the columns: the slope multiplies each mismatch by the column's
@@ -2010,7 +2040,7 @@ paths, a capped path fit among them is unlikely, but it cannot be ruled out. (Th
 keep the earlier protocol.)
 :::
 
-**Rule two: the loss stops falling.** Long after the main results were in, we asked a different question: not *did the
+**Reason two: the loss stops falling.** Long after the main results were in, we asked a different question: not *did the
 fits run out of steps*, but *why did they stop*? In the fits we opened, the slope was still above the tolerance.
 Something else had stopped them. L-BFGS also stops when a step no longer lowers the loss. To save memory, our codes are
 stored with about seven digits (*single precision*) instead of the usual sixteen (*double precision*), and the loss is
@@ -2031,9 +2061,9 @@ This figure needs JavaScript.
 :::::
 
 ::::: {.live-try}
-1. At the start, which of the two rules stops the hiker? How far from the bottom?
-2. Make the tolerance stricter, as we did. What changes?
-3. Give the altimeter more digits. When does the tolerance take over?
+1. At the start, which of the two reasons stops the hiker? How far from the bottom?
+2. Make the tolerance stricter. What changes?
+3. Put the tolerance back to $10^{-4}$, and give the altimeter more digits. When does the tolerance take over?
 :::::
 
 ```{=html}
@@ -2041,8 +2071,10 @@ This figure needs JavaScript.
 ```
 
 1. The altimeter. The hiker stops at a weight of about 4.6, and the lowest point is at about 7.2. The slope under their
-   feet is still about 90 times the tolerance.
-2. Nothing at all. The tolerance was not what stopped them.
+   feet is still about 90 times the tolerance. The *loss* has made 99% of its drop, but the *weight* has covered less than
+   two thirds of its way, and it is the weights that make predictions.
+2. Nothing at all: here the altimeter stops the hiker first. (In the motor-claims fit the tolerance came first, so making
+   it stricter did help.)
 3. From about 8 decimals on, with the tolerance at $10^{-4}$. Only now would a stricter tolerance take the hiker
    further.
 
@@ -2052,22 +2084,28 @@ This figure needs JavaScript.
 ::::
 :::
 
+This valley has a single weight, and we gave the altimeter four decimals to make the effect easy to see. In the fits we
+opened, with thousands of weights, seven digits were not enough.
+
 And the check that should have caught this? We had repeated some fits with a tolerance a hundred times stricter, got the
 same scores, and took that as proof that they had converged. But the tolerance was not what had stopped them, so changing
 it could not change anything. *A check that cannot fail shows nothing.*
 
 ::: {.callout-important}
 ## An open check: what this means for the results
-The classification models in the main comparisons were fitted this way, so any of them may have stopped too early. The
-regression models are not affected, because ridge regression is solved exactly.
+The classification models in the main comparisons were fitted this way, so any of them may have stopped too early. That
+touches {{< var NHeldOutCls >}} of the {{< var NHeldOut >}} held-out datasets. The other {{< var NHeldOutReg >}} are
+regression, where ridge regression is solved exactly. They are not affected, but they are too few to settle a comparison
+on their own.
 
 *What we know so far.* We have refitted only models on random centres, on two of the exploration datasets, with an
 optimiser that does reach the minimum. Their scores rose on one and hardly moved on the other. The $k$-means, bank and
 Nyström models have not been refitted, so this says nothing yet about the planned comparisons.
 
 *What happens next.* We will refit every classification model in the planned comparisons, with the same penalties,
-datasets, seeds and rules, and report the old and new results side by side. A verdict could change. Until then, read
-gaps of a few tenths of a point on classification datasets with caution.
+datasets, seeds and rules, and report the old and new results side by side. We do not know whether that will widen,
+shrink or remove the lead of random centres, and a verdict could change. Until then, read the verdicts of @sec-results as
+provisional.
 :::
 
 > **Rule 2.** Ask *why* the optimiser stopped, not only whether it ran out of steps. Record the size of the slope at the
@@ -2076,7 +2114,7 @@ gaps of a few tenths of a point on classification datasets with caution.
 ## Lesson 3: keep exploring apart from confirming {#sec-explore}
 
 RTC was not planned. It came out of an exploratory study on eight datasets (phoneme, letter, covertype,
-HIGGS, kin8nm, California housing, credit default and loss reserving), and every mechanism study ran on the
+HIGGS, kin8nm, California housing, credit default and loss reserving), and most of the mechanism studies ran on the
 same eight. Exploring is how ideas are found, but each look at the results brings choices (which variant
 to keep, which comparison to report, which dataset looks "unusual"). Each is reasonable, but together they
 form a *garden of forking paths* that tends to end where the data look good. Testing a hypothesis on the
@@ -2174,7 +2212,9 @@ A $p$-value says whether a difference is consistent, not how big it is. The *Hod
 one paired with itself), average each pair, and take the median of these averages. For the differences
 1, 2 and 6, the pairwise averages are 1, 2, 6, 1.5, 3.5 and 4; their median is 2.75. (The mean, 3, is pulled
 up by the 6; the plain median, 2, ignores how big the 6 is.) The Wilcoxon counting argument gives an exact
-95% interval for it, assuming only that the differences are symmetric around their centre. An interval
+95% interval for it, assuming only that the differences are symmetric around their centre. With six differences, for
+example, it runs from the smallest to the largest: it misses the centre only if all six fall on the same side of it, a
+chance of $2/64$, about 3%. An interval
 entirely on one side of zero is hard to square with "no typical difference".
 
 ### Is the difference big enough to matter? A Bayesian view
@@ -2232,19 +2272,16 @@ afterwards, to raise the iteration limit (@sec-converge); the change is recorded
 
 23. A comparison wins on 9 of 10 datasets. What is the two-sided sign-test $p$-value?
 24. Three tests give $p$ = 0.01, 0.04 and 0.03. Which survive Holm's correction at the 5% level?
-25. A comparison on the held-out sets gives a Hodges–Lehmann difference of $+0.3$ points with 95% interval
-    $[-0.1,\ +0.8]$, a Holm-corrected sign-test $p$ = 0.20, and Bayesian probabilities 0.25 / 0.70 / 0.05
-    (better / equivalent / worse). Write one sentence you could defend.
 :::
 
 ::: {.sitting-end}
 **End of sitting 4.** Before you stop: a friend's search picked the last value in its grid, and the solver reported
-success. Which two questions do you ask? (*Would it have gone further? Why did the solver stop?*) Next time, the answer
-to the guess you made at the start.
+success. Which two questions do you ask? [Would the choice have gone further on a longer grid? And why did the solver
+stop?]{.reveal} Next time, the answer to the guess you made at the start.
 :::
 
 ::: {#sitting-5 .sitting}
-**Sitting 5 of 5: Evidence.** Up to an hour. You will take one row of results apart, read four more yourself, and then
+**Sitting 5 of 5: Evidence.** About an hour. You will take one row of results apart, read four more yourself, and then
 try to break them. Have your guess from @sec-intro ready.
 :::
 
@@ -2283,7 +2320,14 @@ dataset, and it shows on most of them. So for this code and these datasets, clus
 
 If you guessed *worse*, you were probably thinking that $k$-means works hard to place its centres. It does, but it
 places them to *compress* the data (@sec-background), and a good compressor need not be a good set of reference points
-for a prediction. *Why* random centres do better is only partly understood (@sec-mechanism).
+for a prediction.
+
+*Why* do random centres do better? The suspect of @sec-centre was *where* the centres sit. We tested it with centres drawn
+at random from the places where $k$-means puts its own. They came out level with random training points: a typical gap of
+{{< var LmHoTriRandomVsTriAkmHL >}} points, against {{< var LmHoTriRandomVsTriLearnedHL >}} for real $k$-means centres in
+the same test. So the places are most likely a small part of the story, and the rest is not settled (@sec-mechanism).
+
+*How sure is this?* One check is still open (@sec-converge). Read the word "better" as provisional until it is done.
 :::
 
 ## The five planned comparisons {#sec-planned}
@@ -2293,8 +2337,9 @@ We fixed five comparisons, and the rule in the last row of @tbl-one-row, before 
 
 - **RTC** and **LTC**: triangle codes around random training points, and around $k$-means centres (@tbl-codes);
 - **SCF**: the original bank of eight clustering families (@sec-bank);
-- **RTC-local** and **SCF-local**: the same two kinds of code, plus the raw inputs and an extra set of slopes for each
-  coarse cell;
+- **RTC-local** and **SCF-local**: the same two kinds of code, plus the raw inputs, plus a copy of the raw inputs for each
+  cell of one coarse clustering, switched on only for the points in that cell. The read-out can then fit a straight-line
+  trend of its own in every cell;
 - **Nyström**: Gaussian bumps instead of tents around random training points, with a tuned width and a correction,
   *whitening*, that stops overlapping bumps from counting twice;
 - **Linear** and **Linear (PCA)**: no code, just a linear model on the raw inputs, or on the space of at most 64
@@ -2339,8 +2384,12 @@ same kind: a size, an uncertainty and a verdict. Then compare it with the first 
 
 **How solid are these verdicts?** RTC against SCF is the most solid of them: it passed under our old protocol too. The
 verdicts on RTC against LTC and on RTC against Nyström are close to the line. Both were "no difference shown" before the
-changes of Lessons 1 and 2 (@sec-protocol), and the open check of @sec-converge could still move them. Read them by their
-estimates and intervals, not by the word "better". [And see for yourself how little it takes to move a verdict.]{.content-visible when-format="html"}
+changes of Lessons 1 and 2. That should make you suspicious: did we change the protocol until we won? Three things speak
+against it. The changes were prompted by the edge counts and a collapsed fit, not by the scores. They apply to every
+method. And they also turned Nyström's lead into a verdict *against* random centres (@sec-protocol tells the whole story).
+Still, a verdict that depends on the protocol is a fragile one, and the open check of @sec-converge could move it again.
+Read these two by their estimates and intervals, not by the word "better". [And see for yourself how little it takes to
+move a verdict.]{.content-visible when-format="html"}
 
 ::: {.content-visible when-format="html"}
 :::: {#live-verdict .live}
@@ -2354,7 +2403,8 @@ This figure needs JavaScript.
 1. In *RTC vs LTC*, leave out random centres' wins one at a time, largest first. How many does it take to lose the
    verdict?
 2. Put them back. Do the same to Nyström's wins in *RTC vs Nyström*.
-3. Could you give each dataset you removed a respectable reason for leaving it out?
+3. Put them back. In *Linear (PCA) vs Linear*, leave out one dataset only: Taiwan bankruptcy.
+4. Could you give each dataset you removed a respectable reason for leaving it out?
 :::::
 
 ```{=html}
@@ -2363,7 +2413,8 @@ This figure needs JavaScript.
 
 1. Three. Random centres still win most of the datasets that are left, but the corrected p-value is now above 0.05.
 2. Two.
-3. Almost certainly: too small, too noisy, a doubtful split. That is the danger. Someone who may choose the datasets after
+3. "No difference shown" turns into "Linear better". One dataset stood between the two verdicts.
+4. Almost certainly: too small, too noisy, a doubtful split. That is the danger. Someone who may choose the datasets after
    seeing the results can choose the verdict, without ever lying. It is why our list was fixed first (@sec-explore).
 
 ```{=html}
@@ -2372,10 +2423,20 @@ This figure needs JavaScript.
 ::::
 :::
 
+::: {#questions-results .callout-tip}
+## Check your understanding
+25. A comparison on the held-out sets gives a Hodges–Lehmann difference of $+0.3$ points with 95% interval
+    $[-0.1,\ +0.8]$, a Holm-corrected sign-test $p$ = 0.20, and Bayesian probabilities 0.25 / 0.70 / 0.05
+    (better / equivalent / worse). Write one sentence you could defend.
+:::
+
 ## How good are these codes? {#sec-context}
 
-The planned comparisons set codes against codes. This part sets them against everything else (@tbl-methods).
+The planned comparisons set codes against codes. This part sets them against everything else. Two things to take away: a
+code does turn a linear model into a useful nonlinear one, and other kinds of method still score higher.
 
+::: {.callout-note collapse="true"}
+## Who is who: the methods in this section (for reference)
 | Method | Idea |
 |:------------------------------|:--------------------------------------------------------------------|
 | RTC + L2 | random triangle codes (@tbl-codes) with a ridge or ridge-logistic read-out |
@@ -2392,6 +2453,7 @@ The planned comparisons set codes against codes. This part sets them against eve
 | TabPFN v2, TabICL | *tabular foundation models*: networks pre-trained on many synthetic tables that predict a new table's labels in one pass [@hollmann2025accurate; @qu2025tabicl], at their defaults, on at most {{< var TabpfnMaxN >}} training rows |
 
 : The methods compared. "+ L2" means a ridge-penalised read-out (ridge regression or L2-penalised logistic regression). The last two rows run at published defaults with no search on our validation split, so their scores are conservative. {#tbl-methods}
+:::
 
 **Do codes turn a linear model into a useful nonlinear one?** To compare datasets with different metrics we use the *share of the gap closed*: 0 means "as good as a
 linear model on the raw inputs" and 100% "as good as the better of random forest and gradient boosting".
@@ -2419,14 +2481,22 @@ read-out, the stacked bank scores more than 0.1 point above one 512-cell $k$-mea
 {{< var NStackKmeansDatasets >}} datasets; the average lead is {{< var StackOverKmeans >}} points. So codes built
 without labels do turn a linear model into a useful nonlinear one, and many clusterings beat one big one.
 
-**Which method wins where?** @fig-winners ranks every method on every dataset. Counting the best method on each dataset by kind:
-tabular foundation models win {{< var WinsKindFoundationModel >}} of {{< var NDatasets >}}; other neural
-networks {{< var WinsKindNeuralNetwork >}}; tree ensembles (random forest, gradient boosting, CatBoost)
-{{< var WinsKindTrees >}}, including {{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business
-sets; kernel methods {{< var WinsKindKernel >}}; random triangle codes {{< var WinsKindRandomTriangleCodes >}};
-stacked clusters {{< var WinsKindStackedClusters >}} ({{< var WinsKindSetsStackedClusters >}}); and linear
-models {{< var WinsKindLinear >}} ({{< var WinsKindSetsLinear >}}).
+**Which method wins where?** Of the {{< var NDatasets >}} datasets, random triangle codes come first on
+{{< var WinsKindRandomTriangleCodes >}} and stacked clusters on {{< var WinsKindStackedClusters >}}. The first places go to
+tabular foundation models ({{< var WinsKindFoundationModel >}}), other neural networks
+({{< var WinsKindNeuralNetwork >}}), tree ensembles ({{< var WinsKindTrees >}}, among them
+{{< var WinsKindBusinessTrees >}} of the {{< var NBusiness >}} business sets), linear models
+({{< var WinsKindLinear >}}) and kernel methods ({{< var WinsKindKernel >}}). @fig-winners has the details. Follow the
+column of RTC + L2 downwards: how dark does it get, and on what kind of data?
 
+![Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner.](../paper/figures/fig_winners){#fig-winners width="100%"}
+
+Several methods are close on many datasets, and on the smallest ones a single test example can decide the winner or make
+several methods tie, so treat these counts as a rough guide rather than a ranking. Some datasets explain themselves: the
+audit label is a set of thresholds on the inputs, exactly the shape a decision tree draws.
+
+::: {.callout-note collapse="true"}
+## Average ranks, and the foundation models head to head (optional)
 An average rank (1 is best) needs a score on every dataset, which leaves out the foundation models: TabICL ran
 on {{< var CtxTabiclVsRscLTwoN >}} of the {{< var NDatasets >}} datasets and TabPFN v2 on
 {{< var CtxTabpfnVsRscLTwoN >}} (TabPFN v2 skips sets with more than {{< var TabpfnMaxFeatures >}} input
@@ -2440,12 +2510,7 @@ datasets where it ran, TabICL scored higher than RealMLP on {{< var CtxTabiclVsR
 method we ran. TabPFN v2 was level with CatBoost ({{< var CtxTabpfnVsCatboostWL >}} wins/ties/losses). Both
 are context: they run at their defaults, on at most {{< var TabpfnMaxN >}} training rows, outside the
 controlled comparison of random and learned centres.
-
-![Rank of every method on every dataset (1 = best, darker is better; ties share a rank), grouped into scientific classification, scientific regression, and business and finance. The column on the right names the winner.](../paper/figures/fig_winners){#fig-winners width="100%"}
-
-Several methods are close on many datasets, and on the smallest ones a single test example can decide the
-winner, so treat these counts as a rough guide rather than a ranking. Some datasets explain themselves: the
-audit label is a set of thresholds on the inputs, exactly the shape a decision tree draws.
+:::
 
 ## Random versus learned centres {#sec-rtc-ltc .extra gist="The controlled comparison in detail: how big the difference is, whether the block scaling causes it, and every dataset in one picture."}
 
@@ -2792,12 +2857,12 @@ This paragraph restates H4 and adds a guess. Neither is new evidence.
 - *Distances treat every input alike*, so useless columns hurt. In a side study under the earlier protocol,
   adding one noise column per real input changed RTC's score by a median of {{< var NoiseRscLTwoROne >}}
   points, against {{< var NoiseHgbROne >}} for gradient boosting, which can ignore a column.
-- *The theory is incomplete.* We do not know whether $\kappa_Q$ can approximate any function given enough
-  data (whether it is *universal*), and the lemma sets prices, not which law minimises test error.
+- *The theory is incomplete.* We do not know whether random triangle codes can fit every pattern, given enough centres and
+  enough data. And @sec-price says where bending is cheap, not which centres give the lowest test error.
 
 <!-- PENDING: add a bullet on effect size ("the differences between centre choices are small compared with those between kinds of method") only if the intervals support it. -->
 
-**What a linear read-out buys, and what it does not.** The fit is convex, so it has one answer; logistic
+**What a linear read-out buys, and what it does not.** With an L2 penalty there is one best set of weights; logistic
 regression gives probabilities; and the read-out is a *generalised linear model* (GLM, the family of linear,
 logistic and Poisson regression), so the usual tools for checking and documenting such models apply. It
 does *not* give readable weights: 2,720 weights on distances to random training points explain little.
@@ -2810,7 +2875,7 @@ does *not* give readable weights: 2,720 weights on distances to random training 
   target;
 - you want a cheap code with no bandwidth to choose and no clustering to fit.
 
-Do not use it to chase accuracy on a single tabular task, as a semi-supervised method, or on tables with many
+Do not use it to chase accuracy on a single tabular task, to make up for missing labels, or on tables with many
 uninformative columns unless you screen them first.
 
 ::: {.callout-note collapse="true"}
@@ -2902,15 +2967,17 @@ clustering's share of the total absolute weight.
 ## A small project: run the comparison yourself {#sec-project}
 
 You have everything you need to ask this guide's question again, on data of your own making. Synthetic data are ideal
-for practice: you know the truth, and nobody has looked at the results before you.
+for practice: you know the truth, and you can always make fresh data to confirm what you found.
 
 1. *Write the rule first.* Which score, how many datasets, and what record would make you say "random is better"? Put it
    in a comment at the top of the file, with the date.
 2. *Run it.* The program below makes ten small datasets and compares four random draws with four $k$-means runs at two
    sizes. It gives one number per dataset, in points.
 3. *Judge it by your rule.* Count the wins, work out the two-sided sign-test $p$-value (@sec-stats), and write one
-   sentence with a size, an uncertainty and a verdict. On our laptop, random centres won 8 of the 10. Is that enough?
-4. *Then attack it.* Did either method pick a penalty at the edge of the grid (`fit.alpha_`)? What changes with one set of
+   sentence with a size, an uncertainty and a verdict. Then compare notes with [our run](#our-project-run).
+4. *Confirm it.* Keep the rule and run seeds 10 to 19, which you have not looked at yet. What did the first ten get wrong:
+   the direction, or the size?
+5. *Then attack it.* Did either method pick a penalty at the edge of the grid (`fit.alpha_`)? What changes with one set of
    centres per size instead of four? With inputs that have a dense core and a thin halo? If you change the data because you
    did not like the answer, which lesson of @sec-fair have you just met?
 
@@ -2963,8 +3030,8 @@ different ones, which is why the study behind this guide used {{< var NDatasets 
 
 Stacking the one-hot codes of many clusterings lets a linear model draw curved boundaries. Taking that method apart
 showed that one piece, the triangle code, did most of the work, and a triangle code needs only centres. So we compared
-the same code around random training points and around $k$-means centres, on {{< var NHeldOut >}} datasets kept aside for
-the purpose, by a rule fixed in advance. Random centres did a little better: typically
+the same code around random training points and around $k$-means centres, on the {{< var NHeldOut >}} datasets that had
+played no part in finding the idea, by a rule fixed in advance. Random centres did a little better: typically
 {{< var HoRscLTwoVsKmtriLTwoHL >}} points, with an interval from {{< var HoRscLTwoVsKmtriLTwoHLLo >}} to
 {{< var HoRscLTwoVsKmtriLTwoHLHi >}}. The clustering was not needed.
 
@@ -3007,16 +3074,16 @@ width to tune, and a tuned Nyström map scored a little higher.
 ## True or false? {#sec-true-false}
 
 ::: {.callout-tip}
-## Eight easy mistakes
+## Eight statements, some of them true
 Decide for each one, and say why in a sentence. [The answers](#sec-answers) are in the last appendix.
 
-- **F1.** A triangle code needs $k$-means.
+- **F1.** Any set of points can serve as the centres of a triangle code.
 - **F2.** With enough random draws, averaging removes every error.
-- **F3.** Predicting from similarities is an approximation to predicting from ridge weights.
+- **F3.** With an L2 penalty, predicting from similarities gives exactly the same number as predicting from weights.
 - **F4.** If the optimiser reports success, the fit has reached the minimum of its loss.
-- **F5.** "No difference shown" means that the two methods are equally good.
-- **F6.** The corrected $p$-value of the first comparison is the probability that its result is luck.
-- **F7.** Random centres beat $k$-means centres, so $k$-means is a poor way to choose centres.
+- **F5.** The corrected $p$-value of the first comparison is the probability that its result is luck.
+- **F6.** Random centres beat $k$-means centres, so $k$-means is a poor way to choose centres.
+- **F7.** After "no difference shown", one of the two methods may still be better.
 - **F8.** Random triangle codes were the most accurate method in the study.
 :::
 
@@ -3037,6 +3104,12 @@ find out whether it worked. [The answers](#sec-answers) are in the last appendix
 - **T3.** The model is good almost everywhere, but it is too flat in one region that matters to you. Few training
   points lie there, and the centres were drawn at random from the training points.
 - **T4.** A colleague suggests adding a second, identical copy of every column, to give the model "more capacity".
+
+The last one is about the whole method, not about one of the three:
+
+- **T5.** Which *kind* of method would you pick, and what would you give up? (a) One table, and only the score counts.
+  (b) One table feeds forty targets, and an auditor insists on a linear model. (c) One target and a linear read-out, and
+  accuracy comes first.
 :::
 
 **Further reading.** Chapter 5 of @goodfellow2016deep for the basics of machine learning and
@@ -3220,7 +3293,7 @@ What to notice in each panel of @fig-mechanism:
 **What did normalising really cost?** The change of {{< var ActNormCostTri >}} points for the triangle code looks like the
 effect of losing the row total. But normalising does a second thing. Each row of a block now adds up to 1, so the entries
 of a block with $k$ columns average $1/k$: that is $1/8$ in the smallest block and $1/512$ in the largest. And small
-columns are dear (@sec-price). To add 1 to the score with a whole block, give each of its columns the weight 1. The price
+columns are expensive (@sec-price). To add 1 to the score with a whole block, give each of its columns the weight 1. The price
 is $k\times1^2=k$, so it is 8 with the smallest block and 512 with the largest, 64 times as much. The penalty pushes the
 read-out towards the small blocks, however useful the large ones are.
 
@@ -3278,7 +3351,7 @@ explain why one code scores lower than another, check that both meet the penalty
     (c) The squared bias is 1. One student: $1+25=26$. Twenty-five students: $1+25/25=2$. The same student 25
     times: still 26, because the measurements do not differ. The repeated student resembles re-seeded
     $k$-means, whose runs nearly repeat each other. The tape resembles draws that are too small: an error
-    that every draw shares (the third part of the proposition), which more draws cannot remove.
+    that every draw shares, which more draws cannot remove (@sec-monte-carlo).
 13. A triangle entry is non-zero for every centre closer than the point's average distance to the centres
     of its draw, and that average is about the same for 8 random data points as for 512. So every $k$ gives
     tents of nearly the same reach; more centres add places to bend, not a different width.
@@ -3291,14 +3364,14 @@ explain why one code scores lower than another, check that both meet the penalty
     what dividing $\lambda$ by 3 does on the original code. After tuning $\lambda$, nothing has changed.
 16. The exponent is $8/10=0.8$, and $(0.9/0.1)^{0.8}=9^{0.8}\approx5.8$, so $k$-means puts about 85% of its
     centres in A and 15% in B. Relative to random centres, bending costs $0.90/0.85\approx1.06$ times as
-    much in A (6% dearer) and $0.10/0.15\approx0.67$ times as much in B (about a third cheaper): a much
+    much in A (6% more expensive) and $0.10/0.15\approx0.67$ times as much in B (about a third cheaper): a much
     milder flattening than for $d=2$.
 17. Without whitening, overlapping columns share a bump and make it cheap (@tbl-copies). Whitening merges
     them, so a duplicate adds nothing (@tbl-whiten); the centre law then matters only through which
     functions the centres can build.
 18. One that varies mainly in the sparse regions and is flat where the data are dense. $k$-means moves
-    centres into sparse regions, making bending cheaper where this target needs it and dearer in the dense
-    region, where cheap bending would only chase noise. Random centres make the tails dear to bend.
+    centres into sparse regions, making bending cheaper where this target needs it and more expensive in the dense
+    region, where cheap bending would only chase noise. Random centres make the tails expensive to bend.
 19. Only a few percent of firms go bankrupt, so "always no" is about {{< var AlwaysNoPolishBankruptcy >}}%
     accurate (Polish data) but has AUC 0.5: it ranks no bankrupt firm above any healthy one.
 20. It wanted less penalty than the grid allowed, so its scores are probably underestimates. Widen the grid
@@ -3374,23 +3447,30 @@ explain why one code scores lower than another, check that both meet the penalty
   the same too, because the gap between the two labels has not changed. The intercept goes from $-2$ to 2.
 - *Reaching* $R^2=0.95$. The triangle code needs 5 centres and the one-hot code 12.
 
+**Our run of the small project** (@sec-project)[]{#our-project-run}
+
+- *Seeds 0 to 9.* On our laptop, random centres won 8 of the 10, by nearly ten points on average. By the sign test that is
+  not enough: $p=2\times(1+10+45)/2^{10}=0.11$. The verdict is "no difference shown", however large the average looks.
+- *Seeds 10 to 19.* Random centres won 5 of the 10. Two hundred more seeds settle it. On this recipe random centres do win
+  more often than not, so the first ten had the direction right. But their average lead is much smaller than the first ten
+  suggested. A small study that happens to look good usually looks *too* good.
+
 **Answers to the true-or-false list** (@sec-true-false)
 
-- **F1.** False. The formula uses the centres and nothing else, so any set of points will do (@sec-landmarks).
+- **F1.** True. The formula uses the centres and nothing else, so no clustering is needed (@sec-landmarks).
 - **F2.** False. Averaging removes what the draws disagree on. An error that every draw shares, like the tape measure
   that reads 2 cm too long, stays however many draws you add (@sec-monte-carlo).
-- **F3.** False. With an L2 penalty the two routes give exactly the same prediction (@sec-two-ways). What is approximate is
-  the step from a finite number of random draws to the similarity they settle down to.
-- **F4.** False. It means that one of the stopping rules fired. The slope at the last step tells you whether the fit is
+- **F3.** True. They are two ways of adding up the same model (@sec-two-ways). What is approximate is a different step: the one from a finite number of random draws to the similarity they settle down to.
+- **F4.** False. It means that one of its reasons to stop applied. The slope at the last step tells you whether the fit is
   near its minimum (@sec-converge).
-- **F5.** False. It means that the data did not decide. Only "practically equivalent" says that the two are about equally
-  good, and that needs evidence of its own: here a probability of at least 0.95 and an interval inside half a point
-  (@tbl-one-row).
-- **F6.** False. It is worked out by *assuming* that only luck is at play, and says how rare such a lopsided record would then
+- **F5.** False. It is worked out by *assuming* that only luck is at play, and says how rare such a lopsided record would then
   be. It does not say how likely that assumption is.
-- **F7.** False, or at least not shown. The comparison is about one code and one read-out, with four sets of centres at
+- **F6.** False, or at least not shown. The comparison is about one code and one read-out, with four sets of centres at
   each size. In the exploratory study with a single set per size, the two did about equally well (@tbl-hyp), and
   $k$-means remains a good way to do what it was made for: compress data.
+- **F7.** True. The verdict means that the data did not decide. Only "practically equivalent" says that the two are about equally
+  good, and that needs evidence of its own: here a probability of at least 0.95 and an interval inside half a point
+  (@tbl-one-row).
 - **F8.** False. They had the best score on {{< var WinsKindRandomTriangleCodes >}} of the {{< var NDatasets >}} datasets, and
   their average rank was {{< var RankRscLTwo >}} among {{< var NRanked >}} methods (@sec-context). Their case rests on being cheap,
   linear and free of a width to tune.
@@ -3414,6 +3494,11 @@ explain why one code scores lower than another, check that both meet the penalty
   halves every price, which is the same as halving $\lambda$ (@sec-price), so once $\lambda$ is tuned the predictions
   are the same as before. Under an L1 penalty not even the price changes, because two halves cost as much as one
   whole. New columns help only if they say something new.
+- **T5.** (a) A tabular foundation model, a tree ensemble or a neural network made for tables: they took most of the first
+  places (@sec-context). You give up the linear read-out. (b) Random triangle codes. The code is built once, without labels,
+  and one ridge fit serves all forty targets. You give up some accuracy, and the auditor gets a linear model whose 2,720
+  weights explain little (@sec-limits). (c) A tuned Nyström map, which scored a little higher than random triangle codes
+  here. You give up simplicity: it has a width to tune and a whitening step.
 
 **Answers to the questions on the five views**
 
@@ -3436,7 +3521,7 @@ explain why one code scores lower than another, check that both meet the penalty
 # AI usage statement {.unnumbered}
 
 This guide was written with Claude Code, using Anthropic's Claude Opus 5.5, Claude Opus 5.6 and Claude Fable 5.2, as a
-writing and coding assistant, under the author's direction. The author checked it and takes full responsibility for it. All
+writing and coding assistant, under the author's direction. The author takes full responsibility for it. All
 results quoted are read from files generated by the released code; see the research paper's AI usage
 statement for details.
 

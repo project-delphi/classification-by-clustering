@@ -1060,6 +1060,8 @@ def v6_numbers(out: dict, cmd):
             for frm, to, names in protocol_flips(sn["d"], s["d"]):
                 cmd(f"Flip{mk(a)}Vs{mk(b)}{frm}To{to}", names)
     cmd("NHeldOut", out.get("n_heldout", 0))
+    cmd("NHeldOutCls", out.get("n_heldout_cls", 0))
+    cmd("NHeldOutReg", out.get("n_heldout", 0) - out.get("n_heldout_cls", 0))
     cmd("NExploration", len(EXPLORATION))
     cmd("ExplorationSets", ", ".join(out.get("exploration_pretty", [])))
     cmd("Rope", f"{ROPE:.1f}")

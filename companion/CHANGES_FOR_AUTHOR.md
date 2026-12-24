@@ -1,5 +1,45 @@
 # Changes to the student guide: for the author
 
+## Five sittings and figures that move (branch `site/guide-interactive`, 2026-12-24)
+
+### Please check these three
+
+1. **The AI usage statement.** It said "The author checked it and takes full responsibility for it". It now says only
+   "The author takes full responsibility for it", because nobody had checked the new text when it was written. Put
+   "checked it and" back once you have read the guide.
+2. **The open check in Lesson 2** (@sec-converge). The guide now says in public that some classification models may have
+   stopped too early, that this touches 16 of the 22 held-out sets, and that the verdicts are provisional until the
+   refit. The answer to the opening guess, the first planned comparison and the summary point to it.
+3. **Four notes to you** are still in the source as `<!-- PENDING: ... -->` comments. They are older than this change.
+
+### What changed
+
+- **A main route of five sittings**, about an hour each: cells, tents, kernels, fair tests, evidence. Each one opens with
+  what you will be able to do and closes with one question. A sitting can be read without the optional sections.
+- **Optional sections are marked and folded.** Eighteen sections go deeper than the route needs. The web page
+  shows their first line and a button; the PDF prints them whole.
+- **Eight figures the reader can move** (web page only): the three-clustering staircase, the triangle code of a point,
+  the slope between 3 and 4, a fit to a wave, one prediction by two routes, the poll of walls, an optimiser that stops
+  early, and the planned comparisons with datasets left out. `site/assets/js/worked.js` holds their arithmetic, and the
+  tests compare it with NumPy, scikit-learn and the project's own statistics.
+- **A guess at the start**, which @sec-one-row answers.
+- **Answers under the questions** on the web page, behind "Show the answer". The PDF keeps them in the last appendix.
+- **One row of results taken apart** (@sec-one-row) before the table of five, so a reader who skips @sec-stats can still
+  read a verdict.
+- **New at the end:** the guide on one page, eight statements to judge true or false (F1 to F8), a transfer question
+  about the kind of method (T5), and a project whose large first lead is gone after ten more seeds.
+- **The pictures of the five views** now sit inside their boxes. The figure that shows all five stays in @sec-views.
+- **PDF:** callouts no longer break at their first table, so there are no half-empty pages.
+
+### Numbers and links
+
+- Questions 22, 23 and 24 swapped places: old 24 is now 22, old 22 is 23 and old 23 is 24. Question 25 moved to
+  @sec-planned. All other numbers are unchanged.
+- Every anchor of the published guide still works.
+- No result changed. Every result still comes from `_variables.yml`. The new figures compute theirs in the page.
+
+## Earlier: the five disguises (PR #16)
+
 > **Superseded names (PR #17, 2026-12-24).** These notes record the guide as PR #16 left it. The "disguises" are
 > now called *views*: `fig_disguises` is `fig_views`, §6 is "One pipeline, five questions" (`@sec-views`), and
 > questions D1–D4 are V1–V4.
