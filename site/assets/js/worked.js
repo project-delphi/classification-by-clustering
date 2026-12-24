@@ -28,6 +28,15 @@ export function twoRoutes(x, labels, lambda, train = [3, 4]) { // one ridge fit,
   return { t, w: m.w, b: m.b, a, sim, one: dot(t, m.w) + m.b, two: dot(sim, a) + m.b, predict: (v) => m.predict(row(v)) };
 }
 
+// ------------------------------------------------------------------ sitting 3: a poll of walls on the line from 0 to 10
+export const wallAt = (u, near) => (near ? 4.9 + 0.2 * u : 10 * u); // one wall from one uniform number
+export function poll([p, q], walls) { // a wall says "apart" if it lands between the two points, and "together" if it does not
+  const lo = Math.min(p, q), hi = Math.max(p, q), exact = 1 - (hi - lo) / 10, apart = (v) => v > lo && v < hi;
+  let together = 0;
+  const share = walls.map((v, i) => (together += !apart(v)) / (i + 1)); // of the walls so far
+  return { lo, hi, exact, apart, together, share, usual: (n) => Math.sqrt((exact * (1 - exact)) / n) }; // usual: the typical miss after n walls
+}
+
 // ------------------------------------------------------------------ sitting 2: noisy samples of a wave, fitted from either code
 export const wave = (x) => Math.sin(3 * Math.PI * x);
 export function samples(n, seed, noise = 0.3) {

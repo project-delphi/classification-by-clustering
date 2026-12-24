@@ -29,7 +29,8 @@ Read the material you are pointed at. For the website, read `index.qmd` (the fro
 `explainers.js` and `facts.js`. `site/data/results.json` holds what the charts show. For the front page also say,
 after its first screen: what is this, what did they find, and where would you click? For the companion paper, read `companion/index.qmd` and anything it includes,
 and `_variables.yml` for the numbers it shows. Its main route is five sittings; sections marked `.extra` are optional.
-Its moving figures and the words under them are in `site/assets/js/figures.js`.
+Its moving figures are marked `.live` there, with their tasks and what the reader should see. `site/assets/js/figures.js`
+draws them and writes the line under each one, and `worked.js` does their arithmetic.
 
 Report, section by section:
 1. **Lost me.** The exact phrase, why it lost you, and what you would need (a definition, an example, a

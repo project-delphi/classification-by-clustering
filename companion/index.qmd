@@ -2845,8 +2845,8 @@ This paragraph restates H4 and adds a guess. Neither is new evidence.
 - *Gaussian-kernel approximations are strong competitors.* In @tbl-gap, Nyström closes a median
   {{< var GapNystromLTwo >}}% of the linear-to-tree gap and RFF {{< var GapRffLTwo >}}%, against
   {{< var GapRscLTwo >}}% for RTC (these are shares of a gap, not points of accuracy). On the held-out sets a
-  tuned Nyström beats RTC by about half a point under the rule fixed in advance. That verdict is more fragile
-  than RTC's lead over LTC: it also fails without the two held-out sets whose random split ignores time or groups
+  tuned Nyström beats RTC under the rule fixed in advance: RTC minus Nyström is typically
+  {{< var HoRscLTwoVsNystromLTwoHL >}} points. That verdict is more fragile than RTC's lead over LTC: it also fails without the two held-out sets whose random split ignores time or groups
   (@sec-protocol). If you need a
   linear read-out and accuracy matters most, prefer Nyström. RTC's advantages are that it has no width to tune
   and no whitening step (Nyström must factorise a 2,720 × 2,720 matrix of similarities between landmarks).
@@ -2977,8 +2977,8 @@ for practice: you know the truth, and you can always make fresh data to confirm 
    sentence with a size, an uncertainty and a verdict. Then compare notes with [our run](#our-project-run).
 4. *Confirm it.* Keep the rule and run seeds 10 to 19, which you have not looked at yet. What did the first ten get wrong:
    the direction, or the size?
-5. *Then attack it.* Did either method pick a penalty at the edge of the grid (`fit.alpha_`)? What changes with one set of
-   centres per size instead of four? With inputs that have a dense core and a thin halo? If you change the data because you
+5. *Then attack it.* Did either method pick a penalty at the edge of the grid? (Put `print(kind, fit.alpha_)` under the
+   `fit.fit` line to see.) What changes with one set of centres per size instead of four? With inputs that have a dense core and a thin halo? If you change the data because you
    did not like the answer, which lesson of @sec-fair have you just met?
 
 ```{.python #project}
@@ -3039,8 +3039,8 @@ played no part in finding the idea, by a rule fixed in advance. Random centres d
 
 - *The margin is small, and the verdict is close to the line.* It passed the rule only under the final protocol
   (@sec-protocol), and one check of that protocol is still open (@sec-converge).
-- *A tuned, whitened Gaussian kernel did better still.* Nyström beat random triangle codes by about half a point. That
-  verdict is more fragile: it also fails when the two held-out datasets with doubtful splits are left out.
+- *A tuned, whitened Gaussian kernel did better still.* Nyström beat random triangle codes by the same rule: random
+  minus Nyström is typically {{< var HoRscLTwoVsNystromLTwoHL >}} points. That verdict is more fragile: it also fails when the two held-out datasets with doubtful splits are left out.
 - *The project's starting point did not survive.* Plain random triangle codes beat the stacked bank of clusterings by a
   typical {{< var HoRscLTwoVsScfLTwoHL >}} points. What survives is the recipe: describe points by their distances to
   centres, then fit a linear model.
@@ -3451,9 +3451,9 @@ explain why one code scores lower than another, check that both meet the penalty
 
 - *Seeds 0 to 9.* On our laptop, random centres won 8 of the 10, by nearly ten points on average. By the sign test that is
   not enough: $p=2\times(1+10+45)/2^{10}=0.11$. The verdict is "no difference shown", however large the average looks.
-- *Seeds 10 to 19.* Random centres won 5 of the 10. Two hundred more seeds settle it. On this recipe random centres do win
-  more often than not, so the first ten had the direction right. But their average lead is much smaller than the first ten
-  suggested. A small study that happens to look good usually looks *too* good.
+- *Seeds 10 to 19.* Random centres won 5 of the 10. Two hundred more seeds settle it: random centres
+  won 125 of them, by nearly four points on average. So the first ten had the direction right, but they made the lead look
+  more than twice as large as it is. A small study that happens to look good usually looks *too* good.
 
 **Answers to the true-or-false list** (@sec-true-false)
 

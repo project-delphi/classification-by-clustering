@@ -34,7 +34,9 @@ function fold() {
     note.append(button); folds.push({ sec, body, set, open: () => !body.hasAttribute("hidden"), extra: sec.classList.contains("extra") });
   });
   const all = keep.get("open") === "all"; folds.forEach((f) => f.set(all && f.extra));
-  addEventListener("beforeprint", () => folds.forEach((f) => f.set(true)));
+  let shut = []; // a printout shows everything, and the page folds again after it
+  addEventListener("beforeprint", () => { shut = folds.filter((f) => !f.open()); shut.forEach((f) => f.set(true)); });
+  addEventListener("afterprint", () => shut.splice(0).forEach((f) => f.set(false)));
 }
 const reveal = (id) => { // a link into a folded section opens it first
   let t = null; try { t = id && document.getElementById(decodeURIComponent(id)); } catch { /* a malformed fragment names nothing */ }
@@ -70,11 +72,13 @@ function answers() {
 }
 
 function closers() { // a question in the running text keeps its answer back until the reader asks for it
+  const held = []; let shown = [];
   document.querySelectorAll(".reveal").forEach((answer) => {
     const b = h("button", { type: "button", class: "act check", onclick: () => { b.replaceWith(answer); answer.tabIndex = -1; answer.focus({ preventScroll: true }); } }, "Check");
-    answer.replaceWith(b);
+    answer.replaceWith(b); held.push([b, answer]);
   });
-  addEventListener("beforeprint", () => document.querySelectorAll("button.check").forEach((b) => b.click()));
+  addEventListener("beforeprint", () => { shown = held.filter(([b]) => b.isConnected); shown.forEach(([b, answer]) => b.replaceWith(answer)); });
+  addEventListener("afterprint", () => shown.splice(0).forEach(([b, answer]) => answer.replaceWith(b)));
 }
 
 // ------------------------------------------------------------------ the guess at the start, and its answer in the results

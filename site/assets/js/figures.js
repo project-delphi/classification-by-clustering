@@ -202,26 +202,26 @@ function routes(box) {
 function walls(box) {
   let p = [4, 6], copies = false, landed = [], r = rng(5);
   const LIMIT = 10000, S = stage(box, 760, 320, "Walls landing on a line with two points, and the share of walls that leave the points together"), X = scale(0, 10, 40, 744), N = scale(0, Math.log10(LIMIT), 40, 744), Y = scale(0, 1, 286, 128);
-  const drop = (n) => { for (let i = 0; i < n && landed.length < LIMIT; i++) landed.push(copies ? 4.9 + 0.2 * r() : 10 * r()); draw(); };
+  const drop = (n) => { for (let i = 0; i < n && landed.length < LIMIT; i++) landed.push(W.wallAt(r(), copies)); draw(); };
   const clear = () => { landed = []; draw(); };
   const buttons = [1, 10, 100, 1000].map((n) => h("button", { type: "button", "aria-label": `Drop ${many(n, "wall")}`, onclick: () => drop(n) }, n.toLocaleString("en")));
   const draw = () => {
-    const [lo, hi] = [...p].sort((q, t) => q - t), exact = 1 - (hi - lo) / 10, apart = (v) => v > lo && v < hi, out = [];
+    const { lo, hi, exact, apart, together, share, usual } = W.poll(p, landed), out = [];
     out.push(s("rect", { x: X(lo), y: 14, width: X(hi) - X(lo), height: 52, fill: "#fde6ee" }), line(X(0), 40, X(10), 40, { stroke: INK, "stroke-width": 1.4 }));
     for (const v of landed.slice(-200)) out.push(line(X(v), 20, X(v), 60, { stroke: apart(v) ? PINK : "#7fa3b1", "stroke-width": 1.6, opacity: 0.75 }));
     for (const v of [0, 5, 10]) out.push(text(X(v), 86, v, { "text-anchor": "middle", fill: MUTE, "font-size": 14 }));
     p.forEach((v) => out.push(s("circle", { cx: X(v), cy: 40, r: 8, fill: INK, stroke: "#fff", "stroke-width": 2 })));
     // below: the poll as it grows, on a scale where every step to the right is ten times as many walls
-    const usual = range(0, Math.log10(LIMIT), 80).map((e) => [N(e), Math.sqrt((exact * (1 - exact)) / 10 ** e)]);
-    if (!copies) out.push(s("polygon", { points: [...usual.map(([x, e]) => [x, Y(Math.min(1, exact + e))]), ...usual.reverse().map(([x, e]) => [x, Y(Math.max(0, exact - e))])].map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" "), fill: "#e4e9eb" }));
+    const band = range(0, Math.log10(LIMIT), 80).map((e) => [N(e), usual(10 ** e)]);
+    if (!copies) out.push(s("polygon", { points: [...band.map(([x, e]) => [x, Y(Math.min(1, exact + e))]), ...band.reverse().map(([x, e]) => [x, Y(Math.max(0, exact - e))])].map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" "), fill: "#e4e9eb" }));
     for (const v of [0, 0.5, 1]) out.push(line(X(0), Y(v), X(10), Y(v), { stroke: "#e1edf2" }), text(32, Y(v) + 4, short(v), { "text-anchor": "end", fill: MUTE }));
     for (const v of [1, 10, 100, 1000, 10000]) out.push(text(N(Math.log10(v)), 306, v.toLocaleString("en") + (v === 1 ? " wall" : ""), { "text-anchor": v === 1 ? "start" : v === LIMIT ? "end" : "middle", fill: MUTE, "font-size": 14 }));
     out.push(line(X(0), Y(exact), X(10), Y(exact), { stroke: INK, "stroke-width": 1.4, "stroke-dasharray": "6 4" }), text(744, Y(exact) + (exact > 0.85 ? 16 : -7), `random walls, in the long run: ${short(exact)}`, { "text-anchor": "end" }), text(40, 112, "share of walls that say “together”", { fill: MUTE }));
-    let together = 0; const path = []; landed.forEach((v, i) => { together += !apart(v); if (i < 200 || i % 25 === 0 || i === landed.length - 1) path.push([N(Math.log10(i + 1)), Y(together / (i + 1))]); });
+    const path = share.flatMap((v, i) => (i < 200 || i % 25 === 0 || i === share.length - 1 ? [[N(Math.log10(i + 1)), Y(v)]] : []));
     if (path.length) out.push(poly(path), s("circle", { cx: path.at(-1)[0], cy: path.at(-1)[1], r: 6, fill: PINK, stroke: "#fff", "stroke-width": 2 }));
     S.draw(out);
     buttons.forEach((q) => (q.disabled = landed.length >= LIMIT));
-    S.say(...(landed.length ? [`${many(together, "wall")} of ${landed.length.toLocaleString("en")} left the two points together: `, b(num(together / landed.length)), "."] : ["No walls yet. Drop one."]));
+    S.say(...(landed.length ? [`${many(together, "wall")} of ${landed.length.toLocaleString("en")} left the two points together: `, b(num(share.at(-1))), "."] : ["No walls yet. Drop one."]));
   };
   const place = (i) => (v) => { p[i] = v; draw(); };
   box.append(bar(slider("One point:", { min: 0, max: 10, step: 0.5, value: p[0] }, place(0)), slider("The other:", { min: 0, max: 10, step: 0.5, value: p[1] }, place(1)), choice("The walls", [["any", "land anywhere"], ["near", "nearly agree"]], "any", (v) => { copies = v === "near"; clear(); })), bar(h("span", { class: "ctl" }, h("span", {}, "Drop this many walls"), h("span", { class: "seg" }, ...buttons)), button("Start again", clear)), S.pic, S.read);

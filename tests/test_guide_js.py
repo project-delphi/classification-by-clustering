@@ -77,6 +77,18 @@ def test_the_wave_figure_shows_what_the_guide_says():
     assert round(ceiling, 2) == 0.85  # "even the dashed curve itself scores only about 0.85 on new dots"
 
 
+def test_the_poll_of_walls_says_what_the_guide_says():
+    ten, hundred = worked("[10, 100].map(poll([4, 6], []).usual)")
+    assert ten > 0.1 and f"usually within about {hundred:.2f}" in seen("live-walls")  # "ten are still often off by 0.1 or more"
+    gaps = [0, 2, 5, 10]  # "from 1 for two equal points to 0 for points at the two ends", in a straight line
+    assert worked("gaps.map((g) => poll([g, 0], []).exact)", gaps=gaps) == pytest.approx([1 - g / 10 for g in gaps])
+    u = np.random.default_rng(0).random(4000).tolist()
+    anywhere, near = worked("[false, true].map((near) => poll([4, 6], u.map((v) => wallAt(v, near))).share)", u=u)
+    walls = 10 * np.array(u)
+    assert np.allclose(anywhere, np.cumsum((walls <= 4) | (walls >= 6)) / np.arange(1, 4001)) and abs(anywhere[-1] - 0.8) < 0.02
+    assert set(near) == {0}  # "the same as its first wall: 0"
+
+
 def test_the_hiker_stops_where_the_guide_says():
     text, bottom = seen("live-hiker"), worked("VALLEY")
     a, b = worked("[hike(4, 1e-4), hike(4, 1e-6)]")

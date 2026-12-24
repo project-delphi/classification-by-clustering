@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 import yaml
 from sklearn.linear_model import Ridge
+from threadpoolctl import threadpool_limits
 
 from cbc import report
 from cbc.encoders import triangle
@@ -132,6 +133,8 @@ def test_worded_verdicts_match_the_generated_ones():
     assert v[f"Nar{ltc}Verdict"] == v[f"Nar{nys}Verdict"] == none  # "passed only under the final protocol"
     assert (v[f"Sens{ltc}Verdict"], v[f"Sens{nys}Verdict"]) == (better, none)  # without the split-sensitive datasets
     assert max(five, key=lambda k: abs(float(v[f"Ho{k}HL"]))) == scf  # "the largest of the five planned comparisons"
+    for size in (-float(v[f"Ho{nys}HL"]), float(v["LmHoNtriRandomVsTriRandomHLHi"])):
+        assert 0.4 <= size <= 0.6  # "about half a point"
     # the annotated row says that the raw p times this factor is the Holm p, which a running maximum could break
     holm = int(v[f"Ho{ltc}HolmFactor"]) * float(v[f"Ho{ltc}SignPRaw"])
     assert holm == pytest.approx(float(v[f"Ho{ltc}SignP"]), abs=1e-3)
@@ -194,3 +197,7 @@ def test_the_project_runs_and_random_centres_win_as_often_as_it_says(capsys):
     text = " ".join(GUIDE.split())
     assert "random centres won 8 of the 10, by nearly ten points on average" in text and "Random centres won 5 of the 10" in text
     assert f"{sign_test(np.array(first)):.2f}" == "0.11"
+    with threadpool_limits(1):  # small fits: one thread is several times faster than ten
+        more = np.array([space["one_dataset"](seed) for seed in range(20, 220)])
+    assert "random centres won 125 of them, by nearly four points on average" in text
+    assert abs(sum(more > 0) - 125) <= 3 and 3.5 < more.mean() < 4 and np.mean(first) > 2 * more.mean() and sign_test(more) < 0.01
