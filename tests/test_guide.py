@@ -8,9 +8,11 @@ import numpy as np
 import pytest
 import yaml
 from sklearn.linear_model import Ridge
+from threadpoolctl import threadpool_limits
 
 from cbc import report
 from cbc.encoders import triangle
+from cbc.stats import sign_test
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = (ROOT / "companion" / "index.qmd").read_text()
@@ -131,6 +133,8 @@ def test_worded_verdicts_match_the_generated_ones():
     assert v[f"Nar{ltc}Verdict"] == v[f"Nar{nys}Verdict"] == none  # "passed only under the final protocol"
     assert (v[f"Sens{ltc}Verdict"], v[f"Sens{nys}Verdict"]) == (better, none)  # without the split-sensitive datasets
     assert max(five, key=lambda k: abs(float(v[f"Ho{k}HL"]))) == scf  # "the largest of the five planned comparisons"
+    for size in (-float(v[f"Ho{nys}HL"]), float(v["LmHoNtriRandomVsTriRandomHLHi"])):
+        assert 0.4 <= size <= 0.6  # "about half a point"
     # the annotated row says that the raw p times this factor is the Holm p, which a running maximum could break
     holm = int(v[f"Ho{ltc}HolmFactor"]) * float(v[f"Ho{ltc}SignPRaw"])
     assert holm == pytest.approx(float(v[f"Ho{ltc}SignP"]), abs=1e-3)
@@ -140,3 +144,62 @@ def test_guide_figures_exist():
     for name in re.findall(r"\.\./paper/figures/(\w+)\)", GUIDE):
         assert (ROOT / "paper" / "figures" / f"{name}.png").exists(), name
         assert (ROOT / "paper" / "figures" / f"{name}.pdf").exists(), name
+
+
+def test_every_question_has_an_answer():
+    """guide.js puts each answer under its question by its number, so the two lists must match one to one."""
+    questions, answers = GUIDE.split("# Answers to the questions {#sec-answers", 1)
+    answers = answers.split("\n# ", 1)[0]
+    boxes = "".join(re.findall(r"^::: \{[^}]*\.callout-tip\}\n(.*?)^:::$", questions, re.S | re.M))
+    for label in (r"(\d+)\. ", r"- \*\*([VTF]\d+)\.\*\*"):
+        asked, answered = (re.findall("^" + label, part, re.M) for part in (boxes, answers))
+        assert asked == list(dict.fromkeys(asked)) and sorted(asked) == sorted(answered)
+    assert re.findall(r"^(\d+)\. ", boxes, re.M) == [str(n) for n in range(1, 35)]
+    # a line of a bullet that starts with "(b)" becomes a list of its own, and guide.js would take that for question 2
+    assert not re.search(r"^  \(?(?:\d+|[a-zA-Z]|[ivx]+)[.)] ", boxes + answers, re.M)
+
+
+def test_the_table_of_sittings_sends_readers_to_main_route_questions():
+    """A sitting lists only the questions that can be answered without its optional sections."""
+    rows = re.findall(r"^\| \[(\d)\. .*?\| ([^|]*) \|$", GUIDE[GUIDE.index("| Sitting "):], re.M)[:5]
+    assert [n for n, _ in rows] == list("12345")
+    for _, cell in rows:
+        for words, box in re.findall(r"\[([^]]+)\]\(#(questions-\w+)\)", cell):
+            ends = [w.strip() for w in re.split(r" to |,", words)]
+            body = re.search(r"^::: \{#%s \.callout-tip\}\n(.*?)^:::$" % box, GUIDE, re.S | re.M).group(1)
+            route = re.findall(r"^(?:- \*\*)?([VTF]?\d+)\.", body.split("*After the optional")[0], re.M)
+            assert (route[0], route[-1]) == (ends[0], ends[-1]), box
+
+
+def test_optional_sections_say_what_they_hold():
+    marked = re.findall(r"^#+ .*\{(.*\.extra.*)\}$", GUIDE, re.M)
+    assert len(marked) > 10 and all(re.search(r'#sec-[\w-]+ .*gist="[^"]{20,}\."$', m) for m in marked)
+
+
+def test_the_questions_that_close_a_sitting():
+    ends = re.findall(r"^::: \{\.sitting-end\}\n(.*?)^:::$", GUIDE, re.S | re.M)
+    answers = [" ".join(" ".join(re.findall(r"\[([^][]*)\]\{\.reveal\}", e)).split()) for e in ends]
+    assert len(ends) == 5 and stair_score([0.6]) == pytest.approx([0.585]) and answers[0] == "It comes to 0.585."
+    assert code(7).tolist() == [[0, 0, 2.5, 1.5]] and answers[1] == "It is $(0,0,2.5,1.5)$."
+    assert code(8)[0] @ [0, 1, -1, 0] - 2 == pytest.approx(-4) and answers[2] == "Both give $-4$."
+
+
+def test_the_true_or_false_list_holds_both():
+    answers = re.findall(r"^- \*\*F(\d)\.\*\* (True|False)[.,]", GUIDE, re.M)
+    assert [n for n, _ in answers] == list("12345678") and sum(v == "True" for _, v in answers) == 3
+
+
+def test_the_project_runs_and_random_centres_win_as_often_as_it_says(capsys):
+    block = re.search(r"```\{\.python #project\}\n(.*?)```", GUIDE, re.S).group(1)
+    space: dict = {}
+    exec(compile(block, "project", "exec"), space)
+    first, second = space["differences"], [space["one_dataset"](seed) for seed in range(10, 20)]
+    assert capsys.readouterr().out.startswith("[")
+    assert (sum(d > 0 for d in first), sum(d > 0 for d in second)) == (8, 5) and np.mean(first) == pytest.approx(9.7, abs=0.5)
+    text = " ".join(GUIDE.split())
+    assert "random centres won 8 of the 10, by nearly ten points on average" in text and "Random centres won 5 of the 10" in text
+    assert f"{sign_test(np.array(first)):.2f}" == "0.11"
+    with threadpool_limits(1):  # small fits: one thread is several times faster than ten
+        more = np.array([space["one_dataset"](seed) for seed in range(20, 220)])
+    assert "random centres won 125 of them, by nearly four points on average" in text
+    assert abs(sum(more > 0) - 125) <= 3 and 3.5 < more.mean() < 4 and np.mean(first) > 2 * more.mean() and sign_test(more) < 0.01

@@ -19,7 +19,8 @@ SVMs, regularisation theory, or the specific clustering algorithms.
 Review the material you are pointed at. For the website, read `index.qmd` (the front page), `tour/index.qmd` and
 `evidence/index.qmd`, the scripts that write text into them (`site/assets/js/home.js`, `tour.js`, `evidence.js`,
 `explainers.js`, `facts.js`) and `site/data/results.json`. For the companion paper, read
-`companion/index.qmd` and its includes.
+`companion/index.qmd` and its includes. Its main route is five sittings; sections marked `.extra` are optional. Its moving
+figures are in `site/assets/js/figures.js` and `worked.js`.
 
 Assess and report:
 1. **Learning goals.** Are they explicit or implicit? List the 3 to 5 goals the material should have and

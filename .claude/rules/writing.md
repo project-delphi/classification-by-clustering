@@ -28,7 +28,9 @@ paths:
   is about 12 pages. Trimming it waits for a separate session that follows `submission/NEURIPS_PLAN.md`. Keep it
   compiling, but don't trim it during TMLR work.
 - **Student guide.** `companion/index.qmd` reuses `paper/figures` and `_variables.yml`. It is written for a
-  final-year undergraduate (see `site.md`).
+  final-year undergraduate. `site.md` explains its sittings, optional sections, questions and moving figures. After a
+  change, look at the PDF as well as the page: `guide.lua` treats the two formats differently. The PDF header in
+  `index.qmd` patches `longtable`, because an unpatched one breaks a callout at its first table and leaves the page empty.
 - **Pandoc gotchas in `.qmd`.** Don't put a digit right after a closing `$`. Don't use `~`, which pandoc reads as
   subscript.
 - **Build needs.** `make paper` needs Quarto with TinyTeX (`quarto install tinytex`), and network access on its first
