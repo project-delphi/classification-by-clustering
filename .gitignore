@@ -15,6 +15,7 @@ _site/
 **/*.quarto_ipynb
 paper/*.tex
 !paper/_preamble.tex
+!paper/biblio.tex
 paper/*.pdf
 paper/index_files/
 
