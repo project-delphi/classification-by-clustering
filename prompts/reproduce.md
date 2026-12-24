@@ -7,8 +7,8 @@ repository works.
 
 ## Ground rules
 
-- Do not edit anything under `src/`, `configs/`, `paper/sections/`, `companion/` or `index.qmd` to make
-  numbers match. If something fails, diagnose it, and only fix *environmental*
+- Do not edit anything under `src/`, `configs/`, `paper/sections/`, `companion/`, `tour/`, `evidence/` or `site/`,
+  nor `index.qmd`, to make numbers or worded verdicts match. If something fails, diagnose it, and only fix *environmental*
   problems (missing tool, network hiccup, path issue). Record every deviation.
 - Never delete `results/raw/` unless the instructions below say so. The runner is
   resumable: re-running a failed `make` target continues where it stopped.

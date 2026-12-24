@@ -1,0 +1,19 @@
+```{=html}
+<a class="skip" href="#main">Skip to the content</a>
+<nav class="sitenav" id="sitenav" aria-label="Site"><div class="wrap">
+  <a class="brand" href="/index.html"><span>Clustering features without clustering</span></a>
+  <div class="menu" id="menu">
+    <a href="/index.html">Home</a>
+    <a href="/companion/">Student guide</a>
+    <a href="/tour/">Interactive tour</a>
+    <a href="/evidence/">Evidence</a>
+    <details class="drop"><summary>Papers</summary><div class="droplist">
+      <a href="/paper/stacked-clustering-journal.pdf"><b>Short paper (PDF)</b><span>Do Clustering Features Need Clustering? The one to read first.</span></a>
+      <a href="/paper/"><b>Full paper (web page)</b><span>Clustering Features Without Clustering. Every experiment.</span></a>
+      <a href="/paper/stacked-clustering.pdf"><b>Full paper (PDF)</b><span>The same paper in two columns, for printing.</span></a>
+    </div></details>
+    <a href="/api/">API</a>
+    <a class="ext" href="https://github.com/project-delphi/classification-by-clustering">GitHub</a>
+  </div>
+</div></nav>
+```

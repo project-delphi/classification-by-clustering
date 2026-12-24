@@ -1335,6 +1335,10 @@ def v4_site(out: dict, payload: dict):
     if "act" in out:
         A = out["act"]
         payload["activation"] = {v: round(float(((A[v] - A["triangle"]) * 100).mean()), 2) for v in ACT_VARIANTS if v in A}
+        payload["activation"]["n"] = len(A)
+        if {"nystrom_l2", "rsc_l2"} <= set(out["mean"].columns):  # what the bump's effect has to be compared with
+            lead = (out["mean"]["nystrom_l2"] - out["mean"]["rsc_l2"]).reindex(A.index) * 100
+            payload["activation"]["nystrom_lead"] = round(float(lead.mean()), 2)
     if "mt" in out:
         mt = out["mt"].reset_index()
         payload["multitask"] = [{k: (round(float(v), 4) if isinstance(v, float) else v) for k, v in r.items()}
@@ -1951,6 +1955,12 @@ def site_data(out: dict, results_dir: Path):
     from .methods import TABICL_MAX_FEATURES, TABPFN_MAX_CLASSES, TABPFN_MAX_FEATURES, TABPFN_MAX_N
     payload["tabpfn_max_n"], payload["tabpfn_max_classes"] = TABPFN_MAX_N, TABPFN_MAX_CLASSES
     payload["tabpfn_max_features"], payload["tabicl_max_features"] = TABPFN_MAX_FEATURES, TABICL_MAX_FEATURES
+    if out.get("fam_ho"):  # the planned comparisons, one difference per held-out dataset, for the front and evidence pages
+        payload["planned"] = [
+            {"a": a, "b": b, "win": s["w"], "tie": s["t"], "loss": s["l"], "hl": round(s["hl"], 3),
+             "lo": round(s["hl_lo"], 3), "hi": round(s["hl_hi"], 3), "p": s["p_sign_holm"],
+             "verdict": report_v6.verdict(s, a, b), "diff": {d: round(float(v), 4) for d, v in s["d"].items()}}
+            for (a, b), s in out["fam_ho"].items()]
     if "ablation" in out:
         D = out["ablation"]
         payload["ablation"] = {c: round(float(D[c].mean()), 4) for c in D.columns}

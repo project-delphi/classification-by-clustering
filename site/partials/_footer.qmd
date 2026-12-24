@@ -1,0 +1,20 @@
+```{=html}
+<footer class="sitefoot"><div class="wrap">
+  <div class="footmap">
+    <div><h2>Learn</h2><ul>
+      <li><a href="/companion/">Student guide</a> (<a href="/companion/stacked-clustering-student-guide.pdf">PDF</a>)</li>
+      <li><a href="/tour/">Interactive tour</a></li></ul></div>
+    <div><h2>Evidence</h2><ul>
+      <li><a href="/evidence/">Every comparison</a></li>
+      <li><a href="/paper/stacked-clustering-journal.pdf">Short paper (PDF)</a></li>
+      <li><a href="/paper/">Full paper</a> (<a href="/paper/stacked-clustering.pdf">PDF</a>)</li></ul></div>
+    <div><h2>Code</h2><ul>
+      <li><a href="/api/">Python API</a></li>
+      <li><a href="https://github.com/project-delphi/classification-by-clustering">Source on GitHub</a></li>
+      <li><a href="/evidence/#reproduce">Reproduce every number</a></li></ul></div>
+    <div class="footnote"><h2>How this was made</h2>
+      <p>Ravi Kalia directed and checked the work and is responsible for it. Claude Code (Claude Opus 5.5 and Claude Fable 5.2) helped to write the code, the figures, this site and the text. The results come from the released code, not from the model. <a href="/paper/#sec-ai-usage">Full statement</a></p></div>
+  </div>
+</div></footer>
+<div class="termtip" id="termtip" role="tooltip"></div>
+```

@@ -16,8 +16,9 @@ one introductory ML module (linear and logistic regression, k-means, trees, over
 SVMs, regularisation theory, or the specific clustering algorithms.
 
 ## Your task
-Review the material you are pointed at. For the microsite, read `index.qmd`, `site/assets/js/site.js`
-(which holds the dynamic text) and `site/data/results.json`. For the companion paper, read
+Review the material you are pointed at. For the website, read `index.qmd` (the front page), `tour/index.qmd` and
+`evidence/index.qmd`, the scripts that write text into them (`site/assets/js/home.js`, `tour.js`, `evidence.js`,
+`explainers.js`, `facts.js`) and `site/data/results.json`. For the companion paper, read
 `companion/index.qmd` and its includes.
 
 Assess and report:

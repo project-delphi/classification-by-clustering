@@ -20,6 +20,7 @@ format:
     toc-location: left
     toc-depth: 3
     code-copy: true
+    code-overflow: wrap
 ---
 
 This page documents the public Python API of the `cbc` package: two estimators that follow the

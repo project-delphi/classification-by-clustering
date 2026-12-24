@@ -65,6 +65,18 @@ def verdict(s: dict, a: str = "first", b: str = "second") -> str:
     return "no difference shown"
 
 
+def flips_to_lose(fam: dict, row: tuple[str, str]) -> int:
+    """How many datasets would have to change sides before this comparison lost its verdict, with the rest of the family
+    held fixed. It describes how close a verdict is to the line; it is not a test and enters no decision."""
+    lead, other = sorted((fam[row]["w"], fam[row]["l"]), reverse=True)
+    raw = {q: s["p_sign"] for q, s in fam.items()}
+    for k in range(lead + 1):
+        raw[row] = stats.sign_test(np.repeat([1.0, -1.0], [lead - k, other + k]))
+        if stats.holm(raw)[row] >= 0.05:
+            return k
+    return lead
+
+
 def _write(name: str, tex: list[str], md: list[str], tab_dir):
     tab_dir.mkdir(parents=True, exist_ok=True)
     (tab_dir / f"{name}.tex").write_text("\n".join(tex) + "\n")
@@ -973,6 +985,7 @@ def v6_numbers(out: dict, cmd):
             cmd(f"{k}WL", s["wtl"])
             cmd(f"{k}Wins", s["w"])
             cmd(f"{k}Losses", s["l"])
+            cmd(f"{k}Ties", s["n"] - s["w"] - s["l"])
             cmd(f"{k}Mean", f"{s['mean']:+.1f}")
             cmd(f"{k}Median", f"{s['median']:+.1f}")
             cmd(f"{k}HL", f"{s['hl']:+.2f}")
@@ -985,6 +998,8 @@ def v6_numbers(out: dict, cmd):
             cmd(f"{k}Decided", s["w"] + s["l"])
             if "p_sign_holm" in s:
                 cmd(f"{k}Verdict", verdict(s, a, b))
+                if pre == "Ho" and verdict(s, a, b).endswith("better"):
+                    cmd(f"{k}Flips", flips_to_lose(out[fam_key], (a, b)))
             bz = s["bayes"]
             cmd(f"{k}BayesBetter", f"{bz['better']:.2f}")
             cmd(f"{k}BayesRope", f"{bz['rope']:.2f}")
