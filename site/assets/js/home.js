@@ -65,8 +65,8 @@ function demo() {
       : `The model sees ${k} closeness scores${n > 1 ? `, from ${n} sets of ${SIZE} centres` : ""}. ` + (M.acc > 0.97 ? "The boundary follows both arms." : M.acc > 0.8 ? "The boundary has found most of the spiral." : M.acc > 0.62 ? "The boundary is starting to wind." : "That's still too few to follow the arms.");
     $("sp-new").disabled = k === 0;
   }
-  let timer = 0;
-  const stop = () => { clearInterval(timer); clearTimeout(timer); timer = 0; $("sp-say").setAttribute("aria-live", "polite"); };
+  let timer = 0, touched = false;
+  const stop = () => { clearInterval(timer); clearTimeout(timer); touched = true; $("sp-say").setAttribute("aria-live", "polite"); };
   slider.max = SETS.length - 1;
   slider.addEventListener("input", () => { stop(); step = +slider.value; draw(); });
   $("sp-kind").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; stop(); kind = b.dataset.kind; pressed($("sp-kind"), b); $("sp-note").hidden = kind === "random"; if (step === 0) step = 3; draw(); });
@@ -75,7 +75,8 @@ function demo() {
   if (reduce) step = SETS.length - 1;
   draw();
   // hold the straight line long enough to be read, then add centres one step at a time
-  if (!reduce) onFirstView(cv, () => { timer = setTimeout(() => { const next = () => { step++; draw(); if (step === SETS.length - 1) stop(); }; next(); timer = setInterval(next, 1100); }, 2400); });
+  const next = () => { if (step >= SETS.length - 1) stop(); else { step++; draw(); } };
+  if (!reduce) onFirstView(cv, () => { if (!touched) timer = setTimeout(() => { next(); timer = setInterval(next, 1100); }, 2400); }); // unless the reader was here first
 }
 
 chrome();
