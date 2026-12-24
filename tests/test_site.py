@@ -7,6 +7,7 @@ overturned, or an install line that promises PyPI. Keep those honest here.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -74,11 +75,15 @@ def test_links_between_the_pages_have_a_target():
 
 
 def test_saved_links_into_the_old_one_page_site_still_work():
-    moved = re.search(r"const MOVED = \{(.*?)\};", (JS / "home.js").read_text()).group(1)
-    pages = re.findall(r'(\w+): \[(.*?)\]', moved)
-    assert {p for p, _ in pages} == {"tour", "evidence"}
-    for page, ids in pages:
-        assert set(re.findall(r'"([\w-]+)"', ids)) <= _ids(f"/{page}/")
+    home = (JS / "home.js").read_text()
+    moved = {p: set(re.findall(r'"([\w-]+)"', ids)) for p, ids in re.findall(r"(\w+): \[(.*?)\]", re.search(r"const MOVED = \{(.*?)\};", home).group(1))}
+    assert set(moved) == {"tour", "evidence"}
+    for page, ids in moved.items():
+        assert ids <= _ids(f"/{page}/")
+    old = "idea codes tower probe families kernel works triangle twocodes nystrom results who realdata business large knobs findings use read"
+    for anchor in old.split():  # every heading that could be linked to on the one-page site
+        assert anchor in moved["tour"] | moved["evidence"] | _ids("/") or anchor == "read" and 'location.replace("#start")' in home, anchor
+    assert "start" in _ids("/")
 
 
 def test_scripts_import_only_what_exists():
@@ -116,9 +121,9 @@ def test_the_answer_on_the_front_page_is_the_answer():
 def test_the_notes_under_the_planned_comparisons_describe_them():
     text = PAGE["/evidence/"]
     assert "This verdict is new." in text and VARS["NarRscLTwoVsKmtriLTwoVerdict"] == "no difference shown"
-    assert "Its interval lies just to the right of zero" in text and "about 8 times in 100" in text
+    assert "Its interval lies just to the right of zero" in text and "Our limit is 0.05." in text
     row = "HoRscLocalLTwoVsScfLocalLTwo"
-    assert 0 < float(VARS[row + "HLLo"]) < 0.1 and round(100 * float(VARS[row + "SignPRaw"])) == 8 and float(VARS[row + "SignP"]) > 0.05
+    assert 0 < float(VARS[row + "HLLo"]) < 0.1 and float(VARS[row + "SignP"]) >= float(VARS[row + "SignPRaw"]) > 0.05
     row = "HoLinearPcaLTwoVsLinearLTwo"
     assert float(VARS[row + "SignPRaw"]) < 0.05 < float(VARS[row + "SignP"])
 
@@ -142,6 +147,36 @@ def test_the_worked_example_adds_up():
     assert [float(s) for s, _, _ in terms] == [4, 3, 0]
     assert [float(s) * float(w) for s, w, _ in terms] == [float(p) for *_, p in terms] == [2, 4.5, 0]
     assert "<span>−3.5</span>" in text and '<span class="tot">3</span>' in text and 2 + 4.5 + 0 - 3.5 == 3
+
+
+def test_the_sentences_beside_the_charts_match_the_results():
+    """Panels a, b and d of the evidence page say in words what their charts show. results.json is generated and not in
+    git, so this runs where `cbc report` has: after `make report`, and in every full reproduction."""
+    path = ROOT / "site" / "data" / "results.json"
+    R = json.loads(path.read_text()) if path.is_file() else {}
+    if len(R.get("benchmark", {}).get("datasets", [])) < int(VARS["NDatasets"]):
+        pytest.skip("needs the full results: run `cbc report`")
+    text, G, mean = PAGE["/evidence/"], R["granularity"], R["benchmark"]["mean"]
+    single, bank = {d: dict(map(tuple, G[d]["kmeans"])) for d in G}, {d: dict(map(tuple, G[d]["scale"]))[1] for d in G}
+    assert "on kin8nm, the grey line climbs with k but stops far below the pink" in text and max(single["kin8nm"].values()) < bank["kin8nm"] - 0.1
+    assert "there one 2,048-cell k-means does catch the bank as benchmarked" in text and single["letter"][2048] > bank["letter"] - 0.01
+    assert "(to 512 on kin8nm and Phoneme)" in text and {d for d in G if max(single[d]) == 512} == {"kin8nm", "phoneme"}
+
+    ext, change = R["extensions"]["rows"], {}
+    for d in R["benchmark"]["datasets"]:
+        m, e = mean[d["id"]], ext.get(d["id"], {})
+        gap = max(m["rf"], m["hgb"]) - m["linear_l2"]
+        if gap > 0.005 and e.get("scf") is not None and e.get("extended+raw") is not None:
+            ends = [min(1.3, max(-0.6, (v - m["linear_l2"]) / gap)) for v in (e["scf"], e["extended+raw"])]
+            change.setdefault(d["domain"] == "business", {})[d["id"]] = ends[1] - ends[0]
+    assert "Click <b>Business</b>: the bars are longest there" in text and np.median(list(change[True].values())) > np.median(list(change[False].values()))
+    assert "where the dot covers the ring or sits just left of it" in text and all(-0.1 < change[False][d] <= 0 for d in ("kin8nm", "phoneme"))
+
+    fewest = {d: {m: min(map(tuple, v))[1] for m, v in rows.items()} for d, rows in R["label_eff"].items()}
+    assert "On Covertype, Fashion-MNIST and Letter, SCF starts below even the plain linear model" in text
+    assert {d for d, s in fewest.items() if s["scf_l2"] < s["linear_l2"]} == {"covertype", "fashion_mnist", "letter"}
+    assert "On California it starts above the linear model, but below random cosine features" in text
+    assert fewest["california"]["linear_l2"] < fewest["california"]["scf_l2"] < fewest["california"]["rff_l2"]
 
 
 def test_counts_have_neutral_fallbacks():

@@ -1,7 +1,7 @@
 """The browser's small copy of the method (site/assets/js/mini.js) against the Python it copies.
 
-The front page and the student guide compute with mini.js while the reader drags. If it drifted from the library, the
-interactive figures would teach something the paper does not do. Needs node; skipped without it.
+The front page computes with mini.js while the reader drags, and the student guide's figures will. If it drifted from
+the library, the page would teach something the paper does not do. Needs node; skipped without it.
 """
 
 from __future__ import annotations

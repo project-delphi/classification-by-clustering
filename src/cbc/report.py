@@ -1335,6 +1335,10 @@ def v4_site(out: dict, payload: dict):
     if "act" in out:
         A = out["act"]
         payload["activation"] = {v: round(float(((A[v] - A["triangle"]) * 100).mean()), 2) for v in ACT_VARIANTS if v in A}
+        payload["activation"]["n"] = len(A)
+        if {"nystrom_l2", "rsc_l2"} <= set(out["mean"].columns):  # what the bump's effect has to be compared with
+            lead = (out["mean"]["nystrom_l2"] - out["mean"]["rsc_l2"]).reindex(A.index) * 100
+            payload["activation"]["nystrom_lead"] = round(float(lead.mean()), 2)
     if "mt" in out:
         mt = out["mt"].reset_index()
         payload["multitask"] = [{k: (round(float(v), 4) if isinstance(v, float) else v) for k, v in r.items()}

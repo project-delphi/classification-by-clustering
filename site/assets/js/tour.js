@@ -108,4 +108,7 @@ results.then((R) => {
   fillBank(R);
   const T = facts(R);
   for (const [id, text] of [["ablres", T.ablation], ["rtcres", T.random], ["mechres", T.mechanism], ["nysres", T.nystrom], ["scres", T.bump]]) if (text) $(id).innerHTML = text; else $(id).hidden = true;
-}).catch((e) => { $("rtcres").textContent = "The results file has not been built yet: run make report."; console.warn(e); });
+}).catch((e) => {
+  for (const id of ["rtcres", "mechres"]) $(id).textContent = "The results could not be loaded. The full paper has them.";
+  $("ablres").hidden = $("nysres").parentElement.hidden = true; console.warn("no results file: run `make report`", e);
+});

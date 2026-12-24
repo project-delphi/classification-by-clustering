@@ -7,7 +7,7 @@ import { gauss, kmeans, pick, ridge, rng, triangle, triangleScore } from "./mini
 // sections of the old one-page site, now on pages of their own: keep links that people have saved working
 const MOVED = { tour: ["idea", "codes", "tower", "probe", "families", "kernel", "works", "triangle", "twocodes", "nystrom"], evidence: ["results", "who", "realdata", "business", "large", "knobs", "findings"] };
 const page = Object.keys(MOVED).find((p) => MOVED[p].includes(location.hash.slice(1)));
-if (page) location.replace(page + "/" + location.hash);
+if (page) location.replace(page + "/" + location.hash); else if (location.hash === "#read") location.replace("#start"); // was "Read more"
 
 function demo() {
   // centres come in sets of 16, as they come in sets in the paper: a k-means set is a fresh run, a random set a fresh draw

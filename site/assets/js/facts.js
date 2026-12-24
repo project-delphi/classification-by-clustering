@@ -43,8 +43,8 @@ export function facts(R) {
   }
   if (R.activation) {
     const a = R.activation, sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + by(v);
-    T.bump = `Is it the bump shape? Around the same random centres, swapping the triangle code for a Gaussian bump changed the score by ${sg(a.gaussian)} points on average (softmax ${sg(a.softmax)}, a triangle code scaled to add up to 1 ${sg(a["triangle-norm"])}).` +
-      (Math.abs(a.gaussian) < 0.5 ? " So the shape alone changes little: most of what separates Nyström from RTC must lie in its correction and its tuned width." : "");
+    T.bump = `Is it the bump shape? On the ${a.n} development datasets, around the same random centres, swapping the triangle code for a Gaussian bump changed the score by ${sg(a.gaussian)} points on average (softmax ${sg(a.softmax)}, a triangle code scaled to add up to 1 ${sg(a["triangle-norm"])}).` +
+      (a.nystrom_lead > 0 && a.gaussian < a.nystrom_lead / 3 ? ` On the same datasets Nyström leads RTC by ${by(a.nystrom_lead)} points on average. So the shape explains only a small part of its lead, and the correction and the tuned width are left to explain the rest.` : "");
   }
   const lin = versus(R, "rsc_l2", "linear_l2");
   if (lin.n) F(`Random centres beat a plain linear model on ${lin.win} of ${lin.n} datasets`, `The same linear model, fitted to closeness scores around random centres instead of to the raw inputs, scored higher on ${lin.win} of all ${lin.n} datasets, by ${by(100 * lin.mean)} points on average. ${SEC4}`);

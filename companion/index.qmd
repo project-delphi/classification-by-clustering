@@ -2610,7 +2610,7 @@ Nyström map scored a little higher.
 representation learning; @hastie2009elements for regularisation and kernels; @scholkopf2002learning for
 kernel methods and SVMs; @rahimi2007random and @davies2014random for random features and random-partition
 kernels; @demsar2006statistical and @benavoli2017time for comparing methods across datasets; and the research
-paper accompanying this guide for the proofs and the full results. The [interactive site](../index.html)
+paper accompanying this guide for the proofs and the full results. The [interactive tour](../tour/index.qmd)
 lets you play with the build-up, the linear probe and the random-partition kernel in 3-D.
 
 ## One transfer exercise: what would you change? {#sec-transfer}

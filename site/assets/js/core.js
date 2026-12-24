@@ -23,11 +23,15 @@ export const onFirstView = (el, fn, { threshold = 0.35, rootMargin = "0px" } = {
 };
 // A link into a page lands before the charts above its target have filled in, and they then push the target away. Hold
 // it in place until the reader moves. Going back or reloading keeps the position that the browser restores.
-export function land() {
-  const target = location.hash.length > 1 && $(decodeURIComponent(location.hash.slice(1)));
+function land() {
+  let target = null, at = null; try { target = $(decodeURIComponent(location.hash.slice(1))); } catch { /* "#50%" names nothing here */ }
   if (!target || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
-  const ro = new ResizeObserver(() => target.scrollIntoView()), stop = () => ro.disconnect();
-  ro.observe(document.body); setTimeout(stop, 5000);
+  const height = () => document.body.offsetHeight, ro = new ResizeObserver(() => { target.scrollIntoView(); at = [scrollY, height()]; });
+  // A drag of the scrollbar sends no pointer event, so watch the position too. If it changes while the page keeps its
+  // height, that was the reader; while the page grows, the browser may be correcting for the growth.
+  const moved = () => { if (at && height() === at[1] && Math.abs(scrollY - at[0]) > 2) stop(); };
+  const stop = () => { ro.disconnect(); removeEventListener("scroll", moved); };
+  ro.observe(document.body); addEventListener("scroll", moved, { passive: true }); setTimeout(stop, 5000);
   for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(e, stop, { once: true, passive: true });
 }
 // start a heavy scene a little before it scrolls in, never on page load
