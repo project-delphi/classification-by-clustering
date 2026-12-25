@@ -30,16 +30,19 @@ unsupervised representation. This repository holds
   ([PDF](https://project-delphi.github.io/classification-by-clustering/paper/stacked-clustering.pdf))
 - **Use it:** the [API reference](https://project-delphi.github.io/classification-by-clustering/api/)
 
-![decision surfaces](site/assets/img/fig_toy.png)
+![decision surfaces](https://raw.githubusercontent.com/project-delphi/classification-by-clustering/main/site/assets/img/fig_toy.png)
 
 ## Use it
 
 ```bash
-# from GitHub (there is no PyPI release), latest main:
-pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
+pip install classification-by-clustering
 # the experiment pipeline needs the research extra:
-pip install "cbc[research] @ git+https://github.com/project-delphi/classification-by-clustering.git@main"
+pip install "classification-by-clustering[research]"
+# or the latest main from GitHub:
+pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
 ```
+
+It needs Python 3.12 or newer. The package is imported as `cbc`; the project called `cbc` on PyPI is unrelated.
 
 ```python
 from cbc import StackedClusterClassifier

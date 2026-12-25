@@ -2903,11 +2903,11 @@ centres as an extra column.
 
 # Using it yourself {#sec-use .extra gist="The method as a scikit-learn estimator, two checks from this guide in code, and a small project: repeat the central comparison yourself."}
 
-The method is available as a scikit-learn estimator. Install it from GitHub and use it like any other
+The method is available as a scikit-learn estimator. Install it from PyPI and use it like any other
 classifier or regressor:
 
 ```python
-# pip install "git+https://github.com/project-delphi/classification-by-clustering.git@main"
+# pip install classification-by-clustering
 from cbc import StackedClusterClassifier
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split

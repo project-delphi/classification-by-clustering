@@ -2,13 +2,14 @@
 
 The moving parts are JavaScript, but what a reader loses first is static: a section the bar does not list, a link into
 another page whose target has moved, a menu that changes from page to page, a verdict in words that a rerun has
-overturned, or an install line that promises PyPI. Keep those honest here.
+overturned, or an install line that names the wrong package. Keep those honest here.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -210,9 +211,9 @@ def _install_blocks() -> list[str]:
 
 def test_installing_is_honest_and_copies_one_command_at_a_time():
     pip, uv, sample = _install_blocks()  # Copy takes a whole block: pip and uv in one would both run when pasted
-    assert "not on PyPI" in PAGE["/"]
+    name = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["name"]
     for command, code in (("pip install", pip), ("uv add", uv)):
-        assert code == f'{command} "git+https://github.com/project-delphi/classification-by-clustering.git@main"'
+        assert code == f"{command} {name}"
     assert sample.startswith("from cbc import")
 
 
