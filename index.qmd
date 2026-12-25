@@ -155,10 +155,10 @@ format:
   </div>
   <div class="install">
     <h2>Try it</h2>
-    <p class="tag">Install from GitHub (it is not on PyPI; Python 3.12 or newer):</p>
-    <pre><button class="copy" type="button" data-copy>Copy</button><code>pip install "git+https://github.com/project-delphi/<wbr><span class="nowrap">classification-by-clustering.git@main"</span></code></pre>
+    <p class="tag">Install from PyPI (Python 3.12 or newer):</p>
+    <pre><button class="copy" type="button" data-copy>Copy</button><code>pip install <span class="nowrap">classification-by-clustering</span></code></pre>
     <p class="tag">or, inside a uv project:</p>
-    <pre><button class="copy" type="button" data-copy>Copy</button><code>uv add "git+https://github.com/project-delphi/<wbr><span class="nowrap">classification-by-clustering.git@main"</span></code></pre>
+    <pre><button class="copy" type="button" data-copy>Copy</button><code>uv add <span class="nowrap">classification-by-clustering</span></code></pre>
     <pre class="code"><button class="copy" type="button" data-copy>Copy</button><code class="py">from cbc import StackedClusterClassifier
 
 # X_train, y_train, X_test, y_test: your data, as NumPy arrays

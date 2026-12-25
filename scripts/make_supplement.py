@@ -21,7 +21,8 @@ INCLUDE = ["src", "configs", "results/raw", "results/archive", "results/arrays",
            "results/data_manifest.json", "reviews/analysis_plan.md", "uv.lock", ".python-version", "scripts/fetch_tabpfn_weights.py",
            "tests/test_core.py", "tests/test_v6.py"]
 # strings that would identify the authors; checked case-insensitively in every file of the archive
-FORBIDDEN = ["ravi kalia", "kalia", "ravikalia", "/users/", "project-delphi", "genial", "github.com/project", "github.io"]
+FORBIDDEN = ["ravi kalia", "kalia", "ravikalia", "/users/", "project-delphi", "genial", "github.com/project", "github.io",
+             "classification-by-clustering"]
 
 README = """# Supplementary code (anonymous)
 
@@ -70,7 +71,12 @@ def main() -> int:
             shutil.copy2(src, dst)
     py = (ROOT / "pyproject.toml").read_text()
     py = re.sub(r"authors\s*=\s*\[[^\]]*\]\n", 'authors = [{ name = "Anonymous" }]\n', py)
-    (OUT_DIR / "pyproject.toml").write_text(py)
+    # the PyPI name, links and licence file all lead to the author; the archive installs under the import name instead
+    py = re.sub(r"\[project\.urls\]\n(?:.+\n)*\n", "", py)
+    py = re.sub(r"# The name on PyPI.*\n|license(?:-files)?\s*=.*\n", "", py)
+    (OUT_DIR / "pyproject.toml").write_text(py.replace("classification-by-clustering", "cbc"))
+    lock = OUT_DIR / "uv.lock"
+    lock.write_text(lock.read_text().replace("classification-by-clustering", "cbc"))
     (OUT_DIR / "README.md").write_text(README)
 
     bad = []

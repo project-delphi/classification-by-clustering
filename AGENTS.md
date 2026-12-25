@@ -70,6 +70,7 @@ prompts/ scripts/ headless reproduction (reproduce.md, reproduce_with_claude.sh)
 | Site + paper (HTML, PDF) + journal PDF | `make paper` | 1 min (first run may install LaTeX packages) |
 | Live preview at localhost:8000 | `make serve` | |
 | Publish to GitHub Pages | `make publish` | 1 min |
+| Release to PyPI | see *Releasing* below | |
 | Check results against the reference | `make verify` | instant |
 | Everything | `make all` | |
 
@@ -102,6 +103,18 @@ The Makefile exports `PYTHONHASHSEED=0`. Export it yourself when you call `uv ru
 
    Don't change any of them. Label any later analysis *post hoc*, run it on the exploration sets, and keep it out
    of the planned comparisons.
+
+## Releasing
+
+The PyPI name is `classification-by-clustering`; the import name and the command are `cbc`. To release:
+
+1. Raise the version in `pyproject.toml` **and** `src/cbc/__init__.py`, run `uv lock`, and merge to `main`.
+2. Publish a GitHub release tagged `v<version>`: `gh release create v0.3.0 --generate-notes`.
+
+`.github/workflows/publish.yml` then builds and uploads it. It holds no password: PyPI trusts that workflow file and
+its `pypi` environment by name, so renaming either one breaks releases until PyPI is told. A version can never be
+uploaded twice, even after deleting it, so fix a bad release with a new version. The site's text goes live separately,
+with `make publish`.
 
 ## Running long jobs
 
