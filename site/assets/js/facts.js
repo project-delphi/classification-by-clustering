@@ -42,9 +42,9 @@ export function facts(R) {
     F(ny.verdict.startsWith("Nyström") ? "Nyström, a classical kernel method, is a little better still" : "Random centres against Nyström", `Nyström also starts from random training points, but uses a Gaussian bump with a tuned width and corrects for bumps that overlap. It was ${tally(ny, true)}, typically by ${by(ny.hl, 2)} points. ${rule(ny)} ${SEC1}`);
   }
   if (R.activation) {
-    const a = R.activation, sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + by(v);
-    T.bump = `Is it the bump shape? On the ${a.n} development datasets, around the same random centres, swapping the triangle code for a Gaussian bump changed the score by ${sg(a.gaussian)} points on average (softmax ${sg(a.softmax)}, a triangle code scaled to add up to 1 ${sg(a["triangle-norm"])}).` +
-      (a.nystrom_lead > 0 && a.gaussian < a.nystrom_lead / 3 ? ` On the same datasets Nyström leads RTC by ${by(a.nystrom_lead)} points on average. So the shape explains only a small part of its lead, and the correction and the tuned width are left to explain the rest.` : "");
+    const a = R.activation, sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + by(v, 2);
+    const scope = a.n ? `the ${a.n} development datasets` : "the development datasets";
+    T.bump = `A separate exploratory study on ${scope} kept the centres fixed within each split. Relative to triangle scores, the mean changes in points were ${sg(a.gaussian)} for Gaussian bumps, ${sg(a.softmax)} for softmax of negative squared distances and ${sg(a["triangle-norm"])} for triangle scores divided by their sum. These comparisons cannot isolate the effect of the Nyström correction.`;
   }
   const lin = versus(R, "rsc_l2", "linear_l2");
   if (lin.n) F(`Random centres beat a plain linear model on ${lin.win} of ${lin.n} datasets`, `The same linear model, fitted to closeness scores around random centres instead of to the raw inputs, scored higher on ${lin.win} of all ${lin.n} datasets, by ${by(100 * lin.mean)} points on average. ${SEC4}`);

@@ -1,0 +1,258 @@
+---
+title: "How does Nyström regression use random landmarks?"
+description-meta: "Move a point, copy a landmark and fit a curve to see how Nyström regression relates to random triangle codes."
+toc: true
+toc-title: "In this post"
+format:
+  html:
+    css: ../site/assets/css/nystrom.css
+---
+
+Random triangle codes (RTC) and Nyström regression can both pick a few **training rows**
+as landmarks and use distances to them as the starting point for new features. Both can
+finish with **ridge regression**, a linear fit that minimises squared prediction errors
+plus a penalty on the sum of the squared weights.
+
+To get from RTC to the Gaussian version of Nyström, make two changes.
+
+1. Replace each triangle score with a smooth Gaussian score of a chosen width.
+2. Correct for the overlap between landmarks before fitting the weights.
+
+The middle step, *Gaussian scores alone*, is a useful model in its own right. Keep an eye on
+it in the [regression plot](#fit) to see what each change does.
+
+## Start with the same distances {#scores}
+
+Picture a parcel depot predicting delivery time from route length. The dots on the line
+represent past routes, measured in kilometres. Four of them, marked with squares A to D,
+serve as [landmarks](training-landmarks.qmd).
+At a new route length $x$, each method starts with the same distances $d_j$.
+
+- **RTC** gives a landmark the amount by which it beats the mean distance in this draw,
+  $\max(0,\bar d-d_j)$. A landmark at or beyond the mean gets zero.
+- **Gaussian scores** use $\exp(-d_j^2/(2\sigma^2))$. A match scores one. The width $\sigma$
+  sets how fast the score falls as the point moves away.
+
+```{=html}
+<div class="ny" id="ny-features" hidden>
+  <div class="ny-controls">
+    <label>Route length x <span data-value></span><input type="range" data-param="x" min="0" max="6" step="0.1"></label>
+    <label>Gaussian width σ <span data-value></span><input type="range" data-param="width" min="0.5" max="2.5" step="0.1"></label>
+  </div>
+  <svg id="ny-line" viewBox="0 0 660 118" role="img" aria-label="New route and four selected landmarks on a line"></svg>
+  <div id="ny-rows"></div>
+  <div class="ny-actions">
+    <button type="button" data-draw>Draw new landmarks</button>
+    <button type="button" data-reset>Reset example</button>
+    <span id="ny-mean" aria-live="polite"></span>
+  </div>
+</div>
+```
+
+The starting example uses landmarks at 0, 3, 5 and 6. At $x=1$ the distances are 1, 2, 4 and 5,
+so the [triangle scores](triangle-relu.qmd) are **(2, 1, 0, 0)**. Increase the width. The
+Gaussian scores spread out while the triangles stay fixed. Compare the bars within each row,
+since distances and scores have different scales. Drawing new landmarks changes the reference
+points for both methods.
+
+## Why the correction matters {#overlap}
+
+A **kernel** here is a similarity rule that can be written as a dot product of features.
+Our target is the Gaussian similarity $k(x,z)$ between two routes, using the very same
+bump formula with distance $|x-z|$.
+
+Suppose we only have their rows of Gaussian scores, $c(x)$ and $c(z)$. A natural first try is
+the dot product. Multiply the scores for landmark A, do the same for B, C and D, then add.
+What happens if we enter a landmark twice? Its product counts twice even though we learnt
+nothing new.
+
+**Reset the example, then tick Copy A.** The square shows $W$, the similarities of the
+landmarks to each other. Darker cells mean greater similarity. Watch for a repeated row
+and column, then compare the plain dot product with the Nyström estimate.
+
+```{=html}
+<div class="ny" id="ny-overlap" hidden>
+  <div class="ny-controls">
+    <label>Comparison route z <span data-value></span><input type="range" data-param="z" min="0" max="6" step="0.1"></label>
+    <label class="ny-copy"><input type="checkbox" id="ny-copy"> <span></span></label>
+  </div>
+  <div class="ny-pair">
+    <div>
+      <h3>Landmark similarities W</h3>
+      <div id="ny-matrix"></div>
+    </div>
+    <div>
+      <h3 id="ny-pair-title"></h3>
+      <div id="ny-comparison" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="ny-actions">
+    <button type="button" id="ny-snap">Set z to a landmark</button>
+    <button type="button" data-reset>Reset example</button>
+    <span id="ny-match" aria-live="polite"></span>
+  </div>
+</div>
+```
+
+With $x=1$ and $z=0$, copying A pushes the plain dot product above one. The exact Gaussian
+can never exceed one. Nyström removes the double counting and recovers the exact similarity
+whenever either route is a landmark. The copy only affects this demonstration.
+
+**Leave $x=1$ and move $z$ from 0 to 1.** Now we are comparing a route with itself. Its
+exact similarity is one. Neither route is a landmark, so the Nyström **approximation**
+can fall short. Select *Set z to a landmark* to see the gap close again.
+
+### How the correction works
+
+Nyström mixes and rescales the columns using $W$. This is called *whitening*. For distinct
+landmarks the corrected row is $\phi(x)=c(x)W^{-1/2}$. When we take the dot product of
+two corrected rows, the two inverse square roots combine.
+
+$$
+\underbrace{\phi(x)\phi(z)^\mathsf{T}}_{\text{Nyström similarity}}
+= c(x)W^{-1}c(z)^\mathsf{T} \ \approx\ k(x,z).
+$$
+
+If $z$ is landmark B, then $c(z)$ is row B of $W$. Multiplying by the inverse picks out
+entry B of $c(x)$, precisely the similarity we wanted. With an exact copy, $W$ has no inverse.
+The *pseudoinverse* counts the shared direction once. The [guide works through the arithmetic](../companion/index.qmd#sec-nystrom).
+
+RTC also gives us a kernel by taking the dot product of two triangle rows. That similarity
+comes from the triangle rule itself. Nyström starts with a particular kernel we want to
+approximate. With $m$ landmarks and $n$ training rows we can work with an $n$ by $m$ feature
+table and an $m$ by $m$ correction, avoiding the full $n$ by $n$ similarity table.
+
+## Fit three curves to the same points {#fit}
+
+Above, we multiplied two feature rows to measure similarity. To predict minutes, we multiply
+one feature row by **learned weights** and add an intercept.
+
+Now reveal a delivery time for every past route. These are **invented training examples**.
+Ridge fits a separate set of weights and an intercept for each model. The pink model gets
+triangle scores, the dashed model gets plain Gaussian scores, and the blue model gets
+corrected Gaussian scores.
+
+Why care about the dot products? [Ridge has an equivalent way to make a prediction](../companion/index.qmd#sec-kernels).
+It can use the new row's similarity to each training row. Ridge on Nyström features therefore
+uses an approximation to the Gaussian similarities. This is **approximate kernel ridge
+regression**. With every training row as a landmark, the similarities are exact again.
+
+```{=html}
+<div class="ny" id="ny-fit" hidden>
+  <div class="ny-controls">
+    <label>Route length x <span data-value></span><input type="range" data-param="x" min="0" max="6" step="0.1"></label>
+    <label>Gaussian width σ <span data-value></span><input type="range" data-param="width" min="0.5" max="2.5" step="0.1"></label>
+    <label>Ridge penalty
+      <select id="ny-penalty">
+        <option value="0.01">0.01 · light</option>
+        <option value="0.5" selected>0.5 · moderate</option>
+        <option value="5">5 · strong</option>
+      </select>
+    </label>
+  </div>
+  <svg id="ny-curves" viewBox="0 0 660 292" role="img" aria-label="Three ridge regression fits for delivery time versus route length"></svg>
+  <div id="ny-predictions" aria-live="polite"></div>
+  <div class="ny-actions">
+    <button type="button" data-draw>Draw new landmarks</button>
+    <button type="button" data-reset>Reset example</button>
+    <span>Squares mark selected training rows.</span>
+  </div>
+  <details id="ny-sum">
+    <summary>How do the features add up to this prediction?</summary>
+    <label>Inspect a model
+      <select id="ny-model">
+        <option value="0">RTC</option>
+        <option value="1">Plain Gaussian</option>
+        <option value="2" selected>Nyström</option>
+      </select>
+    </label>
+    <div id="ny-products"></div>
+    <p id="ny-total" aria-live="polite"></p>
+    <p id="ny-transform"></p>
+  </details>
+</div>
+<script type="module" src="../site/assets/js/nystrom.js"></script>
+```
+
+**Move the route length to 6 km.** Open the calculation under the plot. Switch between the
+models and follow one score as it gets multiplied by its weight. All three use the same
+last step, adding the products and an intercept.
+
+**Start with a light penalty, then make it stronger.** Compare the dashed and blue curves.
+They use exactly the same Gaussian bumps. With distinct landmarks the correction is reversible,
+so either model could express the same curves. What changes is which curves ridge favours.
+
+For example, ridge charges $2^2=4$ for a coefficient of 2 before applying the penalty strength.
+With a duplicate column, two weights of 1 give the same prediction for a cost of $1^2+1^2=2$.
+Whitening corrects that advantage. It also handles partial overlap between distinct landmarks.
+
+The controls share the same draw, route and width throughout the article. Moving $x$ reads
+another prediction. Changing the draw or the penalty refits the models. The triangle fit divides
+scores by the maximum training score for this draw, as in the library. This small example
+illustrates the mechanism. It doesn't tell us which method wins on new data.
+
+## Try it in Python {#python}
+
+Reset the plot. This code reproduces all three predictions at 1 km. Scikit-learn's
+[`Nystroem` transformer](https://scikit-learn.org/stable/modules/kernel_approximation.html#nystroem-method-for-kernel-approximation)
+normally samples its own training landmarks. To match the plot we give it just the four
+selected rows and ask it to use all four. Ridge still sees **every training row**.
+
+```python
+import numpy as np
+from sklearn.kernel_approximation import Nystroem
+from sklearn.linear_model import Ridge
+
+x = np.arange(0, 6.5, 0.5)
+X = x[:, None]
+minutes = 15 + x + 6 * np.sin(1.2 * x)
+landmarks = X[[0, 6, 10, 12]]  # 0, 3, 5 and 6 km
+sigma = 1.5
+gamma = 1 / (2 * sigma**2)
+
+d = np.abs(X - landmarks.T)
+triangle = np.maximum(0, d.mean(axis=1, keepdims=True) - d)
+gaussian = np.exp(-gamma * d**2)
+mapping = Nystroem(
+    kernel="rbf", gamma=gamma, n_components=4, random_state=0
+).fit(landmarks)
+
+features = {
+    "RTC": triangle / triangle.max(),
+    "Plain Gaussian": gaussian,
+    "Nyström": mapping.transform(X),
+}
+for name, scores in features.items():
+    model = Ridge(alpha=0.5).fit(scores, minutes)
+    prediction = model.predict(scores[x == 1])[0]
+    print(name, round(prediction, 2), "min")
+```
+
+For a fresh draw on your own data, put `Nystroem` before `Ridge` in a
+[pipeline](production.qmd). Fit the pipeline on each training fold so it samples landmarks
+from that fold. The parameter $\gamma=1/(2\sigma^2)$ controls the width.
+
+## What happened in the benchmark? {#results}
+
+The benchmark tuned both the Gaussian width and the penalty. Each method drew its own
+landmarks. On the [{{< var HoRscLTwoVsNystromLTwoN >}} datasets set aside for confirmation](../companion/index.qmd#sec-nys-result),
+RTC won on {{< var HoRscLTwoVsNystromLTwoWins >}}, tied on {{< var HoRscLTwoVsNystromLTwoTies >}}
+and lost on {{< var HoRscLTwoVsNystromLTwoLosses >}}. Ties here mean equal scores up to
+numerical precision.
+
+The typical difference on the confirmation datasets
+(RTC minus Nyström, estimated by [Hodges–Lehmann](../companion/index.qmd#sec-stats)) was
+**{{< var HoRscLTwoVsNystromLTwoHL >}} points**. A point is 0.01 on the dataset's score.
+Here a negative difference favours Nyström.
+
+That comparison includes classification with logistic regression as well as regression with
+ridge. The [planned test](../evidence/index.qmd#planned) favoured Nyström. In a [sensitivity check](../companion/index.qmd#sec-protocol)
+that left out datasets with questionable splits, the verdict changed to
+*{{< var SensRscLTwoVsNystromLTwoVerdict >}}*. A [check on whether the classifiers finished
+training](../evidence/index.qmd#open-check) is still open. Several ingredients changed together between
+RTC and Nyström, so this comparison can't tell us how much credit to give whitening alone.
+
+::: {.post-nav}
+[← All posts](index.qmd)
+[How much would this cost to deploy? →](production.qmd)
+:::

@@ -20,8 +20,11 @@ from cbc.encoders import triangle
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = ROOT / "site" / "assets" / "js"
+BLOG = ROOT / "blog"
 SOURCES = {"/": "index.qmd", "/tour/": "tour/index.qmd", "/evidence/": "evidence/index.qmd",
-           "/companion/": "companion/index.qmd", "/paper/": "paper/index.qmd", "/api/": "api/index.qmd"}
+           "/companion/": "companion/index.qmd", "/paper/": "paper/index.qmd", "/api/": "api/index.qmd",
+           "/blog/": "blog/index.qmd"}
+SOURCES.update({f"/blog/{p.stem}.html": f"blog/{p.name}" for p in BLOG.glob("*.qmd") if p.stem != "index"})
 OURS = ["/", "/tour/", "/evidence/"]
 NAV, FOOTER = ((ROOT / "site" / "partials" / f"_{n}.qmd").read_text() for n in ("nav", "footer"))
 PAGE = {url: (ROOT / src).read_text() for url, src in SOURCES.items()}
@@ -58,6 +61,20 @@ def test_both_menus_offer_the_same_pages_in_the_same_order():
     assert [h for h, _ in ours] == [h for h, _ in quarto]
     for (_, a), (_, b) in zip(ours, quarto):  # Quarto's entries may add a few words
         assert b.startswith(a), (a, b)
+
+
+def test_blog_index_and_cross_links():
+    assert "blog/*.qmd" in QUARTO["project"]["render"]
+    assert 'href="/blog/"' in NAV and 'href="/blog/"' in FOOTER
+    posts = set(BLOG.glob("*.qmd")) - {BLOG / "index.qmd"}
+    assert posts and posts == {BLOG / name for name in re.findall(r"\]\(([\w-]+\.qmd)\)", PAGE["/blog/"])}
+    for post in posts:
+        body = post.read_text()
+        assert "](index.qmd)" in body, post
+        for link in re.findall(r"\]\(([\w./-]+\.qmd)(?:#[\w-]+)?\)", body):
+            assert (BLOG / link).is_file(), (post, link)
+        used = set(re.findall(r"{{< var (\w+) >}}", body))
+        assert used <= VARS.keys(), (post, used - VARS.keys())
 
 
 def test_links_between_the_pages_have_a_target():

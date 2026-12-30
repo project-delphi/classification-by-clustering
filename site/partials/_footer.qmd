@@ -3,7 +3,8 @@
   <div class="footmap">
     <div><h2>Learn</h2><ul>
       <li><a href="/companion/">Student guide</a> (<a href="/companion/stacked-clustering-student-guide.pdf">PDF</a>)</li>
-      <li><a href="/tour/">Interactive tour</a></li></ul></div>
+      <li><a href="/tour/">Interactive tour</a></li>
+      <li><a href="/blog/">Blog</a></li></ul></div>
     <div><h2>Evidence</h2><ul>
       <li><a href="/evidence/">Every comparison</a></li>
       <li><a href="/paper/stacked-clustering-journal.pdf">Short paper (PDF)</a></li>

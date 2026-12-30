@@ -1,5 +1,5 @@
 # Quarto website. Hand-written pages: index.qmd (front page), tour/, evidence/. Quarto pages: companion/ (student guide),
-# paper/ (HTML + PDF), api/.
+# paper/ (HTML + PDF), api/, blog/.
 # Every number and table comes from `cbc report` (_variables.yml, paper/tables, paper/figures).
 project:
   type: website
@@ -8,6 +8,7 @@ project:
     - index.qmd
     - tour/index.qmd
     - evidence/index.qmd
+    - blog/*.qmd
     - paper/index.qmd
     - companion/index.qmd
     - api/index.qmd
@@ -35,6 +36,8 @@ website:
         text: Interactive tour
       - href: evidence/index.qmd
         text: Evidence
+      - href: blog/index.qmd
+        text: Blog
       - text: Papers
         menu:
           - href: paper/stacked-clustering-journal.pdf
@@ -57,6 +60,8 @@ website:
         text: Interactive tour
       - href: evidence/index.qmd
         text: Evidence
+      - href: blog/index.qmd
+        text: Blog
       - href: paper/stacked-clustering-journal.pdf
         text: Short paper (PDF)
       - href: api/index.qmd

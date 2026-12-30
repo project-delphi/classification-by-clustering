@@ -1,0 +1,66 @@
+---
+title: "What if we stop at k-means++ initialisation?"
+description-meta: "Compare uniform landmarks, k-means++ seeds and fitted k-means centres with the same triangle features."
+---
+
+**The seeds finished in the middle.** In an exploratory comparison, using the starting points of
+k-means as landmarks gave a higher average prediction score than running k-means to completion.
+Picking training rows uniformly at random did better still.
+
+## Three ways to spend the same number of columns
+
+Imagine a depot with many short city routes and a few long rural routes. One draw of training
+rows might give us several very similar city parcels. Would it help to spread the landmarks out?
+
+- **Uniform sampling** gives every training row the same chance of selection. The busy part of
+  the map tends to get more landmarks.
+- **k-means++** starts with a random row. It then proposes rows with probability proportional to
+  their squared distance from the nearest centre already chosen. A row twice as far away has four
+  times the chance of being proposed. The [scikit-learn implementation](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.kmeans_plusplus.html)
+  tries several candidates and keeps the one that most reduces the sum of squared distances to
+  the nearest centres. In the *seeds only* experiment, we stop here.
+- **Fitted k-means** starts with k-means++ and then alternates two steps. Assign each row to
+  its nearest centre, then move each centre to the mean of its assigned rows. These are
+  *Lloyd iterations*. The final centres can lie between training rows.
+
+Each centre supplies one [triangle score](triangle-relu.qmd). We keep all the columns from
+each run and fit one linear model with an L2 penalty, which discourages large weights.
+
+## How much did prediction change?
+
+The [exploratory study](../paper/index.qmd#sec-mechanism) used {{< var NMechDatasets >}} datasets.
+A *size* is the number of landmarks in a set, usually written $k$. The reference uses **one
+fitted k-means run at each size**. Every other row uses four sets per size, giving four times
+as many columns. Compare the last three rows to hold the number of features fixed.
+
+| How the landmarks were chosen | Sets per size | Mean change in test score |
+|:--|:--:|--:|
+| Fitted k-means, reference | 1 | {{< var MechLearnedAtOne >}} points |
+| Fitted k-means, independent starts | 4 | {{< var MechLearnedAtFour >}} points |
+| **k-means++ seeds only** | 4 | **{{< var MechKppAtFour >}} points** |
+| Uniform training rows | 4 | {{< var MechRandomAtFour >}} points |
+
+A point means 0.01 in the dataset's score, whether that's accuracy, area under the ROC curve
+or regression $R^2$. We average over repeated splits within a dataset first, then give each dataset
+equal weight. The direct difference, **seeds minus uniform**, was {{< var MechKppVsRandom >}} points.
+
+## Why might a better spread fail to help?
+
+The depot might need to distinguish a dozen city routes with different delivery times. A more
+even spread could improve coverage of rural routes while leaving fewer features to distinguish
+those city parcels. K-means measures how well centres cover the inputs. Only the later prediction
+step sees delivery times.
+
+That's a possible explanation. These scores measure downstream prediction, and the study never
+compared two initialisation rules for k-means run to convergence. It also used separate random
+draws for the seeds and the completed runs. We can't say that moving any particular set of seeds
+made it worse.
+
+The [separate test on held-out datasets](../companion/index.qmd#sec-rtc-ltc) compared uniform
+draws with **fully fitted** k-means. It left out the seeds-only option, so the result for that
+middle row remains exploratory.
+
+::: {.post-nav}
+[← All posts](index.qmd)
+[What changes when we reduce the dimensions? →](pca.qmd)
+:::

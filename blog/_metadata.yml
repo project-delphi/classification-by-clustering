@@ -1,0 +1,12 @@
+# Static HTML articles use the same generated report variables as the student guide.
+format:
+  html:
+    theme: [cosmo, ../site/assets/css/paper.scss]
+    css: ../site/assets/css/blog.css
+    html-math-method: mathml
+    code-copy: true
+    include-in-header:
+      text: |
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">

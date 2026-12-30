@@ -7,6 +7,7 @@
     <a href="/companion/">Student guide</a>
     <a href="/tour/">Interactive tour</a>
     <a href="/evidence/">Evidence</a>
+    <a href="/blog/">Blog</a>
     <details class="drop"><summary>Papers</summary><div class="droplist">
       <a href="/paper/stacked-clustering-journal.pdf"><b>Short paper (PDF)</b><span>Do Clustering Features Need Clustering? The one to read first.</span></a>
       <a href="/paper/"><b>Full paper (web page)</b><span>Clustering Features Without Clustering. Every experiment.</span></a>

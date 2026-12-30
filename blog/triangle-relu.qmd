@@ -1,0 +1,72 @@
+---
+title: "What does the ReLU in a triangle code buy us?"
+description-meta: "A worked example of a linear model that can change its prediction inside a single cluster."
+---
+
+Put landmarks at 0, 3, 5 and 6 on a line. Walk from 0 to 1. The nearest landmark stays the
+same. If the only feature is **which landmark won**, a model has to give you the same prediction
+at both ends of that walk.
+
+A triangle code lets the prediction change along the way. The trick is to keep **how much
+closer than average** each landmark is.
+
+## The ReLU acts on a distance difference
+
+A rectified linear unit, or **ReLU**, passes a positive input through and sets anything else
+to zero. At position 1, the distances are 1, 2, 4 and 5. Their mean is 3.
+
+| Step | At 0 | At 3 | At 5 | At 6 |
+|:--|--:|--:|--:|--:|
+| Distance from the point | 1 | 2 | 4 | 5 |
+| Mean minus distance | 2 | 1 | −1 | −2 |
+| After ReLU | **2** | **1** | **0** | **0** |
+
+Write $d_j$ for the distance to landmark $j$ and $\bar d$ for the mean distance to the
+landmarks in this draw. The [triangle rule of Coates, Ng and Lee](https://proceedings.mlr.press/v15/coates11a.html)
+is
+
+$$
+t_j = \operatorname{ReLU}(\bar d-d_j) = \max(0,\bar d-d_j).
+$$
+
+The input to the ReLU already depends on distances. In a typical neural network a neuron learns
+weights on the original inputs. Here we can fix the landmarks without labels and learn only
+the weights that combine the resulting scores.
+
+## One weight per landmark
+
+Back at position 0, the distances are 0, 3, 5 and 6. Their mean is 3.5, so the scores are
+**(3.5, 0.5, 0, 0)**. Suppose a linear model adds the first score and subtracts the second.
+
+- At position 0 it predicts $3.5-0.5=3$.
+- At position 1 it predicts $2-1=1$.
+
+With a one-hot code both rows would be (1, 0, 0, 0). No choice of weights could tell them apart.
+
+Now try the same idea with fitted centres and noisy samples from a sine wave.
+
+![Follow the pink line. On the left a single triangle score slopes inside the grey one-hot box. In the middle several such scores overlap. On the right their weighted sum follows a sine wave where the one-hot fit makes a staircase.](../site/assets/img/fig_triangle.png){fig-alt="For the same fitted centres, ridge regression on triangle scores follows a smooth target more closely than the piecewise constant fit on one-hot features."}
+
+In this illustration, both fits use the same {{< var TriLineK >}} centres and the same ridge
+regression procedure. Against the noise-free sine wave, the fraction of variation explained
+($R^2$) is {{< var TriLineRTwoHard >}} for one-hot and {{< var TriLineRTwoTri >}} for triangle.
+That's one example of what the extra slopes can do.
+
+## What comes from which step?
+
+- **The distances** let a linear model on the scores bend in the original coordinates.
+- **Subtracting from the row mean** sets a separate threshold for each point. No neighbourhood
+  width needs tuning.
+- **The ReLU** switches off every landmark at or beyond that threshold. Other landmarks can
+  contribute together, and their scores change continuously as you cross a cell boundary.
+
+There is a cost. You still compute every distance to find the mean. Many scores can be positive,
+and the mean needn't split the landmarks evenly. If all distances tie, every score is zero.
+
+Try the [interactive scoring rule](../tour/index.qmd#triangle). Drag the dot but stop just before
+the nearest landmark changes. Watch how far the triangle bars have already moved.
+
+::: {.post-nav}
+[← All posts](index.qmd)
+[Should the scores add up to one? →](softmax.qmd)
+:::

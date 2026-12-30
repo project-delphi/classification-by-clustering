@@ -20,7 +20,7 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .nojs{background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);font-size:14px}
 .nojs a{color:var(--bg)}
 .wrap{max-width:1240px;margin:0 auto}
-/* site menu: the same seven entries, words and order on every page (the Quarto pages build theirs in _quarto.yml).
+/* site menu: the same entries, words and order on every page (the Quarto pages build theirs in _quarto.yml).
    Items are flex:none: the global min-width:0 would let no-wrap labels shrink and overprint each other. */
 .skip{position:absolute;left:12px;top:-60px;z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:0 0 8px 8px}
 .skip:focus{top:0}
@@ -31,9 +31,13 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .sitenav .brand{font:700 16px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;flex:0 1 auto;min-width:0}
 /* the brand is the one item allowed to shrink (with an ellipsis), so the row can never run past the screen edge */
 .brand span{overflow:hidden;text-overflow:ellipsis;padding:2px 0}
-@media(max-width:1100px){.sitenav .brand{font-size:15px}} /* the whole title fits beside the menu at 1024 */
 .brand::before{content:"";width:14px;height:14px;flex:none;border-radius:3px;background:linear-gradient(135deg,var(--pink) 0 50%,var(--teal) 50% 100%)}
 .menu{display:flex;align-items:center;gap:clamp(14px,1.9vw,26px);margin-left:auto}
+@media(min-width:1024px) and (max-width:1150px){
+  .sitenav>.wrap{padding-inline:3vw;gap:16px}
+  .sitenav .brand{font-size:15px}
+  .menu{gap:14px}
+}
 .menu>a,.drop summary{padding:8px 0;border-bottom:2px solid transparent}
 .menu>a:hover,.drop summary:hover{border-color:var(--rule)}
 .menu>a[aria-current=page]{border-color:var(--pink);font-weight:600}
