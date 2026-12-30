@@ -52,6 +52,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
 
 
+<link rel="stylesheet" href="site/assets/css/shared.css">
 <link rel="stylesheet" href="site/assets/css/site.css">
 </head>
 
@@ -72,6 +73,7 @@ ul.task-list li input[type="checkbox"] {
     <a href="./companion/">Student guide</a>
     <a href="./tour/">Interactive tour</a>
     <a href="./evidence/">Evidence</a>
+    <a href="./blog/">Blog</a>
     <details class="drop"><summary>Papers</summary><div class="droplist">
       <a href="./paper/stacked-clustering-journal.pdf"><b>Short paper (PDF)</b><span>Do Clustering Features Need Clustering? The one to read first.</span></a>
       <a href="./paper/"><b>Full paper (web page)</b><span>Clustering Features Without Clustering. Every experiment.</span></a>
@@ -88,7 +90,7 @@ ul.task-list li input[type="checkbox"] {
     <p class="lede">A linear model can only draw straight boundaries. There is an old fix: group the data into clusters, describe every point by how close it is to each cluster's centre (its <em>clustering features</em>), and fit the linear model to that description. We asked whether the clustering earns its place.</p>
     <p class="answer"><b>It doesn't.</b> Centres picked at random from the training data did better than <span class="nowrap">k-means</span> centres on 17 of the 22 datasets we set aside for the comparison, tied on 2 and did worse on 3. The gain is small, and <a href="#open">one check is still open</a>, but a random pick costs nothing to fit.</p>
     <div class="cta"><a class="primary" href="./companion/">Start the student guide</a><a href="./tour/">Take the interactive tour</a></div>
-    <p class="alt">Short of time? <a href="#found">See what we found</a>, or read the <a href="./paper/stacked-clustering-journal.pdf">short paper (PDF)</a>.</p>
+    <p class="alt">Short of time? <a href="#found">See what we found</a>, <a href="./blog/">browse the blog by question</a> or read the <a href="./paper/stacked-clustering-journal.pdf">short paper (PDF)</a>.</p>
   </div>
   <figure class="demo" id="demo">
     <canvas id="sp" role="img" aria-label="Two interleaved spirals of points, one teal and one pink, drawn over the model's prediction for every place in the plane"></canvas>
@@ -195,9 +197,9 @@ ul.task-list li input[type="checkbox"] {
     <ul class="plain">
       <li><b>You want to predict many things from the same inputs,</b> such as ten yes/no labels for the same photos. The scores are computed once, without labels, and each new label needs one more cheap linear fit.</li>
       <li><b>You want a quick nonlinear baseline.</b> There is no clustering to run and one setting to choose: how strongly to shrink the weights.</li>
-      <li><b>Your software only accepts a linear model, but the pattern is curved.</b> Each weight then belongs to a centre and not to one of your inputs, so it does not read like an ordinary coefficient.</li>
+      <li><b>Your software accepts new features for a linear model.</b> You can keep the solver. Turn distances into triangle scores, then refit the weights. Each weight now belongs to a centre.</li>
     </ul>
-    <p>If you want the best score from a method of this kind, use scikit-learn's <code>Nystroem</code> and tune its width (<code>gamma</code>). If you want the best score on one table, use gradient boosting or a network built for tables.</p>
+    <p>Compare with <a href="./blog/nystrom-regression.html">a tuned Nyström model</a> and gradient boosting on your validation data. <a href="./blog/production.html">See the Python pipeline, training and prediction costs, and memory calculator</a>.</p>
   </div>
   <div class="install">
     <h2>Try it</h2>
@@ -222,7 +224,8 @@ clf.score(X_test, y_test)</code></pre>
   <div class="footmap">
     <div><h2>Learn</h2><ul>
       <li><a href="./companion/">Student guide</a> (<a href="./companion/stacked-clustering-student-guide.pdf">PDF</a>)</li>
-      <li><a href="./tour/">Interactive tour</a></li></ul></div>
+      <li><a href="./tour/">Interactive tour</a></li>
+      <li><a href="./blog/">Blog</a></li></ul></div>
     <div><h2>Evidence</h2><ul>
       <li><a href="./evidence/">Every comparison</a></li>
       <li><a href="./paper/stacked-clustering-journal.pdf">Short paper (PDF)</a></li>

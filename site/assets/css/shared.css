@@ -1,0 +1,162 @@
+/* The hand-written pages and Quarto articles share the same canvas and top menu. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#dff1f7, #06222e);
+  --panel: light-dark(#fff, #0b2f3d);
+  --ink: light-dark(#06222e, #e6f4f8);
+  --ink2: light-dark(#3d5a66, #9fbfca);
+  --rule: light-dark(#b9d9e4, #1d4757);
+  --pink: #ff2e7e;
+  --teal: light-dark(#138fb5, #3fb6da);
+  --link: light-dark(#b0124f, #ff8cbb);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+body { background: var(--bg); color: var(--ink); }
+
+/* Quarto wraps the links in a list and adds search. Keep search in the right
+   gutter so the menu stays put when following a link to or from an article. */
+.sitenav, #quarto-header .navbar {
+  --gutter: max(5vw, 50px);
+  --menu-gap: clamp(14px, 1.9vw, 26px);
+  --brand-size: 16px;
+  color-scheme: inherit;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0;
+  border-bottom: 1px solid var(--rule);
+  font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  white-space: nowrap;
+}
+.sitenav > .wrap, .navbar .navbar-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(1240px + 2 * var(--gutter));
+  min-height: 56px;
+  margin: auto;
+  padding: 0 var(--gutter);
+}
+.sitenav .brand, .navbar .navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font: 700 var(--brand-size)/1 "Space Grotesk", Inter, sans-serif;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand span, .navbar-title { overflow: hidden; text-overflow: ellipsis; padding: 2px 0; }
+.brand::before, .navbar-brand::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--pink) 0 50%, var(--teal) 50% 100%);
+}
+.sitenav .menu, .navbar .navbar-nav {
+  display: flex;
+  flex: none;
+  gap: var(--menu-gap);
+  margin-left: auto;
+}
+.navbar .navbar-nav.me-auto { margin-right: 0 !important; }
+.navbar .navbar-nav .nav-item { padding: 0; }
+.sitenav .menu > a, .drop summary, .navbar .navbar-nav .nav-link {
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  padding: 8px 0;
+  border-bottom: 2px solid transparent;
+}
+.sitenav .menu > a:hover, .drop summary:hover, .navbar .navbar-nav .nav-link:hover { border-color: var(--rule); }
+.sitenav .menu > a[aria-current], .navbar .navbar-nav .nav-link.active,
+.navbar .dropdown:has(.dropdown-item.active) > .nav-link { border-color: var(--pink); }
+.sitenav :is(a, summary):focus-visible, .navbar a:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.drop summary, .navbar .nav-link.dropdown-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  list-style: none;
+}
+.drop summary::-webkit-details-marker { display: none; }
+.drop summary::after, .navbar .navbar-nav .nav-link.dropdown-toggle::after {
+  content: "";
+  box-sizing: content-box;
+  width: 6px;
+  height: 6px;
+  margin: 0;
+  opacity: 1;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.drop[open] summary::after, .navbar .navbar-nav .dropdown-toggle[aria-expanded=true]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.droplist, .navbar .navbar-nav .dropdown-menu {
+  position: absolute;
+  left: auto;
+  right: 0;
+  top: calc(100% + 9px);
+  width: 340px;
+  padding: 6px;
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px -20px #06222e80;
+  white-space: normal;
+  font: inherit;
+}
+.droplist a, .navbar .dropdown-menu .dropdown-item {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  white-space: normal;
+  color: var(--ink);
+  background: transparent;
+}
+.droplist a:hover, .navbar .dropdown-menu .dropdown-item:is(:hover, :focus) { background: var(--bg); }
+.droplist b, .navbar .dropdown-text { display: block; font-weight: 600; }
+.droplist span, .navbar .dropdown-text .detail {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--ink2);
+}
+#quarto-header #quarto-search svg.aa-SubmitIcon { color: var(--ink); }
+
+@media (min-width: 992px) {
+  .navbar #quarto-search { position: absolute; left: calc(100% - var(--gutter) + 8px); margin: 0; }
+  .sitenav .brand, .navbar .navbar-brand-container { padding-right: 16px; }
+}
+@media (min-width: 992px) and (max-width: 1160px) {
+  .sitenav, #quarto-header .navbar { --gutter: 50px; --menu-gap: 14px; --brand-size: 15px; }
+  .sitenav > .wrap, .navbar .navbar-container { padding-left: 3vw; }
+}
+@media (min-width: 992px) and (max-width: 1023px) {
+  #quarto-header .navbar { font-size: 14px; }
+}
+@media (max-width: 991px) {
+  .sitenav, #quarto-header .navbar { --gutter: max(5vw, 16px); }
+  .navbar .navbar-nav { gap: 0; padding: 8px 0; align-items: flex-start; }
+  .navbar .navbar-nav .dropdown-menu { position: static; }
+}
+@media (max-width: 991px) and (prefers-color-scheme: dark) {
+  .navbar .navbar-toggler-icon { filter: invert(1); }
+}

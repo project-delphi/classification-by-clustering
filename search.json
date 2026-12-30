@@ -168,6 +168,258 @@
     "text": "9.8 Proof of Proposition 2\nWrite \\(d_l=\\lVert\\boldsymbol x-\\boldsymbol c_l\\rVert\\), and \\(d_l'\\) likewise for \\(\\boldsymbol x'\\). Ranges. By the triangle inequality \\(\\lVert\\boldsymbol x-\\boldsymbol c_l\\rVert-\\lVert\\boldsymbol x-\\boldsymbol c_j\\rVert\\le\\lVert\\boldsymbol c_l-\\boldsymbol c_j\\rVert\\le D\\), so \\(0\\le t_j(\\boldsymbol x;C)\\le D\\); likewise \\(0\\le s_Q(\\boldsymbol x,\\boldsymbol c)\\le D\\). Both kernels are expectations of Gram kernels, hence positive semi-definite.\n(i) \\(\\boldsymbol\\Phi(\\boldsymbol x)^\\top\\boldsymbol\\Phi(\\boldsymbol x')\\) is a function of \\(Mk\\) independent centres with mean \\(\\kappa_k\\). Replacing one centre of draw \\(r\\) changes its own product \\(t_jt_j'\\) by at most \\(D^2\\) and moves \\(\\bar d_{C_r}\\) by at most \\(D/k\\). Since \\(u\\mapsto(u-v)_+\\) is 1-Lipschitz, each of the other \\(k-1\\) products of that draw changes by at most \\(2D^2/k\\). After the \\((Mk)^{-1}\\) scaling the function changes by at most \\(3D^2/(Mk)\\), and McDiarmid’s inequality gives (i).\n(ii) By the same step, replacing one of the \\(Mk\\) centres changes every entry of \\(\\hat{\\boldsymbol K}\\) by at most \\(3D^2/(Mk)\\), so it changes \\(g=\\lVert\\hat{\\boldsymbol K}-\\boldsymbol K_k\\rVert_F\\) by at most \\(3nD^2/(Mk)\\). McDiarmid’s inequality gives \\(g\\le\\mathbb Eg+3nD^2\\sqrt{\\log(1/\\delta)/(2Mk)}\\) with probability at least \\(1-\\delta\\). By the Efron–Stein inequality for bounded differences, \\(\\operatorname{Var}\\hat K_{ij}\\le\\tfrac14Mk\\,(3D^2/(Mk))^2=9D^4/(4Mk)\\), so \\(\\mathbb Eg\\le\\big(\\sum_{ij}\\operatorname{Var}\\hat K_{ij}\\big)^{1/2}\\le3nD^2/(2\\sqrt{Mk})\\). The operator norm is at most the Frobenius norm, which gives (ii).\n(iii) By exchangeability \\(\\kappa_k(\\boldsymbol x,\\boldsymbol x')=\\mathbb E[t_1t_1']\\) with \\(t_1=t_1(\\boldsymbol x;C)\\) and \\(t_1'=t_1(\\boldsymbol x';C)\\), and \\(\\kappa_Q(\\boldsymbol x,\\boldsymbol x')=\\mathbb E[s_1s_1']\\) with \\(s_1=s_Q(\\boldsymbol x,\\boldsymbol c_1)\\). Let \\(\\varepsilon=\\bar d_C(\\boldsymbol x)-\\mu_Q(\\boldsymbol x)=\\frac1k\\sum_l(d_l-\\mu_Q)\\), so \\(\\mathbb E\\varepsilon^2=\\sigma_{\\boldsymbol x}^2/k\\), and split \\(\\varepsilon=A/k+\\eta\\) with \\(A=d_1-\\mu_Q(\\boldsymbol x)\\) and \\(\\eta\\) independent of \\(\\boldsymbol c_1\\) with mean zero and \\(\\mathbb E\\eta^2\\le\\sigma_{\\boldsymbol x}^2/k\\). Since \\(t_1=(\\mu_Q(\\boldsymbol x)+\\varepsilon-d_1)_+\\), \\(s_1=(\\mu_Q(\\boldsymbol x)-d_1)_+\\) and \\(u\\mapsto u_+\\) is 1-Lipschitz, \\(\\lvert t_1-s_1\\rvert\\le\\lvert\\varepsilon\\rvert\\), and \\[\nt_1t_1'-s_1s_1'=s_1(t_1'-s_1')+s_1'(t_1-s_1)+(t_1-s_1)(t_1'-s_1').\n\\] The first claim follows from \\(\\lvert t_1t_1'-s_1s_1'\\rvert\\le D(\\lvert\\varepsilon\\rvert+\\lvert\\varepsilon'\\rvert)\\) and \\(\\mathbb E\\lvert\\varepsilon\\rvert\\le\\sigma_{\\boldsymbol x}/\\sqrt k\\). For the second, the last term has mean at most \\(\\sqrt{\\mathbb E\\varepsilon^2\\,\\mathbb E\\varepsilon'^2}=\\sigma_{\\boldsymbol x}\\sigma_{\\boldsymbol x'}/k\\). Away from the kink, \\(t_1'-s_1'=\\varepsilon'I'\\) with \\(I'=\\mathbb 1[d_1'&lt;\\mu_Q(\\boldsymbol x')]\\); in general \\(t_1'-s_1'=\\varepsilon'I'+R'\\) with \\(\\lvert R'\\rvert\\le\\lvert\\varepsilon'\\rvert\\), and \\(R'\\ne0\\) only if \\(\\lvert d_1'-\\mu_Q(\\boldsymbol x')\\rvert\\le\\lvert\\varepsilon'\\rvert\\). Now \\(\\mathbb E[s_1\\varepsilon'I']=\\mathbb E[s_1I'A']/k\\) because \\(\\eta'\\) is independent of \\(\\boldsymbol c_1\\) with mean zero, and \\(\\lvert\\mathbb E[s_1I'A']\\rvert\\le\\sqrt{\\mathbb Es_1^2\\,\\mathbb EA'^2}\\le\\sigma_{\\boldsymbol x}\\sigma_{\\boldsymbol x'}\\) since \\(s_1\\le\\lvert d_1-\\mu_Q(\\boldsymbol x)\\rvert\\). For the remainder, \\(\\lvert\\varepsilon'\\rvert\\le D/k+\\lvert\\eta'\\rvert\\), and conditionally on \\(\\eta'\\) the density bound gives \\(\\Pr(\\lvert d_1'-\\mu_Q(\\boldsymbol x')\\rvert\\le r)\\le2f_{\\boldsymbol x'}r\\), so \\(\\mathbb E\\lvert R'\\rvert\\le2f_{\\boldsymbol x'}\\mathbb E(D/k+\\lvert\\eta'\\rvert)^2\\le4f_{\\boldsymbol x'}(D^2/k^2+\\sigma_{\\boldsymbol x'}^2/k)\\) and \\(\\lvert\\mathbb E[s_1R']\\rvert\\le D\\,\\mathbb E\\lvert R'\\rvert\\). Adding the symmetric terms, \\(\\lvert\\kappa_k-\\kappa_Q\\rvert\\le3\\sigma_{\\boldsymbol x}\\sigma_{\\boldsymbol x'}/k+4D(f_{\\boldsymbol x}\\sigma_{\\boldsymbol x}^2+f_{\\boldsymbol x'}\\sigma_{\\boldsymbol x'}^2)/k+4D^3(f_{\\boldsymbol x}+f_{\\boldsymbol x'})/k^2\\), which is at most the stated bound, with \\(\\bar f=\\max(f_{\\boldsymbol x},f_{\\boldsymbol x'})\\). \\(\\square\\)"
   },
   {
+    "objectID": "blog/training-landmarks.html",
+    "href": "blog/training-landmarks.html",
+    "title": "Do random landmarks come from the test set?",
+    "section": "",
+    "text": "No. Every landmark comes from the training inputs. A landmark is a row we keep as a reference point. A new row supplies the point we measure from. The fitted model already knows which points to measure to."
+  },
+  {
+    "objectID": "blog/training-landmarks.html#follow-a-new-row",
+    "href": "blog/training-landmarks.html#follow-a-new-row",
+    "title": "Do random landmarks come from the test set?",
+    "section": "Follow a new row",
+    "text": "Follow a new row\nImagine a parcel depot predicting delivery time from a parcel’s weight and the length of its route. We keep a random sample of past parcels as landmarks. A new parcel arrives. We measure its distance to each of those parcels, using the same scales for weight and route length that we learnt from the training data.\nSuppose those distances are 1, 2, 4 and 5. Their mean is 3. Give each landmark a score for how much closer it is than that mean, with a minimum score of zero. The parcel gets (2, 1, 0, 0). These are its random triangle codes (RTC), shown before the implementation’s fixed scaling step.\nWhose average was that? Just this parcel’s, across the landmarks in one draw. We can score a single parcel before the next one arrives. Its neighbours in the test file play no part."
+  },
+  {
+    "objectID": "blog/training-landmarks.html#what-gets-saved-during-training",
+    "href": "blog/training-landmarks.html#what-gets-saved-during-training",
+    "title": "Do random landmarks come from the test set?",
+    "section": "What gets saved during training?",
+    "text": "What gets saved during training?\n\nThe scale and any projection. Split the rows first. Learn the mean and standard deviation of each input on the training side. If PCA reduces the number of columns, learn those directions there too.\nThe landmarks and their order. Each draw samples training rows uniformly without replacement. A row can appear again in another draw. The library divides all scores in a draw by the same maximum estimated from training rows. Keep that scale fixed for future rows.\nThe prediction weights. Use the training labels to fit the linear model and validation scores within training to choose its penalty. The benchmark can use unlabelled inputs from the whole training split for the RTC map, including the inner validation rows. The outer test set stays separate throughout.\n\nA training row can be its own landmark. Its distance to itself is zero, but its delivery time never becomes a feature. A test parcel could also have the same weight and route length as a training parcel. The important question is which rows were eligible for the draw."
+  },
+  {
+    "objectID": "blog/training-landmarks.html#a-quick-check-in-python",
+    "href": "blog/training-landmarks.html#a-quick-check-in-python",
+    "title": "Do random landmarks come from the test set?",
+    "section": "A quick check in Python",
+    "text": "A quick check in Python\nWith the package installed, this example fits a small regression model on synthetic data. The first prediction should agree whether the row arrives alone or in a batch.\nimport numpy as np\nfrom sklearn.datasets import make_regression\nfrom sklearn.model_selection import train_test_split\nfrom cbc import StackedClusterRegressor\n\nX, y = make_regression(n_samples=240, n_features=6, random_state=0)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, random_state=0\n)\nmodel = StackedClusterRegressor(\n    bank=\"random-triangle\", features=\"code\", random_state=0\n).fit(X_train, y_train)\n\nalone = model.predict(X_test[:1])\nbatch = model.predict(X_test)\nnp.testing.assert_allclose(alone, batch[:1], rtol=1e-5, atol=1e-5)\nThe check catches dependence on the other rows in a prediction batch. To check for leakage you still need to inspect the fit. Sampling landmarks from the whole file before splitting lets future inputs shape the features, even if you hide their labels. For cross-validation, put the entire transformation inside each fold so each fitted model draws from its own training rows.\n\n← All posts How should we choose those rows? →"
+  },
+  {
+    "objectID": "blog/production.html",
+    "href": "blog/production.html",
+    "title": "Can a production linear model use these features?",
+    "section": "",
+    "text": "Yes, if you can change the inputs to the scoring service. Suppose your service accepts a feature vector, multiplies it by stored weights and adds an intercept. It can keep doing that. Somewhere upstream, you now have to compute distances from each incoming row to a fixed set of training rows, the landmarks.\nThis distinction decides whether the method fits. The score is linear in the new features. It can curve as a function of the original inputs. If you need a fixed number of points per kilometre on a delivery route, a landmark coefficient won’t give you that interpretation."
+  },
+  {
+    "objectID": "blog/production.html#keep-the-solver-change-its-inputs",
+    "href": "blog/production.html#keep-the-solver-change-its-inputs",
+    "title": "Can a production linear model use these features?",
+    "section": "Keep the solver, change its inputs",
+    "text": "Keep the solver, change its inputs\nRandom triangle codes (RTC) use the distance below the average as one feature per landmark. They skip clustering. Here’s how to put that transformation in front of an existing L2-penalised logistic regression. The example uses two concentric circles, where a straight boundary struggles.\nfrom sklearn.datasets import make_circles\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom cbc import ClusterStackFeaturizer\n\nX, y = make_circles(\n    n_samples=600, factor=0.4, noise=0.08, random_state=0\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, random_state=0\n)\n\nmodel = make_pipeline(\n    StandardScaler(),\n    ClusterStackFeaturizer(\n        bank=\"random-triangle\", random_state=0\n    ),\n    LogisticRegression(max_iter=2000),\n)\nmodel.fit(X_train, y_train)\nprint(model.predict_proba(X_test[:1]))\nprint(model[-1].n_features_in_)  # scores per row\nThe standalone transformer expects scaled inputs, hence StandardScaler. For a numeric target, use Ridge in the last step. You can keep your solver, but you must refit its weights and should retune its penalty because the columns and their scales have changed. An L2 penalty shrinks weights. An L1 penalty can set some to zero. Even a zero-weight landmark still enters the mean distance for its group, so dropping it can change the other scores."
+  },
+  {
+    "objectID": "blog/production.html#cost",
+    "href": "blog/production.html#cost",
+    "title": "Can a production linear model use these features?",
+    "section": "Training, prediction and memory",
+    "text": "Training, prediction and memory\nCount nn training rows, dd input columns, rr coordinates after optional PCA and mm landmarks summed over every draw and size. A training row drawn twice contributes two columns. Small datasets skip the largest draws. Use the feature count printed by the example for mm in the calculator below. Without PCA, r=dr=d. Assume one output, the triangle features alone and a dense calculation. These are Big-O estimates for RTC. They describe how work grows, independent of the speed of your hardware.\n\n\n\n\n\n\n\n\nStep\nTime\nWhat takes space\n\n\n\n\nBuild the training scores\nO(nmr)O(nmr)\nO(nm)O(nm) scores if kept, plus O(mr)O(mr) landmark coordinates\n\n\nFit a linear model in ss full passes\nO(snm)O(snm)\nO(m)O(m) weights, plus solver workspace\n\n\nSolve ridge directly via the feature cross-products\nO(nm2+m3)O(nm^2+m^3)\nO(m2)O(m^2) extra for the square matrix\n\n\nPredict for one new row\nO(mr+m)O(mr+m)\nO(m)O(m) temporary scores plus the row coordinates\n\n\n\nThe two fitting rows are alternative solvers. For direct ridge, we take the dot product of every pair of feature columns across the training rows. This builds an mm by mm matrix. We can reuse its decomposition across penalties and targets. Fitting k-means centres instead of sampling would also add about O(nmr)O(nmr) per full pass of centre updates across the draws, plus initialisation. The full clustering bank includes other algorithms with their own costs.\nAdd preprocessing. Scaling costs O(nd)O(nd) during training and O(d)O(d) per new row. A full dense PCA decomposition can cost O(ndmin⁡(n,d))O(nd\\min(n,d)), though truncated solvers can use less work. Applying a fitted projection costs O(dr)O(dr) per row. With PCA, the saved model holds O(d+dr+mr+m)O(d+dr+mr+m) numbers for scaling, projection, landmarks and weights. Without it, omit drdr. The training rows outside the landmark sets can stay off the prediction server.\nBudget for the scores. The transformer returns a sparse matrix, but many triangle entries can be positive. A dense copy with 32-bit floats takes 4nm4nm bytes. Reduce the size of a prediction batch to limit temporary memory. The library’s ordinary fit builds the training matrix in memory.\n\n  \n    Rows (n) \n    Landmarks (m) \n    Coordinates (r) \n  \n  \n  Try doubling the landmarks. Both arrays double. These estimates exclude weights, indices, temporary copies and solver memory."
+  },
+  {
+    "objectID": "blog/production.html#when-sharing-the-work-pays-off",
+    "href": "blog/production.html#when-sharing-the-work-pays-off",
+    "title": "Can a production linear model use these features?",
+    "section": "When sharing the work pays off",
+    "text": "When sharing the work pays off\nConsider a clothing catalogue with separate scores for shirts, shoes and other items. The same distances can serve every target. With qq outputs, one prediction costs O(mr+mq)O(mr+mq) after preprocessing. You compute the distances once and apply qq sets of weights.\nThe many-target study treated each of the 10 Fashion-MNIST classes as a separate yes/no task. AUC measures how often a positive example ranks above a negative one, with half credit for ties. Higher is better.\n\n\n\n\n\n\n\n\nMethod\nTotal seconds for all tasks\nMean test AUC\n\n\n\n\nOriginal inputs, shared ridge\n1.5\n0.9682\n\n\nRTC, shared ridge\n13\n0.9842\n\n\nRTC, logistic fit per task\n157\n0.9863\n\n\nNyström, shared ridge\n59\n0.9862\n\n\nGradient boosting per task\n438\n0.9920\n\n\n\nThese are total experiment times on the study machine. They include fitting and selection. They don’t measure the latency of a single request. Sharing the ridge calculation helps any fixed feature map. Here RTC improved the ranking over raw ridge at extra cost, while Nyström and boosting scored higher again."
+  },
+  {
+    "objectID": "blog/production.html#a-deployment-decision",
+    "href": "blog/production.html#a-deployment-decision",
+    "title": "Can a production linear model use these features?",
+    "section": "A deployment decision",
+    "text": "A deployment decision\n\nTry RTC when similar rows should have similar outcomes, a raw linear model misses curves, and the service can reuse features across targets.\nKeep a baseline. Compare with the raw linear model and a tree ensemble on the same validation rows. Measure peak memory and end-to-end latency, including distances. If the gain is small or serving time is tight, the raw model may be the better choice.\nShip one fitted pipeline. Version the scaler, projection, landmark coordinates, draw boundaries, score scales, column order and weights together. Check that you can retain the sampled training inputs. If features and scoring run separately, replay a few saved rows through both paths and check that predictions agree before switching traffic.\n\n\n← All posts Explore the Python API →"
+  },
+  {
+    "objectID": "blog/nystrom-regression.html",
+    "href": "blog/nystrom-regression.html",
+    "title": "How does Nyström regression use random landmarks?",
+    "section": "",
+    "text": "Random triangle codes (RTC) and Nyström regression can both pick a few training rows as landmarks and use distances to them as the starting point for new features. Both can finish with ridge regression, a linear fit that minimises squared prediction errors plus a penalty on the sum of the squared weights.\nTo get from RTC to the Gaussian version of Nyström, make two changes.\nThe middle step, Gaussian scores alone, is a useful model in its own right. Keep an eye on it in the regression plot to see what each change does."
+  },
+  {
+    "objectID": "blog/nystrom-regression.html#scores",
+    "href": "blog/nystrom-regression.html#scores",
+    "title": "How does Nyström regression use random landmarks?",
+    "section": "Start with the same distances",
+    "text": "Start with the same distances\nPicture a parcel depot predicting delivery time from route length. The dots on the line represent past routes, measured in kilometres. Four of them, marked with squares A to D, serve as landmarks. At a new route length xx, each method starts with the same distances djd_j.\n\nRTC gives a landmark the amount by which it beats the mean distance in this draw, max⁡(0,d‾−dj)\\max(0,\\bar d-d_j). A landmark at or beyond the mean gets zero.\nGaussian scores use exp⁡(−dj2/(2σ2))\\exp(-d_j^2/(2\\sigma^2)). A match scores one. The width σ\\sigma sets how fast the score falls as the point moves away.\n\n\n  \n    Route length x \n    Gaussian width σ \n  \n  \n  \n  \n    Draw new landmarks\n    Reset example\n    \n  \n\nThe starting example uses landmarks at 0, 3, 5 and 6. At x=1x=1 the distances are 1, 2, 4 and 5, so the triangle scores are (2, 1, 0, 0). Increase the width. The Gaussian scores spread out while the triangles stay fixed. Compare the bars within each row, since distances and scores have different scales. Drawing new landmarks changes the reference points for both methods."
+  },
+  {
+    "objectID": "blog/nystrom-regression.html#overlap",
+    "href": "blog/nystrom-regression.html#overlap",
+    "title": "How does Nyström regression use random landmarks?",
+    "section": "Why the correction matters",
+    "text": "Why the correction matters\nA kernel here is a similarity rule that can be written as a dot product of features. Our target is the Gaussian similarity k(x,z)k(x,z) between two routes, using the very same bump formula with distance |x−z||x-z|.\nSuppose we only have their rows of Gaussian scores, c(x)c(x) and c(z)c(z). A natural first try is the dot product. Multiply the scores for landmark A, do the same for B, C and D, then add. What happens if we enter a landmark twice? Its product counts twice even though we learnt nothing new.\nReset the example, then tick Copy A. The square shows WW, the similarities of the landmarks to each other. Darker cells mean greater similarity. Watch for a repeated row and column, then compare the plain dot product with the Nyström estimate.\n\n  \n    Comparison route z \n     \n  \n  \n    \n      Landmark similarities W\n      \n    \n    \n      \n      \n    \n  \n  \n    Set z to a landmark\n    Reset example\n    \n  \n\nWith x=1x=1 and z=0z=0, copying A pushes the plain dot product above one. The exact Gaussian can never exceed one. Nyström removes the double counting and recovers the exact similarity whenever either route is a landmark. The copy only affects this demonstration.\nLeave x=1x=1 and move zz from 0 to 1. Now we are comparing a route with itself. Its exact similarity is one. Neither route is a landmark, so the Nyström approximation can fall short. Select Set z to a landmark to see the gap close again.\n\nHow the correction works\nNyström mixes and rescales the columns using WW. This is called whitening. For distinct landmarks the corrected row is ϕ(x)=c(x)W−1/2\\phi(x)=c(x)W^{-1/2}. When we take the dot product of two corrected rows, the two inverse square roots combine.\nϕ(x)ϕ(z)𝖳⏟Nyström similarity=c(x)W−1c(z)𝖳≈k(x,z).\n\\underbrace{\\phi(x)\\phi(z)^\\mathsf{T}}_{\\text{Nyström similarity}}\n= c(x)W^{-1}c(z)^\\mathsf{T} \\ \\approx\\ k(x,z).\n\nIf zz is landmark B, then c(z)c(z) is row B of WW. Multiplying by the inverse picks out entry B of c(x)c(x), precisely the similarity we wanted. With an exact copy, WW has no inverse. The pseudoinverse counts the shared direction once. The guide works through the arithmetic.\nRTC also gives us a kernel by taking the dot product of two triangle rows. That similarity comes from the triangle rule itself. Nyström starts with a particular kernel we want to approximate. With mm landmarks and nn training rows we can work with an nn by mm feature table and an mm by mm correction, avoiding the full nn by nn similarity table."
+  },
+  {
+    "objectID": "blog/nystrom-regression.html#fit",
+    "href": "blog/nystrom-regression.html#fit",
+    "title": "How does Nyström regression use random landmarks?",
+    "section": "Fit three curves to the same points",
+    "text": "Fit three curves to the same points\nAbove, we multiplied two feature rows to measure similarity. To predict minutes, we multiply one feature row by learned weights and add an intercept.\nNow reveal a delivery time for every past route. These are invented training examples. Ridge fits a separate set of weights and an intercept for each model. The pink model gets triangle scores, the dashed model gets plain Gaussian scores, and the blue model gets corrected Gaussian scores.\nWhy care about the dot products? Ridge has an equivalent way to make a prediction. It can use the new row’s similarity to each training row. Ridge on Nyström features therefore uses an approximation to the Gaussian similarities. This is approximate kernel ridge regression. With every training row as a landmark, the similarities are exact again.\n\n  \n    Route length x \n    Gaussian width σ \n    Ridge penalty\n      \n        0.01 · light\n        0.5 · moderate\n        5 · strong\n      \n    \n  \n  \n  \n  \n    Draw new landmarks\n    Reset example\n    Squares mark selected training rows.\n  \n  \n    How do the features add up to this prediction?\n    Inspect a model\n      \n        RTC\n        Plain Gaussian\n        Nyström\n      \n    \n    \n    \n    \n  \n\n\nMove the route length to 6 km. Open the calculation under the plot. Switch between the models and follow one score as it gets multiplied by its weight. All three use the same last step, adding the products and an intercept.\nStart with a light penalty, then make it stronger. Compare the dashed and blue curves. They use exactly the same Gaussian bumps. With distinct landmarks the correction is reversible, so either model could express the same curves. What changes is which curves ridge favours.\nFor example, ridge charges 22=42^2=4 for a coefficient of 2 before applying the penalty strength. With a duplicate column, two weights of 1 give the same prediction for a cost of 12+12=21^2+1^2=2. Whitening corrects that advantage. It also handles partial overlap between distinct landmarks.\nThe controls share the same draw, route and width throughout the article. Moving xx reads another prediction. Changing the draw or the penalty refits the models. The triangle fit divides scores by the maximum training score for this draw, as in the library. This small example illustrates the mechanism. It doesn’t tell us which method wins on new data."
+  },
+  {
+    "objectID": "blog/nystrom-regression.html#python",
+    "href": "blog/nystrom-regression.html#python",
+    "title": "How does Nyström regression use random landmarks?",
+    "section": "Try it in Python",
+    "text": "Try it in Python\nReset the plot. This code reproduces all three predictions at 1 km. Scikit-learn’s Nystroem transformer normally samples its own training landmarks. To match the plot we give it just the four selected rows and ask it to use all four. Ridge still sees every training row.\nimport numpy as np\nfrom sklearn.kernel_approximation import Nystroem\nfrom sklearn.linear_model import Ridge\n\nx = np.arange(0, 6.5, 0.5)\nX = x[:, None]\nminutes = 15 + x + 6 * np.sin(1.2 * x)\nlandmarks = X[[0, 6, 10, 12]]  # 0, 3, 5 and 6 km\nsigma = 1.5\ngamma = 1 / (2 * sigma**2)\n\nd = np.abs(X - landmarks.T)\ntriangle = np.maximum(0, d.mean(axis=1, keepdims=True) - d)\ngaussian = np.exp(-gamma * d**2)\nmapping = Nystroem(\n    kernel=\"rbf\", gamma=gamma, n_components=4, random_state=0\n).fit(landmarks)\n\nfeatures = {\n    \"RTC\": triangle / triangle.max(),\n    \"Plain Gaussian\": gaussian,\n    \"Nyström\": mapping.transform(X),\n}\nfor name, scores in features.items():\n    model = Ridge(alpha=0.5).fit(scores, minutes)\n    prediction = model.predict(scores[x == 1])[0]\n    print(name, round(prediction, 2), \"min\")\nFor a fresh draw on your own data, put Nystroem before Ridge in a pipeline. Fit the pipeline on each training fold so it samples landmarks from that fold. The parameter γ=1/(2σ2)\\gamma=1/(2\\sigma^2) controls the width."
+  },
+  {
+    "objectID": "blog/nystrom-regression.html#results",
+    "href": "blog/nystrom-regression.html#results",
+    "title": "How does Nyström regression use random landmarks?",
+    "section": "What happened in the benchmark?",
+    "text": "What happened in the benchmark?\nThe benchmark tuned both the Gaussian width and the penalty. Each method drew its own landmarks. On the 22 datasets set aside for confirmation, RTC won on 4, tied on 1 and lost on 17. Ties here mean equal scores up to numerical precision.\nThe typical difference on the confirmation datasets (RTC minus Nyström, estimated by Hodges–Lehmann) was -0.55 points. A point is 0.01 on the dataset’s score. Here a negative difference favours Nyström.\nThat comparison includes classification with logistic regression as well as regression with ridge. The planned test favoured Nyström. In a sensitivity check that left out datasets with questionable splits, the verdict changed to no difference shown. A check on whether the classifiers finished training is still open. Several ingredients changed together between RTC and Nyström, so this comparison can’t tell us how much credit to give whitening alone.\n\n← All posts How much would this cost to deploy? →"
+  },
+  {
+    "objectID": "blog/index.html",
+    "href": "blog/index.html",
+    "title": "Random landmarks, explained",
+    "section": "",
+    "text": "We call the training rows we pick as centres landmarks. What can a linear model learn from distances to those rows? Choose a question below or go straight to the production example."
+  },
+  {
+    "objectID": "blog/index.html#choosing-landmarks",
+    "href": "blog/index.html#choosing-landmarks",
+    "title": "Random landmarks, explained",
+    "section": "Choosing landmarks",
+    "text": "Choosing landmarks\n\nDo random landmarks come from the test set?\n\nFollow a new row through a fitted model and see where data leakage can creep in.\n\nWhat if we stop at k-means++ initialisation?\n\nCompare random draws, spread-out seeds and centres that move during training.\n\nWhat does PCA discard before clustering?\n\nSee how two nearly identical sensors can hide the signal you want to predict."
+  },
+  {
+    "objectID": "blog/index.html#scoring-distances",
+    "href": "blog/index.html#scoring-distances",
+    "title": "Random landmarks, explained",
+    "section": "Scoring distances",
+    "text": "Scoring distances\n\nWhat does the ReLU in a triangle code buy us?\n\nMove between two points with the same nearest landmark and different predictions.\n\nWhy not apply softmax to triangle scores?\n\nChange the temperature and see which zeros survive each kind of normalisation."
+  },
+  {
+    "objectID": "blog/index.html#fitting-a-model",
+    "href": "blog/index.html#fitting-a-model",
+    "title": "Random landmarks, explained",
+    "section": "Fitting a model",
+    "text": "Fitting a model\n\nHow does Nyström regression use random landmarks?\n\nMove a point, duplicate a landmark and compare three live regression curves.\n\nCan a production linear model use these features?\n\nKeep an existing solver, estimate training and prediction costs, and budget for memory."
+  },
+  {
+    "objectID": "blog/kmeans-plus-plus.html",
+    "href": "blog/kmeans-plus-plus.html",
+    "title": "What if we stop at k-means++ initialisation?",
+    "section": "",
+    "text": "The seeds finished in the middle. In an exploratory comparison, using the starting points of k-means as landmarks gave a higher average prediction score than running k-means to completion. Picking training rows uniformly at random did better still."
+  },
+  {
+    "objectID": "blog/kmeans-plus-plus.html#three-ways-to-spend-the-same-number-of-columns",
+    "href": "blog/kmeans-plus-plus.html#three-ways-to-spend-the-same-number-of-columns",
+    "title": "What if we stop at k-means++ initialisation?",
+    "section": "Three ways to spend the same number of columns",
+    "text": "Three ways to spend the same number of columns\nImagine a depot with many short city routes and a few long rural routes. One draw of training rows might give us several very similar city parcels. Would it help to spread the landmarks out?\n\nUniform sampling gives every training row the same chance of selection. The busy part of the map tends to get more landmarks.\nk-means++ starts with a random row. It then proposes rows with probability proportional to their squared distance from the nearest centre already chosen. A row twice as far away has four times the chance of being proposed. The scikit-learn implementation tries several candidates and keeps the one that most reduces the sum of squared distances to the nearest centres. In the seeds only experiment, we stop here.\nFitted k-means starts with k-means++ and then alternates two steps. Assign each row to its nearest centre, then move each centre to the mean of its assigned rows. These are Lloyd iterations. The final centres can lie between training rows.\n\nEach centre supplies one triangle score. We keep all the columns from each run and fit one linear model with an L2 penalty, which discourages large weights."
+  },
+  {
+    "objectID": "blog/kmeans-plus-plus.html#how-much-did-prediction-change",
+    "href": "blog/kmeans-plus-plus.html#how-much-did-prediction-change",
+    "title": "What if we stop at k-means++ initialisation?",
+    "section": "How much did prediction change?",
+    "text": "How much did prediction change?\nThe exploratory study used 8 datasets. A size is the number of landmarks in a set, usually written kk. The reference uses one fitted k-means run at each size. Every other row uses four sets per size, giving four times as many columns. Compare the last three rows to hold the number of features fixed.\n\n\n\n\n\n\n\n\nHow the landmarks were chosen\nSets per size\nMean change in test score\n\n\n\n\nFitted k-means, reference\n1\n0.0 points\n\n\nFitted k-means, independent starts\n4\n+0.6 points\n\n\nk-means++ seeds only\n4\n+1.4 points\n\n\nUniform training rows\n4\n+2.2 points\n\n\n\nA point means 0.01 in the dataset’s score, whether that’s accuracy, area under the ROC curve or regression R2R^2. We average over repeated splits within a dataset first, then give each dataset equal weight. The direct difference, seeds minus uniform, was -0.8 points."
+  },
+  {
+    "objectID": "blog/kmeans-plus-plus.html#why-might-a-better-spread-fail-to-help",
+    "href": "blog/kmeans-plus-plus.html#why-might-a-better-spread-fail-to-help",
+    "title": "What if we stop at k-means++ initialisation?",
+    "section": "Why might a better spread fail to help?",
+    "text": "Why might a better spread fail to help?\nThe depot might need to distinguish a dozen city routes with different delivery times. A more even spread could improve coverage of rural routes while leaving fewer features to distinguish those city parcels. K-means measures how well centres cover the inputs. Only the later prediction step sees delivery times.\nThat’s a possible explanation. These scores measure downstream prediction, and the study never compared two initialisation rules for k-means run to convergence. It also used separate random draws for the seeds and the completed runs. We can’t say that moving any particular set of seeds made it worse.\nThe separate test on held-out datasets compared uniform draws with fully fitted k-means. It left out the seeds-only option, so the result for that middle row remains exploratory.\n\n← All posts What changes when we reduce the dimensions? →"
+  },
+  {
+    "objectID": "blog/pca.html",
+    "href": "blog/pca.html",
+    "title": "What does PCA discard before clustering?",
+    "section": "",
+    "text": "Suppose two sensors usually give almost identical readings. Their average tracks the room temperature. Their tiny difference tells you when one is failing. If you could keep only one number, which would you choose?\nPrincipal component analysis (PCA) keeps the direction with more variation. For these sensors, that would usually be their shared rise and fall. If you want to predict a fault, the discarded direction may be the most useful one."
+  },
+  {
+    "objectID": "blog/pca.html#a-distance-that-disappears",
+    "href": "blog/pca.html#a-distance-that-disappears",
+    "title": "What does PCA discard before clustering?",
+    "section": "A distance that disappears",
+    "text": "A distance that disappears\nFor this example, deliberately compress two sensor readings aa and bb to one number. Suppose the leading component points along the diagonal, so its coordinate is (a+b)/2(a+b)/\\sqrt{2}. The other direction measures (a−b)/2(a-b)/\\sqrt{2}.\n\n\n\nRow\nSensor A\nSensor B\nSum\nDifference\n\n\n\n\nFirst\n1.1\n0.9\n2\n0.2\n\n\nSecond\n0.9\n1.1\n2\n−0.2\n\n\n\nKeep both directions and the rotation preserves Euclidean distance. Keep only the first and the rows land on top of each other. They now have the same distance to every landmark, whether we fit it with k-means or pick it at random. Adding more landmarks in that space cannot separate these rows."
+  },
+  {
+    "objectID": "blog/pca.html#why-compress-at-all",
+    "href": "blog/pca.html#why-compress-at-all",
+    "title": "What does PCA discard before clustering?",
+    "section": "Why compress at all?",
+    "text": "Why compress at all?\nThe estimators standardise the inputs, then use pca_dim=64 by default. If there are more columns than that, they fit PCA on the training inputs and keep the leading directions. With fewer columns or exactly that many, they skip the projection. The same transformation applies to future rows.\nImagine compressing 1,024 columns to 64 before fitting 100 centres. Each direction can mix many original columns. Each k-means assignment step now compares 64 coordinates per centre, a sixteenth as many as before. The projection itself takes time, but we can reuse the same projected rows at every iteration and for every draw of landmarks.\nCompression can suppress noise. It leaves the number of output scores alone. With those 100 centres, each row still gets 100 triangle scores."
+  },
+  {
+    "objectID": "blog/pca.html#what-the-benchmark-actually-checked",
+    "href": "blog/pca.html#what-the-benchmark-actually-checked",
+    "title": "What does PCA discard before clustering?",
+    "section": "What the benchmark actually checked",
+    "text": "What the benchmark actually checked\nTo isolate the projection, we fitted an L2-penalised linear model twice, once on the standardised inputs and once on the space used for clustering. Neither fit used any clusters. On Fashion-MNIST, a clothing image classification task, test accuracy went from 85.7% on the original inputs to 83.9% after projection.\nAcross 22 held-out datasets, the projected model’s record was 1/13/8 in wins, ties and losses. Ties are expected when a dataset fits under the cap because both models see the same inputs. The planned test gave no difference shown after accounting for multiple comparisons. That leaves room for a real loss on a particular task. We didn’t measure how much turning PCA off would change the triangle model in this comparison."
+  },
+  {
+    "objectID": "blog/pca.html#what-id-try-on-a-wide-table",
+    "href": "blog/pca.html#what-id-try-on-a-wide-table",
+    "title": "What does PCA discard before clustering?",
+    "section": "What I’d try on a wide table",
+    "text": "What I’d try on a wide table\nUse the same training folds and random seed to compare three settings of StackedClusterRegressor or StackedClusterClassifier with bank=\"random-triangle\".\n\nStart with features=\"code\" and the default projection.\nSet pca_dim=None to compute distances in every standardised input column.\nRestore the projection and set features=\"raw\" to give the model the original standardised inputs alongside the scores. That gives it a direct route to the sensor difference.\n\nFit the whole estimator afresh in each fold. Choose using validation performance and prediction cost, then evaluate the choice once on the test set.\n\n← All posts How does a distance become a feature? →"
+  },
+  {
+    "objectID": "blog/softmax.html",
+    "href": "blog/softmax.html",
+    "title": "Why not apply softmax to triangle scores?",
+    "section": "",
+    "text": "You can. Softmax gives every landmark a positive share, even one the triangle rule switched off. That changes what a linear model can do with the features. The experiment labelled softmax in the paper tested a different formula."
+  },
+  {
+    "objectID": "blog/softmax.html#try-it-on-a-single-row",
+    "href": "blog/softmax.html#try-it-on-a-single-row",
+    "title": "Why not apply softmax to triangle scores?",
+    "section": "Try it on a single row",
+    "text": "Try it on a single row\nFor distances of 1, 2, 4 and 5, the triangle rule gives t=(2,1,0,0)t=(2,1,0,0). These are four features. They have no obligation to add up to one. If we want shares within this draw of landmarks, we have two options.\nDivide by the sum. The scores become (2/3,1/3,0,0)(2/3,1/3,0,0). Doubling every score gives exactly the same shares. The total we lost measures how spread out the distances are about their mean. An all-zero row needs a special rule, so the experiment leaves it at zero.\nApply softmax. Exponentiate the scores first, then divide by the sum. At temperature T&gt;0T&gt;0,\npj=exp⁡(tj/T)∑iexp⁡(ti/T).\np_j = \\frac{\\exp(t_j/T)}{\\sum_i \\exp(t_i/T)}.\n\nA zero now contributes exp⁡(0)=1\\exp(0)=1 to the denominator. At T=1T=1, the shares are approximately (0.610,0.225,0.083,0.083)(0.610,0.225,0.083,0.083). If all scores are zero, every landmark gets an equal share.\n\n  Temperature \n  \n  \n\nShares for the same four triangle scores\n\n\nTriangle score\n2\n1\n0\n0\n\n\n\n\nDivide by sum\n\n\n\n\n\n\nSoftmax\n\n\n\n\n\n\n\n\n  Lower the temperature to favour the largest score. Raise it and watch the last two shares grow. The first row stays fixed."
+  },
+  {
+    "objectID": "blog/softmax.html#does-softmax-lose-the-total-too",
+    "href": "blog/softmax.html#does-softmax-lose-the-total-too",
+    "title": "Why not apply softmax to triangle scores?",
+    "section": "Does softmax lose the total too?",
+    "text": "Does softmax lose the total too?\nThere’s a subtle difference. Multiplying all the triangle scores by two sharpens softmax, just like halving the temperature. In fact, at least one triangle score is always zero because at least one distance is at or above the mean. With a known temperature we can recover every score from the smallest share pminp_{\\min} by taking a log ratio,\ntj=Tlog⁡(pj/pmin).\nt_j=T\\log(p_j/p_{\\min}).\n\nSo the information is still there in exact arithmetic. A linear model can add weighted shares, but it can’t take that logarithm. It would need a different combination of features to reproduce the original prediction."
+  },
+  {
+    "objectID": "blog/softmax.html#which-versions-did-the-paper-test",
+    "href": "blog/softmax.html#which-versions-did-the-paper-test",
+    "title": "Why not apply softmax to triangle scores?",
+    "section": "Which versions did the paper test?",
+    "text": "Which versions did the paper test?\nThe exploratory study covered 8 datasets. Within each split, all variants used the same landmarks and the same procedure for choosing the L2 penalty. We refitted the weights for each variant. Each number below is the mean change from ordinary triangle scores, in hundredths of the dataset’s test metric.\n\n\n\n\n\n\n\nFeature for each landmark\nChange in points\n\n\n\n\nTriangle divided by its row sum\n-2.1\n\n\nGaussian bump exp⁡(−dj2/(2σ2))\\exp(-d_j^2/(2\\sigma^2))\n+0.4\n\n\nGaussian bumps divided by their row sum\n-4.1\n\n\n\nHere djd_j is distance and σ\\sigma is a width chosen on validation data. The last row is softmax of negative squared distances scaled by the width. Both ways of forcing a unit sum reduced the mean score for their respective features. Individual datasets varied, and a large drop on one dataset pulled down the Gaussian softmax average.\nDirect softmax of the triangle scores has no row in this table. The slider above shows its mathematics. To find out whether it helps a particular task, tune temperature and penalty together on training folds and compare with unmodified triangles on the same landmarks. If the goal is class probabilities, a logistic model can already produce them at its output.\n\n← All posts What else can we do with Gaussian bumps? →"
+  },
+  {
+    "objectID": "blog/triangle-relu.html",
+    "href": "blog/triangle-relu.html",
+    "title": "What does the ReLU in a triangle code buy us?",
+    "section": "",
+    "text": "Put landmarks at 0, 3, 5 and 6 on a line. Walk from 0 to 1. The nearest landmark stays the same. If the only feature is which landmark won, a model has to give you the same prediction at both ends of that walk.\nA triangle code lets the prediction change along the way. The trick is to keep how much closer than average each landmark is."
+  },
+  {
+    "objectID": "blog/triangle-relu.html#the-relu-acts-on-a-distance-difference",
+    "href": "blog/triangle-relu.html#the-relu-acts-on-a-distance-difference",
+    "title": "What does the ReLU in a triangle code buy us?",
+    "section": "The ReLU acts on a distance difference",
+    "text": "The ReLU acts on a distance difference\nA rectified linear unit, or ReLU, passes a positive input through and sets anything else to zero. At position 1, the distances are 1, 2, 4 and 5. Their mean is 3.\n\n\n\nStep\nAt 0\nAt 3\nAt 5\nAt 6\n\n\n\n\nDistance from the point\n1\n2\n4\n5\n\n\nMean minus distance\n2\n1\n−1\n−2\n\n\nAfter ReLU\n2\n1\n0\n0\n\n\n\nWrite djd_j for the distance to landmark jj and d‾\\bar d for the mean distance to the landmarks in this draw. The triangle rule of Coates, Ng and Lee is\ntj=ReLU⁡(d‾−dj)=max⁡(0,d‾−dj).\nt_j = \\operatorname{ReLU}(\\bar d-d_j) = \\max(0,\\bar d-d_j).\n\nThe input to the ReLU already depends on distances. In a typical neural network a neuron learns weights on the original inputs. Here we can fix the landmarks without labels and learn only the weights that combine the resulting scores."
+  },
+  {
+    "objectID": "blog/triangle-relu.html#one-weight-per-landmark",
+    "href": "blog/triangle-relu.html#one-weight-per-landmark",
+    "title": "What does the ReLU in a triangle code buy us?",
+    "section": "One weight per landmark",
+    "text": "One weight per landmark\nBack at position 0, the distances are 0, 3, 5 and 6. Their mean is 3.5, so the scores are (3.5, 0.5, 0, 0). Suppose a linear model adds the first score and subtracts the second.\n\nAt position 0 it predicts 3.5−0.5=33.5-0.5=3.\nAt position 1 it predicts 2−1=12-1=1.\n\nWith a one-hot code both rows would be (1, 0, 0, 0). No choice of weights could tell them apart.\nNow try the same idea with fitted centres and noisy samples from a sine wave.\n\n\n\nFollow the pink line. On the left a single triangle score slopes inside the grey one-hot box. In the middle several such scores overlap. On the right their weighted sum follows a sine wave where the one-hot fit makes a staircase.\n\n\nIn this illustration, both fits use the same 6 centres and the same ridge regression procedure. Against the noise-free sine wave, the fraction of variation explained (R2R^2) is 0.91 for one-hot and 0.98 for triangle. That’s one example of what the extra slopes can do."
+  },
+  {
+    "objectID": "blog/triangle-relu.html#what-comes-from-which-step",
+    "href": "blog/triangle-relu.html#what-comes-from-which-step",
+    "title": "What does the ReLU in a triangle code buy us?",
+    "section": "What comes from which step?",
+    "text": "What comes from which step?\n\nThe distances let a linear model on the scores bend in the original coordinates.\nSubtracting from the row mean sets a separate threshold for each point. No neighbourhood width needs tuning.\nThe ReLU switches off every landmark at or beyond that threshold. Other landmarks can contribute together, and their scores change continuously as you cross a cell boundary.\n\nThere is a cost. You still compute every distance to find the mean. Many scores can be positive, and the mean needn’t split the landmarks evenly. If all distances tie, every score is zero.\nTry the interactive scoring rule. Drag the dot but stop just before the nearest landmark changes. Watch how far the triangle bars have already moved.\n\n← All posts Should the scores add up to one? →"
+  },
+  {
     "objectID": "companion/index.html",
     "href": "companion/index.html",
     "title": "Stacked Clustering: A Student’s Guide",

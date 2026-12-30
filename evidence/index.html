@@ -48,6 +48,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
 
 
+<link rel="stylesheet" href="../site/assets/css/shared.css">
 <link rel="stylesheet" href="../site/assets/css/site.css">
 </head>
 
@@ -67,6 +68,7 @@ ul.task-list li input[type="checkbox"] {
     <a href="../companion/">Student guide</a>
     <a href="../tour/">Interactive tour</a>
     <a href="../evidence/">Evidence</a>
+    <a href="../blog/">Blog</a>
     <details class="drop"><summary>Papers</summary><div class="droplist">
       <a href="../paper/stacked-clustering-journal.pdf"><b>Short paper (PDF)</b><span>Do Clustering Features Need Clustering? The one to read first.</span></a>
       <a href="../paper/"><b>Full paper (web page)</b><span>Clustering Features Without Clustering. Every experiment.</span></a>
@@ -225,6 +227,7 @@ ul.task-list li input[type="checkbox"] {
   <div class="knob">
     <div>
       <h3>b · Raw features and axis-aware clusterings</h3>
+      <p class="tag"><a href="../blog/pca.html">What can PCA lose before clustering even starts?</a></p>
       <p>All eight algorithms in the bank cluster the same space: the standardised inputs, rotated and cut down by <span class="term" data-def="Principal component analysis: rotate the data so the first axes carry the most variance, and keep the first 64 when there are more columns than that.">PCA</span> when there are many columns. So every feature enters every distance. If only a few features matter, the cells get diluted: with 2 useful features and 30 noise features, distances are mostly noise. Tree ensembles split one feature at a time and don't have this problem. Two new families cluster <b>original features</b> instead:</p>
       <ul class="plain">
         <li><b>Per-feature bins</b>: 1-D k-means on each feature (<span data-bank="marginal.k">8</span> intervals). With a linear read-out this fits a step function of each feature and adds them up. That is an additive model, like a <span class="term" data-def="Generalised additive model: the prediction is a sum of one smooth (here, step-shaped) function per feature, f₁(x₁) + f₂(x₂) + …">GAM</span>.</li>
@@ -295,7 +298,8 @@ make verify     # compare with our reference numbers
   <div class="footmap">
     <div><h2>Learn</h2><ul>
       <li><a href="../companion/">Student guide</a> (<a href="../companion/stacked-clustering-student-guide.pdf">PDF</a>)</li>
-      <li><a href="../tour/">Interactive tour</a></li></ul></div>
+      <li><a href="../tour/">Interactive tour</a></li>
+      <li><a href="../blog/">Blog</a></li></ul></div>
     <div><h2>Evidence</h2><ul>
       <li><a href="../evidence/">Every comparison</a></li>
       <li><a href="../paper/stacked-clustering-journal.pdf">Short paper (PDF)</a></li>

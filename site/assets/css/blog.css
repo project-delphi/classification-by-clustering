@@ -1,0 +1,34 @@
+/* Quarto articles share the guide's type and the overview's ink, ice and pink. */
+/* Quarto highlights the index only. Keep Blog marked while reading a post, too. */
+.navbar .navbar-nav .nav-link:is([href$="/blog/"], [href$="/blog/index.html"]) { border-color: var(--pink); }
+main #title-block-header { border-top: 4px solid #ff2e7e; padding-top: 1rem; margin-bottom: 1.1rem; }
+main h1.title { font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.08; text-wrap: balance; }
+main h2 { font-size: 1.5rem; }
+main p, main li, main dd { line-height: 1.65; }
+main a { text-underline-offset: .16em; }
+main .table td, main .table th { white-space: normal; vertical-align: middle; padding: .6rem; }
+main .table thead { background: var(--panel); }
+main .table { font-size: .93rem; }
+main .blog-index h2 { margin-top: 1.5rem; font-size: .86rem; letter-spacing: .09em; text-transform: uppercase; color: var(--ink2); }
+.blog-index dt { margin-top: .8rem; font: 700 1.23rem/1.25 "Space Grotesk", system-ui, sans-serif; }
+.blog-index dt a { text-decoration: none; color: var(--ink); }
+.blog-index dt a:hover, .blog-index dt a:focus-visible { text-decoration: underline; text-decoration-color: #ff2e7e; }
+.blog-index dt a::after { content: " →"; color: var(--link); }
+.blog-index dd { margin: .2rem 0 0; color: var(--ink2); font-size: .95rem; }
+.post-nav { border-top: 1px solid var(--rule); margin-top: 2rem; padding-top: 1rem; }
+.post-nav p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-size: .95rem; }
+
+/* Leave the worked examples readable without relying on the bar colours. */
+.example, .ny { color-scheme: light; background: #fff; color: var(--ink); }
+.example { padding: 1rem 1.2rem; margin: 1.5rem 0; border: 1px solid #b9d9e4; border-radius: .5rem; }
+.example label { font-weight: 600; }
+.example output { color: #b0124f; font-variant-numeric: tabular-nums; }
+.example p { font-size: .92rem; color: #3d5a66; margin-bottom: 0; }
+#temperature { display: block; width: 100%; margin: .4rem 0 1rem; accent-color: #b0124f; }
+#softmax-demo :is(th, td):not(:first-child) { text-align: center; width: 17%; }
+#softmax-demo td { background: linear-gradient(to right, #bfe4f1 var(--share), transparent var(--share)); }
+#softmax-demo tr:last-child td { background: linear-gradient(to right, #ffd5e5 var(--share), transparent var(--share)); }
+.sizes { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .9rem; }
+.sizes label { flex: 1 1 9rem; }
+.sizes input { display: block; width: 100%; margin-top: .4rem; padding: .45rem; border: 1px solid #8aa3ad; border-radius: .3rem; }
+#memory-demo output { font-size: 1.05rem; font-weight: 600; margin-top: 1rem; }

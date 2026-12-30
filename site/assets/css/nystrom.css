@@ -1,0 +1,85 @@
+/* Use the same colour for a feature, its similarity and its prediction. */
+.ny {
+  --ink: #06222e;
+  --muted: #3d5a66;
+  --line: #c6dfe9;
+  --blue: #0b7497;
+  --pink: #bf175e;
+  --orange: #b35413;
+  font: .91rem/1.4 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  margin: 1.3rem 0;
+}
+.ny .triangle { --series: var(--pink); }
+.ny .gaussian { --series: var(--orange); }
+.ny .corrected { --series: var(--blue); }
+.ny .distance { --series: #526d78; }
+.ny-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; }
+.ny-controls label { display: block; flex: 1 1 10rem; font-weight: 600; }
+.ny-controls span[data-value] { float: right; color: var(--muted); font-weight: 400; }
+.ny input, .ny select { accent-color: var(--blue); cursor: pointer; }
+.ny input[type="range"], .ny select { display: block; margin: .35rem 0 0; width: 100%; height: 2rem; }
+.ny select { color: var(--ink); background: white; border: 1px solid #8aa3ad; border-radius: .3rem; padding-left: .4rem; }
+.ny :focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+.ny button { background: white; color: var(--ink); border: 1px solid #8aa3ad; border-radius: 2rem; padding: .45rem .9rem; }
+.ny button:first-child { background: var(--ink); border-color: var(--ink); color: white; }
+.ny button:hover { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink); }
+.ny-actions { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin-top: 1rem; }
+.ny-actions span { margin-left: auto; font-size: .86rem; color: var(--muted); }
+.ny svg { display: block; width: 100%; margin: .8rem 0; overflow: visible; fill: var(--ink); }
+.ny svg text { font: 15px Inter, system-ui, sans-serif; text-anchor: middle; fill: var(--muted); }
+.ny svg .strong { font-weight: 600; fill: var(--ink); }
+.ny svg .probe { fill: var(--pink); }
+.ny .sample { fill: #839fa9; }
+.ny .axis { stroke: #839fa9; }
+.ny table { width: 100%; table-layout: fixed; font-size: .87rem; }
+.ny :is(th,td) { text-align: center; padding: .45rem; }
+#ny-rows :first-child:is(th, td) { width: 25%; text-align: left; }
+#ny-rows thead { background: #eaf6fa; }
+#ny-rows tbody th { color: var(--series); }
+.ny-bar { display: block; margin-top: .25rem; background: #edf3f6; height: .4rem; border-radius: 3px; }
+.ny-bar i { display: block; border-radius: inherit; height: 100%; background: var(--series); }
+
+.ny-controls .ny-copy { display: flex; align-items: center; gap: .6rem; }
+#ny-copy { width: 1.15rem; height: 1.15rem; }
+.ny-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 1rem 0; }
+.ny-pair h3 { font-size: 1.08rem; letter-spacing: -.01em; margin: 0 0 .8rem; }
+#ny-matrix { min-height: 13.4rem; }
+#ny-matrix table { border-collapse: separate; border-spacing: .17rem; }
+#ny-matrix th, #ny-matrix td { padding: .4rem 0; font-size: .78rem; }
+#ny-matrix tr > :first-child { width: 1.5rem; }
+#ny-matrix tbody td { border-radius: 3px; background: color-mix(in srgb, #80ccdf var(--shade), #eff6f9); }
+#ny-comparison > div { margin-top: 1.25rem; }
+#ny-comparison b { float: right; color: var(--series); }
+#ny-comparison .ny-bar { height: .7rem; position: relative; }
+#ny-comparison .ny-bar::before { content: ""; position: absolute; left: var(--origin); height: 100%; border-left: 1px solid var(--muted); }
+
+#ny-curves .grid { stroke: var(--line); }
+#ny-curves .cursor { stroke: var(--muted); stroke-dasharray: 3 4; }
+#ny-curves polyline { stroke: var(--series); stroke-width: 3; fill: none; stroke-linejoin: round; }
+#ny-curves polyline.gaussian { stroke-dasharray: 7 4; }
+#ny-curves .training, #ny-curves .mark { stroke: white; stroke-width: 1.5; }
+#ny-curves circle.training { fill: #627e8a; }
+#ny-curves .mark { fill: var(--series); }
+#ny-predictions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+#ny-predictions span::before { content: ""; display: inline-block; width: 1.4rem; border-top: 3px solid var(--series); margin-right: .4rem; vertical-align: middle; }
+#ny-predictions .gaussian::before { border-top-style: dashed; }
+#ny-predictions b { color: var(--series); }
+#ny-sum { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+#ny-sum summary { font-weight: 600; color: #b0124f; }
+#ny-sum label { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; }
+#ny-sum select { width: auto; margin: 0; }
+#ny-sum thead { background: #eaf6fa; }
+#ny-sum p { margin: .6rem 0 0; }
+#ny-total { font-weight: 600; }
+@media (max-width: 1150px) {
+  #ny-fit .ny-controls { gap: .9rem; font-size: .85rem; }
+}
+@media (max-width: 760px) {
+  .ny-pair { grid-template-columns: 1fr; gap: 1rem; }
+  .ny { padding: .7rem; }
+  #ny-rows :is(th,td) { padding: .35rem .2rem; font-size: .78rem; }
+}
