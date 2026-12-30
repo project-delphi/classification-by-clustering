@@ -149,9 +149,9 @@ format:
     <ul class="plain">
       <li><b>You want to predict many things from the same inputs,</b> such as ten yes/no labels for the same photos. The scores are computed once, without labels, and each new label needs one more cheap linear fit.</li>
       <li><b>You want a quick nonlinear baseline.</b> There is no clustering to run and one setting to choose: how strongly to shrink the weights.</li>
-      <li><b>Your software only accepts a linear model, but the pattern is curved.</b> Each weight then belongs to a centre and not to one of your inputs, so it does not read like an ordinary coefficient.</li>
+      <li><b>Your software accepts new features for a linear model.</b> You can keep the solver. Turn distances into triangle scores, then refit the weights. Each weight now belongs to a centre.</li>
     </ul>
-    <p>If you want the best score from a method of this kind, use scikit-learn's <code>Nystroem</code> and tune its width (<code>gamma</code>). If you want the best score on one table, use gradient boosting or a network built for tables.</p>
+    <p>Compare with <a href="/blog/nystrom-regression.html">a tuned Nyström model</a> and gradient boosting on your validation data. <a href="/blog/production.html">See the Python pipeline, training and prediction costs, and memory calculator</a>.</p>
   </div>
   <div class="install">
     <h2>Try it</h2>

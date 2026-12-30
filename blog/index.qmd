@@ -1,0 +1,38 @@
+---
+title: "Random landmarks, explained"
+description-meta: "Blog posts on choosing landmarks, coding distances and deploying penalised linear models."
+---
+
+What can a linear model learn from distances to a handful of training rows? Follow a row from
+the training split to a prediction, or go straight to the [production example](production.qmd).
+
+::: {.blog-index}
+
+## Choosing landmarks
+
+[Do random landmarks come from the test set?](training-landmarks.qmd)
+:   Follow a new row through a fitted model and see where data leakage can creep in.
+
+[What if we stop at k-means++ initialisation?](kmeans-plus-plus.qmd)
+:   Compare random draws, spread-out seeds and centres that move during training.
+
+[What does PCA discard before clustering?](pca.qmd)
+:   See how two nearly identical sensors can hide the signal you want to predict.
+
+## Scoring distances
+
+[What does the ReLU in a triangle code buy us?](triangle-relu.qmd)
+:   Move between two points with the same nearest landmark and different predictions.
+
+[Why not apply softmax to triangle scores?](softmax.qmd)
+:   Change the temperature and see which zeros survive each kind of normalisation.
+
+## Fitting a model
+
+[How does Nyström regression use random landmarks?](nystrom-regression.qmd)
+:   Move a point, duplicate a landmark and compare three live regression curves.
+
+[Can a production linear model use these features?](production.qmd)
+:   Keep an existing solver, estimate training and prediction costs, and budget for memory.
+
+:::

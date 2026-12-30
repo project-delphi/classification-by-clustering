@@ -35,9 +35,13 @@ figure img { background: #fff; }
 @media (min-width: 992px) {
   .navbar .navbar-nav .nav-link { padding: 8px 0; margin: 0 clamp(7px, 0.95vw, 13px); }
 }
-@media (min-width: 992px) and (max-width: 1100px) { // the whole menu still fits on one line
+@media (min-width: 992px) and (max-width: 1160px) { // keep the full title beside the menu and search
+  .navbar .navbar-container { padding-inline: 1.5vw; }
   .navbar .navbar-brand { font-size: 15px; }
-  .navbar .navbar-nav .nav-link { margin: 0 7px; }
+  .navbar .navbar-nav .nav-link { margin: 0 6px; }
+}
+@media (min-width: 992px) and (max-width: 1023px) {
+  .navbar .navbar-nav .nav-link { font-size: 14px; }
 }
 .nav-footer { font-size: 14px; padding: 18px max(3vw, 16px); }
 .nav-footer .nav-footer-left { flex: 1 1 auto; }

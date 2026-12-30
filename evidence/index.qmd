@@ -179,6 +179,7 @@ format:
   <div class="knob">
     <div>
       <h3>b · Raw features and axis-aware clusterings</h3>
+      <p class="tag"><a href="/blog/pca.html">What can PCA lose before clustering even starts?</a></p>
       <p>All eight algorithms in the bank cluster the same space: the standardised inputs, rotated and cut down by <span class="term" data-def="Principal component analysis: rotate the data so the first axes carry the most variance, and keep the first 64 when there are more columns than that.">PCA</span> when there are many columns. So every feature enters every distance. If only a few features matter, the cells get diluted: with 2 useful features and 30 noise features, distances are mostly noise. Tree ensembles split one feature at a time and don't have this problem. Two new families cluster <b>original features</b> instead:</p>
       <ul class="plain">
         <li><b>Per-feature bins</b>: 1-D k-means on each feature (<span data-bank="marginal.k">8</span> intervals). With a linear read-out this fits a step function of each feature and adds them up. That is an additive model, like a <span class="term" data-def="Generalised additive model: the prediction is a sum of one smooth (here, step-shaped) function per feature, f₁(x₁) + f₂(x₂) + …">GAM</span>.</li>

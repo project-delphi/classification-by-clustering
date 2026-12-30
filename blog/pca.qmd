@@ -1,0 +1,78 @@
+---
+title: "What does PCA discard before clustering?"
+description-meta: "Why reducing dimensions can speed up landmark distances, and how to check what a projection loses."
+---
+
+Suppose two sensors usually give almost identical readings. Their average tracks the room
+temperature. Their tiny difference tells you when one is failing. If you could keep only one
+number, which would you choose?
+
+**Principal component analysis (PCA) keeps the direction with more variation.** For these
+sensors, that would usually be their shared rise and fall. If you want to predict a fault, the
+discarded direction may be the most useful one.
+
+## A distance that disappears
+
+For this example, deliberately compress two sensor readings $a$ and $b$ to one number.
+Suppose the leading component points along the diagonal, so its coordinate is
+$(a+b)/\sqrt{2}$. The other direction measures $(a-b)/\sqrt{2}$.
+
+| Row | Sensor A | Sensor B | Sum | Difference |
+|:--|--:|--:|--:|--:|
+| First | 1.1 | 0.9 | 2 | 0.2 |
+| Second | 0.9 | 1.1 | 2 | −0.2 |
+
+Keep both directions and the rotation preserves Euclidean distance. Keep only the first and
+the rows land **on top of each other**. They now have the same distance to every landmark,
+whether we fit it with k-means or pick it at random. Adding more landmarks in that space
+cannot separate these rows.
+
+## Why compress at all?
+
+The [estimators](../api/index.qmd#stackedclusterclassifier) standardise the inputs, then use
+`pca_dim=64` by default. If there are more columns than that, they fit
+[PCA](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html) on the
+training inputs and keep the leading directions. With fewer columns or exactly that many, they
+skip the projection. The same transformation applies to future rows.
+
+Imagine compressing 1,024 columns to 64 before fitting 100 centres. Each direction can mix
+many original columns. Each k-means assignment step now compares 64 coordinates per centre,
+a sixteenth as many as before. The projection itself takes time, but we can reuse the same
+projected rows at every iteration and for every draw of landmarks.
+
+Compression can suppress noise. It leaves the **number of output scores** alone. With those
+100 centres, each row still gets 100 triangle scores.
+
+## What the benchmark actually checked
+
+To isolate the projection, we fitted an L2-penalised linear model twice, once on the
+standardised inputs and once on the space used for clustering. Neither fit used any clusters.
+On Fashion-MNIST, a clothing image classification task, test accuracy went from
+**{{< var SFashionMnistLinearLTwo >}}%** on the original inputs to
+**{{< var SFashionMnistLinearPcaLTwo >}}%** after projection.
+
+Across {{< var HoLinearPcaLTwoVsLinearLTwoN >}} held-out datasets, the projected model's record
+was **{{< var HoLinearPcaLTwoVsLinearLTwoWL >}}** in wins, ties and losses. Ties are expected
+when a dataset fits under the cap because both models see the same inputs.
+The [planned test](../companion/index.qmd#sec-planned) gave
+*{{< var HoLinearPcaLTwoVsLinearLTwoVerdict >}}* after accounting for multiple comparisons.
+That leaves room for a real loss on a particular task. We didn't measure how much turning PCA
+off would change the triangle model in this comparison.
+
+## What I'd try on a wide table
+
+Use the same training folds and random seed to compare three settings of
+`StackedClusterRegressor` or `StackedClusterClassifier` with `bank="random-triangle"`.
+
+- Start with `features="code"` and the default projection.
+- Set `pca_dim=None` to compute distances in every standardised input column.
+- Restore the projection and set `features="raw"` to give the model the original standardised
+  inputs **alongside** the scores. That gives it a direct route to the sensor difference.
+
+Fit the whole estimator afresh in each fold. Choose using validation performance and
+[prediction cost](production.qmd#cost), then evaluate the choice once on the test set.
+
+::: {.post-nav}
+[← All posts](index.qmd)
+[How does a distance become a feature? →](triangle-relu.qmd)
+:::
