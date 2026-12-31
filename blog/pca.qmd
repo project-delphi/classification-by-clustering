@@ -3,71 +3,61 @@ title: "What does PCA discard before clustering?"
 description-meta: "Why reducing dimensions can speed up landmark distances, and how to check what a projection loses."
 ---
 
-Suppose two sensors usually give almost identical readings. Their average tracks the room
-temperature. Their tiny difference tells you when one is failing. If you could keep only one
-number, which would you choose?
+Two sensors usually agree on the temperature of a room. To spot a fault, you might need
+to track the small gap between their readings and which sensor reads higher.
 
-**Principal component analysis (PCA) keeps the direction with more variation.** For these
-sensors, that would usually be their shared rise and fall. If you want to predict a fault, the
-discarded direction may be the most useful one.
+Asked to keep one direction, **principal component analysis (PCA) keeps the one with the
+most variation**. Here that's the shared rise and fall in temperature. The distances used
+for random triangle codes (RTC) then ignore the gap between the sensors.
 
 ## A distance that disappears
 
-For this example, deliberately compress two sensor readings $a$ and $b$ to one number.
-Suppose the leading component points along the diagonal, so its coordinate is
-$(a+b)/\sqrt{2}$. The other direction measures $(a-b)/\sqrt{2}$.
+Suppose PCA learns a diagonal first component from past readings. Now project two new rows.
+For each pair of readings $a$ and $b$, the first coordinate is $(a+b)/\sqrt{2}$. The other
+direction measures $(a-b)/\sqrt{2}$.
 
 | Row | Sensor A | Sensor B | Sum | Difference |
 |:--|--:|--:|--:|--:|
 | First | 1.1 | 0.9 | 2 | 0.2 |
 | Second | 0.9 | 1.1 | 2 | −0.2 |
 
-Keep both directions and the rotation preserves Euclidean distance. Keep only the first and
-the rows land **on top of each other**. They now have the same distance to every landmark,
-whether we fit it with k-means or pick it at random. Adding more landmarks in that space
-cannot separate these rows.
+Keeping both directions preserves Euclidean distance. Keep just the first and the two rows
+land **on top of each other** because their sums match. Their distances to every landmark
+are now identical. Even with more landmarks, RTC gives both rows the same scores.
 
 ## Why compress at all?
 
-The [estimators](../api/index.qmd#stackedclusterclassifier) standardise the inputs, then use
-`pca_dim=64` by default. If there are more columns than that, they fit
+The [estimators](../api/index.qmd#stackedclusterclassifier) standardise all inputs. With the
+default `pca_dim=64`, they would keep both sensors. They fit
 [PCA](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html) on the
-training inputs and keep the leading directions. With fewer columns or exactly that many, they
-skip the projection. The same transformation applies to future rows.
+training inputs only when there are more than 64 columns. Landmarks and new rows use the
+same projection.
 
-Imagine compressing 1,024 columns to 64 before fitting 100 centres. Each direction can mix
-many original columns. Each k-means assignment step now compares 64 coordinates per centre,
-a sixteenth as many as before. The projection itself takes time, but we can reuse the same
-projected rows at every iteration and for every draw of landmarks.
-
-Compression can suppress noise. It leaves the **number of output scores** alone. With those
-100 centres, each row still gets 100 triangle scores.
+After projecting 1,024 columns onto 64 directions, RTC compares one sixteenth as many
+coordinates per landmark. It reuses the projected row across all draws. With 100 landmarks
+you still get 100 scores, but none can use a difference the projection discarded.
 
 ## What the benchmark actually checked
 
-To isolate the projection, we fitted an L2-penalised linear model twice, once on the
-standardised inputs and once on the space used for clustering. Neither fit used any clusters.
-On Fashion-MNIST, a clothing image classification task, test accuracy went from
-**{{< var SFashionMnistLinearLTwo >}}%** on the original inputs to
-**{{< var SFashionMnistLinearPcaLTwo >}}%** after projection.
+This comparison used a plain linear model, so it can't tell us how PCA affects RTC predictions.
 
-Across {{< var HoLinearPcaLTwoVsLinearLTwoN >}} held-out datasets, the projected model's record
-was **{{< var HoLinearPcaLTwoVsLinearLTwoWL >}}** in wins, ties and losses. Ties are expected
-when a dataset fits under the cap because both models see the same inputs.
+On Fashion-MNIST, the L2-penalised model's test accuracy went from
+**{{< var SFashionMnistLinearLTwo >}}%** on standardised inputs to
+**{{< var SFashionMnistLinearPcaLTwo >}}%** after projection. Across
+{{< var HoLinearPcaLTwoVsLinearLTwoN >}} held-out datasets, the projected model recorded
+**{{< var HoLinearPcaLTwoVsLinearLTwoWL >}}** wins, ties and losses.
 The [planned test](../companion/index.qmd#sec-planned) gave
-*{{< var HoLinearPcaLTwoVsLinearLTwoVerdict >}}* after accounting for multiple comparisons.
-That leaves room for a real loss on a particular task. We didn't measure how much turning PCA
-off would change the triangle model in this comparison.
+*{{< var HoLinearPcaLTwoVsLinearLTwoVerdict >}}* after adjusting for multiple comparisons.
 
 ## What I'd try on a wide table
 
-Use the same training folds and random seed to compare three settings of
-`StackedClusterRegressor` or `StackedClusterClassifier` with `bank="random-triangle"`.
+Use `StackedClusterRegressor` or `StackedClusterClassifier` with `bank="random-triangle"`.
+Keep the folds and random seed fixed so each fit draws the same training rows as landmarks.
 
-- Start with `features="code"` and the default projection.
-- Set `pca_dim=None` to compute distances in every standardised input column.
-- Restore the projection and set `features="raw"` to give the model the original standardised
-  inputs **alongside** the scores. That gives it a direct route to the sensor difference.
+- Start with `features="code"` and measure distances after the default projection.
+- Set `pca_dim=None` to include every standardised input in the distances.
+- Restore the projection and set `features="raw"`. The model can now use the original
+  standardised readings alongside the scores, even if PCA discarded the sensor difference.
 
 Fit the whole estimator afresh in each fold. Choose using validation performance and
 [prediction cost](production.qmd#cost), then evaluate the choice once on the test set.

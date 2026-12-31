@@ -3,45 +3,37 @@ title: "Do random landmarks come from the test set?"
 description-meta: "How the training sample, labels, validation split and test rows enter a random triangle model."
 ---
 
-**No. Every landmark comes from the training inputs.** A landmark is a row we keep as a reference
-point. A new row supplies the point we measure *from*. The fitted model already knows which points
-to measure *to*.
+**No. Only training rows can become landmarks.** Once the model is fitted, a test row
+should get the same prediction alone or in a batch, up to rounding.
 
 ## Follow a new row
 
-Imagine a parcel depot predicting delivery time from a parcel's weight and the length of its route.
-We keep a random sample of past parcels as landmarks. A new parcel arrives. We measure its distance
-to each of those parcels, using the same scales for weight and route length that we learnt from the
-training data.
+To predict delivery time, a depot keeps a random sample of past parcels as *landmarks*.
+It measures the distance from a new parcel to each landmark using weight and route length
+on the scales learnt during training.
 
-Suppose those distances are 1, 2, 4 and 5. Their mean is 3. Give each landmark a score for how
-much closer it is than that mean, with a minimum score of zero. The parcel gets **(2, 1, 0, 0)**.
-These are its *random triangle codes* (RTC), shown before the implementation's fixed scaling step.
+Suppose the distances in one draw are 1, 2, 4 and 5. Subtract each distance from their mean
+of 3 and set negative results to zero. The parcel's *random triangle code* (RTC) is
+**(2, 1, 0, 0)** before scaling.
 
-Whose average was that? Just this parcel's, across the landmarks in one draw. We can score a
-single parcel before the next one arrives. Its neighbours in the test file play no part.
+That mean uses only **this parcel's distances to the saved landmarks**. Adding another
+parcel to the batch leaves it unchanged.
 
 ## What gets saved during training?
 
-1. **The scale and any projection.** Split the rows first. Learn the mean and standard deviation
-   of each input on the training side. If [PCA](pca.qmd) reduces the number of columns, learn
-   those directions there too.
-2. **The landmarks and their order.** Each draw samples training rows uniformly without replacement.
-   A row can appear again in another draw. The library divides all scores in a draw by the same
-   maximum estimated from training rows. Keep that scale fixed for future rows.
-3. **The prediction weights.** Use the training labels to fit the linear model and validation
-   scores within training to choose its penalty. The benchmark can use unlabelled inputs from
-   the whole training split for the RTC map, including the inner validation rows. The outer test
-   set stays separate throughout.
-
-A training row can be its own landmark. Its distance to itself is zero, but its delivery time
-never becomes a feature. A test parcel could also have the same weight and route length as a
-training parcel. The important question is **which rows were eligible for the draw**.
+1. **Input scales and projection.** Save each column's mean and standard deviation and any
+   [PCA](pca.qmd) directions.
+2. **Landmarks and score scales.** Each draw samples training rows uniformly without replacement.
+   The benchmark includes inner validation inputs in that pool with their labels hidden.
+   Save the landmarks in order and the maximum score estimated for each draw. Use that same
+   divisor for future rows.
+3. **Weights and intercept.** Choose the penalty on the inner validation split, then refit
+   the linear model on all labelled training rows.
 
 ## A quick check in Python
 
-With [the package installed](../api/index.qmd#installation), this example fits a small regression
-model on synthetic data. The first prediction should agree whether the row arrives alone or in a batch.
+With [the package installed](../api/index.qmd#installation), compare the first test row's
+prediction on its own with its prediction in the full test batch.
 
 ```python
 import numpy as np
@@ -62,11 +54,8 @@ batch = model.predict(X_test)
 np.testing.assert_allclose(alone, batch[:1], rtol=1e-5, atol=1e-5)
 ```
 
-The check catches dependence on the other rows in a prediction batch. To check for **leakage**
-you still need to inspect the fit. Sampling landmarks from the whole file before splitting lets
-future inputs shape the features, even if you hide their labels. For cross-validation, put
-[the entire transformation inside each fold](https://scikit-learn.org/stable/common_pitfalls.html#how-to-avoid-data-leakage)
-so each fitted model draws from its own training rows.
+- **Check for leakage separately.** Predictions can agree even if test rows became landmarks.
+  Split first and [fit the entire pipeline on each fold's training rows](https://scikit-learn.org/stable/common_pitfalls.html#how-to-avoid-data-leakage).
 
 ::: {.post-nav}
 [← All posts](index.qmd)

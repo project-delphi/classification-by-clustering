@@ -3,19 +3,19 @@ title: "Why not apply softmax to triangle scores?"
 description-meta: "Try softmax on a triangle code and distinguish it from the two normalisations tested in the paper."
 ---
 
-You can. **Softmax gives every landmark a positive share**, even one the triangle rule
-switched off. That changes what a linear model can do with the features. The experiment labelled
-*softmax* in the paper tested a different formula.
+You can. **Softmax gives every landmark a positive share**, even when its triangle score is zero.
+
+The slider shows how this works. **The benchmark didn't test softmax on triangle scores.**
+The table covers sum-normalised triangles and Gaussian scores with and without normalisation.
 
 ## Try it on a single row
 
 For distances of 1, 2, 4 and 5, the [triangle rule](triangle-relu.qmd) gives $t=(2,1,0,0)$.
-These are four features. They have no obligation to add up to one. If we want shares within
-this draw of landmarks, we have two options.
+Two ways to turn those scores into shares treat the zeros differently.
 
-**Divide by the sum.** The scores become $(2/3,1/3,0,0)$. Doubling every score gives exactly
-the same shares. The total we lost measures how spread out the distances are about their mean.
-An all-zero row needs a special rule, so the experiment leaves it at zero.
+**Divide by the sum.** The scores become $(2/3,1/3,0,0)$. The zeros stay zero. Doubling
+every score gives the same shares, so we lose the original total. The experiment handles
+an all-zero row by leaving it unchanged.
 
 **Apply [softmax](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.softmax.html).**
 Exponentiate the scores first, then divide by the sum. At temperature $T>0$,
@@ -24,7 +24,7 @@ $$
 p_j = \frac{\exp(t_j/T)}{\sum_i \exp(t_i/T)}.
 $$
 
-A zero now contributes $\exp(0)=1$ to the denominator. At $T=1$, the shares are approximately
+A zero now contributes $\exp(0)=1$ to the sum. At $T=1$, the shares are approximately
 $(0.610,0.225,0.083,0.083)$. If all scores are zero, every landmark gets an equal share.
 
 ```{=html}
@@ -46,25 +46,24 @@ $(0.610,0.225,0.083,0.083)$. If all scores are zero, every landmark gets an equa
 
 ## Does softmax lose the total too?
 
-There's a subtle difference. Multiplying all the triangle scores by two sharpens softmax, just
-like halving the temperature. In fact, at least one triangle score is always zero because at least
-one distance is at or above the mean. With a known temperature we can recover every score from the
-smallest share $p_{\min}$ by taking a log ratio,
+Doubling the scores has the same effect as halving the temperature. At least one distance
+is at or above the mean, so the smallest triangle score is always zero. Its exponential is
+one. Divide each share by the smallest share $p_{\min}$ to cancel the common denominator.
+At a known temperature we can then recover each score.
 
 $$
 t_j=T\log(p_j/p_{\min}).
 $$
 
-So the information is still there in exact arithmetic. A linear model can add weighted shares,
-but it can't take that logarithm. It would need a different combination of features to reproduce
-the original prediction.
+In exact arithmetic we can recover the total too. A linear model on the shares can't take
+that logarithm, so it generally can't reproduce the original weighted sum of triangle scores.
 
 ## Which versions did the paper test?
 
 The [exploratory study](../paper/index.qmd#sec-mechanism) covered {{< var NActDatasets >}} datasets.
-Within each split, all variants used the same landmarks and the same procedure for choosing
-the L2 penalty. We refitted the weights for each variant. Each number below is the
-mean change from ordinary triangle scores, in hundredths of the dataset's test metric.
+Within each split we kept the landmarks fixed, selected the L2 penalty the same way and
+refitted the weights for each variant. The table gives the mean change from ordinary
+triangle scores in hundredths of each dataset's test metric.
 
 | Feature for each landmark | Change in points |
 |:--|--:|
@@ -72,15 +71,12 @@ mean change from ordinary triangle scores, in hundredths of the dataset's test m
 | Gaussian bump $\exp(-d_j^2/(2\sigma^2))$ | {{< var ActGaussian >}} |
 | Gaussian bumps divided by their row sum | {{< var ActSoftmax >}} |
 
-Here $d_j$ is distance and $\sigma$ is a width chosen on validation data. The last row is
-**softmax of negative squared distances** scaled by the width. Both ways of forcing a unit
-sum reduced the mean score for their respective features. Individual datasets varied, and a
-large drop on one dataset pulled down the Gaussian softmax average.
+Here $d_j$ is distance and $\sigma$ is a width chosen on validation data. The paper calls
+the last row *softmax* because it applies softmax to **scaled negative squared distances**.
+Dividing by the row sum lowered the mean test score for both feature types.
 
-**Direct softmax of the triangle scores has no row in this table.** The slider above shows
-its mathematics. To find out whether it helps a particular task, tune temperature and penalty
-together on training folds and compare with unmodified triangles on the same landmarks.
-If the goal is class probabilities, a logistic model can already produce them at its output.
+To test **softmax on triangles** directly, tune temperature and penalty together on training
+folds. Compare against ordinary triangles using the same landmarks and splits.
 
 ::: {.post-nav}
 [← All posts](index.qmd)
