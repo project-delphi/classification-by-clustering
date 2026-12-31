@@ -40,9 +40,9 @@ format:
   <div class="herotext">
     <h1>Do clustering features need clustering?</h1>
     <p class="lede">A linear model can only draw straight boundaries. There is an old fix: group the data into clusters, describe every point by how close it is to each cluster's centre (its <em>clustering features</em>), and fit the linear model to that description. We asked whether the clustering earns its place.</p>
-    <p class="answer"><b>It doesn't.</b> Centres picked at random from the training data did better than <span class="nowrap">k-means</span> centres on {{< var HoRscLTwoVsKmtriLTwoWins >}} of the {{< var NHeldOut >}} datasets we set aside for the comparison, tied on {{< var HoRscLTwoVsKmtriLTwoTies >}} and did worse on {{< var HoRscLTwoVsKmtriLTwoLosses >}}. The gain is small, and <a href="#open">one check is still open</a>, but a random pick costs nothing to fit.</p>
+    <p class="answer"><b>It doesn't.</b> Centres picked at random from the training data did better than <span class="nowrap">k-means</span> centres on {{< var HoRscLTwoVsKmtriLTwoWins >}} of the {{< var NHeldOut >}} datasets we set aside for the comparison, tied on {{< var HoRscLTwoVsKmtriLTwoTies >}} and did worse on {{< var HoRscLTwoVsKmtriLTwoLosses >}}. The gain is small, and <a href="#open">one check is still open</a>. Picking centres skips clustering, but <a href="#use">computing distances still costs time and memory</a>.</p>
     <div class="cta"><a class="primary" href="/companion/">Start the student guide</a><a href="/tour/">Take the interactive tour</a></div>
-    <p class="alt">Short of time? <a href="#found">See what we found</a>, or read the <a href="/paper/stacked-clustering-journal.pdf">short paper (PDF)</a>.</p>
+    <p class="alt">Short of time? <a href="#found">See what we found</a>, <a href="/blog/">browse the blog by question</a> or read the <a href="/paper/stacked-clustering-journal.pdf">short paper (PDF)</a>.</p>
   </div>
   <figure class="demo" id="demo">
     <canvas id="sp" role="img" aria-label="Two interleaved spirals of points, one teal and one pink, drawn over the model's prediction for every place in the plane"></canvas>
@@ -110,7 +110,19 @@ format:
       <p>The weights are ordinary linear-model weights, and fitting them is the only step that sees the labels. To predict a number, stop here: 3. To choose between two classes, look at the sign, as in the picture above: positive is pink.</p>
     </li>
   </ol>
-  <p class="why"><b>Why the boundary can bend.</b> The model is linear in the scores: it multiplies each one by a weight and adds. But a score is not linear in the point's position. It is highest at its own centre and falls away on every side, like a hill. The model adds up hills, some of them upside down when a weight is negative, and enough hills can follow a curve.</p>
+  <p class="why"><b>Why the boundary can bend.</b> Move the point and its average distance changes too. As each distance crosses that threshold, its score switches on or off. A weighted sum of these scores can trace a curve in the original coordinates.</p>
+  <aside class="triangle-rule" id="triangle-rule" aria-labelledby="rule-title">
+    <div class="rule-head">
+      <h3 id="rule-title">The triangle rule</h3>
+      <strong class="formula">t<sub>j</sub>(x) = max(0, μ(x) − d<sub>j</sub>(x))</strong>
+      <p>For one set of centres, <span class="formula">d<sub>j</sub>(x) = ‖x − c<sub>j</sub>‖₂</span> is the Euclidean distance to centre <i>j</i>. Their mean is <i>μ(x)</i>. The scores form a vector, here <span class="formula">t(x) = (4, 3, 0)</span>.</p>
+    </div>
+    <div class="rule-body">
+      <p><b>Shifts and scale.</b> Shift the point and centres together, or add a constant to all distances. The gaps stay the same. Multiplying distances by <i>a</i> &gt; 0 multiplies the raw scores by <i>a</i>. The library divides each set’s scores by a maximum learned from training rows. Recomputing a positive maximum cancels that factor.</p>
+      <p><b>Which part is a kernel?</b> A single score can change when you swap point and centre. For fixed centres, the dot product <span class="formula">K(x, y) = t(x) · t(y)</span> is positive semidefinite (PSD). Stack the score vectors as rows of <i>T</i>. The kernel matrix is <span class="formula">TTᵀ</span>, so for any weights <i>v</i>, <span class="formula">vᵀTTᵀv = ‖Tᵀv‖² ≥ 0</span>.</p>
+      <p><b>How it differs.</b> The Gaussian RBF <span class="formula">exp(−γ‖x − y‖₂²)</span> and Laplacian <span class="formula">exp(−γ‖x − y‖₁)</span> kernels depend only on the difference <i>x − y</i> for fixed <i>γ</i> &gt; 0. The triangle kernel also depends on where the centres sit. Even <i>K(x, x)</i> can vary with <i>x</i>. <a href="/tour/#kernel">Explore kernels</a></p>
+    </div>
+  </aside>
 </div></section>
 
 <section class="band tint" id="found"><div class="wrap">
@@ -147,11 +159,11 @@ format:
   <div>
     <h2>When it is worth using</h2>
     <ul class="plain">
-      <li><b>You want to predict many things from the same inputs,</b> such as ten yes/no labels for the same photos. The scores are computed once, without labels, and each new label needs one more cheap linear fit.</li>
-      <li><b>You want a quick nonlinear baseline.</b> There is no clustering to run and one setting to choose: how strongly to shrink the weights.</li>
-      <li><b>Your software accepts new features for a linear model.</b> You can keep the solver. Turn distances into triangle scores, then refit the weights. Each weight now belongs to a centre.</li>
+      <li><b>Reuse the scores.</b> If you predict several labels for the same photos, compute the scores once and save them. Each new label then needs only a linear fit. You can also reuse Nyström and Fourier features.</li>
+      <li><b>Check what “near” means.</b> A column with a large numerical spread can dominate Euclidean distance. Learn the scaling on training rows only. Even after scaling, many irrelevant columns can drown out the useful ones.</li>
+      <li><b>Budget for the first fit.</b> With <i>n</i> rows, <i>d</i> coordinates and <i>m</i> centres, distances take <span class="nowrap">O(nmd)</span> work. A dense copy of the scores takes <span class="nowrap">4 × <i>n</i> × <i>m</i> bytes</span> in single precision, before temporary arrays and the solver.</li>
     </ul>
-    <p>Compare with <a href="/blog/nystrom-regression.html">a tuned Nyström model</a> and gradient boosting on your validation data. <a href="/blog/production.html">See the Python pipeline, training and prediction costs, and memory calculator</a>.</p>
+    <p><a href="/evidence/#cost"><b>Compare accuracy, training time and peak RAM</b></a> against Nyström, random Fourier features and anchor-kNN. Then <a href="/blog/production.html#cost">estimate memory for your own data</a>.</p>
   </div>
   <div class="install">
     <h2>Try it</h2>

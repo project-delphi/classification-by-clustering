@@ -3,8 +3,8 @@ title: "Random landmarks, explained"
 description-meta: "Blog posts on choosing landmarks, coding distances and deploying penalised linear models."
 ---
 
-What can a linear model learn from distances to a handful of training rows? Follow a row from
-the training split to a prediction, or go straight to the [production example](production.qmd).
+We call the training rows we pick as centres *landmarks*. What can a linear model learn from
+distances to those rows? Choose a question below or go straight to the [production example](production.qmd).
 
 ::: {.blog-index}
 

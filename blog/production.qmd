@@ -57,6 +57,10 @@ it can change the other scores.
 
 ## Training, prediction and memory {#cost}
 
+For measured costs, [compare test accuracy against wall-clock time and peak RAM](../evidence/index.qmd#cost).
+The site demo holds the dataset fixed while you change the row count or add noise columns.
+It compares RTC with Nyström, random Fourier features and a sparse nearest-anchor code.
+
 Count $n$ training rows, $d$ input columns, $r$ coordinates after optional
 [PCA](pca.qmd) and $m$ landmarks **summed over every draw and size**. A training row drawn
 twice contributes two columns. Small datasets skip the largest draws. Use the feature count
