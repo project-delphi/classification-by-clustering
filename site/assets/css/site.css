@@ -288,6 +288,16 @@ details h4.glh:first-of-type{margin-top:10px}
 .sum .tot{border-top:2px solid var(--ink);padding-top:8px;margin-top:4px;font-weight:600}
 .sum .tot:last-child{font:700 26px/1 "Space Grotesk",sans-serif}
 .why{margin-top:22px;font-size:17px;max-width:76ch}
+.triangle-rule{margin-top:20px;padding:20px 24px;background:var(--panel);border-left:4px solid var(--pink);border-radius:0 10px 10px 0;font-size:15px}
+.rule-head,.rule-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.6vw,40px)}
+.triangle-rule p{margin:0}
+.rule-head{align-items:center;padding-bottom:14px;border-bottom:1px solid var(--rule);grid-template-columns:auto auto 1fr}
+.rule-head h3{font-weight:700;font-size:21px}
+.formula{white-space:nowrap;font:1.1em Georgia,serif}
+.rule-head strong{font-size:22px;color:var(--link)}
+.rule-head p{color:var(--ink2)}
+.rule-body{margin-top:14px}
+@media(max-width:900px){.rule-head,.rule-body{grid-template-columns:1fr;gap:10px}}
 .forest{margin-top:22px;font-size:15px;table-layout:fixed}
 .forest thead th:first-child{width:28%}
 .forest thead th:nth-child(2){width:46%}
@@ -326,6 +336,35 @@ details h4.glh:first-of-type{margin-top:10px}
 .readings .reading{margin-top:0}
 .reading,.opencheck{margin-top:22px;padding:16px 20px;border-radius:10px;background:var(--bg);max-width:88ch}
 .opencheck p{max-width:80ch}
+/* HIGGS cost profile. The plotted marks and the table share one marker per method. */
+#cost h2{max-width:none}
+#cost .sectionlede,#cost .cost-read,#cost .tag{max-width:100ch}
+.cost-controls{display:flex;flex-wrap:wrap;gap:16px clamp(20px,4vw,60px);margin:20px 0 10px}
+#cost fieldset{border:0;padding:0;margin:0}
+#cost legend{padding:0 0 6px;font-size:14px;font-weight:600}
+#cost button{min-height:38px;font-variant-numeric:tabular-nums}
+#cost-context{color:var(--ink2);font-size:14px}
+.cost-read{margin:16px 0 22px}
+.cost-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(420px,1fr);gap:clamp(18px,3vw,40px)}
+#cost svg[role=img]{display:block;width:100%;height:340px}
+#cost .gridline{fill:none;stroke:var(--rule)}
+#cost .axis-title{font-weight:600;fill:var(--ink)}
+#cost-plot [data-fit].on circle:first-of-type{stroke:var(--ink);stroke-width:2}
+#cost-table caption{font-size:13px;color:var(--ink2);text-align:left;margin-bottom:8px}
+#cost-table td,#cost-table th{padding:5px 6px;white-space:nowrap;line-height:1.45}
+#cost-table th[scope=row]{font-size:14px;font-weight:400;vertical-align:middle;color:var(--ink)}
+#cost-table[data-axis=seconds] tr>:nth-child(4),#cost-table[data-axis=mib] tr>:nth-child(5){background:var(--bg)}
+#cost-table tr.best>:last-child{color:var(--link);font-weight:600}
+#cost-table .on,#cost-table tr:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#cost-table svg,#growth-key svg{vertical-align:-4px;margin-right:4px}
+#cost-example{font-size:15px;margin-top:20px}
+#cost details{margin:18px 0 0;border-top:1px solid var(--rule);padding-top:14px;max-width:none}
+#cost summary{cursor:pointer;font-weight:600}
+#cost details p{max-width:88ch}
+#cost .cost-growth svg[role=img]{height:250px;margin-top:14px}
+#cost .cost-growth fieldset{display:block;margin:16px 0}
+#growth-key{display:flex;gap:20px;font-size:14px}
+@media(max-width:960px){.cost-grid{grid-template-columns:1fr}}
 .next h2{margin-bottom:4px}
 #use h2{margin-bottom:12px}
 #use .install h2{margin-bottom:4px}
