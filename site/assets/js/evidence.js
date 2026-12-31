@@ -1,5 +1,6 @@
-// The evidence page: every chart is drawn from site/data/results.json, written by `cbc report`.
+// The evidence page uses results.json for the benchmark and costs.json for the separate HIGGS profile.
 import { $, chrome, css, esc, getJSON, pressed, reduce } from "./core.js";
+import { costs } from "./costs.js";
 import { facts, fillBank } from "./facts.js";
 import { strips } from "./forest.js";
 
@@ -284,5 +285,6 @@ function results(R) {
 }
 
 chrome();
+getJSON("costs.json").then(costs).catch((e) => console.warn("Cost profile unavailable", e));
 strips().catch((e) => console.warn("no results file: run `make report`", e));
 getJSON("results.json").then(results).catch((e) => { $("resh").textContent = "Results not built yet: run make report"; console.warn(e); });

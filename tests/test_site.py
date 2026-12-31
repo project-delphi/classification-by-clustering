@@ -54,6 +54,19 @@ def _where(href: str) -> str:
     return "/" + re.sub(r"(^|/)index\.(html|qmd)$", r"\1", href.removeprefix("/")) if "://" not in href else href
 
 
+def test_shared_navigation_styles_title_and_paper_descriptions():
+    shared = QUARTO["format"]["html"]["css"]
+    assert (ROOT / shared).is_file()
+    navbar = QUARTO["website"]["navbar"]
+    assert navbar["pinned"]
+    assert f'<span>{navbar["title"]}</span>' in NAV
+    details = re.findall(r"<span>(.*?)</span>", NAV[NAV.index('class="droplist"'):])
+    papers = next(entry["menu"] for entry in navbar["left"] if entry["text"] == "Papers")
+    assert len(details) == len(papers)
+    for detail, item in zip(details, papers):
+        assert f"[{detail}]{{.detail}}" in item["text"]
+
+
 def test_both_menus_offer_the_same_pages_in_the_same_order():
     top = NAV[NAV.index('id="menu"'):]
     ours = [(_where(h), re.sub(r"<span>.*?</span>|<.*?>", "", t)) for h, t in re.findall(r'<a[^>]* ?href="([^"]+)">(.*?)</a>', top)]
@@ -66,6 +79,8 @@ def test_both_menus_offer_the_same_pages_in_the_same_order():
 def test_blog_index_and_cross_links():
     assert "blog/*.qmd" in QUARTO["project"]["render"]
     assert 'href="/blog/"' in NAV and 'href="/blog/"' in FOOTER
+    assert 'href="/blog/"' in PAGE["/"].split("</header>", 1)[0]
+    assert any(_where(link["href"]) == "/blog/" for link in QUARTO["website"]["page-footer"]["left"])
     posts = set(BLOG.glob("*.qmd")) - {BLOG / "index.qmd"}
     assert posts and posts == {BLOG / name for name in re.findall(r"\]\(([\w-]+\.qmd)\)", PAGE["/blog/"])}
     for post in posts:
@@ -167,6 +182,19 @@ def test_the_worked_example_adds_up():
     assert "<span>−3.5</span>" in text and '<span class="tot">3</span>' in text and 2 + 4.5 + 0 - 3.5 == 3
 
 
+def test_triangle_rule_distinguishes_the_score_and_its_kernel():
+    box = PAGE["/"].split('id="triangle-rule"', 1)[1].split("</aside>", 1)[0]
+    assert "max(0, μ(x) − d<sub>j</sub>(x))" in box and "t(x) · t(y)" in box
+    assert "exp(−γ‖x − y‖₂²)" in box and "exp(−γ‖x − y‖₁)" in box
+    centres = np.array([0., 1., 5.])
+    d = np.abs(centres[:, None] - centres)
+    T = triangle(d)
+    assert not np.allclose(T, T.T)  # point-to-centre scores need not be symmetric
+    assert np.allclose(triangle(3 * d + 7), 3 * T)
+    kernel = T @ T.T
+    assert np.linalg.eigvalsh(kernel).min() >= -1e-6 and np.ptp(kernel.diagonal()) > 0
+
+
 def test_the_sentences_beside_the_charts_match_the_results():
     """Panels a, b and d of the evidence page say in words what their charts show. results.json is generated and not in
     git, so this runs where `cbc report` has: after `make report`, and in every full reproduction."""
@@ -174,6 +202,11 @@ def test_the_sentences_beside_the_charts_match_the_results():
     R = json.loads(path.read_text()) if path.is_file() else {}
     if len(R.get("benchmark", {}).get("datasets", [])) < int(VARS["NDatasets"]):
         pytest.skip("needs the full results: run `cbc report`")
+    # An older full report can have the right datasets but leave the comparison charts empty.
+    planned = {f"{p['a']},{p['b']}": p["diff"] for p in R.get("planned", [])}
+    for url in ("/", "/evidence/"):
+        for pair in re.findall(r'data-pair="([^"]+)"', PAGE[url]):
+            assert len(planned.get(pair, {})) == int(VARS["NHeldOut"]), f"{url}: missing {pair}, run cbc report"
     text, G, mean = PAGE["/evidence/"], R["granularity"], R["benchmark"]["mean"]
     single, bank = {d: dict(map(tuple, G[d]["kmeans"])) for d in G}, {d: dict(map(tuple, G[d]["scale"]))[1] for d in G}
     assert "on kin8nm, the grey line climbs with k but stops far below the pink" in text and max(single["kin8nm"].values()) < bank["kin8nm"] - 0.1

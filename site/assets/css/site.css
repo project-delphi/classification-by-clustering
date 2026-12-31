@@ -4,12 +4,10 @@
    COLOUR ice #dff1f7 ground, ink #06222e, hot pink #ff2e7e for our method; teal #138fb5 for class 0; night #06222e
    TYPE Space Grotesk 500/700 display + Inter text
    LAYOUT laptop: title + figures across the top, tower full width under it; phone: title, tower, slider, figures */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e6f4f8);--ink2:light-dark(#3d5a66,#9fbfca);--rule:light-dark(#b9d9e4,#1d4757);--pink:#ff2e7e;--teal:light-dark(#138fb5,#3fb6da);--gray:light-dark(#8aa3ad,#6f8f9b);--orange:light-dark(#e0742c,#f08a45);--yellow:light-dark(#d99500,#f2b632);--violet:light-dark(#6a4ce2,#9d87f5)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+:root{--gray:light-dark(#8aa3ad,#6f8f9b);--orange:light-dark(#e0742c,#f08a45);--yellow:light-dark(#d99500,#f2b632);--violet:light-dark(#6a4ce2,#9d87f5)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{margin:0;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(34px,5vw,52px);font-weight:700;max-width:15ch}
 h2{font-size:clamp(26px,3.2vw,36px);font-weight:700;max-width:24ch}
@@ -20,38 +18,13 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .nojs{background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);font-size:14px}
 .nojs a{color:var(--bg)}
 .wrap{max-width:1240px;margin:0 auto}
-/* site menu: the same entries, words and order on every page (the Quarto pages build theirs in _quarto.yml).
-   Items are flex:none: the global min-width:0 would let no-wrap labels shrink and overprint each other. */
+/* Top menu and palette are shared with the Quarto pages in shared.css. */
 .skip{position:absolute;left:12px;top:-60px;z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:0 0 8px 8px}
 .skip:focus{top:0}
-.sitenav{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--rule)}
-.sitenav>.wrap{box-sizing:content-box;display:flex;align-items:center;gap:8px 24px;min-height:56px;padding:0 max(5vw,16px);font-size:15px;white-space:nowrap}
-.sitenav a,.drop summary{text-decoration:none;color:var(--ink);flex:none}
-.sitenav a:focus-visible,.drop summary:focus-visible,.secnav a:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:4px}
-.sitenav .brand{font:700 16px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;flex:0 1 auto;min-width:0}
-/* the brand is the one item allowed to shrink (with an ellipsis), so the row can never run past the screen edge */
-.brand span{overflow:hidden;text-overflow:ellipsis;padding:2px 0}
-.brand::before{content:"";width:14px;height:14px;flex:none;border-radius:3px;background:linear-gradient(135deg,var(--pink) 0 50%,var(--teal) 50% 100%)}
-.menu{display:flex;align-items:center;gap:clamp(14px,1.9vw,26px);margin-left:auto}
-@media(min-width:1024px) and (max-width:1150px){
-  .sitenav>.wrap{padding-inline:3vw;gap:16px}
-  .sitenav .brand{font-size:15px}
-  .menu{gap:14px}
-}
-.menu>a,.drop summary{padding:8px 0;border-bottom:2px solid transparent}
-.menu>a:hover,.drop summary:hover{border-color:var(--rule)}
-.menu>a[aria-current=page]{border-color:var(--pink);font-weight:600}
-.menu .ext::after{content:" \2197";color:var(--ink2)}
-.drop{position:relative;flex:none}
-.drop summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px}
-.drop summary::-webkit-details-marker{display:none}
-.drop summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
-.drop[open] summary::after{transform:translateY(2px) rotate(225deg)}
-.droplist{position:absolute;right:0;top:calc(100% + 9px);width:340px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 18px 40px -20px #06222e80;padding:6px;white-space:normal}
-.droplist a{display:block;padding:10px 12px;border-radius:6px}
-.droplist a:hover{background:var(--bg)}
-.droplist b{display:block;font-weight:600}
-.droplist span{display:block;font-size:13px;line-height:1.4;color:var(--ink2)}
+.sitenav{position:sticky;top:0;z-index:8}
+.menu .ext::after{content:" \2197"}
+.drop{position:relative}
+.secnav a:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:4px}
 .secnav{position:sticky;top:57px;z-index:7;background:var(--panel);border-bottom:1px solid var(--rule);font-size:14px}
 .secnav>.wrap{box-sizing:content-box;display:flex;gap:4px clamp(12px,1.6vw,28px);padding:0 max(5vw,16px);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .secnav a{flex:none;padding:10px 0;text-decoration:none;color:var(--ink2);border-bottom:2px solid transparent}
@@ -59,7 +32,7 @@ a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
 .secnav a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--pink)}
 .secnav~#main [id]{scroll-margin-top:52px}
 .secnav~#main section[id]{scroll-margin-top:22px} /* a section brings its own space above the heading */
-@media(max-width:1023px){.sitenav{position:static}.secnav{top:0}.sitenav>.wrap{flex-wrap:wrap;padding-top:10px;padding-bottom:10px}.menu{flex-wrap:wrap;margin-left:0;white-space:normal}.droplist{left:0;right:auto}}
+@media(max-width:1023px){.sitenav{position:static}.secnav{top:0}.sitenav>.wrap{flex-wrap:wrap;gap:8px 24px;padding-top:10px;padding-bottom:10px}.sitenav .menu{flex-wrap:wrap;max-width:100%;margin-left:0;white-space:normal}.droplist{left:0;right:auto}}
 .top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:center}
 .lede{font-size:17px;color:var(--ink2)}
 .stage{position:relative;height:clamp(360px,58vh,620px);margin-top:22px;border-radius:6px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,light-dark(#ffffff,#0e3a4b),var(--bg))}
@@ -261,7 +234,8 @@ details h4.glh:first-of-type{margin-top:10px}
 .answer{margin:18px 0 0;font-size:18px;max-width:46ch;padding-left:16px;border-left:4px solid var(--pink)}
 .answer b{font:700 1.15em/1.2 "Space Grotesk",sans-serif}
 .hero .cta{margin-top:24px}
-.alt{margin-top:14px;font-size:15px;color:var(--ink2)}
+.alt{margin-top:14px;font-size:15px;color:var(--ink2);text-wrap:balance}
+.alt a{white-space:nowrap}
 .demo{border-radius:12px;padding:12px 12px 14px;color:#06222e;box-shadow:0 24px 60px -36px #06222e99}
 .demo canvas{width:100%;display:block;border-radius:6px;aspect-ratio:4/3;background:#f4fafc}
 .demo.off>:not(noscript){display:none}
@@ -314,6 +288,16 @@ details h4.glh:first-of-type{margin-top:10px}
 .sum .tot{border-top:2px solid var(--ink);padding-top:8px;margin-top:4px;font-weight:600}
 .sum .tot:last-child{font:700 26px/1 "Space Grotesk",sans-serif}
 .why{margin-top:22px;font-size:17px;max-width:76ch}
+.triangle-rule{margin-top:20px;padding:20px 24px;background:var(--panel);border-left:4px solid var(--pink);border-radius:0 10px 10px 0;font-size:15px}
+.rule-head,.rule-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.6vw,40px)}
+.triangle-rule p{margin:0}
+.rule-head{align-items:center;padding-bottom:14px;border-bottom:1px solid var(--rule);grid-template-columns:auto auto 1fr}
+.rule-head h3{font-weight:700;font-size:21px}
+.formula{white-space:nowrap;font:1.1em Georgia,serif}
+.rule-head strong{font-size:22px;color:var(--link)}
+.rule-head p{color:var(--ink2)}
+.rule-body{margin-top:14px}
+@media(max-width:900px){.rule-head,.rule-body{grid-template-columns:1fr;gap:10px}}
 .forest{margin-top:22px;font-size:15px;table-layout:fixed}
 .forest thead th:first-child{width:28%}
 .forest thead th:nth-child(2){width:46%}
@@ -352,6 +336,35 @@ details h4.glh:first-of-type{margin-top:10px}
 .readings .reading{margin-top:0}
 .reading,.opencheck{margin-top:22px;padding:16px 20px;border-radius:10px;background:var(--bg);max-width:88ch}
 .opencheck p{max-width:80ch}
+/* HIGGS cost profile. The plotted marks and the table share one marker per method. */
+#cost h2{max-width:none}
+#cost .sectionlede,#cost .cost-read,#cost .tag{max-width:100ch}
+.cost-controls{display:flex;flex-wrap:wrap;gap:16px clamp(20px,4vw,60px);margin:20px 0 10px}
+#cost fieldset{border:0;padding:0;margin:0}
+#cost legend{padding:0 0 6px;font-size:14px;font-weight:600}
+#cost button{min-height:38px;font-variant-numeric:tabular-nums}
+#cost-context{color:var(--ink2);font-size:14px}
+.cost-read{margin:16px 0 22px}
+.cost-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(420px,1fr);gap:clamp(18px,3vw,40px)}
+#cost svg[role=img]{display:block;width:100%;height:340px}
+#cost .gridline{fill:none;stroke:var(--rule)}
+#cost .axis-title{font-weight:600;fill:var(--ink)}
+#cost-plot [data-fit].on circle:first-of-type{stroke:var(--ink);stroke-width:2}
+#cost-table caption{font-size:13px;color:var(--ink2);text-align:left;margin-bottom:8px}
+#cost-table td,#cost-table th{padding:5px 6px;white-space:nowrap;line-height:1.45}
+#cost-table th[scope=row]{font-size:14px;font-weight:400;vertical-align:middle;color:var(--ink)}
+#cost-table[data-axis=seconds] tr>:nth-child(4),#cost-table[data-axis=mib] tr>:nth-child(5){background:var(--bg)}
+#cost-table tr.best>:last-child{color:var(--link);font-weight:600}
+#cost-table .on,#cost-table tr:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#cost-table svg,#growth-key svg{vertical-align:-4px;margin-right:4px}
+#cost-example{font-size:15px;margin-top:20px}
+#cost details{margin:18px 0 0;border-top:1px solid var(--rule);padding-top:14px;max-width:none}
+#cost summary{cursor:pointer;font-weight:600}
+#cost details p{max-width:88ch}
+#cost .cost-growth svg[role=img]{height:250px;margin-top:14px}
+#cost .cost-growth fieldset{display:block;margin:16px 0}
+#growth-key{display:flex;gap:20px;font-size:14px}
+@media(max-width:960px){.cost-grid{grid-template-columns:1fr}}
 .next h2{margin-bottom:4px}
 #use h2{margin-bottom:12px}
 #use .install h2{margin-bottom:4px}

@@ -17,6 +17,10 @@ project:
     - site/data/
     - paper/stacked-clustering-journal.pdf   # built from submission/journal.qmd by `make paper`
 
+format:
+  html:
+    css: site/assets/css/shared.css
+
 website:
   title: "Clustering Features Without Clustering"
   site-url: https://project-delphi.github.io/classification-by-clustering/
@@ -26,6 +30,7 @@ website:
   # the same entries, words and order as site/partials/_nav.qmd, which serves the hand-written pages
   navbar:
     title: "Clustering features without clustering"
+    pinned: true
     collapse-below: lg
     left:
       - href: index.qmd
@@ -41,11 +46,11 @@ website:
       - text: Papers
         menu:
           - href: paper/stacked-clustering-journal.pdf
-            text: "Short paper (PDF): the one to read first"
+            text: "Short paper (PDF) [Do Clustering Features Need Clustering? The one to read first.]{.detail}"
           - href: paper/index.qmd
-            text: "Full paper (web page): every experiment"
+            text: "Full paper (web page) [Clustering Features Without Clustering. Every experiment.]{.detail}"
           - href: paper/stacked-clustering.pdf
-            text: "Full paper (PDF)"
+            text: "Full paper (PDF) [The same paper in two columns, for printing.]{.detail}"
       - href: api/index.qmd
         text: API
       - href: https://github.com/project-delphi/classification-by-clustering

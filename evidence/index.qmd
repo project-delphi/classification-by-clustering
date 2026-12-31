@@ -30,8 +30,8 @@ format:
 {{< include /site/partials/_nav.qmd >}}
 
 ```{=html}
-<nav class="secnav" id="secnav" aria-label="On this page"><div class="wrap"><a href="#planned">1. Main test</a><a href="#findings">2. Findings</a><a href="#results">3. Against trees</a><a href="#who">4. Who wins</a><a href="#realdata">5. Real data</a><a href="#knobs">6. What else we tried</a><a href="#reproduce">7. Check it yourself</a></div></nav>
-<noscript><div class="nojs"><div class="wrap"><b>JavaScript is off.</b> The moving figures on this page need it. The same numbers, tables and static figures are in the <a href="/paper/">full paper</a> and the <a href="/companion/">student guide</a>.</div></div></noscript>
+<nav class="secnav" id="secnav" aria-label="On this page"><div class="wrap"><a href="#planned">1. Main test</a><a href="#findings">2. Findings</a><a href="#results">3. Against trees</a><a href="#who">4. Who wins</a><a href="#realdata">5. Real data</a><a href="#knobs">6. Other tests</a><a href="#cost">7. Cost</a><a href="#reproduce">8. Reproduce</a></div></nav>
+<noscript><div class="nojs"><div class="wrap"><b>JavaScript is off.</b> See the <a href="/paper/">full paper</a> for the benchmark figures and tables. The separate <a href="/site/data/costs.json">cost measurements (JSON)</a> are available to download.</div></div></noscript>
 <div id="main" role="main">
 <header class="band pagehead"><div class="wrap">
   <h1>Evidence</h1>
@@ -219,11 +219,64 @@ format:
   </div>
 </div></section>
 
+<section class="band tint" id="cost"><div class="wrap">
+  <p class="kicker">7 · Training costs · Post hoc</p>
+  <h2>How much accuracy can you afford?</h2>
+  <p class="sectionlede">In this separate test on HIGGS, a development dataset, try adding training rows or columns of random noise.</p>
+  <p class="cost-read">Each method turns all <i>d</i> standardised inputs into <i>m</i> features for logistic regression. Random triangle codes (RTC) use one set of random centres here. Anchor-kNN marks just the nearest centres. Nyström and random Fourier features (RFF) approximate a Gaussian kernel with a fixed width rule.</p>
+  <p id="cost-fallback">The interactive chart needs JavaScript and the <a href="/site/data/costs.json">cost measurements (JSON)</a>. You can also <a href="/blog/production.html#cost">estimate memory from the matrix sizes</a>.</p>
+  <div id="cost-demo" hidden>
+    <div class="cost-controls">
+      <fieldset><legend>Training rows <i>n</i></legend><div class="seg" id="cost-n"></div></fieldset>
+      <fieldset><legend>Input columns <i>d</i></legend><div class="seg" id="cost-d"></div></fieldset>
+      <fieldset><legend>Cost on the horizontal axis</legend><div class="seg" id="cost-axis">
+        <button type="button" data-axis="seconds" aria-pressed="true">Wall-clock time</button><button type="button" data-axis="mib" aria-pressed="false">Peak RAM</button>
+      </div></fieldset>
+    </div>
+    <p id="cost-context" class="tag"></p>
+    <p class="cost-read"><b>Look towards the top left.</b> The steps trace the <b>Pareto frontier</b>, the highest test accuracy at each budget. Switch between time and RAM to see which fits stay on the frontier. Only the selected cost counts, and the axes rescale.</p>
+    <div class="cost-grid">
+      <div>
+        <svg id="cost-plot" role="img" aria-describedby="cost-example"></svg>
+        <p id="cost-example" class="try" aria-live="polite"></p>
+      </div>
+      <div class="scroll">
+        <table id="cost-table">
+          <caption>✓ On the frontier before rounding. Hover over a row or focus it to compare its fit with the frontier.</caption>
+          <thead><tr><th scope="col">Method</th><th scope="col"><i>m</i></th><th scope="col">Accuracy</th><th scope="col">Time (s)</th><th scope="col">Peak (MiB)</th><th scope="col" aria-label="On the frontier">✓</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <details class="cost-growth">
+      <summary>How does cost grow with more rows or columns?</summary>
+      <p>Hold the number of output features fixed. As you add noise columns, which methods change places? Switch between time and RAM above to compare.</p>
+      <fieldset><legend>Output features <i>m</i> for these curves</legend><div class="seg" id="cost-m"></div></fieldset>
+      <div id="growth-key"></div>
+      <div class="twocol">
+        <div><h3 id="growth-n-title"></h3><svg id="growth-n" role="img"></svg></div>
+        <div><h3 id="growth-d-title"></h3><svg id="growth-d" role="img"></svg></div>
+      </div>
+      <p class="tag">Lines join measured settings. A crossing shows a change in order, with no exact threshold between measurements. Wider inputs can even train faster if the solver needs fewer steps. Check the times on your own data and machine.</p>
+    </details>
+    <details class="explain">
+      <summary>What did we measure, and what can change the result?</summary>
+      <p id="cost-protocol"></p>
+      <p id="cost-machine"></p>
+      <p>All four methods used every standardised column, with no PCA. This makes the effect of extra columns visible. The <a href="/api/">library defaults</a> can project wide inputs down first. That saves distance calculations but <a href="/blog/pca.html">can lose useful information</a>.</p>
+      <p><b>Choosing a distance.</b> Standardising helps when units differ. It also gives a noise column the same variance as a useful one. If direction matters more than length, try scaling each nonzero row to unit length before computing Euclidean distances. Check that choice on validation rows.</p>
+      <p><b>Choosing a representation.</b> RTC computes all distances to get the mean. Here we converted the library’s sparse output to a dense matrix for fitting, so both could occupy memory at once. RFF stores a dense matrix of cosine values. Nyström also needs a square matrix with one row and column per centre. Anchor-kNN searches the centres too, but keeps only a few entries per row.</p>
+      <p>Small gaps can move with a different split or solver. See the <a href="#open-check">solver caveat</a>. <a href="/site/data/costs.json" download>Download the plotted data</a> or <a href="/blog/production.html#cost">estimate memory for your own pipeline</a>.</p>
+    </details>
+  </div>
+</div></section>
+
 <section class="band ink" id="reproduce"><div class="wrap split repro">
   <div>
-    <p class="kicker">7 · Check it yourself</p>
-    <h2>Every number comes from one command</h2>
+    <p class="kicker">8 · Check it yourself</p>
+    <h2>Reproduce the benchmark</h2>
     <p>The command on the right rebuilds the data, the experiments, the figures, both papers and this site. The datasets carry fingerprints, the runs are seeded, and an interrupted run picks up where it stopped. A prompt file lets Claude Code drive the whole pipeline and compare the result with our reference numbers.</p>
+    <p>The site uses a saved <a href="https://github.com/project-delphi/classification-by-clustering/blob/main/site/cost-profile.json">HIGGS cost profile</a>. To measure your machine, run <a href="https://github.com/project-delphi/classification-by-clustering/blob/main/scripts/profile_site_costs.py"><code>.venv/bin/python scripts/profile_site_costs.py</code></a> before rebuilding the report.</p>
     <p>Also in the repository: <a href="https://github.com/project-delphi/classification-by-clustering/blob/main/reviews/analysis_plan.md">the analysis plan</a>, written before the final results, and the <a href="https://github.com/project-delphi/classification-by-clustering/tree/main/reviews">referee reports with our response</a>.</p>
   </div>
   <div><pre><button class="copy" type="button" data-copy>Copy</button><code>git clone https://github.com/project-delphi/classification-by-clustering

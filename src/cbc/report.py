@@ -1937,6 +1937,20 @@ def _r(a, nd=3):
     return np.round(np.asarray(a, dtype=float), nd).tolist()
 
 
+def site_costs(profile: dict) -> dict:
+    """Summarise the website's separate HIGGS profile. Never mix its fits into the benchmark."""
+    meta = {k: v for k, v in profile.items() if k not in ("rows", "columns")}
+    rows = pd.DataFrame(profile["rows"], columns=profile["columns"])
+    groups = rows.groupby(["n", "d", "m", "method"])
+    seeds = sorted(meta["seeds"])
+    if any(sorted(group.seed) != seeds for _, group in groups):
+        raise ValueError("Incomplete or repeated seeds in the site cost profile")
+    summary = groups.agg(correct=("correct", "sum"), seconds=("seconds", "median"), peak=("peak_bytes", "median"))
+    summary["accuracy"] = summary.pop("correct") / (meta["n_test"] * len(seeds))
+    summary["mib"] = summary.pop("peak") / 2**20
+    return {**meta, "rows": summary.reset_index().to_dict("records")}
+
+
 def site_data(out: dict, results_dir: Path):
     SITE_DATA.mkdir(parents=True, exist_ok=True)
     from .stack import AXIS_FAMILIES, RANDOM_TRIANGLE_BANK
@@ -2001,6 +2015,9 @@ def site_data(out: dict, results_dir: Path):
     v3_site(out, payload, results_dir)
     v4_site(out, payload)
     (SITE_DATA / "results.json").write_text(json.dumps(payload))
+    profile = ROOT / "site" / "cost-profile.json"  # recorded separately by scripts/profile_site_costs.py
+    if profile.is_file():
+        (SITE_DATA / "costs.json").write_text(json.dumps(site_costs(json.loads(profile.read_text()))))
 
     # 3-D tower scene (spirals): partition label maps + cumulative surfaces, downsampled
     arr = out.get("toy_arrays", {})
