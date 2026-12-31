@@ -3,17 +3,14 @@ title: "What does the ReLU in a triangle code buy us?"
 description-meta: "A worked example of a linear model that can change its prediction inside a single cluster."
 ---
 
-Put landmarks at 0, 3, 5 and 6 on a line. Walk from 0 to 1. The nearest landmark stays the
-same. If the only feature is **which landmark won**, a model has to give you the same prediction
-at both ends of that walk.
-
-A triangle code lets the prediction change along the way. The trick is to keep **how much
-closer than average** each landmark is.
+Put landmarks at 0, 3, 5 and 6 on a line. Walk from 0 towards 3. A one-hot code marks only
+the nearest landmark, so it stays fixed until you cross the midpoint. **Triangle scores
+can change inside a cell and stay continuous across the boundary.**
 
 ## The ReLU acts on a distance difference
 
-A rectified linear unit, or **ReLU**, passes a positive input through and sets anything else
-to zero. At position 1, the distances are 1, 2, 4 and 5. Their mean is 3.
+Stop at position 1. The distances are 1, 2, 4 and 5, with a mean of 3. Subtract each distance
+from the mean. A rectified linear unit (**ReLU**) sets negative differences to zero.
 
 | Step | At 0 | At 3 | At 5 | At 6 |
 |:--|--:|--:|--:|--:|
@@ -29,9 +26,8 @@ $$
 t_j = \operatorname{ReLU}(\bar d-d_j) = \max(0,\bar d-d_j).
 $$
 
-The input to the ReLU already depends on distances. In a typical neural network a neuron learns
-weights on the original inputs. Here we can fix the landmarks without labels and learn only
-the weights that combine the resulting scores.
+As a landmark's distance approaches the mean from below, its score falls to zero.
+The slope can change there, but the score never jumps.
 
 ## One weight per landmark
 
@@ -41,30 +37,29 @@ Back at position 0, the distances are 0, 3, 5 and 6. Their mean is 3.5, so the s
 - At position 0 it predicts $3.5-0.5=3$.
 - At position 1 it predicts $2-1=1$.
 
-With a one-hot code both rows would be (1, 0, 0, 0). No choice of weights could tell them apart.
+Both positions have the same one-hot code, (1, 0, 0, 0). A linear model on that code
+must give them the same prediction.
 
-Now try the same idea with fitted centres and noisy samples from a sine wave.
+Now walk across the boundary halfway between 0 and 3. The first two triangle scores meet,
+so their difference passes through zero. With the same weights, the one-hot prediction
+switches sign in a single step. Look for those steps in the sine-wave fit below.
 
 ![Follow the pink line. On the left a single triangle score slopes inside the grey one-hot box. In the middle several such scores overlap. On the right their weighted sum follows a sine wave where the one-hot fit makes a staircase.](../site/assets/img/fig_triangle.png){fig-alt="For the same fitted centres, ridge regression on triangle scores follows a smooth target more closely than the piecewise constant fit on one-hot features."}
 
 In this illustration, both fits use the same {{< var TriLineK >}} centres and the same ridge
 regression procedure. Against the noise-free sine wave, the fraction of variation explained
 ($R^2$) is {{< var TriLineRTwoHard >}} for one-hot and {{< var TriLineRTwoTri >}} for triangle.
-That's one example of what the extra slopes can do.
 
 ## What comes from which step?
 
-- **The distances** let a linear model on the scores bend in the original coordinates.
-- **Subtracting from the row mean** sets a separate threshold for each point. No neighbourhood
-  width needs tuning.
-- **The ReLU** switches off every landmark at or beyond that threshold. Other landmarks can
-  contribute together, and their scores change continuously as you cross a cell boundary.
+- **The distances** change continuously, even as the nearest landmark changes.
+- **Subtracting from the row mean** measures how much closer than average each landmark is.
+- **The ReLU** switches off landmarks at or beyond the mean. Several closer landmarks
+  can contribute at once.
 
-There is a cost. You still compute every distance to find the mean. Many scores can be positive,
-and the mean needn't split the landmarks evenly. If all distances tie, every score is zero.
-
-Try the [interactive scoring rule](../tour/index.qmd#triangle). Drag the dot but stop just before
-the nearest landmark changes. Watch how far the triangle bars have already moved.
+Try the [interactive scoring rule](../tour/index.qmd#triangle). Drag the pink dot slowly
+across the midpoint between centres 3 and 4. The one-hot bars switch in a single step
+while the triangle bars change continuously.
 
 ::: {.post-nav}
 [← All posts](index.qmd)

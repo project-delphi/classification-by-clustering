@@ -5,21 +5,16 @@ toc: true
 toc-title: "In this post"
 ---
 
-**Yes, if you can change the inputs to the scoring service.** Suppose your service accepts a
-feature vector, multiplies it by stored weights and adds an intercept. It can keep doing that.
-Somewhere upstream, you now have to compute distances from each incoming row to a fixed set of
-training rows, the *landmarks*.
-
-This distinction decides whether the method fits. The score is linear in the new features.
-It can curve as a function of the original inputs. If you need a fixed number of points per
-kilometre on a delivery route, a landmark coefficient won't give you that interpretation.
+**Yes, if the service can compute the same features it used during training.** The linear
+head still multiplies inputs by weights and adds an intercept. Each request now also needs
+distances to a fixed set of training rows, the *landmarks*. Include that step in your
+latency and memory budgets.
 
 ## Keep the solver, change its inputs
 
-Random triangle codes (RTC) use the [distance below the average](triangle-relu.qmd) as one
-feature per landmark. They skip clustering. Here's how to put that transformation in front
-of an existing L2-penalised logistic regression. The example uses two concentric circles,
-where a straight boundary struggles.
+Random triangle codes (RTC) give the head one feature per landmark, measuring
+[how much closer than average it is](triangle-relu.qmd). This pipeline fits a logistic
+regression and prints the first row's class probabilities and the number of inputs to the head.
 
 ```python
 from sklearn.datasets import make_circles
@@ -49,24 +44,20 @@ print(model[-1].n_features_in_)  # scores per row
 ```
 
 The [standalone transformer](../api/index.qmd#clusterstackfeaturizer) expects scaled inputs,
-hence `StandardScaler`. For a numeric target, use `Ridge` in the last step. You can keep your
-solver, but you **must refit its weights** and should retune its penalty because the columns
-and their scales have changed. An L2 penalty shrinks weights. An L1 penalty can set some to
-zero. Even a zero-weight landmark still enters the mean distance for its group, so dropping
-it can change the other scores.
+so keep the fitted `StandardScaler` in the serving pipeline. For a numeric target, use
+`Ridge` in the last step. **Refit the weights and retune the penalty** for the new columns.
+Keep landmarks even if their weights are zero. Each distance contributes to its draw's mean, so
+dropping one can change the other scores.
 
 ## Training, prediction and memory {#cost}
 
-For measured costs, [compare test accuracy against wall-clock time and peak RAM](../evidence/index.qmd#cost).
-The site demo holds the dataset fixed while you change the row count or add noise columns.
-It compares RTC with Nyström, random Fourier features and a sparse nearest-anchor code.
+For a single prediction, add preprocessing to the cost in the last row. For measured training costs,
+[compare test accuracy against wall-clock time and peak RAM](../evidence/index.qmd#cost).
 
 Count $n$ training rows, $d$ input columns, $r$ coordinates after optional
-[PCA](pca.qmd) and $m$ landmarks **summed over every draw and size**. A training row drawn
-twice contributes two columns. Small datasets skip the largest draws. Use the feature count
-printed by the example for $m$ in the calculator below. Without PCA, $r=d$.
-Assume one output, the triangle features alone and a dense calculation. These are Big-O
-estimates for RTC. They describe how work grows, independent of the speed of your hardware.
+[PCA](pca.qmd) and $m$ landmarks across all draws. Count a row drawn twice as two columns.
+Use the feature count printed above for $m$ in the calculator. Without PCA, $r=d$.
+The estimates assume dense calculations, triangle features alone and one output.
 
 | Step | Time | What takes space |
 |:--|:--|:--|
@@ -75,22 +66,19 @@ estimates for RTC. They describe how work grows, independent of the speed of you
 | Solve ridge directly via the feature cross-products | $O(nm^2+m^3)$ | $O(m^2)$ extra for the square matrix |
 | Predict for one new row | $O(mr+m)$ | $O(m)$ temporary scores plus the row coordinates |
 
-The two fitting rows are alternative solvers. For direct ridge, we take the dot product of
-every pair of feature columns across the training rows. This builds an $m$ by $m$ matrix.
-We can reuse its decomposition across penalties and targets. Fitting k-means centres
-instead of sampling would also add about $O(nmr)$ per full pass of centre updates across the
-draws, plus initialisation. The full clustering bank includes other algorithms with their own costs.
+The two fitting rows describe alternative solvers. Direct ridge needs room for an $m$ by $m$
+matrix whose decomposition can serve several penalties and targets. With either solver,
+building the training scores costs $O(nmr)$.
 
-**Add preprocessing.** Scaling costs $O(nd)$ during training and $O(d)$ per new row. A full
-dense PCA decomposition can cost $O(nd\min(n,d))$, though truncated solvers can use less work.
-Applying a fitted projection costs $O(dr)$ per row. With PCA, the saved model holds
+**Add preprocessing.** Scaling costs $O(nd)$ during training and $O(d)$ per new row.
+Fitting a full dense PCA can cost $O(nd\min(n,d))$. Applying the saved projection costs
+$O(dr)$ per row. With PCA, the service stores
 $O(d+dr+mr+m)$ numbers for scaling, projection, landmarks and weights. Without it, omit $dr$.
-The training rows outside the landmark sets can stay off the prediction server.
 
-**Budget for the scores.** The transformer returns a sparse matrix, but many triangle entries
-can be positive. A dense copy with 32-bit floats takes $4nm$ bytes. Reduce the size of a
-prediction batch to limit temporary memory. The library's ordinary fit builds the training
-matrix in memory.
+**Budget for the scores.** The library builds a sparse training matrix in memory. The
+calculator estimates the size of a dense 32-bit copy, $4nm$ bytes. To estimate temporary
+score storage at serving time, enter your batch size under *Rows*. Smaller batches reduce
+the space for scores. The stored landmarks take the same space either way.
 
 ```{=html}
 <div class="example" id="memory-demo" hidden>
@@ -107,14 +95,15 @@ matrix in memory.
 
 ## When sharing the work pays off
 
-Consider a clothing catalogue with separate scores for shirts, shoes and other items. The same
-distances can serve every target. With $q$ outputs, one prediction costs $O(mr+mq)$ after
-preprocessing. You compute the distances once and apply $q$ sets of weights.
+For a clothing catalogue, one set of distances can serve separate scores for shirts, shoes
+and other items. With $q$ outputs, one prediction costs $O(mr+mq)$ after preprocessing.
+Compute the triangle features once and apply $q$ sets of weights.
 
 The [many-target study](../paper/index.qmd#sec-multitask) treated each of the
 {{< var MtTasksFashionMnist >}} Fashion-MNIST classes as a separate yes/no task. AUC measures
 how often a positive example ranks above a negative one, with half credit for ties.
-Higher is better.
+
+The times cover fitting and model selection across all tasks. Measure single-request latency separately.
 
 | Method | Total seconds for all tasks | Mean test AUC |
 |:--|--:|--:|
@@ -124,22 +113,21 @@ Higher is better.
 | Nyström, shared ridge | {{< var MtSecFashionMnistNystromShared >}} | {{< var MtAucFashionMnistNystromShared >}} |
 | Gradient boosting per task | {{< var MtSecFashionMnistHgb >}} | {{< var MtAucFashionMnistHgb >}} |
 
-These are total experiment times on the study machine. They include fitting and selection.
-They don't measure the latency of a single request. Sharing the ridge calculation helps any
-fixed feature map. Here RTC improved the ranking over raw ridge at extra cost, while
-[Nyström](nystrom-regression.qmd) and boosting scored higher again.
+With RTC, shared ridge took less time than separate logistic fits and gave slightly lower
+mean AUC. For both RTC and [Nyström](nystrom-regression.qmd), targets that use the same
+features can share the matrix decomposition while learning separate weights.
 
 ## A deployment decision
 
-1. **Try RTC** when similar rows should have similar outcomes, a raw linear model misses
-   curves, and the service can reuse features across targets.
-2. **Keep a baseline.** Compare with the raw linear model and a tree ensemble on the same
-   validation rows. Measure peak memory and end-to-end latency, including distances. If the
-   gain is small or serving time is tight, the raw model may be the better choice.
-3. **Ship one fitted pipeline.** Version the scaler, projection, landmark coordinates, draw
-   boundaries, score scales, column order and weights together. Check that you can retain the
-   sampled training inputs. If features and scoring run separately, replay a few saved rows
-   through both paths and check that predictions agree before switching traffic.
+1. **Check the budget.** Compare RTC with the original linear model on the same validation
+   rows. Measure peak memory and end-to-end latency, including distances, at the batch sizes
+   the service will handle.
+2. **Version the pipeline.** Check that you can retain the sampled inputs. Store the scaler,
+   projection, landmark coordinates, draw boundaries, score scales, column order, weights
+   and intercept together.
+3. **Check prediction parity.** Replay saved rows through the fitted pipeline and the service,
+   both individually and in batches. Compare feature values and predictions within numerical
+   tolerance before switching traffic.
 
 ::: {.post-nav}
 [← All posts](index.qmd)
