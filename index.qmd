@@ -40,7 +40,7 @@ format:
   <div class="herotext">
     <h1>Do clustering features need clustering?</h1>
     <p class="lede">A linear model can only draw straight boundaries. There is an old fix: group the data into clusters, describe every point by how close it is to each cluster's centre (its <em>clustering features</em>), and fit the linear model to that description. We asked whether the clustering earns its place.</p>
-    <p class="answer"><b>It doesn't.</b> Centres picked at random from the training data did better than <span class="nowrap">k-means</span> centres on {{< var HoRscLTwoVsKmtriLTwoWins >}} of the {{< var NHeldOut >}} datasets we set aside for the comparison, tied on {{< var HoRscLTwoVsKmtriLTwoTies >}} and did worse on {{< var HoRscLTwoVsKmtriLTwoLosses >}}. The gain is small, and <a href="#open">one check is still open</a>. Picking centres skips clustering, but <a href="#use">computing distances still costs time and memory</a>.</p>
+    <p class="answer"><b>It doesn't.</b> Centres picked at random from the training data did better than <span class="nowrap">k-means</span> centres on {{< var HoRscLTwoVsKmtriLTwoWins >}} of the {{< var NHeldOut >}} datasets we set aside for the comparison, tied on {{< var HoRscLTwoVsKmtriLTwoTies >}} and did worse on {{< var HoRscLTwoVsKmtriLTwoLosses >}}. The gain is small, and <a href="#open">one check is still open</a>. Picking centres skips clustering, but <a href="/evidence/#cost">computing distances still costs time and memory</a>.</p>
     <div class="cta"><a class="primary" href="/companion/">Start the student guide</a><a href="/tour/">Take the interactive tour</a></div>
     <p class="alt">Short of time? <a href="#found">See what we found</a>, <a href="/blog/">browse the blog by question</a> or read the <a href="/paper/stacked-clustering-journal.pdf">short paper (PDF)</a>.</p>
   </div>
@@ -159,9 +159,9 @@ format:
   <div>
     <h2>When it is worth using</h2>
     <ul class="plain">
-      <li><b>Reuse the scores.</b> If you predict several labels for the same photos, compute the scores once and save them. Each new label then needs only a linear fit. You can also reuse Nyström and Fourier features.</li>
-      <li><b>Check what “near” means.</b> A column with a large numerical spread can dominate Euclidean distance. Learn the scaling on training rows only. Even after scaling, many irrelevant columns can drown out the useful ones.</li>
-      <li><b>Budget for the first fit.</b> With <i>n</i> rows, <i>d</i> coordinates and <i>m</i> centres, distances take <span class="nowrap">O(nmd)</span> work. A dense copy of the scores takes <span class="nowrap">4 × <i>n</i> × <i>m</i> bytes</span> in single precision, before temporary arrays and the solver.</li>
+      <li><b>Multi-label reuse</b><br>You have many targets on the same inputs (e.g., ten binary tags per image). Compute the unsupervised features once, then fit a cheap linear model per label.</li>
+      <li><b>Fast nonlinear baseline</b><br>You need a nonlinear check without heavy tuning. With the centres fixed, tune just one regularization parameter (weight shrinkage).</li>
+      <li><b>Drop-in feature upgrade</b><br>Your pipeline already has a linear solver. Map distances to triangle features and refit. Each centre’s contribution is its feature value times its weight.</li>
     </ul>
     <p><a href="/evidence/#cost"><b>Compare accuracy, training time and peak RAM</b></a> against Nyström, random Fourier features and anchor-kNN. Then <a href="/blog/production.html#cost">estimate memory for your own data</a>.</p>
   </div>
